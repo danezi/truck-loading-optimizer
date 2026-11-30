@@ -22,15 +22,26 @@ containers, and guides the user step by step in an interactive 3D simulation.
 | `tools` | Plan generator, authorship checks |
 | `docs` | Specification, plan, documentation |
 
-Python packages form a [uv](https://docs.astral.sh/uv/) workspace; the web app is a
-[pnpm](https://pnpm.io/) workspace. With uv and pnpm installed:
+## Quick start
+
+Python packages form a [uv](https://docs.astral.sh/uv/) workspace and the web app a
+[pnpm](https://pnpm.io/) workspace. Tool versions are pinned (`.python-version`, `.nvmrc`,
+`packageManager`, uv `required-version`) and lock files are committed.
+
+**Option A – VS Code devcontainer (recommended).** Open the folder in VS Code and choose
+*Reopen in Container*. On Windows, clone the repository inside WSL2 for fast file access.
+Everything below is already installed.
+
+**Option B – local tools.** Install uv, Node.js 24 and Docker, run `corepack enable pnpm`, then:
 
 ```sh
-uv sync            # Python 3.12 environment from uv.lock
-pnpm install       # web dependencies from pnpm-lock.yaml
-make test          # all Python and web tests
-make lint-imports  # architecture contracts
+make setup   # locked dependencies, creates .env from .env.example
+make dev     # PostgreSQL (port 5433), API on :8000, web app on :5173
+make check   # what CI runs: architecture contracts, type check, tests, build
 ```
+
+`docker compose up -d --build` runs PostgreSQL and the API container alone
+(`http://127.0.0.1:8000/health`). Run `make help` for all targets.
 
 Load plans are decision support only and must be validated by a trained person.
 
