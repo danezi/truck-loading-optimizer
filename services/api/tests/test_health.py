@@ -1,7 +1,6 @@
 """Tests for the API health endpoint."""
 
 from fastapi.testclient import TestClient
-
 from tlo_api import __version__
 from tlo_api.main import create_app
 

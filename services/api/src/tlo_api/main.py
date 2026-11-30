@@ -6,10 +6,10 @@ Run locally with ``uv run fastapi dev services/api/src/tlo_api/main.py`` (from s
 
 from typing import Literal, TypedDict
 
-from fastapi import FastAPI
-
 import tlo_engine
 import tlo_validator
+from fastapi import FastAPI
+
 from tlo_api import __version__
 
 

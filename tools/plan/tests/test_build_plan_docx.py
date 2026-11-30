@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import build_plan_docx as bpd  # noqa: E402
+import build_plan_docx as bpd
 
 
 def _minimal_plan() -> dict[str, Any]:
@@ -30,7 +30,14 @@ def _minimal_plan() -> dict[str, Any]:
         "completed_on": "2026-12-01",
         "pr": 1,
     }
-    step2 = {**step, "id": "P0.02", "depends_on": ["P0.01"], "status": "todo", "completed_on": None, "pr": None}
+    step2 = {
+        **step,
+        "id": "P0.02",
+        "depends_on": ["P0.01"],
+        "status": "todo",
+        "completed_on": None,
+        "pr": None,
+    }
     return {
         "meta": {"title": "T", "subtitle": "S", "version": "1", "last_updated": "2026-12-01"},
         "phases": [{"id": 0, "name": "Phase 0", "goal": "Foundation"}],
@@ -57,7 +64,8 @@ def test_render_is_a_valid_docx_with_fixed_timestamps() -> None:
         xml = archive.read("word/document.xml").decode("utf-8")
     assert "w:tblHeader" in xml  # header row repeated on each page
     assert 'w:orient="landscape"' in xml
-    assert "☑" in xml and "☐" in xml
+    assert "☑" in xml
+    assert "☐" in xml
 
 
 def test_committed_docx_is_up_to_date() -> None:

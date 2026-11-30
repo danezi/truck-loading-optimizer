@@ -20,6 +20,11 @@ dev = [
     # Plan generator (tools/plan).
     "python-docx>=1.1",
     "pyyaml>=6.0",
+    "types-pyyaml>=6.0.12.20261122",
+    # Lint, format and types.
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+    # Workspace packages under test.
     "tlo-domain",
     "tlo-engine",
     "tlo-validator",
@@ -55,6 +60,87 @@ testpaths = [
 # importlib mode lets several packages have test files with the same name.
 addopts = ["--import-mode=importlib", "--strict-markers", "-ra"]
 xfail_strict = true
+markers = [
+    # Traceability (CLAUDE.md section 7): @pytest.mark.req("EM-03", "EM-04") on every test that
+    # covers a requirement of docs/SPECIFICATION_FR.md. Format is checked in conftest.py.
+    "req(*ids): requirement IDs covered by the test",
+]
+
+# --- coverage ----------------------------------------------------------------------------------
+# Per-package thresholds (85 % core, 70 % elsewhere) are enforced by `make test-py`, because
+# coverage.py has a single global fail-under.
+[tool.coverage.run]
+branch = true
+source = ["packages", "services", "tools"]
+omit = ["*/tests/*", "conftest.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:", "if TYPE_CHECKING:"]
+
+# --- ruff --------------------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["docs/prototype"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import order
+    "N",        # naming
+    "D",        # pydocstyle: docstrings on every public module, class and function
+    "UP",       # modern syntax
+    "B",        # likely bugs
+    "A",        # shadowed builtins
+    "C4",       # comprehensions
+    "SIM",      # simplifications
+    "PT",       # pytest style
+    "S",        # security (bandit)
+    "PTH",      # pathlib over os.path
+    "BLE",      # no blind `except Exception`
+    "RUF",      # ruff-specific
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests document themselves through their names; asserts are how pytest works.
+"**/tests/**" = ["D", "S101"]
+"conftest.py" = ["D", "S101"]
+# The git tools call git with fixed arguments (no shell, no user input in the command).
+"tools/git/*.py" = ["S603", "S607"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+# --- mypy --------------------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+# Each package has its own src/ root; tools/git scripts import each other as top-level modules.
+mypy_path = [
+    "packages/domain/src",
+    "packages/engine/src",
+    "packages/validator/src",
+    "services/api/src",
+    "tools/git",
+    "tools/plan",
+]
+explicit_package_bases = true
+files = [
+    "packages/domain/src",
+    "packages/engine/src",
+    "packages/validator/src",
+    "services/api/src",
+    "tools",
+]
+exclude = ['/tests/']
 
 # --- import-linter: architecture contracts ----------------------------------------------------
 # The validator is an independent second implementation of every hard constraint (N-version

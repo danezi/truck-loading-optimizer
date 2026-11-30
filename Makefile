@@ -8,7 +8,7 @@ SHELL := /bin/sh
 
 API_PORT ?= 8000
 
-.PHONY: help setup dev dev-api dev-web db-up db-down check test test-py test-web \
+.PHONY: help setup dev dev-api dev-web db-up db-down check lint format test test-py test-web \
         typecheck build lint-imports plan docker-build docs release
 
 ## help: list the available targets
@@ -40,20 +40,41 @@ db-up:
 db-down:
 	docker compose down
 
-## check: everything CI checks (architecture contracts, types, tests, builds)
-check: lint-imports typecheck test build
+## check: everything CI checks (lint, format, architecture contracts, types, tests, builds)
+check: lint lint-imports typecheck test build
+
+## lint: ruff lint and format check (Python)
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+## format: apply ruff formatting and safe fixes (Python)
+format:
+	uv run ruff check --fix .
+	uv run ruff format .
 
 ## test: run all Python and web tests
 test: test-py test-web
 
+# Coverage gates (CLAUDE.md section 7): 85 % for the core packages, 70 % elsewhere. Each package
+# is measured on its own, so a well-tested package cannot hide an untested one.
+CORE_PACKAGES := packages/domain packages/engine packages/validator
+OTHER_PACKAGES := services/api tools
+
+## test-py: Python tests with per-package coverage gates
 test-py:
-	uv run pytest
+	uv run pytest --cov --cov-report=term --cov-report=xml
+	@for p in $(CORE_PACKAGES); do printf 'coverage %-20s ' "$$p"; \
+		uv run coverage report --include="$$p/*" --format=total --fail-under=85 || exit 1; done
+	@for p in $(OTHER_PACKAGES); do printf 'coverage %-20s ' "$$p"; \
+		uv run coverage report --include="$$p/*" --format=total --fail-under=70 || exit 1; done
 
 test-web:
 	pnpm -r test
 
-## typecheck: type-check the web app
+## typecheck: mypy --strict (Python) and tsc (web)
 typecheck:
+	uv run mypy
 	pnpm -r typecheck
 
 ## build: build the web app

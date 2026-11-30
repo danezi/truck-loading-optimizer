@@ -78,6 +78,8 @@ REQUIRED_STEP_FIELDS = (
 STEP_ID_RE = re.compile(r"^P(\d)\.\d{2}$")
 REQ_ID_RE = re.compile(r"^[A-Z]{2}-\d{2}$")
 
+# Placeholder shown in empty table cells.
+EMPTY_CELL = "\N{EN DASH}"
 FONT = "Calibri"
 SYMBOL_FONT = "Segoe UI Symbol"
 HEADER_FILL = "1F2937"
@@ -198,7 +200,9 @@ def _parse_step(raw: Any, phase_ids: set[int]) -> Step:
         title=raw["title"].strip(),
         description=" ".join(raw["description"].split()),
         deliverables=_str_list(raw["deliverables"], f"step {sid} deliverables"),
-        acceptance_criteria=_str_list(raw["acceptance_criteria"], f"step {sid} acceptance_criteria"),
+        acceptance_criteria=_str_list(
+            raw["acceptance_criteria"], f"step {sid} acceptance_criteria"
+        ),
         requirement_ids=req_ids,
         depends_on=_str_list(raw["depends_on"], f"step {sid} depends_on"),
         status=status,
@@ -221,7 +225,8 @@ def _check_dependencies(steps: tuple[Step, ...]) -> None:
             open_deps = [d for d in step.depends_on if by_id[d].status != "done"]
             if open_deps:
                 raise PlanError(
-                    f"step {step.id} is {step.status} but depends on unfinished {', '.join(open_deps)}"
+                    f"step {step.id} is {step.status} but depends on unfinished "
+                    f"{', '.join(open_deps)}"
                 )
     # Detect cycles with a depth-first search (white/grey/black colouring).
     state: dict[str, int] = {}
@@ -261,7 +266,9 @@ def parse_plan(data: Any) -> Plan:
     for raw in data["phases"]:
         if not isinstance(raw, dict) or not {"id", "name", "goal"} <= raw.keys():
             raise PlanError("every phase needs id, name and goal")
-        phases.append(Phase(id=raw["id"], name=str(raw["name"]), goal=" ".join(str(raw["goal"]).split())))
+        phases.append(
+            Phase(id=raw["id"], name=str(raw["name"]), goal=" ".join(str(raw["goal"]).split()))
+        )
     phase_ids = {p.id for p in phases}
     if len(phase_ids) != len(phases):
         raise PlanError("duplicate phase id")
@@ -325,7 +332,7 @@ def _write_cell(
 ) -> None:
     items = [lines] if isinstance(lines, str) else lines
     if not items:
-        items = ["–"]
+        items = [EMPTY_CELL]
     cell.text = ""
     for idx, text in enumerate(items):
         para = cell.paragraphs[0] if idx == 0 else cell.add_paragraph()
@@ -408,7 +415,9 @@ def _legend_and_summary(doc: Any, plan: Plan) -> None:
     _write_cell(legend.rows[0].cells[1], "Status", bold=True, size=10)
     for status, symbol in STATUS_SYMBOLS.items():
         row = legend.add_row()
-        _write_cell(row.cells[0], symbol, size=12, font=SYMBOL_FONT, align=WD_ALIGN_PARAGRAPH.CENTER)
+        _write_cell(
+            row.cells[0], symbol, size=12, font=SYMBOL_FONT, align=WD_ALIGN_PARAGRAPH.CENTER
+        )
         _write_cell(row.cells[1], f"{STATUS_LABELS[status]} ({status})", size=10)
     for row in legend.rows:
         row.cells[0].width = Cm(2.0)
@@ -434,7 +443,9 @@ def _legend_and_summary(doc: Any, plan: Plan) -> None:
     pct_all = f"{(100 * total_done // total_all) if total_all else 0} %"
     row = summary.add_row()
     for cell, text in zip(
-        row.cells, ("All phases", str(total_done), str(total_wip), str(total_all), pct_all), strict=True
+        row.cells,
+        ("All phases", str(total_done), str(total_wip), str(total_all), pct_all),
+        strict=True,
     ):
         _write_cell(cell, text, bold=True, size=10)
     note = doc.add_paragraph()
@@ -473,7 +484,7 @@ def _phase_table(doc: Any, plan: Plan, phase: Phase) -> None:
         _write_cell(cells[3], step.description)
         _write_cell(cells[4], list(step.deliverables), bullets=True)
         _write_cell(cells[5], list(step.acceptance_criteria), bullets=True)
-        _write_cell(cells[6], ", ".join(step.requirement_ids) or "–")
+        _write_cell(cells[6], ", ".join(step.requirement_ids) or EMPTY_CELL)
         _write_cell(
             cells[7],
             f"{STATUS_SYMBOLS[step.status]}",
@@ -481,8 +492,8 @@ def _phase_table(doc: Any, plan: Plan, phase: Phase) -> None:
             font=SYMBOL_FONT,
             align=WD_ALIGN_PARAGRAPH.CENTER,
         )
-        _write_cell(cells[8], step.completed_on or "–")
-        _write_cell(cells[9], f"#{step.pr}" if step.pr else "–")
+        _write_cell(cells[8], step.completed_on or EMPTY_CELL)
+        _write_cell(cells[9], f"#{step.pr}" if step.pr else EMPTY_CELL)
         if step.status == "done":
             for cell in cells:
                 _set_cell_fill(cell, PHASE_FILL)

@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_commit_msg import find_violations  # noqa: E402
+from check_commit_msg import find_violations
 
 CONFIG_PATH = Path(".github/authorship.json")
 SEPARATOR = "\x1e"  # ASCII record separator, cannot appear in normal commit text
@@ -48,7 +48,9 @@ def list_commits(base: str, head: str) -> list[tuple[str, str, str, str]]:
     fmt = f"%H{FIELD}%ae{FIELD}%ce{FIELD}%B{SEPARATOR}"
     out = subprocess.run(
         ["git", "log", f"--format={fmt}", f"{base}..{head}"],
-        check=True, capture_output=True, text=True,
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout
     commits = []
     for record in out.split(SEPARATOR):
