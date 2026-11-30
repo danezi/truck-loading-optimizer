@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LKW-Ladeplaner Prototyp</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiges Planungsbüro, sachlich, für Verlader an der Rampe
+   IDEA: der Ladeplan auf dem Klemmbrett des erfahrenen Verladers, nur lebendig
+   PICTURE: der 3D-Laderaum, der sich Paket für Paket füllt
+   COLOUR and TYPE: Stein, Schwarz, Ziegelrot; Schibsted Grotesk
+   LAYOUT: Werkzeugspalte links, 3D-Simulation mit Schrittleiste rechts */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211f1c);--ink:light-dark(#141210,#ece8e2);--mut:light-dark(#5f5a53,#a59f96);--line:light-dark(#d3cec6,#3a3631);--acc:#c8371e;--soft:light-dark(#f3f1ed,#2a2724)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:18px;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding:22px max(3vw,16px) 14px}
+.top p{margin:4px 0 0;color:var(--mut)}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 26px}
+.kpi b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;padding:0 max(3vw,16px) 28px}
+.side,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.side{display:flex;flex-direction:column;max-height:calc(100vh - 120px);min-height:620px}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);font:500 15px inherit;font-family:inherit;padding:13px 8px;min-height:46px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.pane{padding:16px;overflow-y:auto;flex:1}
+.pane[hidden]{display:none}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+input,select,button{font:inherit}
+input[type=text],input[type=number],select{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin-bottom:10px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:7px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--mut);margin:8px 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:40px}
+.chk input{width:20px;height:20px}
+/* Chat */
+.chat{display:flex;flex-direction:column;height:100%}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:10px;min-height:280px}
+.m{max-width:88%;padding:9px 12px;border-radius:10px;font-size:15px;white-space:pre-wrap}
+.m.bot{background:var(--soft);align-self:flex-start}
+.m.me{background:var(--ink);color:var(--panel);align-self:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:20px;padding:6px 11px;font-size:13px;cursor:pointer;min-height:34px}
+.send{display:flex;gap:8px}
+/* Tabellen */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mut);text-align:left;font-size:13px;padding:6px 4px;border-bottom:1px solid var(--ink)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;background:var(--soft);margin:1px 2px 1px 0}
+.tag.z{background:var(--acc);color:#fff}
+.ib{border:0;background:none;color:var(--mut);cursor:pointer;padding:6px;min-height:34px;font-size:13px;text-decoration:underline}
+.trucks{display:grid;gap:8px;margin-bottom:16px}
+.tr{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer;min-height:54px}
+.tr[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.tr small{display:block;color:var(--mut);font-size:13px}
+.tr .d{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
+/* Bühne */
+.stage{display:flex;flex-direction:column;gap:12px}
+.fig3{position:relative;height:min(62vh,560px);min-height:340px;overflow:hidden}
+.fig3 canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;cursor:grab}
+.legend{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mut);pointer-events:none}
+.busy{position:absolute;right:12px;top:10px;font-size:13px;background:var(--acc);color:#fff;padding:3px 9px;border-radius:5px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px}
+.ctrl .btn{min-width:46px}
+.ctrl input[type=range]{flex:1;min-width:140px;accent-color:var(--acc);height:44px}
+.step{padding:14px 16px;border-top:1px solid var(--line);font-size:16px}
+.step b{font-size:19px}
+.lower{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{padding:16px}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar i.warn{background:var(--acc)}
+.axis{position:relative;height:46px;margin:10px 0 18px;border-bottom:2px solid var(--ink)}
+.axis .mk{position:absolute;bottom:-2px;transform:translateX(-50%);font-size:12px;color:var(--mut);text-align:center;white-space:nowrap}
+.axis .mk::after{content:"";display:block;margin:2px auto 0;width:2px;height:12px;background:var(--mut)}
+.axis .cg{color:var(--acc);font-weight:700}.axis .cg::after{background:var(--acc);height:18px;width:3px}
+.split{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.split b{font-variant-numeric:tabular-nums}
+.warnbox{color:var(--acc);font-size:14px;margin-top:6px}
+#pc{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;cursor:crosshair;background:var(--soft);display:block;margin:8px 0}
+.dimrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.err{padding:20px;color:var(--acc)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{max-height:none;min-height:0}.stage{order:-1}.msgs{max-height:340px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}.stack td:empty{display:none}.kpi b{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head><body>
+<header class="top">
+  <div><h1>LKW-Ladeplaner</h1><p>Prototyp: optimale Beladung mit Fragilität, Lieferreihenfolge und Achslast</p></div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<main class="grid">
+  <section class="side" aria-label="Eingaben">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-t="chat" aria-selected="true">Assistent</button>
+      <button role="tab" data-t="items" aria-selected="false">Pakete</button>
+      <button role="tab" data-t="truck" aria-selected="false">LKW</button>
+      <button role="tab" data-t="photo" aria-selected="false">Foto-Messung</button>
+    </nav>
+    <div class="pane" id="p-chat"><div class="chat">
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="send" id="chatf"><input type="text" id="chatin" placeholder="z. B. 8 Kisten 50x40x30 cm 12 kg Stopp 1" autocomplete="off" aria-label="Nachricht an den Assistenten"><button class="btn acc" type="submit">Senden</button></form>
+      <p class="note">Im Prototyp versteht ein lokaler Regel-Parser deutsche Sätze. In der Ausbaustufe übernimmt ein LLM mit Funktionsaufrufen diese Rolle.</p>
+    </div></div>
+    <div class="pane" id="p-items" hidden>
+      <h2 id="ftitle">Paket hinzufügen</h2>
+      <div class="row"><div style="grid-column:1/-1"><label for="f-name">Bezeichnung</label><input type="text" id="f-name" value="Karton"></div></div>
+      <div class="row"><div><label for="f-l">Länge cm</label><input type="number" id="f-l" value="60" min="1"></div><div><label for="f-w">Breite cm</label><input type="number" id="f-w" value="40" min="1"></div><div><label for="f-h">Höhe cm</label><input type="number" id="f-h" value="40" min="1"></div></div>
+      <div class="row"><div><label for="f-kg">Gewicht kg</label><input type="number" id="f-kg" value="15" min="0" step="0.1"></div><div><label for="f-q">Anzahl</label><input type="number" id="f-q" value="1" min="1"></div><div><label for="f-stop">Stopp</label><input type="number" id="f-stop" value="1" min="1"></div></div>
+      <div class="row"><div><label for="f-frag">Belastbarkeit</label><select id="f-frag"><option value="n">normal stapelbar</option><option value="z">zerbrechlich: nichts darauf</option><option value="b">belastbar bis … kg</option></select></div><div><label for="f-max">max. kg darauf</label><input type="number" id="f-max" value="50" min="0" disabled></div></div>
+      <div class="row"><div><label for="f-pos">Wunschposition</label><select id="f-pos"><option value="egal">egal</option><option value="unten">nur am Boden</option><option value="oben">eher oben</option><option value="tuer">an der Tür (griffbereit)</option></select></div><div><label class="chk" style="margin-top:20px"><input type="checkbox" id="f-up"> Diese Seite oben</label></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="f-add">Hinzufügen</button><button class="btn ghost" id="f-cancel" hidden>Abbrechen</button></div>
+      <p class="note">Stopp 1 wird zuerst ausgeliefert und kommt deshalb an die Tür.</p>
+      <h2 style="margin-top:18px">Ladeliste</h2>
+      <table class="stack" id="itab"><thead><tr><th>Bezeichnung</th><th>Maße cm</th><th>kg</th><th>Anz.</th><th>Stopp</th><th>Regeln</th><th></th></tr></thead><tbody></tbody></table>
+      <h2 style="margin-top:20px">Regeln des Algorithmus</h2>
+      <label for="s-sup">Mindest-Auflagefläche: <span id="s-supv">70</span> %</label><input type="range" id="s-sup" min="50" max="100" value="70" style="width:100%;accent-color:var(--acc)">
+      <label class="chk"><input type="checkbox" id="s-heavy" checked> Schwer nie auf leicht stellen</label>
+    </div>
+    <div class="pane" id="p-truck" hidden>
+      <h2>Bekanntes Fahrzeug wählen</h2>
+      <div class="trucks" id="trucks"></div>
+      <p class="note">Innenmaße und Nutzlast sind Richtwerte. Vor dem Einsatz mit Fahrzeugschein und Herstellerdatenblatt abgleichen.</p>
+      <h2>Eigenes Fahrzeug</h2>
+      <div class="row"><div><label for="c-brand">Marke</label><input type="text" id="c-brand" placeholder="z. B. MAN"></div><div><label for="c-model">Modell / Aufbau</label><input type="text" id="c-model" placeholder="z. B. TGL Koffer"></div></div>
+      <div class="row"><div><label for="c-l">Länge innen cm</label><input type="number" id="c-l" value="720"></div><div><label for="c-w">Breite innen cm</label><input type="number" id="c-w" value="248"></div><div><label for="c-h">Höhe innen cm</label><input type="number" id="c-h" value="260"></div></div>
+      <div class="row"><div><label for="c-pay">Nutzlast kg</label><input type="number" id="c-pay" value="6000"></div><div><label for="c-a">Vorderachse ab Stirnwand cm</label><input type="number" id="c-a" placeholder="z. B. -130"></div><div><label for="c-b">Hinterachse ab Stirnwand cm</label><input type="number" id="c-b" placeholder="z. B. 480"></div></div>
+      <button class="btn acc" id="c-apply">Fahrzeug übernehmen</button>
+      <p class="note">Achspositionen sind optional. Mit ihnen berechnet der Planer die Lastverteilung der Ladung auf die Achsen.</p>
+    </div>
+    <div class="pane" id="p-photo" hidden>
+      <h2>Paketmaße aus einem Foto</h2>
+      <p class="note" style="margin-top:0">Lege ein bekanntes Referenzobjekt (z. B. ein A4-Blatt) flach auf die Paketfläche und fotografiere schräg von oben. Auf dem Handy öffnet „Foto wählen“ direkt die Kamera.</p>
+      <div class="row"><div><label for="ph">Foto</label><input type="file" id="ph" accept="image/*" capture="environment"></div></div>
+      <div class="row"><div><label for="ref">Referenzobjekt</label><select id="ref"><option value="a4">A4-Blatt (29,7 × 21 cm)</option><option value="card">Bankkarte (8,56 × 5,4 cm)</option><option value="own">Eigenes Maß</option></select></div><div><label for="refl">lange Seite cm</label><input type="number" id="refl" value="29.7" step="0.1" disabled></div><div><label for="refs">kurze Seite cm</label><input type="number" id="refs" value="21" step="0.1" disabled></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="ph-demo">Beispielbild laden</button><button class="btn ghost" id="ph-reset">Punkte zurücksetzen</button></div>
+      <p id="ph-st" class="note" style="color:var(--ink);font-size:15px">Lade ein Foto oder das Beispielbild.</p>
+      <canvas id="pc" width="900" height="600"></canvas>
+      <div class="dimrow"><div><label for="m-l">Länge cm</label><input type="number" id="m-l"></div><div><label for="m-w">Breite cm</label><input type="number" id="m-w"></div><div><label for="m-h">Höhe cm</label><input type="number" id="m-h"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn ghost" data-as="l">Messung → Länge</button><button class="btn ghost" data-as="w">→ Breite</button><button class="btn ghost" data-as="h">→ Höhe</button></div>
+      <button class="btn acc" id="m-use">Maße ins Paketformular übernehmen</button>
+      <p class="note">Messprinzip: Die vier Ecken des Referenzobjekts ergeben eine Homographie, die die Bildebene auf echte Zentimeter abbildet. Genau ist das nur für Punkte auf derselben Fläche wie das Referenzobjekt; die Höhe misst man mit einem zweiten Foto der Seitenfläche. Ausbaustufe: ein KI-Modell findet Paketkanten und Referenz automatisch, eine Tiefenkamera (z. B. LiDAR im Smartphone) ersetzt das Referenzobjekt.</p>
+    </div>
+  </section>
+  <section class="stage">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="fig3" id="v3"><div class="legend" id="legend"></div><div class="busy" id="busy" hidden>Berechne …</div></div>
+      <div class="ctrl">
+        <button class="btn ghost" id="b-first" aria-label="Zum Anfang">|◀</button>
+        <button class="btn ghost" id="b-prev" aria-label="Schritt zurück">◀</button>
+        <button class="btn" id="b-play" aria-label="Abspielen">▶ Abspielen</button>
+        <button class="btn ghost" id="b-next" aria-label="Schritt vor">▶</button>
+        <button class="btn ghost" id="b-last" aria-label="Zum Ende">▶|</button>
+        <input type="range" id="b-range" min="0" max="0" value="0" aria-label="Ladeschritt">
+        <select id="b-speed" aria-label="Geschwindigkeit" style="width:auto"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      </div>
+      <div class="step" id="stepTxt"></div>
+    </div>
+    <div class="lower">
+      <div class="card"><h2>Schwerpunkt und Achslast</h2><div id="axle"></div></div>
+      <div class="card"><h2>Nicht geladen</h2><div id="unpl"></div></div>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>Number(v).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const E=1e-6,COLORS=['#2f6f8f','#d9a441','#5b8c5a','#7a5c99','#b0644a','#3d7d7a','#8a8f3c','#a34a6f','#4f6b3a','#6d7f99'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TRUCKS=[
+ {id:'sattel',name:'Sattelauflieger Standard',sub:'Plane, 34 Europaletten',L:1362,W:248,H:270,pay:24000,a:100,b:1000,la:12000,lb:24000,ta:'Königszapfen',tb:'Achsgruppe Auflieger'},
+ {id:'mega',name:'Megatrailer',sub:'3,00 m Innenhöhe',L:1362,W:248,H:300,pay:24000,a:100,b:1000,la:12000,lb:24000,ta:'Königszapfen',tb:'Achsgruppe Auflieger'},
+ {id:'koffer',name:'7,5-t-Koffer-LKW',sub:'Verteilerverkehr',L:620,W:245,H:240,pay:2800,a:-130,b:430,la:null,lb:null,ta:'Vorderachse',tb:'Hinterachse'},
+ {id:'van',name:'Kastenwagen 3,5 t',sub:'Sprinter-/Crafter-Klasse',L:430,W:178,H:194,pay:1000,a:-90,b:250,la:null,lb:null,ta:'Vorderachse',tb:'Hinterachse'},
+ {id:'c20',name:'20-Fuß-Container',sub:'ISO-Standard',L:589,W:235,H:239,pay:28000,a:null,b:null},
+ {id:'c40',name:'40-Fuß-Container',sub:'ISO-Standard',L:1203,W:235,H:239,pay:26500,a:null,b:null}];
+const st={truck:{...TRUCKS[2]},items:[
+ {name:'Europalette Getränke',l:120,w:80,h:120,kg:420,q:2,stop:3,frag:'b',max:200,up:true,pos:'unten'},
+ {name:'Waschmaschine',l:60,w:60,h:85,kg:70,q:6,stop:3,frag:'b',max:60,up:true,pos:'egal'},
+ {name:'Umzugskarton',l:60,w:40,h:40,kg:15,q:40,stop:2,frag:'n',max:0,up:false,pos:'egal'},
+ {name:'Möbelteil',l:180,w:50,h:15,kg:25,q:4,stop:2,frag:'b',max:40,up:false,pos:'egal'},
+ {name:'Gläser',l:40,w:30,h:30,kg:8,q:10,stop:1,frag:'z',max:0,up:true,pos:'egal'},
+ {name:'Kleinpaket',l:30,w:20,h:20,kg:3,q:20,stop:1,frag:'n',max:0,up:false,pos:'tuer'}],
+ opt:{sup:.7,heavy:true},res:null,step:0,playing:false,speed:1,edit:-1,pending:null};
+st.items.forEach((t,i)=>t.c=COLORS[i%COLORS.length]);
+
+/* ---------- Packing: Extreme-Point-Heuristik + Multi-Start ---------- */
+function expand(){const U=[];st.items.forEach((t,ti)=>{for(let k=0;k<t.q;k++)U.push({ti,name:t.name,l:t.l,w:t.w,h:t.h,wt:t.kg,frag:t.frag==='z',maxTop:t.frag==='z'?0:t.frag==='b'?t.max:Infinity,up:t.up,pos:t.pos,stop:t.stop,es:t.pos==='tuer'?0:t.stop,n:k+1})});return U}
+function orients(u){const{l,w,h}=u;const o=u.up?[[l,w,h],[w,l,h]]:[[l,w,h],[w,l,h],[l,h,w],[h,l,w],[w,h,l],[h,w,l]];const s=new Set();return o.filter(a=>{const k=a.join();if(s.has(k))return false;s.add(k);return true})}
+function dist(sp,w,m){for(const[b,f]of sp){const v=w*f;m.set(b,(m.get(b)||0)+v);dist(b.sup,v,m)}}
+function check(P,u,x,y,z,dx,dy,dz,opt){
+ const X=x+dx,Y=y+dy,Z=z+dz;
+ for(const b of P)if(x<b.x+b.dx-E&&X>b.x+E&&y<b.y+b.dy-E&&Y>b.y+E&&z<b.z+b.dz-E&&Z>b.z+E)return null;
+ for(const b of P)if(b.u.es>u.es&&b.x>=X-E&&y<b.y+b.dy-E&&Y>b.y+E&&z<b.z+b.dz-E&&Z>b.z+E)return null;
+ if(z<E)return[];
+ let area=0;const sup=[];
+ for(const b of P){if(Math.abs(b.z+b.dz-z)>1e-4)continue;
+  const ox=Math.min(X,b.x+b.dx)-Math.max(x,b.x),oy=Math.min(Y,b.y+b.dy)-Math.max(y,b.y);
+  if(ox<=E||oy<=E)continue;
+  if(b.u.frag)return null;
+  if(opt.heavy&&u.wt>b.u.wt+E)return null;
+  area+=ox*oy;sup.push([b,ox*oy])}
+ if(area<opt.sup*dx*dy-E)return null;
+ const sp=sup.map(([b,a])=>[b,a/area]);const m=new Map();dist(sp,u.wt,m);
+ for(const[b,v]of m)if(b.load+v>b.u.maxTop+E)return null;
+ return sp}
+function occ(p,P){return P.some(b=>p[0]>=b.x-E&&p[0]<b.x+b.dx-E&&p[1]>=b.y-E&&p[1]<b.y+b.dy-E&&p[2]>=b.z-E&&p[2]<b.z+b.dz-E)}
+function proj(p,P,ax){const[i,j,k]=ax===2?[0,1,2]:ax===1?[0,2,1]:[1,2,0];const key=['x','y','z'],dk=['dx','dy','dz'];let best=0;
+ for(const b of P){if(p[i]>=b[key[i]]-E&&p[i]<b[key[i]]+b[dk[i]]-E&&p[j]>=b[key[j]]-E&&p[j]<b[key[j]]+b[dk[j]]-E){const e=b[key[k]]+b[dk[k]];if(e<=p[k]+E&&e>best)best=e}}
+ const q=p.slice();q[k]=best;return q}
+function packOnce(order,T,opt){
+ const P=[],un=[];let eps=[[0,0,0]],ws=0;
+ for(const u of order){
+  if(ws+u.wt>T.pay+E){un.push({u,r:'Nutzlast erreicht'});continue}
+  let best=null;const os=orients(u);
+  for(const e of eps){const[x,y,z]=e;if(u.pos==='unten'&&z>E)continue;
+   for(const[dx,dy,dz]of os){
+    if(x+dx>T.L+E||y+dy>T.W+E||z+dz>T.H+E)continue;
+    const s=x*1e6+z*1e3+y+dz*1e-3;if(best&&s>=best.s)continue;
+    const c=check(P,u,x,y,z,dx,dy,dz,opt);if(!c)continue;
+    best={s,x,y,z,dx,dy,dz,sup:c}}}
+  if(!best){un.push({u,r:u.frag?'kein freier Platz ohne Last darauf':'kein zulässiger Platz'});continue}
+  const b={u,x:best.x,y:best.y,z:best.z,dx:best.dx,dy:best.dy,dz:best.dz,load:0,sup:best.sup};
+  const m=new Map();dist(b.sup,u.wt,m);for(const[q,v]of m)q.load+=v;
+  P.push(b);ws+=u.wt;
+  const c3=[[b.x+b.dx,b.y,b.z],[b.x,b.y+b.dy,b.z],[b.x,b.y,b.z+b.dz]],add=[];
+  for(const p of c3){add.push(p,proj(p,P,2),proj(p,P,1),proj(p,P,0))}
+  const seen=new Set();
+  eps=eps.concat(add).filter(p=>{const k=p.map(v=>v.toFixed(2)).join();if(seen.has(k))return false;seen.add(k);return p[0]<T.L-E&&p[1]<T.W-E&&p[2]<T.H-E&&!occ(p,P)})}
+ return{P,un}}
+function solve(){
+ const U=expand(),T=st.truck,opt=st.opt;
+ const rank=u=>(u.pos==='unten'?0:u.pos==='oben'?2:1)+(u.frag?3:0);
+ const keys=[u=>u.l*u.w*u.h,u=>u.wt,u=>Math.max(u.l*u.w,u.l*u.h,u.w*u.h),u=>Math.max(u.l,u.w,u.h)];
+ const ord=f=>U.slice().sort((a,b)=>b.es-a.es||rank(a)-rank(b)||f(b)-f(a));
+ const score=r=>r.P.length*1e9+r.P.reduce((s,b)=>s+b.dx*b.dy*b.dz,0)/1e3;
+ let best=null,bo=null,bx=[],it=0;const t0=performance.now(),budget=U.length>250?900:500;
+ const subsets=[U];
+ if(U.reduce((s,u)=>s+u.wt,0)>T.pay){const asc=U.slice().sort((a,b)=>a.wt-b.wt);let w=0;const keep=new Set();for(const u of asc){if(w+u.wt<=T.pay){w+=u.wt;keep.add(u)}}subsets.push(U.filter(u=>keep.has(u)))}
+ for(const sub of subsets)for(const f of keys){const o=sub.slice().sort((a,b)=>b.es-a.es||rank(a)-rank(b)||f(b)-f(a)),r=packOnce(o,T,opt);
+  const ex=sub===U?[]:U.filter(u=>!sub.includes(u)).map(u=>({u,r:'Nutzlast: leichtere Pakete bevorzugt'}));r.un.push(...ex);
+  r.sc=score(r);it++;if(!best||r.sc>best.sc){best=r;bo=o;bx=ex}}
+ while(performance.now()-t0<budget&&best.un.length&&it<400){
+  const o=bo.slice();for(let s=0;s<3;s++){const i=Math.random()*o.length|0,j=Math.random()*o.length|0;if(o[i].es===o[j].es&&rank(o[i])===rank(o[j]))[o[i],o[j]]=[o[j],o[i]]}
+  const r=packOnce(o,T,opt);r.un.push(...bx);r.sc=score(r);it++;if(r.sc>best.sc){best=r;bo=o}}
+ best.total=U.length;best.iter=it;return best}
+
+/* ---------- Kennzahlen ---------- */
+function stats(k){const T=st.truck,P=st.res?st.res.P.slice(0,k):[];let w=0,v=0,mx=0,my=0,mz=0;
+ for(const b of P){w+=b.u.wt;v+=b.dx*b.dy*b.dz;mx+=b.u.wt*(b.x+b.dx/2);my+=b.u.wt*(b.y+b.dy/2);mz+=b.u.wt*(b.z+b.dz/2)}
+ return{n:P.length,w,vol:v/(T.L*T.W*T.H),cx:w?mx/w:0,cy:w?my/w:0,cz:w?mz/w:0}}
+function renderKpis(){const T=st.truck,s=stats(st.res?st.res.P.length:0),tot=st.res?st.res.total:0;
+ $('#kpis').innerHTML=[[`${s.n} / ${tot}`,'Pakete geladen'],[`${nf(s.vol*100)} %`,'Volumen genutzt'],[`${nf(s.w)} kg`,`von ${nf(T.pay)} kg Nutzlast`],[`${nf(s.cx/100,2)} m`,'Schwerpunkt ab Stirnwand']].map(([b,t])=>`<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join('')}
+function renderAxle(){const T=st.truck,s=stats(st.step);let h='';
+ const pct=v=>Math.max(0,Math.min(100,v));
+ const lo=Math.min(0,T.a??0),hi=Math.max(T.L,T.b??0),sc=x=>pct((x-lo)/(hi-lo)*100);
+ h+=`<div class="axis"><div class="mk" style="left:${sc(0)}%">Stirnwand</div><div class="mk" style="left:${sc(T.L)}%">Tür</div>`;
+ if(T.a!=null)h+=`<div class="mk" style="left:${sc(T.a)}%;bottom:22px">${esc(T.ta)}</div><div class="mk" style="left:${sc(T.b)}%;bottom:22px">${esc(T.tb)}</div>`;
+ if(s.w)h+=`<div class="mk cg" style="left:${sc(s.cx)}%">SP ${nf(s.cx/100,2)} m</div>`;
+ h+='</div>';
+ h+=`<div class="split"><span>Seitlicher Versatz</span><b>${s.w?nf((s.cy-T.W/2),0)+' cm':'–'}</b></div><div class="split"><span>Schwerpunkthöhe über Boden</span><b>${s.w?nf(s.cz,0)+' cm':'–'}</b></div>`;
+ if(T.a!=null&&s.w){const r=s.w*(s.cx-T.a)/(T.b-T.a),f=s.w-r;
+  const row=(n,v,lim)=>`<div class="split" style="margin-top:10px"><span>${esc(n)}</span><b>${nf(v)} kg${lim?` / ${nf(lim)}`:''}</b></div><div class="bar"><i class="${lim&&v>lim||v<0?'warn':''}" style="width:${pct(lim?v/lim*100:v/s.w*100)}%"></i></div>`;
+  h+=row('Ladungsanteil '+T.ta,f,T.la)+row('Ladungsanteil '+T.tb,r,T.lb);
+  if(f<0)h+='<p class="warnbox">Schwerpunkt liegt hinter der Hinterachse: vordere Achse wird entlastet. Schwere Güter weiter nach vorn.</p>';
+  else if(T.la&&f>T.la||T.lb&&r>T.lb)h+='<p class="warnbox">Grenzwert überschritten: Ladung umverteilen.</p>';
+  h+='<p class="note">Vereinfachtes Balkenmodell, nur Ladung ohne Eigengewicht. Ersetzt keinen Lastverteilungsplan nach VDI 2700 Blatt 4.</p>'}
+ else if(T.a==null)h+='<p class="note">Für dieses Fahrzeug sind keine Achspositionen hinterlegt. Trage sie unter „LKW“ ein, um die Achslast zu sehen.</p>';
+ $('#axle').innerHTML=h}
+function renderUnpl(){const un=st.res?st.res.un:[];if(!un.length){$('#unpl').innerHTML='<p>Alle Pakete passen in den Laderaum.</p>';return}
+ const g={};for(const{u,r}of un){const k=u.name+'|'+r;g[k]=g[k]||{u,r,n:0};g[k].n++}
+ $('#unpl').innerHTML='<table><thead><tr><th>Paket</th><th>Anz.</th><th>Grund</th></tr></thead><tbody>'+Object.values(g).map(o=>`<tr><td>${esc(o.u.name)}</td><td class="n">${o.n}</td><td>${esc(o.r)}</td></tr>`).join('')+'</tbody></table><p class="note">Tipp: Belastbarkeit prüfen, größeres Fahrzeug wählen oder Mindest-Auflagefläche senken.</p>'}
+
+/* ---------- Ladeliste ---------- */
+const fragTxt=t=>t.frag==='z'?'<span class="tag z">zerbrechlich</span>':t.frag==='b'?`<span class="tag">max. ${nf(t.max)} kg darauf</span>`:'';
+const posTxt={egal:'',unten:'<span class="tag">Boden</span>',oben:'<span class="tag">oben</span>',tuer:'<span class="tag">Tür</span>'};
+function renderItems(){$('#itab tbody').innerHTML=st.items.map((t,i)=>`<tr><td><span class="sw" style="background:${t.c}"></span>${esc(t.name)}</td><td class="n">${nf(t.l)}×${nf(t.w)}×${nf(t.h)}</td><td class="n">${nf(t.kg,1)}</td><td class="n">${t.q}</td><td class="n">${t.stop}</td><td>${fragTxt(t)}${t.up?'<span class="tag">↑ oben</span>':''}${posTxt[t.pos]}</td><td><button class="ib" data-e="${i}">ändern</button><button class="ib" data-d="${i}">löschen</button></td></tr>`).join('')||'<tr><td colspan="7">Noch keine Pakete.</td></tr>';
+ $('#legend').innerHTML=st.items.map(t=>`<div><span class="sw" style="background:${t.c}"></span>${esc(t.name)} · Stopp ${t.stop}</div>`).join('')}
+function readForm(){const g=id=>$(id).value;return{name:g('#f-name').trim()||'Paket',l:+g('#f-l'),w:+g('#f-w'),h:+g('#f-h'),kg:+g('#f-kg'),q:Math.max(1,+g('#f-q')|0),stop:Math.max(1,+g('#f-stop')|0),frag:g('#f-frag'),max:+g('#f-max')||0,up:$('#f-up').checked,pos:g('#f-pos')}}
+function fillForm(t){$('#f-name').value=t.name;$('#f-l').value=t.l;$('#f-w').value=t.w;$('#f-h').value=t.h;$('#f-kg').value=t.kg;$('#f-q').value=t.q;$('#f-stop').value=t.stop;$('#f-frag').value=t.frag;$('#f-max').value=t.max;$('#f-max').disabled=t.frag!=='b';$('#f-up').checked=t.up;$('#f-pos').value=t.pos}
+function addItem(t){t.c=t.c||COLORS[st.items.length%COLORS.length];st.items.push(t);renderItems();changed()}
+$('#f-frag').onchange=()=>{$('#f-max').disabled=$('#f-frag').value!=='b'};
+$('#f-add').onclick=()=>{const t=readForm();if(!(t.l>0&&t.w>0&&t.h>0)){$('#f-l').focus();return}
+ if(st.edit>=0){t.c=st.items[st.edit].c;st.items[st.edit]=t;st.edit=-1;$('#f-add').textContent='Hinzufügen';$('#ftitle').textContent='Paket hinzufügen';$('#f-cancel').hidden=true;renderItems();changed()}else addItem(t)};
+$('#f-cancel').onclick=()=>{st.edit=-1;$('#f-add').textContent='Hinzufügen';$('#ftitle').textContent='Paket hinzufügen';$('#f-cancel').hidden=true};
+$('#itab').onclick=e=>{const d=e.target.dataset;if(d.d!=null){st.items.splice(+d.d,1);renderItems();changed()}if(d.e!=null){st.edit=+d.e;fillForm(st.items[st.edit]);$('#f-add').textContent='Speichern';$('#ftitle').textContent='Paket ändern';$('#f-cancel').hidden=false;$('#f-name').focus()}};
+$('#s-sup').oninput=e=>{$('#s-supv').textContent=e.target.value;st.opt.sup=e.target.value/100;changed()};
+$('#s-heavy').onchange=e=>{st.opt.heavy=e.target.checked;changed()};
+
+/* ---------- Fahrzeuge ---------- */
+function renderTrucks(){$('#trucks').innerHTML=TRUCKS.map(t=>`<button class="tr" data-id="${t.id}" aria-pressed="${st.truck.id===t.id}"><span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="d">${nf(t.L)}×${nf(t.W)}×${nf(t.H)} cm<br>${nf(t.pay)} kg</span></button>`).join('')}
+function setTruck(t){st.truck={...t};renderTrucks();build3d();changed()}
+$('#trucks').onclick=e=>{const b=e.target.closest('.tr');if(b)setTruck(TRUCKS.find(t=>t.id===b.dataset.id))};
+$('#c-apply').onclick=()=>{const g=id=>$(id).value,a=g('#c-a'),b=g('#c-b');const br=g('#c-brand').trim(),mo=g('#c-model').trim();
+ setTruck({id:'own',name:[br,mo].filter(Boolean).join(' ')||'Eigenes Fahrzeug',sub:'eigene Maße',L:+g('#c-l'),W:+g('#c-w'),H:+g('#c-h'),pay:+g('#c-pay'),a:a===''?null:+a,b:b===''?null:+b,la:null,lb:null,ta:'Vorderachse',tb:'Hinterachse'});say(`Fahrzeug übernommen: ${st.truck.name}, ${nf(st.truck.L)}×${nf(st.truck.W)}×${nf(st.truck.H)} cm, ${nf(st.truck.pay)} kg Nutzlast.`)};
+
+/* ---------- Tabs ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+function showTab(t){$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+t);if(t==='photo')drawPh()}
+
+/* ---------- 3D ---------- */
+let R,S,C,OC,TG,meshes=[],cog,anim=null,lastT=0;
+const M=v=>v/100;
+function init3d(){if(!window.THREE||!THREE.OrbitControls){$('#v3').insertAdjacentHTML('beforeend','<p class="err">Die 3D-Bibliothek konnte nicht geladen werden. Ladeplan und Schritte funktionieren trotzdem.</p>');return}
+ R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));$('#v3').prepend(R.domElement);
+ S=new THREE.Scene();C=new THREE.PerspectiveCamera(38,1,.05,300);OC=new THREE.OrbitControls(C,R.domElement);OC.enableDamping=true;
+ S.add(new THREE.HemisphereLight(0xffffff,0x77736c,.95));const d=new THREE.DirectionalLight(0xffffff,.55);d.position.set(6,12,9);S.add(d);
+ cog=new THREE.Mesh(new THREE.SphereGeometry(.09,20,14),new THREE.MeshBasicMaterial({color:0xc8371e,depthTest:false}));cog.renderOrder=9;S.add(cog);
+ const el=$('#v3'),size=()=>{const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()};const ro=new ResizeObserver(size);ro.observe(el);size();
+ build3d();requestAnimationFrame(loop)}
+function label(txt){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='700 54px "Schibsted Grotesk",sans-serif';g.fillStyle='#c8371e';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,48);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(2,.375,1);return sp}
+function build3d(){if(!S)return;if(TG)S.remove(TG);TG=new THREE.Group();S.add(TG);const T=st.truck,L=M(T.L),W=M(T.W),H=M(T.H);
+ const fl=new THREE.Mesh(new THREE.BoxGeometry(L,.04,W),new THREE.MeshStandardMaterial({color:0x8d877e}));fl.position.set(L/2,-.02,W/2);TG.add(fl);
+ const box=new THREE.BoxGeometry(L,H,W),ed=new THREE.LineSegments(new THREE.EdgesGeometry(box),new THREE.LineBasicMaterial({color:0x6b655d}));ed.position.set(L/2,H/2,W/2);TG.add(ed);
+ const fw=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({color:0xc8371e,transparent:true,opacity:.12,side:THREE.DoubleSide}));fw.rotation.y=Math.PI/2;fw.position.set(0,H/2,W/2);TG.add(fw);
+ const lw=new THREE.Mesh(new THREE.PlaneGeometry(L,H),new THREE.MeshBasicMaterial({color:0x6b655d,transparent:true,opacity:.07,side:THREE.DoubleSide}));lw.position.set(L/2,H/2,0);TG.add(lw);
+ if(T.id!=='c20'&&T.id!=='c40'){const cab=new THREE.Mesh(new THREE.BoxGeometry(Math.min(2.2,L*.3),Math.min(H*1.05,3),W*.98),new THREE.MeshStandardMaterial({color:0x2a2724}));cab.position.set(-Math.min(2.2,L*.3)/2-.25,Math.min(H*1.05,3)/2,W/2);TG.add(cab)}
+ const l1=label('Stirnwand');l1.position.set(0,H+.35,W/2);TG.add(l1);const l2=label('Tür');l2.position.set(L,H+.35,W/2);TG.add(l2);
+ OC.target.set(L/2,H/3,W/2);C.position.set(L*1.02+2.2,Math.max(H*2.2,L*.42),W+Math.max(3.5,L*.62));OC.update()}
+function buildMeshes(){if(!S)return;for(const m of meshes)TG.remove(m);meshes=[];
+ for(const b of st.res.P){const t=st.items[b.u.ti],g=new THREE.BoxGeometry(Math.max(.01,M(b.dx)-.008),Math.max(.01,M(b.dz)-.008),Math.max(.01,M(b.dy)-.008));
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:t?t.c:'#999',roughness:.85}));
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:b.u.frag?0xc8371e:0x1b1915})));
+  m.userData.p=new THREE.Vector3(M(b.x+b.dx/2),M(b.z+b.dz/2),M(b.y+b.dy/2));m.position.copy(m.userData.p);m.visible=false;TG.add(m);meshes.push(m)}}
+function loop(t){requestAnimationFrame(loop);
+ if(st.playing&&st.res&&t-lastT>700/st.speed){if(st.step>=st.res.P.length){st.playing=false;syncPlay()}else{setStep(st.step+1,true);lastT=t}}
+ if(anim){const m=meshes[anim.i];if(m){const k=Math.min(1,(t-anim.t0)/(520/st.speed)),e=1-(1-k)**3,p=m.userData.p,sx=M(st.truck.L)+1.4;
+  m.position.set(sx+(p.x-sx)*e,p.y+.5*(1-e),p.z);m.material.emissive.setHex(k<1?0x3a1208:0x000000);if(k>=1){m.material.emissive.setHex(0x2a0c05);anim=null}}}
+ if(OC){OC.update();R.render(S,C)}}
+function setStep(k,animate){if(!st.res)return;const n=st.res.P.length;k=Math.max(0,Math.min(n,k));st.step=k;
+ meshes.forEach((m,i)=>{m.visible=i<k;m.position.copy(m.userData.p);m.material.emissive.setHex(i===k-1?0x2a0c05:0x000000)});
+ anim=animate&&k>0&&!reduced?{i:k-1,t0:performance.now()}:null;
+ $('#b-range').max=n;$('#b-range').value=k;
+ const s=stats(k);if(cog){cog.visible=s.w>0;cog.position.set(M(s.cx),M(s.cz),M(s.cy))}
+ renderStep();renderAxle()}
+function renderStep(){const P=st.res.P,k=st.step;
+ if(!k){$('#stepTxt').innerHTML=`<b>Bereit: ${P.length} Pakete in Ladereihenfolge</b><br><span class="note">Drücke „Abspielen“ oder gehe Schritt für Schritt. Der rote Punkt im Laderaum ist der aktuelle Ladungsschwerpunkt.</span>`;return}
+ const b=P[k-1],u=b.u,kipp=Math.abs(b.dz-u.h)>E;
+ $('#stepTxt').innerHTML=`<b>Schritt ${k} von ${P.length}: ${esc(u.name)}</b> <span class="tag">Stopp ${u.stop}</span>${u.frag?'<span class="tag z">zerbrechlich</span>':''}<br>`+
+ `Stelle das Paket <b>${nf(b.x)} cm</b> hinter die Stirnwand, <b>${nf(b.y)} cm</b> von der linken Seitenwand (in Fahrtrichtung), ${b.z<E?'<b>auf den Boden</b>':`auf Ebene <b>${nf(b.z)} cm</b>`}.<br>`+
+ `<span class="note">Ausrichtung: ${nf(b.dx)} cm in Fahrtrichtung, ${nf(b.dy)} cm quer, ${nf(b.dz)} cm hoch${kipp?' (gekippt)':''}${b.sup.length?`. Steht auf ${b.sup.length} Paket${b.sup.length>1?'en':''}`:''}.</span>`}
+function syncPlay(){$('#b-play').textContent=st.playing?'❚❚ Pause':'▶ Abspielen'}
+$('#b-play').onclick=()=>{if(!st.res)return;if(!st.playing&&st.step>=st.res.P.length)setStep(0);st.playing=!st.playing;lastT=0;syncPlay()};
+$('#b-prev').onclick=()=>{st.playing=false;syncPlay();setStep(st.step-1)};
+$('#b-next').onclick=()=>{st.playing=false;syncPlay();setStep(st.step+1,true)};
+$('#b-first').onclick=()=>{st.playing=false;syncPlay();setStep(0)};
+$('#b-last').onclick=()=>{st.playing=false;syncPlay();setStep(1e9)};
+$('#b-range').oninput=e=>{st.playing=false;syncPlay();setStep(+e.target.value)};
+$('#b-speed').onchange=e=>st.speed=+e.target.value;
+
+/* ---------- Berechnen ---------- */
+let tm,cbs=[];
+function changed(cb){if(cb)cbs.push(cb);clearTimeout(tm);tm=setTimeout(compute,180)}
+function compute(play){$('#busy').hidden=false;setTimeout(()=>{st.res=solve();buildMeshes();$('#busy').hidden=true;renderKpis();renderUnpl();
+ if(play===true&&!reduced){setStep(0);st.playing=true}else{st.playing=false;setStep(st.res.P.length)}syncPlay();
+ const f=cbs;cbs=[];f.forEach(c=>c())},30)}
+
+/* ---------- Assistent (Regel-Parser) ---------- */
+const msgs=[];
+function say(t,me){msgs.push({t,me});$('#msgs').innerHTML=msgs.map(m=>`<div class="m ${m.me?'me':'bot'}">${esc(m.t)}</div>`).join('');$('#msgs').scrollTop=1e9}
+const CHIPS=['8 Kisten 50x40x30 cm 12 kg Stopp 1','3 Glasvitrinen 80x40x120 cm 30 kg aufrecht','Gläser an die Tür','LKW Mega','LKW MAN 720x248x260 cm 6 t','Was passt nicht?','Hilfe'];
+$('#chips').innerHTML=CHIPS.map(c=>`<button type="button">${esc(c)}</button>`).join('');
+$('#chips').onclick=e=>{if(e.target.tagName==='BUTTON')handle(e.target.textContent)};
+$('#chatf').onsubmit=e=>{e.preventDefault();const v=$('#chatin').value.trim();if(v){handle(v);$('#chatin').value=''}};
+const num=s=>parseFloat(String(s).replace(',','.'));
+const HELP='So kannst du mit mir sprechen:\n• 12 Kartons 60x40x40 cm 15 kg Stopp 2\n• 4 Glasvitrinen 80x40x120 cm 30 kg zerbrechlich aufrecht\n• 2 Europaletten Höhe 150 cm 400 kg unten\n• Gläser auf Stopp 1 / Gläser an die Tür (ändert eine Position)\n• Kiste belastbar bis 50 kg\n• LKW Mega / LKW 7,5 t / LKW MAN 720x248x260 cm 6 t\n• berechnen, abspielen, liste, was passt nicht, alles löschen\nWenn Maße fehlen, frage ich nach oder du misst im Tab „Foto-Messung“.';
+function mods(t){const o={};let m;
+ if(/zerbrechlich|fragil|vorsicht|nichts drauf|nicht stapelbar|porzellan|keramik|spiegel|\bglas/.test(t))o.frag='z';
+ if((m=t.match(/(?:belastbar|stapelbar|max\.?)\s*(?:bis)?\s*(\d+(?:[.,]\d+)?)\s*kg/)))(o.frag='b',o.max=num(m[1]));
+ if(/aufrecht|diese seite oben|nicht kippen|stehend/.test(t))o.up=true;
+ if(/\b(unten|boden)\b/.test(t))o.pos='unten';else if(/\boben\b/.test(t)&&!o.up)o.pos='oben';else if(/tür|griffbereit|zuletzt rein|zuerst raus/.test(t))o.pos='tuer';
+ if((m=t.match(/(?:stopp?|halt|tour|lieferung)\s*(?:nr\.?)?\s*(\d+)/)))o.stop=+m[1];
+ return o}
+function dims(t){let m=t.match(/(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m\b)?/);
+ if(!m){const a=t.match(/länge\s*:?\s*(\d+(?:[.,]\d+)?)/),b=t.match(/breite\s*:?\s*(\d+(?:[.,]\d+)?)/),c=t.match(/höhe\s*:?\s*(\d+(?:[.,]\d+)?)/);if(a&&b&&c)m=[a[0]+b[0]+c[0],a[1],b[1],c[1],(t.match(/\b(mm|cm|m)\b/)||[])[1]]}
+ if(!m)return null;let v=[m[1],m[2],m[3]].map(num);const u=m[4];
+ if(u==='mm')v=v.map(x=>x/10);else if(u==='m'||(!u&&v.every(x=>x<=4)))v=v.map(x=>x*100);
+ return{l:Math.round(v[0]*10)/10,w:Math.round(v[1]*10)/10,h:Math.round(v[2]*10)/10,raw:m[0]}}
+function weight(t){const m=t.replace(/(?:belastbar|stapelbar|max\.?)\s*(?:bis)?\s*\d+(?:[.,]\d+)?\s*kg/,'').match(/(\d+(?:[.,]\d+)?)\s*(kg|kilo\w*|t\b|tonnen)/);if(!m)return null;return num(m[1])*(m[2][0]==='t'?1000:1)}
+const STOP=new Set(['stück','stk','mit','und','auf','je','cm','mm','kg','bitte','noch','dazu','die','der','das','ein','eine','einen','an','zur','zum','bis','tür','stopp','stop','höhe','breite','länge','zerbrechlich','aufrecht','unten','oben','boden','belastbar','pro','mal','neue','neues','füge','hinzu','paket','pakete']);
+function nameOf(t,raw){const q=raw.match(/["„“](.+?)["“”]/);if(q)return q[1];
+ const w=t.replace(/\d+(?:[.,]\d+)?/g,' ').split(/[^a-zäöüß-]+/).filter(x=>x.length>2&&!STOP.has(x));
+ if(!w.length)return 'Paket';const s=w[0];return s[0].toUpperCase()+s.slice(1)}
+function findType(n){const k=n.toLowerCase().slice(0,5);return st.items.find(t=>t.name.toLowerCase().startsWith(k)||t.name.toLowerCase().includes(n.toLowerCase()))}
+function describe(t){return `${t.q} × ${t.name} ${nf(t.l)}×${nf(t.w)}×${nf(t.h)} cm, ${nf(t.kg,1)} kg, Stopp ${t.stop}${t.frag==='z'?', zerbrechlich':t.frag==='b'?`, max. ${nf(t.max)} kg darauf`:''}${t.up?', aufrecht':''}${t.pos==='unten'?', am Boden':t.pos==='tuer'?', an der Tür':t.pos==='oben'?', eher oben':''}`}
+function afterCalc(){const r=st.res,s=stats(r.P.length);say(`Neuer Ladeplan: ${r.P.length} von ${r.total} Paketen geladen, ${nf(s.vol*100)} % Volumen, ${nf(s.w)} kg. ${r.un.length?`${r.un.length} Pakete passen nicht, Details unter „Nicht geladen“.`:'Alles passt.'}`)}
+function handle(raw){say(raw,true);const t=raw.toLowerCase().trim();let m;
+ if(/^(hilfe|help|\?|was kannst du)/.test(t))return say(HELP);
+ if(/alles löschen|reset|liste leeren/.test(t)){st.items=[];renderItems();changed(afterCalc);return say('Ladeliste geleert.')}
+ if(/^(liste|zeige|was ist geladen|übersicht)/.test(t))return say(st.items.length?st.items.map(describe).join('\n'):'Die Ladeliste ist leer.');
+ if(/passt nicht|nicht geladen|übrig/.test(t)){const u=st.res?st.res.un:[];return say(u.length?`${u.length} Pakete passen nicht:\n`+[...new Set(u.map(x=>x.u.name+': '+x.r))].join('\n'):'Alle Pakete passen in den Laderaum.')}
+ if(/abspielen|simulation|zeig mir wie|vorführen/.test(t)){setStep(0);st.playing=true;syncPlay();return say('Ich spiele die Beladung Schritt für Schritt ab.')}
+ if(/berechne|optimier|neu planen|^los$|^start/.test(t)){changed(afterCalc);return say('Ich berechne den Ladeplan.')}
+ if(/\b(lkw|fahrzeug|auflieger|trailer|container|transporter|kastenwagen|sprinter|megatrailer)\b/.test(t)){
+  const d=dims(t);if(d){const br=(raw.match(/\b(MAN|Mercedes(?:-Benz)?|Scania|Volvo|DAF|Iveco|Renault|Krone|Schmitz(?: Cargobull)?|Kögel|Ford|VW|Volkswagen)\b/i)||[])[0]||'';const p=weight(t)||Math.round(d.l*d.w*d.h/1e6*300);
+   setTruck({id:'own',name:(br?br+' ':'')+'eigenes Fahrzeug',sub:'eigene Maße',L:d.l,W:d.w,H:d.h,pay:p,a:null,b:null,ta:'Vorderachse',tb:'Hinterachse'});cbs.push(afterCalc);
+   return say(`Fahrzeug angelegt: ${st.truck.name}, ${nf(d.l)}×${nf(d.w)}×${nf(d.h)} cm, ${nf(p)} kg Nutzlast${weight(t)?'':' (geschätzt, bitte im Tab LKW korrigieren)'}.`)}
+  const id=/mega/.test(t)?'mega':/7[.,]5|koffer/.test(t)?'koffer':/transporter|sprinter|kastenwagen|3[.,]5/.test(t)?'van':/40/.test(t)?'c40':/20/.test(t)?'c20':/sattel|standard|plane|auflieger/.test(t)?'sattel':null;
+  if(id){const T=TRUCKS.find(x=>x.id===id);setTruck(T);cbs.push(afterCalc);return say(`Fahrzeug gewählt: ${T.name} (${nf(T.L)}×${nf(T.W)}×${nf(T.H)} cm, ${nf(T.pay)} kg).`)}
+  return say('Welches Fahrzeug? Zur Auswahl: Standard-Auflieger, Mega, 7,5 t, Transporter, 20- oder 40-Fuß-Container. Oder nenne Maße und Nutzlast, z. B. „LKW 720x248x260 cm 6 t“.')}
+ const d=dims(t),w=weight(t),o=mods(t);
+ if(st.pending){const p=st.pending;if(d)Object.assign(p,{l:d.l,w:d.w,h:d.h});if(w!=null)p.kg=w;if(/weiß nicht|keine ahnung|unbekannt/.test(t)&&p.kg==null){p.kg=10}Object.assign(p,o);return finishPending()}
+ let rest=t;if(d)rest=rest.replace(d.raw,' ');rest=rest.replace(/(?:stopp?|halt|tour|lieferung)\s*(?:nr\.?)?\s*\d+/g,' ').replace(/(?:belastbar|stapelbar|max\.?)\s*(?:bis)?\s*\d+(?:[.,]\d+)?\s*kg/g,' ').replace(/\d+(?:[.,]\d+)?\s*(kg|kilo\w*|t\b|tonnen)/g,' ').replace(/höhe\s*:?\s*\d+(?:[.,]\d+)?\s*(cm)?/,' ');
+ const q=(m=rest.match(/(\d+)\s*(?:x\b|×|stück|stk|mal)?/))?+m[1]:null,n=nameOf(rest,raw);
+ if(!d&&w==null&&q==null){const ex=findType(n);if(ex&&Object.keys(o).length){Object.assign(ex,o);renderItems();changed(afterCalc);return say('Geändert: '+describe(ex))}
+  if(!Object.keys(o).length)return say('Das habe ich nicht verstanden. Schreib zum Beispiel „12 Kartons 60x40x40 cm 15 kg Stopp 2“ oder „Hilfe“.')}
+ const p={name:n,q:q||1,stop:1,frag:'n',max:0,up:false,pos:'egal',...o};
+ if(d)Object.assign(p,{l:d.l,w:d.w,h:d.h});else if(/europalette|euro-palette|epal/.test(t)){const h=(t.match(/höhe\s*:?\s*(\d+(?:[.,]\d+)?)/)||[])[1];Object.assign(p,{l:120,w:80,h:h?num(h):150,up:true,_pal:!h})}
+ if(w!=null)p.kg=w;if(o.frag==='z'&&!/zerbrechlich|fragil|vorsicht|nichts drauf|nicht stapelbar/.test(t))p._auto=true;
+ st.pending=p;finishPending()}
+function finishPending(){const p=st.pending;
+ if(!(p.l>0)){return say(`Mir fehlen die Maße für „${p.name}“. Gib sie an (z. B. 60x40x30 cm) oder miss das Paket im Tab „Foto-Messung“.`)}
+ if(p.kg==null)return say(`Wie schwer ist ein „${p.name}“? (z. B. „12 kg“, oder „weiß nicht“ für einen Schätzwert von 10 kg)`);
+ st.pending=null;const notes=[];if(p._pal)notes.push('Europalette mit 120×80 cm und angenommener Höhe 150 cm angelegt.');if(p._auto)notes.push('Wegen des Namens habe ich es als zerbrechlich markiert. Schreib „belastbar bis X kg“, falls das nicht stimmt.');
+ delete p._pal;delete p._auto;addItem(p);cbs.push(afterCalc);say('Angelegt: '+describe(p)+(notes.length?'\n'+notes.join('\n'):''))}
+
+/* ---------- Foto-Messung (Homographie) ---------- */
+const ph={img:null,ref:[],H:null,m:[],last:null};
+function gauss(A,b){const n=b.length,X=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(X[r][c])>Math.abs(X[p][c]))p=r;if(Math.abs(X[p][c])<1e-12)return null;[X[c],X[p]]=[X[p],X[c]];for(let r=0;r<n;r++){if(r===c)continue;const f=X[r][c]/X[c][c];for(let k=c;k<=n;k++)X[r][k]-=f*X[c][k]}}return X.map((r,i)=>r[n]/r[i])}
+function homog(s,d){const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=s[i],[u,v]=d[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}const h=gauss(A,B);return h?h.concat(1):null}
+const hp=(h,[x,y])=>{const d=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/d,(h[3]*x+h[4]*y+h[5])/d]};
+const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function refDims(){const v=$('#ref').value;return v==='a4'?[29.7,21]:v==='card'?[8.56,5.4]:[+$('#refl').value,+$('#refs').value]}
+$('#ref').onchange=()=>{const own=$('#ref').value==='own',[a,b]=refDims();$('#refl').disabled=$('#refs').disabled=!own;if(!own){$('#refl').value=a;$('#refs').value=b}ph.ref=[];ph.H=null;ph.m=[];drawPh()};
+function setImg(src){const c=$('#pc'),k=Math.min(1,1400/src.width);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(src,0,0,c.width,c.height);ph.img=o;ph.ref=[];ph.H=null;ph.m=[];drawPh()}
+$('#ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{setImg(im);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+$('#ph-reset').onclick=()=>{ph.ref=[];ph.H=null;ph.m=[];ph.last=null;drawPh()};
+$('#ph-demo').onclick=()=>{const c=document.createElement('canvas');c.width=900;c.height=600;const g=c.getContext('2d');
+ g.fillStyle='#cfcac2';g.fillRect(0,0,900,600);g.fillStyle='#bdb7ae';g.fillRect(0,430,900,170);
+ const top=[[190,190],[600,150],[720,300],[270,360]],Hd=homog([[0,0],[60,0],[60,40],[0,40]],top);
+ const poly=(pts,fill)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle='#5a4630';g.lineWidth=2;g.stroke()};
+ poly([[270,360],[720,300],[720,480],[270,550]],'#b88a55');poly([[600,150],[720,300],[720,480],[600,320]],'#a77a48');poly(top,'#d4a56c');
+ poly([[30,6],[30,34],[22,34],[22,6]].map(p=>hp(Hd,[p[0]-9,p[1]-0])),'#c49a64');
+ poly([[8,6],[37.7,6],[37.7,27],[8,27]].map(p=>hp(Hd,p)),'#fbfaf7');
+ g.fillStyle='#4a4038';g.font='20px sans-serif';g.fillText('Beispiel (gezeichnet): Karton mit A4-Blatt auf der Oberseite',24,40);
+ setImg(c);$('#ph-st').textContent='Beispiel geladen. Klicke die 4 Ecken des weißen A4-Blatts der Reihe nach, im Uhrzeigersinn.'};
+$('#pc').onclick=e=>{if(!ph.img)return;const c=$('#pc'),r=c.getBoundingClientRect(),p=[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];
+ if(ph.ref.length<4){ph.ref.push(p);if(ph.ref.length===4){const[Lr,Sr]=refDims(),R4=ph.ref,lf=dd(R4[0],R4[1])>=dd(R4[1],R4[2]);const dst=lf?[[0,0],[Lr,0],[Lr,Sr],[0,Sr]]:[[0,0],[Sr,0],[Sr,Lr],[0,Lr]];ph.H=homog(R4,dst)}}
+ else{if(ph.m.length>=2)ph.m=[];ph.m.push(p);if(ph.m.length===2&&ph.H)ph.last=dd(hp(ph.H,ph.m[0]),hp(ph.H,ph.m[1]))}
+ drawPh()};
+function drawPh(){const c=$('#pc'),g=c.getContext('2d');
+ if(!ph.img){g.fillStyle=getComputedStyle(document.body).getPropertyValue('--soft')||'#eee';g.fillRect(0,0,c.width,c.height);g.fillStyle='#8a847b';g.font='22px sans-serif';g.textAlign='center';g.fillText('Noch kein Bild geladen',c.width/2,c.height/2);g.textAlign='left';return}
+ g.drawImage(ph.img,0,0);const s=Math.max(2,c.width/450);
+ const dot=(p,col)=>{g.beginPath();g.arc(p[0],p[1],5*s,0,7);g.fillStyle=col;g.fill();g.lineWidth=s;g.strokeStyle='#fff';g.stroke()};
+ if(ph.ref.length){g.beginPath();ph.ref.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(ph.ref.length===4)g.closePath();g.strokeStyle='#2f6f8f';g.lineWidth=2*s;g.stroke();ph.ref.forEach(p=>dot(p,'#2f6f8f'))}
+ if(ph.m.length){g.beginPath();g.moveTo(...ph.m[0]);if(ph.m[1])g.lineTo(...ph.m[1]);g.strokeStyle='#c8371e';g.lineWidth=3*s;g.stroke();ph.m.forEach(p=>dot(p,'#c8371e'));
+  if(ph.m.length===2&&ph.last!=null){const mid=[(ph.m[0][0]+ph.m[1][0])/2,(ph.m[0][1]+ph.m[1][1])/2],t=nf(ph.last,1)+' cm';g.font=`700 ${11*s}px sans-serif`;const w=g.measureText(t).width;g.fillStyle='#c8371e';g.fillRect(mid[0]-w/2-6,mid[1]-14*s,w+12,16*s);g.fillStyle='#fff';g.fillText(t,mid[0]-w/2,mid[1]-2*s)}}
+ $('#ph-st').textContent=ph.ref.length<4?`Referenz: Klicke Ecke ${ph.ref.length+1} von 4 (der Reihe nach, im Uhrzeigersinn).`:!ph.H?'Referenzpunkte ungültig, bitte zurücksetzen.':ph.m.length<2?'Referenz gesetzt. Klicke Anfang und Ende einer Paketkante auf derselben Fläche.':`Gemessen: ${nf(ph.last,1)} cm. Übernimm den Wert als Länge, Breite oder Höhe, oder miss die nächste Kante.`}
+$$('[data-as]').forEach(b=>b.onclick=()=>{if(ph.last!=null)$('#m-'+b.dataset.as).value=Math.round(ph.last)});
+$('#m-use').onclick=()=>{['l','w','h'].forEach(k=>{const v=$('#m-'+k).value;if(v)$('#f-'+k).value=v});if(st.pending&&$('#m-l').value&&$('#m-w').value&&$('#m-h').value){Object.assign(st.pending,{l:+$('#m-l').value,w:+$('#m-w').value,h:+$('#m-h').value});showTab('chat');finishPending()}else showTab('items')};
+
+/* ---------- Start ---------- */
+renderItems();renderTrucks();drawPh();init3d();
+say('Hallo! Ich bin dein Lade-Assistent. Beschreibe mir die Pakete oder das Fahrzeug in normalen Sätzen. Beispiel: „6 Kisten 80x60x50 cm 25 kg Stopp 2 zerbrechlich“.\nUnten liegt schon ein Beispielauftrag für einen 7,5-Tonner.');
+compute(true);
+}
+</script>
+</body></html>

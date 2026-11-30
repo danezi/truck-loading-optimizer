@@ -1,0 +1,1501 @@
+# Project plan of the Truck Loading Optimizer (TLO).
+#
+# Single source of truth for steps and their status (CLAUDE.md section 5).
+# Rendered to docs/plan/PROJECT_PLAN.docx with `make plan`.
+#
+# Step fields:
+#   id                  P<phase>.<nn>, unique
+#   phase               0..3
+#   title               short imperative title
+#   description         what the step does and why
+#   deliverables        list of concrete outputs (files, features)
+#   acceptance_criteria list of testable criteria
+#   requirement_ids     IDs from docs/SPECIFICATION_FR.md (may be empty for tooling steps)
+#   depends_on          list of step IDs that must be done first
+#   status              todo | in_progress | done
+#   completed_on        YYYY-MM-DD when done, else null
+#   pr                  pull request number when done, else null
+#   level               optional; "epic" for coarse steps of phases 2 and 3
+
+meta:
+  title: Truck Loading Optimizer
+  subtitle: Project plan
+  version: "1.0"
+  last_updated: "2026-11-30"
+
+phases:
+  - id: 0
+    name: Phase 0 - Foundation
+    goal: >-
+      Repository, tooling, CI/CD, devcontainer, plan generator, requirements index, ADRs,
+      Claude Code subagents and skills, security baseline. CI is green from day one.
+  - id: 1
+    name: Phase 1 - MVP pilot (Lot 1)
+    goal: >-
+      Domain model, engine, independent validator, physics checks, API and database, fleet,
+      articles and load lists, rental mode, web app with step-by-step 3D simulation, final
+      control view, PDF documents, CSV import, PWA offline basics, i18n fr/de/en.
+  - id: 2
+    name: Phase 2 - Integrations and AI (Lot 2)
+    goal: >-
+      Public API and webhooks, ERP/WMS/TMS connectors, SSO, LLM assistant with function calling,
+      vision levels N1/N2, multi-vehicle planning, security hardening, GDPR documentation.
+  - id: 3
+    name: Phase 3 - Expertise (Lot 3)
+    goal: >-
+      Learning from expert corrections, measuring station (N3), online re-optimization,
+      dashboards, damage feedback loop.
+
+steps:
+  # ---------------------------------------------------------------------------------------------
+  # Phase 0 - Foundation
+  # ---------------------------------------------------------------------------------------------
+  - id: P0.01
+    phase: 0
+    title: Bootstrap the repository and the project plan
+    description: >-
+      Initialise git, add repository basics and the project plan with its deterministic Word
+      generator, then make the initial commit on main and push it to GitHub.
+    deliverables:
+      - .gitignore, .gitattributes (LF line endings), .editorconfig
+      - LICENSE (proprietary, all rights reserved)
+      - .github/authorship.json with the owner email
+      - docs/plan/plan.yaml, tools/plan/build_plan_docx.py, docs/plan/PROJECT_PLAN.docx
+      - tools/plan/tests (determinism and schema tests), Makefile with the plan target
+    acceptance_criteria:
+      - make plan regenerates PROJECT_PLAN.docx; two renders of the same YAML are byte-identical (test)
+      - The generator rejects an invalid plan (unknown status, missing field, unknown dependency) (test)
+      - Initial commit is authored by the owner identity and contains no AI trailer
+      - main is pushed to github.com/danezi/truck-loading-optimizer
+    requirement_ids: []
+    depends_on: []
+    status: in_progress
+    completed_on: null
+    pr: null
+
+  - id: P0.02
+    phase: 0
+    title: Create the monorepo skeleton
+    description: >-
+      Create the folder layout of CLAUDE.md section 3 as a uv workspace (Python) and a pnpm
+      workspace (TypeScript). Each package gets a minimal tested hello module so CI is green.
+    deliverables:
+      - pyproject.toml (uv workspace) with packages/domain, packages/engine, packages/validator, services/api
+      - pnpm-workspace.yaml, package.json with packageManager field, apps/web (Vite + React + TS)
+      - Hello module and one passing test per package
+      - Committed uv.lock and pnpm-lock.yaml
+    acceptance_criteria:
+      - uv sync and pnpm install succeed from a clean clone
+      - uv run pytest and pnpm test pass in every package
+      - packages/validator does not import packages/engine (import-linter contract passes)
+    requirement_ids: [OP-07, QL-02]
+    depends_on: [P0.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.03
+    phase: 0
+    title: Make the environment reproducible
+    description: >-
+      Pin tool versions, add the VS Code devcontainer, docker compose for PostgreSQL, a
+      Dockerfile for the API and the Makefile entry points.
+    deliverables:
+      - .python-version, packageManager pin, .nvmrc
+      - .devcontainer/ (Python, Node, pnpm, uv, docker-in-docker), works on Windows + WSL2
+      - docker-compose.yml (PostgreSQL), services/api/Dockerfile, .env.example
+      - Makefile targets setup, dev, check, test, plan, docs, release
+    acceptance_criteria:
+      - make setup then make check pass in the devcontainer from a clean clone
+      - docker compose up starts PostgreSQL and the hello API answers on /health
+      - No secret is committed (.env is ignored, .env.example has placeholders only)
+    requirement_ids: [OP-05]
+    depends_on: [P0.02]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.04
+    phase: 0
+    title: Set up Python quality tooling
+    description: >-
+      Configure ruff (including pydocstyle D rules), mypy --strict, pytest with hypothesis and
+      coverage gates, and the requirement marker used by the traceability tool.
+    deliverables:
+      - Ruff and mypy configuration in pyproject.toml
+      - pytest configuration with the req marker and coverage thresholds per package
+      - Tests for tools/git/check_commit_msg.py and tools/git/check_authorship.py
+    acceptance_criteria:
+      - ruff check, ruff format --check and mypy --strict report zero errors
+      - Coverage gate fails below 85 % for domain, engine, validator and below 70 % elsewhere
+      - A public function without docstring makes the lint fail (verified once)
+    requirement_ids: [QL-01]
+    depends_on: [P0.02]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.05
+    phase: 0
+    title: Set up TypeScript quality tooling
+    description: >-
+      Configure strict TypeScript, eslint with the jsdoc plugin, prettier, vitest and Playwright
+      for the web app.
+    deliverables:
+      - eslint.config.js (typescript-eslint, jsdoc, react hooks), prettier config
+      - vitest configuration with coverage, Playwright configuration and one smoke test
+    acceptance_criteria:
+      - pnpm lint, pnpm typecheck, pnpm test and pnpm e2e pass
+      - An exported function without TSDoc makes the lint fail (verified once)
+    requirement_ids: []
+    depends_on: [P0.02]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.06
+    phase: 0
+    title: Add pre-commit hooks and secret scanning
+    description: >-
+      Configure pre-commit with formatting, linting, gitleaks and the commit-msg hook that rejects
+      AI attribution, so problems are caught before a commit exists.
+    deliverables:
+      - .pre-commit-config.yaml (ruff, prettier, gitleaks, check_commit_msg as commit-msg hook)
+      - make setup installs the hooks
+    acceptance_criteria:
+      - A commit message with a Co-authored-by trailer is rejected locally
+      - A file containing a fake secret is rejected by gitleaks
+      - pre-commit run --all-files passes on the repository
+    requirement_ids: [SE-03]
+    depends_on: [P0.04, P0.05]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.07
+    phase: 0
+    title: Create the CI workflow
+    description: >-
+      Add ci.yml running on every pull request and push to main - lint, type check, tests with
+      coverage gates, web build, API Docker image build and the authorship job - with uv and pnpm
+      caching and third-party actions pinned to a commit SHA.
+    deliverables:
+      - .github/workflows/ci.yml with jobs python, web, docker, authorship
+      - make check runs the same commands as CI
+    acceptance_criteria:
+      - CI is green on the pull request of this step
+      - The authorship job fails on a test branch with a foreign author email or an AI trailer
+      - Every third-party action is pinned to a full commit SHA
+    requirement_ids: [QL-01, SE-03]
+    depends_on: [P0.03, P0.06]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.08
+    phase: 0
+    title: Protect the main branch
+    description: >-
+      Require pull requests and the CI status checks (including authorship) on main, forbid force
+      pushes and deletions. Applied with gh api, or documented steps if permissions do not allow it.
+    deliverables:
+      - Branch protection on main (PR required, required checks, no force push, linear history)
+      - docs/development.md section describing the protection
+    acceptance_criteria:
+      - gh api repos/danezi/truck-loading-optimizer/branches/main/protection shows the rules
+      - A direct push to main is rejected
+    requirement_ids: [SE-03]
+    depends_on: [P0.07]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.09
+    phase: 0
+    title: Add the security workflows
+    description: >-
+      Add security.yml (CodeQL for Python and TypeScript, dependency review on PRs, gitleaks, a
+      CycloneDX SBOM as artifact), Dependabot security alerts only, and a weekly deps-check.yml
+      that reports outdated dependencies without opening pull requests.
+    deliverables:
+      - .github/workflows/security.yml, .github/workflows/deps-check.yml
+      - Dependabot security alerts enabled, no version-update configuration
+    acceptance_criteria:
+      - security.yml is green and the SBOM artifact is downloadable
+      - No bot is able to open pull requests or commit to the repository
+    requirement_ids: [SE-03]
+    depends_on: [P0.07]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.10
+    phase: 0
+    title: Add the release workflow
+    description: >-
+      make release generates the changelog with git-cliff locally, creates an annotated tag and a
+      GitHub release; release.yml builds and pushes the API image to GHCR tagged by version and
+      digest. No commit is ever created by CI.
+    deliverables:
+      - cliff.toml, CHANGELOG.md, make release, .github/workflows/release.yml
+    acceptance_criteria:
+      - make release refuses to run on a dirty tree or outside main
+      - A dry run produces the changelog from Conventional Commits
+      - release.yml has no write access to repository contents
+    requirement_ids: [QL-03]
+    depends_on: [P0.07]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.11
+    phase: 0
+    title: Add repository hygiene files
+    description: >-
+      Add the files that make the project easy to understand and contribute to.
+    deliverables:
+      - README.md (what, why, quick start, Mermaid architecture, status badge, doc links)
+      - CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, CODEOWNERS
+      - PR template with checklist, issue templates (bug, feature, requirement)
+    acceptance_criteria:
+      - Quick start in at most 5 commands works from a clean clone
+      - PR template contains the checklist items tests, plan updated, requirement IDs, docs
+    requirement_ids: []
+    depends_on: [P0.03]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.12
+    phase: 0
+    title: Create the documentation site
+    description: >-
+      MkDocs Material site with all pages of CLAUDE.md section 8b as skeletons, architecture with
+      C4 diagrams in Mermaid, development guide and glossary; docs.yml builds it in strict mode
+      and publishes it to GitHub Pages from main (after owner approval).
+    deliverables:
+      - mkdocs.yml, docs/index.md, architecture.md, domain-model.md, algorithms.md, api.md,
+        development.md, testing.md, security.md, privacy.md, user-guide/{fr,de,en}, glossary.md
+      - .github/workflows/docs.yml, make docs
+    acceptance_criteria:
+      - mkdocs build --strict passes locally and in CI
+      - GitHub Pages publication is enabled only after the owner approved it
+    requirement_ids: []
+    depends_on: [P0.07]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.13
+    phase: 0
+    title: Build the English requirements index
+    description: >-
+      Translate every requirement of the specification into a machine-readable index (ID, short
+      English title, priority M/S/C, phase) rendered to docs/requirements.md. The index feeds
+      the traceability tool.
+    deliverables:
+      - docs/requirements/requirements.yaml, docs/requirements.md (generated)
+    acceptance_criteria:
+      - Every ID found in docs/SPECIFICATION_FR.md is in the index exactly once (test)
+      - Every entry has priority M, S or C and a phase 0..3
+    requirement_ids: []
+    depends_on: [P0.12]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.14
+    phase: 0
+    title: Write the founding ADRs
+    description: >-
+      Record the architecture decisions taken so far in MADR format.
+    deliverables:
+      - docs/adr/0001-record-architecture-decisions.md
+      - ADRs for the stack, the monorepo, the independent validator (N-version, no shared rule
+        code), the determinism policy and the pure-Python engine (versus Rust/C++ in spec 10.1)
+    acceptance_criteria:
+      - ADRs are listed in the docs navigation and mkdocs build --strict passes
+    requirement_ids: [OP-05, OP-07, QL-02, QL-03]
+    depends_on: [P0.12]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.15
+    phase: 0
+    title: Write the first threat model
+    description: >-
+      STRIDE threat model of the target architecture (web, API, database, engine, AI ports,
+      imports), with mitigations mapped to requirements and planned steps.
+    deliverables:
+      - docs/threat-model.md, first versions of docs/security.md and docs/privacy.md
+    acceptance_criteria:
+      - Every STRIDE category has at least one threat with a mitigation or an accepted risk
+      - Every mitigation references a requirement ID or a plan step
+    requirement_ids: [SE-01, SE-02, SE-03, SE-05, PD-01, PD-02, PD-03]
+    depends_on: [P0.12]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.16
+    phase: 0
+    title: Build the traceability tool
+    description: >-
+      tools/traceability scans pytest markers and vitest describe tags, generates
+      docs/traceability.md and fails CI if a must-have requirement of the current phase has no test.
+    deliverables:
+      - tools/traceability with tests, docs/traceability.md, CI step in ci.yml
+    acceptance_criteria:
+      - The tool finds markers in Python and TypeScript test files (tests on fixtures)
+      - CI fails when an M requirement of the current phase has no test (verified on a fixture)
+      - Unknown requirement IDs in markers are reported as errors
+    requirement_ids: [QL-01]
+    depends_on: [P0.13, P0.07]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.17
+    phase: 0
+    title: Add the Claude Code subagents
+    description: >-
+      Add the project subagents architect, domain-expert, test-engineer, code-reviewer,
+      security-reviewer, docs-writer and ui-designer with focused prompts and minimal tools;
+      reviewers are read-only.
+    deliverables:
+      - .claude/agents/*.md (7 files, current Claude Code format)
+    acceptance_criteria:
+      - Each agent has a name, description, tool list and system prompt; reviewers have no write tools
+    requirement_ids: []
+    depends_on: [P0.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.18
+    phase: 0
+    title: Add Claude Code skills, permissions and hooks
+    description: >-
+      Add the next-step, update-plan and phase-gate skills, safe permissions and hooks (format and
+      lint after edits, block destructive commands) while keeping the attribution settings.
+    deliverables:
+      - .claude/skills/next-step, update-plan, phase-gate
+      - .claude/settings.json (permissions allow/ask/deny, hooks), hook scripts with tests
+    acceptance_criteria:
+      - The hook blocks rm -rf /, git push --force to main and git reset --hard on main (tests)
+      - 'attribution stays {"commit": "", "pr": ""}'
+    requirement_ids: []
+    depends_on: [P0.17, P0.04]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P0.19
+    phase: 0
+    title: Prepare the Phase 0 gate
+    description: >-
+      Verify every Phase 0 acceptance criterion, write the gate report and stop for approval.
+    deliverables:
+      - docs/reports/phase-0-gate.md, updated plan
+    acceptance_criteria:
+      - All Phase 0 steps are done, CI and security workflows are green on main
+      - The owner approved the gate
+    requirement_ids: []
+    depends_on: [P0.08, P0.09, P0.10, P0.11, P0.14, P0.15, P0.16, P0.18]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # ---------------------------------------------------------------------------------------------
+  # Phase 1 - MVP pilot (Lot 1)
+  # ---------------------------------------------------------------------------------------------
+
+  # Domain model ---------------------------------------------------------------------------------
+  - id: P1.01
+    phase: 1
+    title: Define units, geometry and core value types
+    description: >-
+      Shared value types in packages/domain - lengths in cm, masses in kg, forces in N, the
+      vehicle coordinate system (x from headboard to doors, y from left wall, z from floor),
+      boxes, orientations - with conversion only at the boundary.
+    deliverables:
+      - packages/domain units, geometry and orientation modules with property-based tests
+    acceptance_criteria:
+      - The 6 axis-aligned orientations are generated without duplicates for any dimensions (property test)
+      - Unit conversions round-trip within tolerance (property test)
+    requirement_ids: [OP-05]
+    depends_on: [P0.19]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.02
+    phase: 1
+    title: Model vehicles
+    description: >-
+      Vehicle model with body type, usable interior, doors and side openings, weights (GVW, tare,
+      payload, axle limits, minimum steering axle load), axle and kingpin geometry, forbidden or
+      reduced zones, floor data and equipment.
+    deliverables:
+      - packages/domain vehicle models with Pydantic validation and tests
+    acceptance_criteria:
+      - Inconsistent vehicles are rejected (payload above GVW minus tare, door larger than body, zone outside body)
+      - Every field carries its unit in its name or type
+    requirement_ids: [FL-01, FL-02, FL-03, FL-04, FL-05, FL-06, FL-07]
+    depends_on: [P1.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.03
+    phase: 1
+    title: Model articles and load units
+    description: >-
+      Article model with load unit shape (box, pallet, cylinder standing/lying, long goods, bag,
+      IBC, machine with offset centre of gravity, roll cage), content category, packaging data
+      (BCT/ECT, flute class), orientation and stacking rules, ADR data and temperature range.
+    deliverables:
+      - packages/domain article models, shape types and tests
+    acceptance_criteria:
+      - Each shape type yields a bounding box and admissible orientations (tests per shape)
+      - An offset centre of gravity outside the bounding box is rejected
+      - ADR data requires UN number, class and packing group when present
+    requirement_ids: [MA-01, MA-02, MA-03, MA-04, MA-05, MA-06, MA-07]
+    depends_on: [P1.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.04
+    phase: 1
+    title: Model load lists, stops and priorities
+    description: >-
+      Load list with free lines (quantity, dimensions, weight, content, remarks), grouping by stop,
+      customer or room, priorities (mandatory, desired, optional), desired positions and
+      assembled/disassembled variants.
+    deliverables:
+      - packages/domain load list models and tests
+    acceptance_criteria:
+      - A load list expands to individual load units deterministically (same order every time)
+      - Stops are ordered and every unit references an existing stop
+    requirement_ids: [LI-01, LI-04, LI-05, SA-06, SA-07]
+    depends_on: [P1.03]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.05
+    phase: 1
+    title: Model load plans, violations and reasons
+    description: >-
+      Plan model - placements (position, orientation, loading rank, supports, received load),
+      loading sequence, unplaced units with a typed reason, violations with requirement IDs, and
+      the engine and rule-set versions used.
+    deliverables:
+      - packages/domain plan, violation and reason models; stable JSON serialisation
+    acceptance_criteria:
+      - Serialising the same plan twice gives byte-identical JSON (test)
+      - Every reason and violation type maps to at least one requirement ID
+    requirement_ids: [CA-06, OP-05, OP-06, QL-03]
+    depends_on: [P1.02, P1.04]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.06
+    phase: 1
+    title: Add versioned rule sets and parameters
+    description: >-
+      Versioned, dated rule sets (legal weights per country, acceleration coefficient sets VDI/CTU,
+      packaging factors, safety factor, support ratio, gap threshold) loaded as data so rules can
+      change without redeployment; the strictest set of the crossed countries applies.
+    deliverables:
+      - packages/domain rule set schema, default rule set data with cited sources, loader and tests
+    acceptance_criteria:
+      - Selecting several countries yields the strictest limit for every value (property test)
+      - Every numeric default cites its source; unverified values are flagged as such
+    requirement_ids: [RG-02, AR-01, EM-02]
+    depends_on: [P1.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.07
+    phase: 1
+    title: Check data quality before calculation
+    description: >-
+      Detect missing or suspicious data (no dimensions, implausible density), estimate missing
+      weights from category density and flag them, apply the conservative fragility default.
+    deliverables:
+      - packages/domain data-quality module and tests
+    acceptance_criteria:
+      - A unit without dimensions is reported and never placed
+      - An estimated weight is flagged as estimated in the plan
+      - Missing fragility information leads to limited stacking, never unlimited
+    requirement_ids: [SA-05, DM-01, DM-02, DM-03]
+    depends_on: [P1.04, P1.06]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.08
+    phase: 1
+    title: Add content categories and compatibility rules
+    description: >-
+      Default handling rules per content category (spec 4.3) and the compatibility matrix
+      (forbidden, allowed with separation, allowed) with "never above" and "never next to" rules.
+      Reviewed by the domain-expert subagent.
+    deliverables:
+      - Category defaults and compatibility matrix as data, tests
+    acceptance_criteria:
+      - Every category of spec 4.3 has defaults; article-level overrides take precedence
+      - The matrix is symmetric where the rule is symmetric (test)
+    requirement_ids: [CO-01, CO-02, MA-02]
+    depends_on: [P1.03, P1.06]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # Independent validator -------------------------------------------------------------------------
+  - id: P1.09
+    phase: 1
+    title: "Validator: geometry, zones and doors"
+    description: >-
+      Independent checks for inside bounds, no overlap, forbidden or reduced zones and passage
+      through the door opening.
+    deliverables:
+      - packages/validator geometry checks with violations carrying requirement IDs
+    acceptance_criteria:
+      - Random overlapping and out-of-bounds plans are always detected (property tests)
+      - A unit larger than the door opening is reported
+    requirement_ids: [FL-02, FL-07, LO-04]
+    depends_on: [P1.05]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.10
+    phase: 1
+    title: "Validator: support, stacking and orientation"
+    description: >-
+      Minimum support area, four-corner support for rigid loads, no floating unit in loading
+      order, admissible orientations, "this side up", nothing on top, maximum levels.
+    deliverables:
+      - packages/validator support, stacking and orientation checks with tests
+    acceptance_criteria:
+      - A unit with support below the configured ratio is reported (property test)
+      - A unit resting on a "nothing on top" unit is reported
+      - A unit placed before its supports in the sequence is reported
+    requirement_ids: [ST-01, ST-03, MA-04, MA-05]
+    depends_on: [P1.05]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.11
+    phase: 1
+    title: "Physics: packaging strength (BCT, McKee)"
+    description: >-
+      Admissible load per carton - measured BCT, else McKee estimate from ECT, thickness and
+      perimeter, else a prudent default per flute class - reduced by humidity, duration, overhang
+      and stacking factors, a dynamic factor and the safety factor. Reviewed by domain-expert.
+    deliverables:
+      - Packaging strength module with documented formula, unit conversion and tests
+    acceptance_criteria:
+      - Data priority measured > estimated > default is respected (tests)
+      - McKee estimate matches reference values within 1 % (tests with cited examples)
+      - Admissible load decreases monotonically with humidity factor (property test)
+    requirement_ids: [EM-01, EM-02, EM-05]
+    depends_on: [P1.06, P1.03]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.12
+    phase: 1
+    title: "Physics: load propagation and crush check"
+    description: >-
+      Propagate each unit's load to its supports in proportion to contact area down to the floor,
+      penalise straddling and overhang, and compare with the admissible load.
+    deliverables:
+      - Load propagation module and validator check with tests
+    acceptance_criteria:
+      - Total load reaching the floor equals the total weight (property test)
+      - A carton loaded above its admissible load is reported with its requirement ID
+    requirement_ids: [EM-03, EM-04]
+    depends_on: [P1.10, P1.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.13
+    phase: 1
+    title: "Physics: payload, axle loads and centre of gravity"
+    description: >-
+      Payload check, 3D centre of gravity, axle loads with the lever model of spec 5.2 for the full
+      plan and after each delivery stop, minimum steering axle load, lateral offset and high centre
+      of gravity warnings, concentrated loads against the vehicle load curve.
+    deliverables:
+      - Axle load, centre of gravity and load curve modules, validator checks, tests
+    acceptance_criteria:
+      - Lever model matches hand-calculated reference cases (tests)
+      - Axle overload or underload after any stop is reported (property test over stop sequences)
+    requirement_ids: [RG-01, RE-01, RE-02, RE-03, FL-03, FL-04]
+    depends_on: [P1.05, P1.06]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.14
+    phase: 1
+    title: "Validator: delivery order, ADR, food and temperature"
+    description: >-
+      No unit of a later stop blocks a unit of an earlier stop; ADR 7.5.2 mixed loading table,
+      7.5.4 food separation (partition, intermediate units or 0.8 m), ADR units accessible, upright
+      and never under heavy loads; temperature range against vehicle class; content compatibility.
+      ADR table data must come from a verified source. Reviewed by domain-expert.
+    deliverables:
+      - Validator checks and verified rule data with sources, tests
+    acceptance_criteria:
+      - A blocked earlier-stop unit is always detected (property test)
+      - Forbidden ADR combinations from the table are rejected (table-driven tests)
+      - Food and class 6.1 closer than 0.8 m without separation are rejected
+      - A unit outside the vehicle temperature range is rejected
+    requirement_ids: [AD-01, AD-02, AD-04, TE-01, CO-01, CO-02, LI-04]
+    depends_on: [P1.08, P1.09]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.15
+    phase: 1
+    title: "Physics: tipping, blocking and gap detection"
+    description: >-
+      Tipping criterion b / (2 h_G) >= c forward and sideways with configurable coefficients,
+      front wall blocking capacity by body certification, gap detection above a threshold with
+      securing hints (airbags, wedges, bars, fill material). Output is decision support only.
+    deliverables:
+      - Tipping, front wall and gap modules, securing hints, tests
+    acceptance_criteria:
+      - Tipping check matches reference cases for VDI default coefficients (tests)
+      - Every gap above the threshold produces a hint (property test)
+      - Every result carries the decision-support notice
+    requirement_ids: [AR-01, AR-02, AR-03, AR-04, AR-07, RP-04]
+    depends_on: [P1.13]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # Engine ----------------------------------------------------------------------------------------
+  - id: P1.16
+    phase: 1
+    title: "Engine: extreme-point constructive heuristic"
+    description: >-
+      Extreme-point placement (Crainic, Perboli, Tadei) with a pluggable scoring function, seeded
+      RNG, its own implementation of the hard constraints, and the loading sequence.
+    deliverables:
+      - packages/engine constructive heuristic, scoring interface, tests
+    acceptance_criteria:
+      - Same input and seed give a byte-identical plan (test)
+      - Every plan produced on random instances passes the validator with zero violations (property test)
+    requirement_ids: [CA-01, OP-05, OP-07]
+    depends_on: [P1.12, P1.13, P1.14]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.17
+    phase: 1
+    title: "Engine: objectives, priorities and unplaced reasons"
+    description: >-
+      Configurable objectives (count, volume, weight, value, priority), mandatory units first,
+      payload-aware pre-selection when weight is the bottleneck, and an exact reason for every
+      unplaced unit.
+    deliverables:
+      - Objective configuration, pre-selection, reason attribution, tests
+    acceptance_criteria:
+      - 100 % of unplaced units have a typed reason (property test)
+      - Mandatory units are never dropped for optional ones when a feasible plan exists (tests)
+    requirement_ids: [CA-04, CA-06, OP-06, SA-06]
+    depends_on: [P1.16]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.18
+    phase: 1
+    title: "Engine: wall and layer builder"
+    description: >-
+      Build walls or layers for homogeneous loads (pallets, identical cartons), faster to execute
+      for the loader.
+    deliverables:
+      - Wall/layer builder and selection logic, tests
+    acceptance_criteria:
+      - On homogeneous golden scenarios the fill rate is at least that of the extreme-point heuristic
+    requirement_ids: [CA-01]
+    depends_on: [P1.16]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.19
+    phase: 1
+    title: "Engine: multi-start and ALNS improvement"
+    description: >-
+      Improvement metaheuristic on order and orientation (multi-start + ALNS) under a time budget,
+      deterministic with the seed; secondary criteria (low and centred CoG, few gaps, grouping).
+    deliverables:
+      - Improvement loop with time budget and seeded RNG, tests
+    acceptance_criteria:
+      - The improved plan is never worse than the constructive one on the objective (property test)
+      - Deterministic for a fixed seed and a fixed iteration budget (test)
+    requirement_ids: [CA-01, CA-04, OP-05]
+    depends_on: [P1.17]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.20
+    phase: 1
+    title: Add golden scenarios and benchmarks
+    description: >-
+      Reference scenarios in tests/scenarios with expected metrics, plus performance benchmarks
+      in CI (non-blocking at first, blocking from the end of Phase 1).
+    deliverables:
+      - tests/scenarios (van, 7.5 t, semi-trailer, mixed ADR, multi-stop, removal), benchmark job
+    acceptance_criteria:
+      - A regression in fill rate or a new violation fails the build
+      - Benchmarks report times for 300 and 1000 units and a minor recalculation
+    requirement_ids: [OP-01, OP-02, OP-03, OP-04, QL-01]
+    depends_on: [P1.19, P1.18]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.21
+    phase: 1
+    title: Analyse free spaces
+    description: >-
+      Compute empty spaces after loading as maximal empty boxes with usable dimensions and
+      admissible load, rank them by size and accessibility from the doors, and report final
+      indicators (remaining volume and weight, unusable gaps).
+    deliverables:
+      - Free-space module (engine side) and independent check (validator side), tests
+    acceptance_criteria:
+      - Free spaces never intersect placed units and are maximal (property test)
+      - Remaining volume equals body volume minus loaded volume minus unusable volume (test)
+    requirement_ids: [CF-04, CF-05, CF-06]
+    depends_on: [P1.16]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.22
+    phase: 1
+    title: Suggest fill positions and what still fits
+    description: >-
+      Propose ranked positions for an extra unit without moving placed units, answer "what still
+      fits" from pending or catalog units, and propose minimal changes when nothing fits.
+    deliverables:
+      - Fill suggestion service and tests
+    acceptance_criteria:
+      - Every suggested position passes the validator together with the existing plan (property test)
+      - No placed unit moves when adding an item
+    requirement_ids: [RP-01, RP-02, RP-03]
+    depends_on: [P1.21]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.23
+    phase: 1
+    title: Build the verified vehicle catalog
+    description: >-
+      Library of standard models (semi-trailer standard and mega, 7.5 t rigid, 3.5 t van, 20'/40'/
+      40' HC containers) and rental categories with interior dimensions, doors, payload and
+      required licence. Every figure has a verified source or is flagged; no invented values.
+    deliverables:
+      - Catalog data with source per value, loader and tests
+    acceptance_criteria:
+      - Every catalog value has a source reference or an "unverified" flag shown in the UI
+      - Models are copyable and adjustable
+    requirement_ids: [FL-08, LO-01, LO-09]
+    depends_on: [P1.02]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.24
+    phase: 1
+    title: Add rental mode (does it fit)
+    description: >-
+      Find the smallest vehicle where everything fits with its fill rate, the two-trip alternative
+      with a smaller vehicle, the door and ceiling check, and the driving licence weight warning.
+    deliverables:
+      - Rental mode service and tests
+    acceptance_criteria:
+      - The recommended vehicle is the smallest feasible one of the catalog (property test)
+      - A plan needing more than 3.5 t GVW raises the licence B warning
+    requirement_ids: [LO-02, LO-04, LO-05, CA-02]
+    depends_on: [P1.23, P1.19]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # API and database ------------------------------------------------------------------------------
+  - id: P1.25
+    phase: 1
+    title: Build the API foundation
+    description: >-
+      FastAPI application structure, settings from environment, typed errors, health endpoint,
+      OpenAPI generation, request validation, timeouts and structured logs.
+    deliverables:
+      - services/api app skeleton, OpenAPI export, tests
+    acceptance_criteria:
+      - Invalid requests return typed 4xx errors with field details (tests)
+      - OpenAPI schema is generated in CI and published in docs/api.md
+    requirement_ids: [IN-01]
+    depends_on: [P1.05]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.26
+    phase: 1
+    title: Add the database and audit trail
+    description: >-
+      SQLAlchemy 2 models and Alembic migrations for sites, vehicles, articles, load lists, plans,
+      placements and rule sets; tenant isolation column on every row; append-only audit trail.
+    deliverables:
+      - Models, migrations, repository layer, tests against PostgreSQL in CI
+    acceptance_criteria:
+      - Migrations upgrade and downgrade cleanly (test)
+      - A query can never return rows of another tenant (tests)
+      - Every change to a plan writes an audit entry
+    requirement_ids: [DO-05, SE-02, SE-05]
+    depends_on: [P1.25]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.27
+    phase: 1
+    title: Add authentication and roles
+    description: >-
+      Local accounts with roles per site and function (loader, dock manager, planner, QHSE, data
+      manager, admin, driver), prepared for OIDC/SAML in Phase 2.
+    deliverables:
+      - Auth module, role checks on every endpoint, tests
+    acceptance_criteria:
+      - Every endpoint requires an explicit role (test enumerating routes)
+      - Passwords are hashed with a modern algorithm; no secret in logs
+    requirement_ids: [SE-02, PD-01]
+    depends_on: [P1.26]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.28
+    phase: 1
+    title: Add fleet and article management API
+    description: >-
+      CRUD and archiving for vehicles and articles, copy from catalog models, validation through
+      the domain models.
+    deliverables:
+      - Fleet and article endpoints, tests
+    acceptance_criteria:
+      - Archived vehicles and articles are hidden from planning but kept for history
+      - All validation errors of the domain are returned with field paths
+    requirement_ids: [FL-01, FL-08, MA-01, MA-03, MA-07]
+    depends_on: [P1.27, P1.23]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.29
+    phase: 1
+    title: Add load lists, item catalog and CSV/Excel import
+    description: >-
+      Load list endpoints, catalog of common items with typical editable dimensions and weights,
+      CSV/Excel import with consistency checks and a clear error report.
+    deliverables:
+      - Load list and catalog endpoints, import parser with size limits, tests
+    acceptance_criteria:
+      - Malformed or oversized files are rejected with line-level errors (tests, fuzzing)
+      - Imported data goes through the same data-quality checks as manual input
+    requirement_ids: [LI-01, LI-02, LI-06, SA-02, SA-05, IN-06]
+    depends_on: [P1.28, P1.07]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.30
+    phase: 1
+    title: Add plan computation and validation API
+    description: >-
+      Compute a plan for a chosen vehicle, validate it with the independent validator before it is
+      returned, recalculate after any change, fill suggestions and rental mode endpoints.
+    deliverables:
+      - Plan endpoints, background execution with time budget, tests
+    acceptance_criteria:
+      - A plan that fails validation is never returned as valid (test with an injected faulty engine)
+      - Recalculation after a minor change stays under 3 s on the reference scenario
+    requirement_ids: [CA-01, CA-07, OP-03, OP-07, QL-02, LI-06, RP-01, LO-02]
+    depends_on: [P1.29, P1.20, P1.22, P1.24]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.31
+    phase: 1
+    title: Define the assistant and vision ports
+    description: >-
+      AssistantPort and VisionPort interfaces with fake implementations used in tests, so the
+      product works fully without AI (degraded mode).
+    deliverables:
+      - Port interfaces, fakes, typed function schema draft, tests
+    acceptance_criteria:
+      - All features are usable with AI disabled (test of the API with fakes switched off)
+    requirement_ids: [AS-06, IA-03]
+    depends_on: [P1.25]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # Documents -------------------------------------------------------------------------------------
+  - id: P1.32
+    phase: 1
+    title: Generate the PDF load plan
+    description: >-
+      PDF with views, ordered list, per-item instructions and securing hints, data flags
+      (estimated values) and the decision-support notice.
+    deliverables:
+      - PDF generator, endpoint, golden PDF text tests
+    acceptance_criteria:
+      - The PDF lists every placed unit in loading order with position and orientation
+      - Estimated values and the decision-support notice are visible
+    requirement_ids: [DO-01, SI-03, AR-07, DO-03]
+    depends_on: [P1.30, P1.15]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.33
+    phase: 1
+    title: Generate the load distribution plan
+    description: >-
+      Load distribution plan following VDI 2700 sheet 4 principles - admissible load by position
+      along the body and the actual centre of gravity. Reviewed by domain-expert.
+    deliverables:
+      - Load distribution diagram in the PDF, tests
+    acceptance_criteria:
+      - The curve is computed from vehicle data and matches reference cases (tests)
+      - The plan's centre of gravity is drawn and flagged when outside the admissible area
+    requirement_ids: [DO-02, RE-01]
+    depends_on: [P1.32]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # Web app ---------------------------------------------------------------------------------------
+  - id: P1.34
+    phase: 1
+    title: Set up the web app foundation
+    description: >-
+      Vite + React + TypeScript, Tailwind with design tokens, shadcn/ui, routing, TanStack Query,
+      Zustand, typed API client generated from OpenAPI, i18n fr/de/en from the start.
+    deliverables:
+      - apps/web foundation, i18n setup with three locales, generated API client, tests
+    acceptance_criteria:
+      - Missing translation keys fail the test suite
+      - The generated API client is in sync with the OpenAPI schema (CI check)
+    requirement_ids: [ER-03]
+    depends_on: [P1.25]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.35
+    phase: 1
+    title: Build the design system in Storybook
+    description: >-
+      Tokens (colours, typography, spacing, radius, shadows, motion), light and dark themes, base
+      components with all states, documented in Storybook.
+    deliverables:
+      - tokens.css, Tailwind config, base components, Storybook with both themes
+    acceptance_criteria:
+      - No hard-coded colour in components (lint rule)
+      - axe reports zero serious issues on every story in both themes
+    requirement_ids: [ER-01, ER-04]
+    depends_on: [P1.34]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.36
+    phase: 1
+    title: Propose three visual directions (design gate)
+    description: >-
+      Three distinct visual directions as polished static screens with real sample data - desktop
+      planner, 3D step view, final control view, tablet dock mode, mobile rental flow. Stop for
+      the owner's choice.
+    deliverables:
+      - docs/design/ screenshots and a short rationale per direction
+    acceptance_criteria:
+      - The owner chose one direction; the choice is recorded in an ADR
+    requirement_ids: [ER-01, ER-04]
+    depends_on: [P1.35]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.37
+    phase: 1
+    title: Build the application shell
+    description: >-
+      Top bar with KPIs, resizable and collapsible left panel and right inspector, central
+      viewport, command palette and keyboard shortcuts, loading, empty, error and offline states.
+    deliverables:
+      - App shell components, Playwright tests and visual snapshots
+    acceptance_criteria:
+      - Full keyboard navigation; command palette opens with Ctrl/Cmd+K (e2e)
+      - Touch targets are at least 44 px (automated check)
+    requirement_ids: [ER-01, ER-04]
+    depends_on: [P1.36]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.38
+    phase: 1
+    title: Build fleet, article and load list screens
+    description: >-
+      Screens for vehicles (from catalog or custom), articles and load lists with manual entry,
+      common items catalog, CSV import and data-quality warnings.
+    deliverables:
+      - Screens, forms with Zod validation, e2e tests
+    acceptance_criteria:
+      - A user creates a load list and imports a CSV without errors in an e2e test
+      - Suspicious data is shown before calculation with a fix action
+    requirement_ids: [FL-01, MA-01, LI-01, LI-02, LI-06, SA-02, SA-05]
+    depends_on: [P1.37, P1.29]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.39
+    phase: 1
+    title: Build the 3D scene
+    description: >-
+      Realistic vehicle with chassis, wheels and axles at their true positions, walls that can be
+      hidden, made transparent or cut away, physically based materials, soft shadows, crisp edges,
+      instancing for performance.
+    deliverables:
+      - 3D scene components, CC0 assets with licence notes in docs/assets.md, visual snapshots
+    acceptance_criteria:
+      - 500 units render at 60 fps on a mid-range laptop (benchmark)
+      - Axle positions in 3D match vehicle data (test)
+    requirement_ids: [SI-01, NF-03]
+    depends_on: [P1.37]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.40
+    phase: 1
+    title: Build the step-by-step simulation
+    description: >-
+      Play, pause, step, speed and timeline; each unit enters through the doors and settles with
+      eased motion; ghost preview of the next unit; clear instruction text per unit; cinematic and
+      expert camera modes; reduced-motion support.
+    deliverables:
+      - Simulation controls and animation, e2e tests
+    acceptance_criteria:
+      - Space toggles play/pause and arrows step (e2e)
+      - Instruction text per step states position, orientation, support and securing
+    requirement_ids: [SI-02, SI-03]
+    depends_on: [P1.39, P1.30]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.41
+    phase: 1
+    title: Add live overlays and colour modes
+    description: >-
+      Centre of gravity marker and axle load gauges updated at every step, colour modes by stop,
+      type, fragility and load versus capacity, never colour alone.
+    deliverables:
+      - Overlay components, tests
+    acceptance_criteria:
+      - Displayed axle loads equal the API values at every step (test)
+      - Each colour mode has a legend with icons and text
+    requirement_ids: [SI-04, SI-05, RE-01, RE-02]
+    depends_on: [P1.40]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.42
+    phase: 1
+    title: Build the final control view
+    description: >-
+      Complete list with position, orientation, rank, weight and supports; selection in 3D or list
+      opens the inspector (dimensions, weight, received/admissible load, neighbours, supports
+      highlighted); filters, section by length slice, top view, door view; final indicators.
+    deliverables:
+      - Control view, inspector, filters and section views, e2e tests
+    acceptance_criteria:
+      - Selecting in the list highlights in 3D and vice versa (e2e)
+      - Filter by stop and fragile-only work on the golden scenario (e2e)
+    requirement_ids: [CF-01, CF-02, CF-03, CF-06]
+    depends_on: [P1.41]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.43
+    phase: 1
+    title: Show free spaces and fill suggestions
+    description: >-
+      Free spaces as translucent volumes with their dimensions, ranked list, "add an item"
+      dialog with ranked positions, gap warnings with securing material proposals.
+    deliverables:
+      - Free-space overlay, fill dialog, e2e tests
+    acceptance_criteria:
+      - Adding a suggested item keeps the plan valid and moves nothing (e2e)
+      - Gaps above the threshold show a securing proposal
+    requirement_ids: [CF-04, CF-05, RP-01, RP-02, RP-04]
+    depends_on: [P1.42, P1.22]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.44
+    phase: 1
+    title: Build the tablet dock mode
+    description: >-
+      Loading bay mode - large step card, Previous/Next buttons of at least 56 px, high contrast,
+      readable at arm's length, usable with gloves.
+    deliverables:
+      - Dock mode screens, visual snapshots, e2e tests
+    acceptance_criteria:
+      - Buttons are at least 56 px and contrast meets WCAG AA in both themes (automated)
+      - At least 30 fps with 500 units on the reference tablet profile (benchmark)
+    requirement_ids: [ER-01, NF-03, SI-02, SI-03]
+    depends_on: [P1.40]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.45
+    phase: 1
+    title: Build the mobile rental flow
+    description: >-
+      Simple flow for private users - list, vehicle comparison, result, step by step - without
+      jargon, with plain-language securing tips and the licence warning.
+    deliverables:
+      - Mobile flow screens, e2e tests on a phone viewport
+    acceptance_criteria:
+      - A removal list gives a vehicle recommendation and a two-trip alternative (e2e)
+      - No technical jargon (axle, ADR, BCT) appears in the flow (text check)
+    requirement_ids: [LO-02, LO-04, LO-05, LO-06]
+    depends_on: [P1.40, P1.24]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.46
+    phase: 1
+    title: Add PWA offline basics
+    description: >-
+      Installable PWA; the current plan and its steps can be consulted offline at the dock;
+      clear offline state.
+    deliverables:
+      - Service worker, offline cache of plans, e2e test with network disabled
+    acceptance_criteria:
+      - A loaded plan stays viewable step by step with the network disabled (e2e)
+    requirement_ids: [NF-04]
+    depends_on: [P1.44]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.47
+    phase: 1
+    title: Enforce frontend quality gates
+    description: >-
+      Playwright visual regression of key screens and 3D views in both themes, axe tests,
+      Lighthouse CI thresholds, ui-designer review.
+    deliverables:
+      - Visual regression suite, axe suite, Lighthouse CI job
+    acceptance_criteria:
+      - Lighthouse performance >= 90, accessibility >= 95, best practices >= 95
+      - axe reports zero serious issues on all key screens
+    requirement_ids: [ER-04, NF-02, NF-03]
+    depends_on: [P1.43, P1.45, P1.46]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.48
+    phase: 1
+    title: Write the user guides
+    description: >-
+      User guide in French, German and English for planners, loaders and private users, including
+      the decision-support notice and AI transparency.
+    deliverables:
+      - docs/user-guide/{fr,de,en}, screenshots
+    acceptance_criteria:
+      - A new user can follow the guide to make a simple plan in under 10 minutes (usability test script)
+      - mkdocs build --strict passes
+    requirement_ids: [ER-02, AR-07, IA-03]
+    depends_on: [P1.47]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.49
+    phase: 1
+    title: Prepare the Phase 1 gate
+    description: >-
+      Verify all Phase 1 criteria, make benchmarks blocking, write the gate report with demo
+      instructions and open risks, stop for approval.
+    deliverables:
+      - docs/reports/phase-1-gate.md, updated plan, demo script
+    acceptance_criteria:
+      - Every M requirement of Phase 1 has a passing test (traceability gate)
+      - Zero validator violations on 1 000 random instances
+      - The owner approved the gate
+    requirement_ids: [QL-01, QL-02, OP-01, OP-02, OP-03]
+    depends_on: [P1.33, P1.48, P1.31]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # ---------------------------------------------------------------------------------------------
+  # Phase 2 - Integrations and AI (Lot 2), epic level
+  # ---------------------------------------------------------------------------------------------
+  - id: P2.01
+    phase: 2
+    level: epic
+    title: Public API and webhooks
+    description: Versioned public REST API with API keys and webhooks (plan ready, loading finished).
+    deliverables: [Public API, webhook delivery with retries and signatures]
+    acceptance_criteria: [Every feature reachable through the documented API, webhook signatures verified]
+    requirement_ids: [IN-01]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.02
+    phase: 2
+    level: epic
+    title: ERP, WMS, TMS and EDI connectors
+    description: Import orders and articles, return plans and fill rates, align picking with loading order.
+    deliverables: [Connector framework, SAP S/4HANA, WMS, TMS and EDIFACT adapters]
+    acceptance_criteria: [Orders imported without re-entry in an integration test environment]
+    requirement_ids: [SA-01, IN-02, IN-03, IN-04, IN-05, FL-09]
+    depends_on: [P2.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.03
+    phase: 2
+    level: epic
+    title: Single sign-on
+    description: OpenID Connect and SAML login mapped to roles.
+    deliverables: [OIDC and SAML integration]
+    acceptance_criteria: [Login with an external identity provider in an integration test]
+    requirement_ids: [IN-10, SE-02]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.04
+    phase: 2
+    level: epic
+    title: LLM assistant with function calling
+    description: >-
+      Tool-using assistant translating natural language into typed function calls (add_items,
+      update_item, set_vehicle, set_constraint, explain_unplaced, what_fits); server-side validation,
+      user confirmation, prompt injection protection, provider abstraction.
+    deliverables: [Assistant adapter, multilingual test corpus, voice input]
+    acceptance_criteria: [">= 95 % of a 300-sentence multilingual corpus understood correctly"]
+    requirement_ids: [AS-01, AS-02, AS-03, AS-04, AS-05, SA-03, LI-03, IA-03]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.05
+    phase: 2
+    level: epic
+    title: Vision levels N1 and N2
+    description: Dimension measurement with a reference (homography) and with LiDAR, labels and pictograms.
+    deliverables: [Vision adapter, measurement UI, validation workflow]
+    acceptance_criteria: [Measurement error within level targets on 200 reference parcels]
+    requirement_ids: [VI-01, VI-02, VI-03, VI-04, VI-06, VI-07, SA-04, PD-02]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.06
+    phase: 2
+    level: epic
+    title: Multi-vehicle planning
+    description: Assign orders to vehicles minimising their number or cost, then load each vehicle.
+    deliverables: [Multi-vehicle assignment, UI comparison]
+    acceptance_criteria: [Golden multi-vehicle scenarios pass with zero violations]
+    requirement_ids: [CA-02, CA-03, CA-05, LO-03]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.07
+    phase: 2
+    level: epic
+    title: Field operations and manual editing
+    description: >-
+      Manual move/rotate/exclude with immediate rule checks, scan validation at the dock, field
+      control, photos and signatures, unloading simulation, plan sharing and booking links.
+    deliverables: [Manual editing, scan mode, field control, signatures]
+    acceptance_criteria: [Manual edits never produce an unflagged violation]
+    requirement_ids: [SI-06, SI-07, SI-08, CF-07, CF-08, DO-04, IN-07, LO-07, LO-08]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.08
+    phase: 2
+    level: epic
+    title: Extended physics and rules
+    description: >-
+      Strap count estimation (EN 12195-1), anti-slip recommendations, ADR points, floor loads,
+      ergonomics, side and top loading, multi-temperature, refrigerated air flow, multi-support
+      vehicles, real tare.
+    deliverables: [Additional rule modules with domain-expert review]
+    acceptance_criteria: [Each rule has property tests and a validator counterpart]
+    requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.09
+    phase: 2
+    level: epic
+    title: Security hardening and GDPR documentation
+    description: >-
+      Encryption at rest, EU hosting, penetration test, vulnerability management, ISO 27001 path,
+      records of processing, DPA, retention settings, AI Act documentation.
+    deliverables: [Hardening, pentest report, GDPR and AI Act documentation]
+    acceptance_criteria: [Penetration test passed with no open critical or high finding]
+    requirement_ids: [SE-01, SE-03, SE-04, SE-05, PD-01, PD-03, IA-01, IA-02, IA-04, NF-01, NF-05, NF-06]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.10
+    phase: 2
+    level: epic
+    title: Phase 2 gate
+    description: Gate report, customer IT acceptance and penetration test results.
+    deliverables: [docs/reports/phase-2-gate.md]
+    acceptance_criteria: [The owner approved the gate]
+    requirement_ids: []
+    depends_on: [P2.01, P2.02, P2.03, P2.04, P2.05, P2.06, P2.07, P2.08, P2.09]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # ---------------------------------------------------------------------------------------------
+  # Phase 3 - Expertise (Lot 3), epic level
+  # ---------------------------------------------------------------------------------------------
+  - id: P3.01
+    phase: 3
+    level: epic
+    title: Learning from expert corrections
+    description: >-
+      Record manual corrections with their reason, adjust scoring weights after expert approval,
+      imitation learning for variants; every learned rule readable, versioned and reversible.
+    deliverables: [Correction log, weight tuning pipeline, rule review UI]
+    acceptance_criteria: [No learned change reaches production without expert approval]
+    requirement_ids: [AP-01, AP-02, AP-03, AP-05, CO-03]
+    depends_on: [P2.10]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P3.02
+    phase: 3
+    level: epic
+    title: Measuring station (N3)
+    description: Fixed depth camera with scale for automatic dimensions and weight at goods receipt.
+    deliverables: [Station integration, calibration procedure]
+    acceptance_criteria: [Measurement error within +/- 0.5 cm on reference parcels]
+    requirement_ids: [IN-08, VI-01, VI-05]
+    depends_on: [P2.10]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P3.03
+    phase: 3
+    level: epic
+    title: Online re-optimization
+    description: Recalculate the remainder when reality deviates from the plan, keeping what is loaded.
+    deliverables: [Live re-optimization service and UI]
+    acceptance_criteria: [Recalculation of the remainder under 3 s with zero violations]
+    requirement_ids: [CA-08, OP-03]
+    depends_on: [P2.10]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P3.04
+    phase: 3
+    level: epic
+    title: Dashboards
+    description: Aggregated indicators (fill rate, avoided trucks, damage, compliance, loading time) per dock or site, never per person.
+    deliverables: [Dashboard UI and API]
+    acceptance_criteria: [No indicator can be broken down to an individual worker]
+    requirement_ids: [DO-06, IA-01, IN-09]
+    depends_on: [P2.10]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P3.05
+    phase: 3
+    level: epic
+    title: Damage feedback loop
+    description: Link declared damages to plan and position to detect missing rules and tighten article rules after human validation.
+    deliverables: [Damage reporting, analysis, rule proposals]
+    acceptance_criteria: [Every damage report is linked to a plan and a placement]
+    requirement_ids: [AP-04, MA-09, CO-03]
+    depends_on: [P3.01]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P3.06
+    phase: 3
+    level: epic
+    title: Phase 3 gate
+    description: Gate report with the 3-month gain measurement and multi-site rollout readiness.
+    deliverables: [docs/reports/phase-3-gate.md]
+    acceptance_criteria: [The owner approved the gate]
+    requirement_ids: []
+    depends_on: [P3.01, P3.02, P3.03, P3.04, P3.05]
+    status: todo
+    completed_on: null
+    pr: null

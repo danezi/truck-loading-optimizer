@@ -1,0 +1,52 @@
+# --- Secrets (never commit) -------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Python -----------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Node / web -------------------------------------------------------------------------------
+node_modules/
+.pnpm-store/
+apps/*/dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+storybook-static/
+.vite/
+
+# --- Documentation build ----------------------------------------------------------------------
+site/
+
+# --- Editors and OS ---------------------------------------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Office lock files ------------------------------------------------------------------------
+~$*
+
+# --- Claude Code local overrides (personal, never shared) -------------------------------------
+.claude/settings.local.json
