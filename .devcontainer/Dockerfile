@@ -8,3 +8,7 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 ENV UV_PROJECT_ENVIRONMENT=/home/vscode/.venv \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
+# The base image ships a Yarn apt source whose signing key is missing, which makes every
+# `apt-get update` fail (including the docker-in-docker feature install). The project uses pnpm,
+# so the source is simply removed.
+RUN rm -f /etc/apt/sources.list.d/yarn.list
