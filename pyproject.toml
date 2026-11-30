@@ -28,6 +28,11 @@ dev = [
 
 [tool.uv]
 package = false
+# Same uv minor version everywhere (local, devcontainer, CI, Docker image).
+required-version = ">=0.13.10,<0.14"
+# Copy instead of hardlink: the uv cache and the project often live on different drives on
+# Windows, and copies behave the same on every OS.
+link-mode = "copy"
 
 [tool.uv.workspace]
 members = ["packages/domain", "packages/engine", "packages/validator", "services/api"]

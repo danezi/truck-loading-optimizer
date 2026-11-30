@@ -1,0 +1,19 @@
+# Keep the build context small and free of secrets.
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.hypothesis
+**/tests
+.git
+.github
+.claude
+.devcontainer
+apps
+docs
+tools
+.env
+.env.*
+*.docx

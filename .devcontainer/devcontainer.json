@@ -1,0 +1,42 @@
+{
+  "name": "Truck Loading Optimizer",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24.14.0", "pnpmVersion": "12.23.0" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+  },
+  "mounts": [
+    "source=tlo-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
+    "source=tlo-web-node-modules,target=${containerWorkspaceFolder}/apps/web/node_modules,type=volume"
+  ],
+  "postCreateCommand": "sudo chown vscode node_modules apps/web/node_modules && make setup",
+  "forwardPorts": [8000, 5173],
+  "portsAttributes": {
+    "8000": { "label": "API" },
+    "5173": { "label": "Web" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "ms-python.python",
+        "ms-python.mypy-type-checker",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "vitest.explorer",
+        "ms-playwright.playwright",
+        "editorconfig.editorconfig",
+        "redhat.vscode-yaml",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.venv/bin/python",
+        "files.eol": "\n"
+      }
+    }
+  }
+}

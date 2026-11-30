@@ -1,0 +1,37 @@
+# Local development services. Start with `docker compose up -d` (or `make dev`).
+# Values come from .env (copy .env.example; `make setup` does it). Ports bind to localhost only.
+
+name: tlo
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tlo}
+      POSTGRES_USER: ${POSTGRES_USER:-tlo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      TLO_ENV: ${TLO_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tlo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tlo}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
