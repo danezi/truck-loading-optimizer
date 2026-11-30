@@ -1,10 +1,3 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = [
-#     "python-docx>=1.1",
-#     "pyyaml>=6.0",
-# ]
-# ///
 """Render the project plan (``docs/plan/plan.yaml``) into a Word document.
 
 The YAML file is the single source of truth for plan steps and their status (CLAUDE.md
@@ -16,8 +9,12 @@ The output is deterministic: the same YAML always produces a byte-identical file
 metadata is fixed and every zip entry gets a constant timestamp, because python-docx would
 otherwise stamp the current time into the archive.
 
+It runs in the locked uv workspace environment (pinned Python and python-docx versions from
+``uv.lock``), so every machine and CI produce the same bytes.
+
 Usage:
-    uv run tools/plan/build_plan_docx.py [--plan PATH] [--out PATH]
+    make plan
+    uv run python tools/plan/build_plan_docx.py [--plan PATH] [--out PATH]
 
 Exit codes: 0 ok, 1 invalid plan, 2 usage or I/O error.
 """
@@ -496,13 +493,17 @@ def _phase_table(doc: Any, plan: Plan, phase: Phase) -> None:
 
 
 def _normalise_zip(raw: bytes) -> bytes:
-    """Rewrite the docx archive with fixed timestamps and attributes for byte-identical output."""
+    """Rewrite the docx archive with fixed timestamps and attributes for byte-identical output.
+
+    Entries are stored uncompressed: deflate output depends on the zlib build, so compressed
+    archives differ between Python versions and operating systems (Windows versus CI on Linux).
+    """
     src = zipfile.ZipFile(io.BytesIO(raw))
     out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as dst:
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as dst:
         for info in src.infolist():
             fixed = zipfile.ZipInfo(info.filename, date_time=FIXED_TIMESTAMP)
-            fixed.compress_type = zipfile.ZIP_DEFLATED
+            fixed.compress_type = zipfile.ZIP_STORED
             fixed.create_system = 0
             fixed.external_attr = 0
             dst.writestr(fixed, src.read(info.filename))
