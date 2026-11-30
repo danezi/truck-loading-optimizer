@@ -131,9 +131,9 @@ steps:
       - A public function without docstring makes the lint fail (verified once)
     requirement_ids: [QL-01]
     depends_on: [P0.02]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-12-01"
+    pr: 4
 
   - id: P0.05
     phase: 0
