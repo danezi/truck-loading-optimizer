@@ -111,7 +111,7 @@ steps:
       - No secret is committed (.env is ignored, .env.example has placeholders only)
     requirement_ids: [OP-05]
     depends_on: [P0.02]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
