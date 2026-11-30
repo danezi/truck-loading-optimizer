@@ -90,9 +90,9 @@ steps:
       - packages/validator does not import packages/engine (import-linter contract passes)
     requirement_ids: [OP-07, QL-02]
     depends_on: [P0.01]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-11-30"
+    pr: 2
 
   - id: P0.03
     phase: 0
