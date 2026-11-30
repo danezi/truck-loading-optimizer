@@ -3,7 +3,6 @@
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-
 from tlo_domain import PROJECT_NAME, UNITS, describe
 
 
