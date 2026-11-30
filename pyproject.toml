@@ -1,0 +1,77 @@
+# Root of the uv workspace (CLAUDE.md section 3).
+# The root is not a package itself; it holds shared development tooling and configuration.
+
+[project]
+name = "tlo-workspace"
+version = "0.0.0"
+description = "Truck Loading Optimizer - development workspace"
+requires-python = ">=3.12"
+readme = "README.md"
+license = { file = "LICENSE" }
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100",
+    "import-linter>=2.1",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "httpx2>=2.17",  # test client transport required by Starlette
+    # Plan generator (tools/plan).
+    "python-docx>=1.1",
+    "pyyaml>=6.0",
+    "tlo-domain",
+    "tlo-engine",
+    "tlo-validator",
+    "tlo-api",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/domain", "packages/engine", "packages/validator", "services/api"]
+
+[tool.uv.sources]
+tlo-domain = { workspace = true }
+tlo-engine = { workspace = true }
+tlo-validator = { workspace = true }
+tlo-api = { workspace = true }
+
+# --- pytest ----------------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = [
+    "packages/domain/tests",
+    "packages/engine/tests",
+    "packages/validator/tests",
+    "services/api/tests",
+    "tools",
+]
+# importlib mode lets several packages have test files with the same name.
+addopts = ["--import-mode=importlib", "--strict-markers", "-ra"]
+xfail_strict = true
+
+# --- import-linter: architecture contracts ----------------------------------------------------
+# The validator is an independent second implementation of every hard constraint (N-version
+# principle, CLAUDE.md section 2, spec OP-07 / QL-02). It must never reuse engine code, and the
+# engine must not lean on the validator either. The domain package is the only shared code.
+[tool.importlinter]
+root_packages = ["tlo_domain", "tlo_engine", "tlo_validator", "tlo_api"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Validator is independent of the engine"
+type = "independence"
+modules = ["tlo_engine", "tlo_validator"]
+
+[[tool.importlinter.contracts]]
+name = "Domain depends on nothing else of the project"
+type = "forbidden"
+source_modules = ["tlo_domain"]
+forbidden_modules = ["tlo_engine", "tlo_validator", "tlo_api"]
+
+[[tool.importlinter.contracts]]
+name = "Engine and validator stay pure (no web framework, database or HTTP)"
+type = "forbidden"
+source_modules = ["tlo_engine", "tlo_validator", "tlo_domain"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "httpx", "requests"]
