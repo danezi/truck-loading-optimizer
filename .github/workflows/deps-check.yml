@@ -1,0 +1,52 @@
+# Weekly report of outdated dependencies (CLAUDE.md section 6.0). It only reports: no pull
+# request and no commit is created. The owner applies updates in normal commits.
+# Security advisories come separately from Dependabot alerts (alerts only, no update PRs).
+
+name: deps-check
+
+on:
+  schedule:
+    - cron: "41 5 * * 1" # Mondays 05:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  outdated:
+    name: outdated dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install locked dependencies
+        run: |
+          uv sync --locked
+          pnpm install --frozen-lockfile
+      - name: Report outdated dependencies
+        run: |
+          {
+            echo "## Outdated dependencies"
+            echo
+            echo "Update in a normal commit (branch + PR); no bot opens pull requests."
+            echo
+            echo "### Python (direct dependencies)"
+            echo '```'
+            uv tree --outdated --depth 1 | grep -E 'latest' || echo "All Python dependencies are up to date."
+            echo '```'
+            echo
+            echo "### JavaScript / TypeScript"
+            echo '```'
+            # pnpm outdated exits with 1 when something is outdated; that is a report, not a failure.
+            pnpm outdated --recursive --no-table || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
