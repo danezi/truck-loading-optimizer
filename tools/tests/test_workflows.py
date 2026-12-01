@@ -51,3 +51,18 @@ def test_ci_has_the_required_jobs() -> None:
     ci = _load(WORKFLOWS[0].parent / "ci.yml")
     assert {"python", "web", "docker", "authorship"} <= ci["jobs"].keys()
     assert ci["permissions"] == {"contents": "read"}
+
+
+def test_no_bot_opens_dependency_update_pull_requests() -> None:
+    # CLAUDE.md section 6.0: Dependabot is used for security alerts only. A dependabot.yml with
+    # "updates" would let a bot open pull requests, so the file must not exist.
+    github = WORKFLOWS[0].parents[1]
+    assert not (github / "dependabot.yml").exists()
+    assert not (github / "dependabot.yaml").exists()
+
+
+def test_security_workflow_covers_the_required_scans() -> None:
+    security = _load(WORKFLOWS[0].parent / "security.yml")
+    assert {"codeql", "dependency-review", "gitleaks", "sbom"} <= security["jobs"].keys()
+    languages = security["jobs"]["codeql"]["strategy"]["matrix"]["language"]
+    assert {"python", "javascript-typescript"} <= set(languages)
