@@ -2,7 +2,7 @@
 
 This page describes the system with the [C4 model](https://c4model.com/): the context (who uses
 TLO and which systems it talks to) and the containers (the deployable parts). Architecture
-decisions are recorded as ADRs (from plan step P0.14).
+decisions are recorded as [ADRs](adr/index.md).
 
 ## System context
 
@@ -63,8 +63,9 @@ flowchart LR
 The rules below are [import-linter](https://import-linter.readthedocs.io/) contracts in
 `pyproject.toml`, checked by `make lint-imports` on every pull request:
 
-1. **N-version principle:** the validator never imports the engine, and the engine never imports
-   the validator. A bug in one cannot hide in the other.
+1. **N-version principle** ([ADR-0004](adr/0004-independent-validator.md)): the validator never
+   imports the engine, and the engine never imports the validator. A bug in one cannot hide in
+   the other.
 2. **Domain is the base:** `packages/domain` imports no other project package.
 3. **Pure packages:** domain, engine and validator import no web framework, database or HTTP
    library.

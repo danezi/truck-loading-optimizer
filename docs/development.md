@@ -72,7 +72,7 @@ A loading rule is a safety rule, so it is added with more care than ordinary cod
    the owner or open a *Requirement* issue first.
 2. **Check the logic** against the specification and its sources (VDI 2700, EN 12195-1, ADR,
    packaging strength) and write down the formula with its source.
-3. **Record an ADR** in `docs/adr/` if the rule changes a public interface or an existing safety
+3. **Record an [ADR](adr/index.md)** in `docs/adr/` if the rule changes a public interface or an existing safety
    rule.
 4. **Write the tests first**, marked with `@pytest.mark.req("EM-03")`: property-based tests with
    Hypothesis for the invariant, plus examples at the limits.
@@ -208,4 +208,5 @@ The site is built with [Material for MkDocs](https://squidfunk.github.io/mkdocs-
   network access the first time; the downloads are cached in `.cache/`.
 - **Known end of support:** Material for MkDocs receives critical fixes until 2027-05-05. Its
   successor, [Zensical](https://zensical.org/), is built by the same team and reads the same
-  `mkdocs.yml`. The migration needs an ADR and is planned before that date.
+  `mkdocs.yml`. The migration is planned before that date
+  ([ADR-0007](adr/0007-documentation-site.md)).

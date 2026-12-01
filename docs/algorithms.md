@@ -20,8 +20,11 @@ flowchart LR
 - **Construction:** extreme-point heuristics (Crainic, Perboli and Tadei, 2008) place items one
   by one at candidate positions generated from the corners of items already placed.
 - **Improvement:** adaptive large neighbourhood search (ALNS) under a time budget.
-- **Determinism:** all randomness comes from an injected, seeded random number generator; the same
-  input, parameters and seed give a byte-identical plan.
+- **Determinism** ([ADR-0005](adr/0005-determinism-policy.md)): all randomness comes from an
+  injected, seeded random number generator; the same input, parameters and seed give a
+  byte-identical plan.
+- **Language** ([ADR-0006](adr/0006-pure-python-engine.md)): pure Python first; measured hot
+  spots move to native code only if the time targets OP-01 to OP-03 are missed.
 - **Explainability:** an item that cannot be placed gets the precise reason (the constraint that
   blocked every candidate position).
 

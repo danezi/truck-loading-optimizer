@@ -93,6 +93,15 @@ nav:
       - domain-model.md
       - algorithms.md
       - api.md
+  - Decisions:
+      - adr/index.md
+      - adr/0001-record-architecture-decisions.md
+      - adr/0002-technology-stack.md
+      - adr/0003-monorepo.md
+      - adr/0004-independent-validator.md
+      - adr/0005-determinism-policy.md
+      - adr/0006-pure-python-engine.md
+      - adr/0007-documentation-site.md
   - Development:
       - development.md
       - testing.md
