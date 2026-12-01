@@ -57,6 +57,9 @@ make check   # what CI runs: architecture contracts, type check, tests, build
 `make format` applies the Python and web formatters and safe lint fixes. Tests that cover a requirement
 carry `@pytest.mark.req("EM-03")`; malformed IDs stop the test run.
 
+See the [development guide](docs/development.md) for the Git workflow and the protection of
+`main` (pull request and green CI required).
+
 Load plans are decision support only and must be validated by a trained person.
 
 © All rights reserved. See [LICENSE](LICENSE).
