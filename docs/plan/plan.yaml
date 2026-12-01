@@ -300,7 +300,7 @@ steps:
       - Every entry has priority M, S or C and a phase 0..3
     requirement_ids: []
     depends_on: [P0.12]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
