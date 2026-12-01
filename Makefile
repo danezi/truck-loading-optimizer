@@ -1,6 +1,6 @@
 # Single entry point for common tasks (CLAUDE.md section 4).
-# `make check` is exactly what CI runs (the python job runs check-py, the web job check-web, the
-# docs workflow docs). Run `make help` for the list of targets.
+# `make check` is exactly what CI runs (the python job runs check-py and trace-check, the web job
+# check-web, the docs workflow docs). Run `make help` for the list of targets.
 #
 # Works in the devcontainer, on Linux/macOS/WSL2, and on Windows with Git Bash (POSIX shell).
 
@@ -11,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan requirements docker-build docs docs-serve release release-dry release-prepare
+        lint-imports plan requirements traceability trace-check docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -45,8 +45,8 @@ db-up:
 db-down:
 	docker compose down
 
-## check: everything CI checks (Python half, web half and the documentation site)
-check: check-py check-web docs
+## check: everything CI checks (Python half, web half, traceability and the documentation site)
+check: check-py check-web trace-check docs
 
 ## check-py: Python lint, format check, architecture contracts, mypy, tests with coverage gates
 check-py: lint-py lint-imports typecheck-py test-py
@@ -121,6 +121,14 @@ plan:
 ## requirements: check docs/requirements/requirements.yaml and render docs/requirements.md
 requirements:
 	uv run python tools/requirements/build_requirements.py
+
+## traceability: scan test markers and write docs/traceability.md
+traceability:
+	uv run python tools/traceability/traceability.py
+
+## trace-check: fail if a due must-have requirement has no test or docs/traceability.md is outdated
+trace-check:
+	uv run python tools/traceability/traceability.py --check
 
 ## docker-build: build the API container image
 docker-build:

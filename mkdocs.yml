@@ -115,5 +115,6 @@ nav:
       - Deutsch: user-guide/de.md
   - Reference:
       - requirements.md
+      - traceability.md
       - glossary.md
       - Specification (French): SPECIFICATION_FR.md
