@@ -184,13 +184,13 @@ steps:
       - make check runs the same commands as CI
     acceptance_criteria:
       - CI is green on the pull request of this step
-      - The authorship job fails on a test branch with a foreign author email or an AI trailer
+      - The authorship check rejects a foreign author or committer email and an AI trailer (tests on throw-away repositories, run in CI; owner decision - no forbidden commit is ever pushed)
       - Every third-party action is pinned to a full commit SHA
     requirement_ids: [QL-01, SE-03]
     depends_on: [P0.03, P0.06]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-12-01"
+    pr: 7
 
   - id: P0.08
     phase: 0
