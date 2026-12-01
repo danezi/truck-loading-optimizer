@@ -1,0 +1,48 @@
+name: Requirement
+description: Report a gap, an error or an ambiguity in a requirement of the specification.
+title: "req: "
+labels: [requirement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        The French specification (docs/SPECIFICATION_FR.md) is authoritative. Use this form to
+        propose a new requirement or to question an existing one.
+  - type: input
+    id: req_id
+    attributes:
+      label: Requirement ID
+      description: The existing ID (e.g. EM-03), or "new".
+      placeholder: "EM-03"
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: Requirement or problem
+      description: The proposed wording, or what is wrong or ambiguous today.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Standard, regulation or practice it is based on (e.g. EN 12195-1, VDI 2700, ADR).
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority (MoSCoW)
+      options:
+        - M - must
+        - S - should
+        - C - could
+        - W - won't (this time)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How can it be tested?
+      description: An example load and the expected result.

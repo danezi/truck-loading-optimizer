@@ -1,0 +1,45 @@
+name: Bug report
+description: Something does not work as described.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thank you for the report. For a vulnerability, use the private report link instead.
+        Do not paste personal or customer data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: A minimal load list and vehicle, or the steps in the app.
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: safety
+    attributes:
+      label: Could this produce an unsafe or illegal load plan?
+      options:
+        - "No"
+        - "Yes - a plan shown as valid violates a constraint"
+        - "Not sure"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "v0.1.0 or a commit SHA"
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, operating system, device (desktop, tablet, phone).
