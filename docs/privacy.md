@@ -1,0 +1,32 @@
+# Privacy
+
+TLO is designed to process as little personal data as possible (GDPR, specification §9.3) and to
+stay out of the high-risk category of the EU AI Act (specification §9.4).
+
+## Principles
+
+- **Minimisation (PD-01):** the system mainly processes data about goods. Personal data is
+  limited to user accounts, signatures and logs.
+- **Photos (PD-02):** photos are not used to identify people; faces and licence plates are
+  blurred when needed.
+- **Records and contracts (PD-03):** record of processing activities, data processing agreement
+  (GDPR art. 28) and configurable retention periods.
+- **No worker monitoring (IA-01, IA-02):** the product optimises the load, not the people.
+  Indicators stay aggregated per dock or site; there is no individual ranking or performance
+  tracking of workers.
+- **Transparency (IA-03):** users know when they talk to an AI and which data comes from an AI
+  estimate.
+
+## This documentation site
+
+The site loads no external fonts and no third-party scripts: the theme uses system fonts, and
+external assets (such as the Mermaid diagram library) are downloaded at build time by the
+Material privacy plugin and served from the site itself. The only exception is a compatibility
+script (ResizeObserver polyfill) that the theme fetches from unpkg.com on very old browsers that
+lack this standard feature; current browsers never load it.
+
+## Development
+
+- Never put production data (customer names, addresses, shipment contents) in issues, tests or
+  fixtures; use synthetic data.
+- Secrets and personal configuration stay in `.env`, which is never committed.

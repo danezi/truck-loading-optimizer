@@ -117,6 +117,10 @@ run.
 
 ## Documentation
 
+The documentation site (architecture with C4 diagrams, domain model, algorithms, testing,
+security, privacy, user guides in English, French and German) is built from `docs/` with
+`make docs` and previewed with `make docs-serve` on `http://127.0.0.1:8001`.
+
 - [Specification](docs/SPECIFICATION_FR.md) (French, authoritative)
 - [Project plan](docs/plan/plan.yaml)
 - [Development guide](docs/development.md): setup, make targets, Git workflow, releases

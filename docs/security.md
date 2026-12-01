@@ -1,0 +1,40 @@
+# Security
+
+How the project protects its code, its supply chain and its users. To report a vulnerability,
+use [GitHub private vulnerability reporting](https://github.com/danezi/truck-loading-optimizer/security/advisories/new);
+never open a public issue. The full policy is in
+[SECURITY.md](https://github.com/danezi/truck-loading-optimizer/blob/main/SECURITY.md).
+
+## Safety is a security property
+
+A plan shown as valid that violates a hard constraint can hurt people. The engine and an
+independent validator implement the rules twice, and a plan that fails validation is never shown
+as valid.
+
+## Supply chain
+
+| Control | Where |
+| --- | --- |
+| Locked dependencies (`uv.lock`, `pnpm-lock.yaml`), pinned tool versions | repository |
+| Every GitHub Action pinned to a full commit SHA, minimal `permissions` | `.github/workflows`, tested |
+| Dependency review on every pull request | `security.yml`, required check |
+| CodeQL analysis (Python, TypeScript, workflows) | `security.yml` |
+| Secret scanning with gitleaks (pre-commit and CI) | `.pre-commit-config.yaml`, `security.yml` |
+| CycloneDX SBOM for every build; provenance and SBOM attestations on release images | `security.yml`, `release.yml` |
+| Dependabot security alerts (no automatic update pull requests) | repository settings |
+| Weekly report of outdated dependencies | `deps-check.yml` |
+
+## Repository and authorship
+
+- `main` is protected: pull request and green required checks, no force pushes, rules apply to
+  administrators.
+- Only the owner's identity may author or commit; CI rejects anything else.
+- No secrets in the repository: configuration comes from `.env` (see `.env.example`).
+
+## Runtime (from Phase 1)
+
+- Input validated at the boundary (Pydantic, Zod); explicit error types, no silent fallback.
+- The API container runs as a non-root user.
+- Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
+  tenant isolation) are implemented and traced as the API grows. A threat model is added with
+  plan step P0.15.

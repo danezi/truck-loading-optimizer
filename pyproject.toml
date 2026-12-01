@@ -31,6 +31,8 @@ dev = [
     "tlo-api",
     "pre-commit>=4.7.0",
     "git-cliff>=2.14.2",
+    # Documentation site (make docs).
+    "mkdocs-material>=9.8.2",
 ]
 
 [tool.uv]

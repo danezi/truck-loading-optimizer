@@ -20,6 +20,12 @@ repos:
       - id: check-yaml
         # pnpm-lock.yaml (pnpm 12) is a multi-document YAML stream.
         args: [--allow-multiple-documents]
+        exclude: ^mkdocs\.yml$
+      - id: check-yaml
+        name: check yaml (mkdocs.yml, syntax only)
+        # mkdocs.yml uses !!python/name tags that only MkDocs resolves; `make docs` validates it.
+        args: [--unsafe]
+        files: ^mkdocs\.yml$
       - id: check-toml
       - id: check-json
         # devcontainer.json is JSON with comments (JSONC), which VS Code reads but json does not.
