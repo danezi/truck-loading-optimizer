@@ -90,10 +90,11 @@ make setup
 make check
 ```
 
-`make setup` installs the locked dependencies and creates `.env` from `.env.example`;
-`make check` runs exactly what CI runs. Then `make dev` starts PostgreSQL (port 5433), the API on
-`http://127.0.0.1:8000` and the web app on `http://127.0.0.1:5173`. Run `make help` for all
-targets.
+`make setup` installs the locked dependencies and creates `.env` from `.env.example`; on Linux
+and WSL2 it also installs the system libraries Chromium needs for the end-to-end tests, once,
+with `sudo` (it says so before asking for a password). `make check` runs exactly what CI runs.
+Then `make dev` starts PostgreSQL (port 5433), the API on `http://127.0.0.1:8000` and the web app
+on `http://127.0.0.1:5173`. Run `make help` for all targets.
 
 **VS Code devcontainer (recommended).** Open the folder in VS Code and choose
 *Reopen in Container*: all tools are already installed, so only `make setup` and `make check`

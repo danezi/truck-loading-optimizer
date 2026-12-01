@@ -24,6 +24,7 @@ setup:
 	uv sync --locked
 	pnpm install --frozen-lockfile
 	pnpm --filter @tlo/web e2e:install
+	@sh tools/dev/ensure_playwright_deps.sh
 	@if [ -d .git ]; then uv run pre-commit install; fi
 
 ## dev: start PostgreSQL, then the API (port 8000) and the web app (port 5173) with reload
