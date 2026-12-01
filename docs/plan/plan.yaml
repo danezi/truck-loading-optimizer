@@ -244,9 +244,9 @@ steps:
       - release.yml has no write access to repository contents
     requirement_ids: [QL-03]
     depends_on: [P0.07]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-12-01"
+    pr: 10
 
   - id: P0.11
     phase: 0
