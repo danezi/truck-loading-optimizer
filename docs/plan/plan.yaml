@@ -317,7 +317,7 @@ steps:
       - ADRs are listed in the docs navigation and mkdocs build --strict passes
     requirement_ids: [OP-05, OP-07, QL-02, QL-03]
     depends_on: [P0.12]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
