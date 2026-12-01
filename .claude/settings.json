@@ -5,6 +5,58 @@
   },
   "includeCoAuthoredBy": false,
   "permissions": {
+    "allow": [
+      "Bash(make help)",
+      "Bash(make check)",
+      "Bash(make check-py)",
+      "Bash(make check-web)",
+      "Bash(make lint)",
+      "Bash(make format)",
+      "Bash(make typecheck)",
+      "Bash(make test)",
+      "Bash(make test-py)",
+      "Bash(make test-web)",
+      "Bash(make e2e)",
+      "Bash(make lint-imports)",
+      "Bash(make plan)",
+      "Bash(make requirements)",
+      "Bash(make traceability)",
+      "Bash(make trace-check)",
+      "Bash(make docs)",
+      "Bash(make step:*)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run mypy:*)",
+      "Bash(uv run lint-imports:*)",
+      "Bash(uv run python tools/plan/set_status.py:*)",
+      "Bash(pnpm --filter @tlo/web test:*)",
+      "Bash(pnpm --filter @tlo/web lint:*)",
+      "Bash(pnpm --filter @tlo/web typecheck:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch --show-current)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run list:*)"
+    ],
+    "ask": [
+      "Bash(make release:*)",
+      "Bash(make release-prepare:*)",
+      "Bash(gh release:*)",
+      "Bash(git tag:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh api -X PUT:*)",
+      "Bash(gh api -X PATCH:*)",
+      "Bash(gh api -X DELETE:*)",
+      "Bash(gh secret:*)",
+      "Bash(gh variable:*)",
+      "Bash(docker system prune:*)",
+      "Bash(docker volume rm:*)",
+      "Bash(rm -rf:*)"
+    ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
@@ -12,7 +64,35 @@
       "Bash(git push -f:*)",
       "Bash(git commit --no-verify:*)",
       "Bash(git config user.name:*)",
-      "Bash(git config user.email:*)"
+      "Bash(git config user.email:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(git push origin --delete main:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/agent_hooks/guard_bash.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/agent_hooks/format_file.py\"",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }
