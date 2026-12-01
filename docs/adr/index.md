@@ -1,0 +1,16 @@
+# Architecture decisions
+
+Architecture Decision Records (ADRs) explain why TLO is built the way it is. They follow the
+[MADR](https://adr.github.io/madr/) format; the rules and the template are in
+[ADR-0001](0001-record-architecture-decisions.md). A change of stack, of a public interface or of
+a safety rule needs a new ADR.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | accepted |
+| [0002](0002-technology-stack.md) | Technology stack | accepted |
+| [0003](0003-monorepo.md) | Monorepo with uv and pnpm workspaces | accepted |
+| [0004](0004-independent-validator.md) | Independent validator (N-version principle) | accepted |
+| [0005](0005-determinism-policy.md) | Determinism and reproducibility policy | accepted |
+| [0006](0006-pure-python-engine.md) | Pure Python engine first, native code only when measurements require it | accepted |
+| [0007](0007-documentation-site.md) | Documentation site with MkDocs and Material | accepted |
