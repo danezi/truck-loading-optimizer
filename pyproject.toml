@@ -29,6 +29,7 @@ dev = [
     "tlo-engine",
     "tlo-validator",
     "tlo-api",
+    "pre-commit>=4.7.0",
 ]
 
 [tool.uv]

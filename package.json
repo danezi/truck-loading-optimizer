@@ -15,5 +15,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "e2e": "pnpm -r e2e"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
   }
 }

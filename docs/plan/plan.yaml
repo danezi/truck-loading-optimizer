@@ -168,9 +168,9 @@ steps:
       - pre-commit run --all-files passes on the repository
     requirement_ids: [SE-03]
     depends_on: [P0.04, P0.05]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-12-01"
+    pr: 6
 
   - id: P0.07
     phase: 0
