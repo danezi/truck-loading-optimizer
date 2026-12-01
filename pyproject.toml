@@ -118,6 +118,8 @@ convention = "google"
 # The git and release tools call git, git-cliff and gh with fixed arguments (no shell).
 "tools/git/*.py" = ["S603", "S607"]
 "tools/release/*.py" = ["S603", "S607"]
+# The agent hooks run git, ruff, prettier and eslint with fixed arguments (no shell).
+"tools/agent_hooks/*.py" = ["S603", "S607"]
 
 [tool.ruff.format]
 line-ending = "lf"
@@ -138,6 +140,7 @@ mypy_path = [
     "tools/plan",
     "tools/requirements",
     "tools/traceability",
+    "tools/agent_hooks",
 ]
 explicit_package_bases = true
 files = [

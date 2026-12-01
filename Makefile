@@ -11,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan requirements traceability trace-check docker-build docs docs-serve release release-dry release-prepare
+        lint-imports plan step requirements traceability trace-check docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -117,6 +117,12 @@ lint-imports:
 ## plan: regenerate docs/plan/PROJECT_PLAN.docx from docs/plan/plan.yaml
 plan:
 	uv run python tools/plan/build_plan_docx.py
+
+## step: set a plan step status, e.g. make step STEP=P1.04 STATUS=done PR=42
+step:
+	@test -n "$(STEP)" -a -n "$(STATUS)" || { echo "usage: make step STEP=P1.04 STATUS=todo|in_progress|done [PR=42]"; exit 2; }
+	uv run python tools/plan/set_status.py $(STEP) $(STATUS) $(if $(PR),--pr $(PR))
+	$(MAKE) --no-print-directory plan
 
 ## requirements: check docs/requirements/requirements.yaml and render docs/requirements.md
 requirements:
