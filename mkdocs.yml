@@ -22,11 +22,12 @@ validation:
     absolute_links: warn
     unrecognized_links: warn
 
-# Files under docs/ that are not pages of the site. The specification stays in the repository
-# (authoritative source); the prototype and the plan are linked on GitHub.
+# Files under docs/ that are not pages of the site (the prototype, the plan and the YAML source
+# of requirements.md); pages link to them on GitHub.
 exclude_docs: |
   prototype/
   plan/
+  requirements/
 
 theme:
   name: material
@@ -103,5 +104,6 @@ nav:
       - Français: user-guide/fr.md
       - Deutsch: user-guide/de.md
   - Reference:
+      - requirements.md
       - glossary.md
       - Specification (French): SPECIFICATION_FR.md

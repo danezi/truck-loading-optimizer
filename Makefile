@@ -11,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan docker-build docs docs-serve release release-dry release-prepare
+        lint-imports plan requirements docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -117,6 +117,10 @@ lint-imports:
 ## plan: regenerate docs/plan/PROJECT_PLAN.docx from docs/plan/plan.yaml
 plan:
 	uv run python tools/plan/build_plan_docx.py
+
+## requirements: check docs/requirements/requirements.yaml and render docs/requirements.md
+requirements:
+	uv run python tools/requirements/build_requirements.py
 
 ## docker-build: build the API container image
 docker-build:

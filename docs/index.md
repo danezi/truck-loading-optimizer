@@ -29,8 +29,9 @@ belongings fit into.
 - **Trust and compliance:** [security](security.md), [privacy](privacy.md).
 - **Use the product:** user guide in [English](user-guide/en.md),
   [français](user-guide/fr.md) or [Deutsch](user-guide/de.md).
-- **Vocabulary:** [glossary](glossary.md). The authoritative requirements are in the
-  [specification](SPECIFICATION_FR.md) (French).
+- **Requirements:** the [English requirements index](requirements.md) lists all 172 requirement
+  IDs with priority and phase; the authoritative text is the
+  [specification](SPECIFICATION_FR.md) (French). Vocabulary: [glossary](glossary.md).
 
 ## Project status
 
