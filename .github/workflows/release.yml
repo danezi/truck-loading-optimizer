@@ -1,0 +1,82 @@
+# Publish the API image for a release (CLAUDE.md sections 4 and 6.0).
+# Triggered by the annotated tag vX.Y.Z that the owner pushes with `make release`. The workflow
+# never writes to the repository (contents: read): the changelog, tag and GitHub release are
+# created locally by the owner. It only pushes the image to the GitHub Container Registry.
+
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: publish API image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tag is annotated and on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "$(git cat-file -t "refs/tags/$TAG")" = "tag" || { echo "$TAG is not annotated"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
+      - name: Compute image name and tags
+        id: meta
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/api"
+          {
+            echo "image=$image"
+            echo "tags=$image:${TAG#v},$image:sha-${GITHUB_SHA::12}"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/api/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # Provenance and an SBOM are attached to the image as attestations.
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+      - name: Summary
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            echo "## API image published"
+            echo
+            echo "- Tags: \`${TAGS}\`"
+            echo "- Digest: \`${IMAGE}@${DIGEST}\`"
+            echo
+            echo "Pull by digest for an immutable reference."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -66,3 +66,12 @@ def test_security_workflow_covers_the_required_scans() -> None:
     assert {"codeql", "dependency-review", "gitleaks", "sbom"} <= security["jobs"].keys()
     languages = security["jobs"]["codeql"]["strategy"]["matrix"]["language"]
     assert {"python", "javascript-typescript"} <= set(languages)
+
+
+def test_release_workflow_cannot_write_to_the_repository() -> None:
+    # CLAUDE.md section 6.0: no commit is ever created by CI; release.yml only pushes the image.
+    release = _load(WORKFLOWS[0].parent / "release.yml")
+    assert release["permissions"] == {"contents": "read"}
+    for job in release["jobs"].values():
+        assert job.get("permissions", {}).get("contents", "read") == "read"
+        assert set(job.get("permissions", {})) <= {"contents", "packages"}

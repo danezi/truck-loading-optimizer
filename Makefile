@@ -10,7 +10,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan docker-build docs release
+        lint-imports plan docker-build docs release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -124,6 +124,21 @@ docker-build:
 docs:
 	@echo "make docs is added with plan step P0.12"; exit 1
 
-## release: tag and publish a release (available from plan step P0.10)
+# Releases (CLAUDE.md section 6.0) are made by the owner, never by a bot. main is protected, so a
+# release takes two steps; see docs/development.md, section "Releases".
+RELEASE := uv run python tools/release/release.py
+
+## release-dry: show the changelog of release VERSION=x.y.z without changing anything
+release-dry:
+	@test -n "$(VERSION)" || { echo "usage: make release-dry VERSION=x.y.z"; exit 2; }
+	$(RELEASE) dry-run $(VERSION)
+
+## release-prepare: open the pull request that updates CHANGELOG.md for VERSION=x.y.z
+release-prepare:
+	@test -n "$(VERSION)" || { echo "usage: make release-prepare VERSION=x.y.z"; exit 2; }
+	$(RELEASE) prepare $(VERSION)
+
+## release: after that pull request is merged, tag main and create the GitHub release
 release:
-	@echo "make release is added with plan step P0.10"; exit 1
+	@test -n "$(VERSION)" || { echo "usage: make release VERSION=x.y.z"; exit 2; }
+	$(RELEASE) publish $(VERSION)

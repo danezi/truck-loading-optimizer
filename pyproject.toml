@@ -30,6 +30,7 @@ dev = [
     "tlo-validator",
     "tlo-api",
     "pre-commit>=4.7.0",
+    "git-cliff>=2.14.2",
 ]
 
 [tool.uv]
@@ -110,10 +111,11 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 # Tests document themselves through their names; asserts are how pytest works.
-"**/tests/**" = ["D", "S101"]
+"**/tests/**" = ["D", "S101", "S603", "S607"]
 "conftest.py" = ["D", "S101"]
-# The git tools call git with fixed arguments (no shell, no user input in the command).
+# The git and release tools call git, git-cliff and gh with fixed arguments (no shell).
 "tools/git/*.py" = ["S603", "S607"]
+"tools/release/*.py" = ["S603", "S607"]
 
 [tool.ruff.format]
 line-ending = "lf"
