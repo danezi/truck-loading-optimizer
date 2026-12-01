@@ -188,7 +188,7 @@ steps:
       - Every third-party action is pinned to a full commit SHA
     requirement_ids: [QL-01, SE-03]
     depends_on: [P0.03, P0.06]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
