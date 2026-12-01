@@ -98,7 +98,7 @@ administrators too, so nobody can bypass them by accident.
 | Rule | Setting |
 | --- | --- |
 | Pull request required before merging | yes (0 approvals: single-owner project) |
-| Required status checks | `python`, `web`, `docker`, `authorship` (`ci.yml`); `dependency review`, `gitleaks` (`security.yml`) |
+| Required status checks | `python`, `web`, `docker`, `authorship` (`ci.yml`); `dependency review`, `gitleaks` (`security.yml`); `docs` (`docs.yml`) |
 | Branch must be up to date with `main` before merging | yes |
 | Conversations must be resolved | yes |
 | Linear history | yes (squash merges only; merge commits and rebase merges disabled) |
@@ -125,7 +125,7 @@ gh api -X PUT repos/danezi/truck-loading-optimizer/branches/main/protection --in
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["python", "web", "docker", "authorship", "dependency review", "gitleaks"]
+    "contexts": ["python", "web", "docker", "authorship", "dependency review", "gitleaks", "docs"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": { "required_approving_review_count": 0 },
@@ -178,7 +178,11 @@ The site is built with [Material for MkDocs](https://squidfunk.github.io/mkdocs-
 
 - `make docs` builds it in **strict** mode: a broken link, a missing anchor, a page missing from
   the navigation or any other warning fails the build. CI runs the same build
-  (`.github/workflows/docs.yml`) on every pull request.
+  (`.github/workflows/docs.yml`, required check `docs`) on every pull request.
+- Every push to `main` publishes the site to GitHub Pages:
+  <https://danezi.github.io/truck-loading-optimizer/>. Publishing is switched on by the
+  repository variable `DOCS_PAGES=true` (Pages source: GitHub Actions); remove the variable to
+  stop it.
 - `make docs-serve` previews it with live reload on `http://127.0.0.1:8001`.
 - A new page must be added to `nav` in `mkdocs.yml`. Link to files outside `docs/` with their
   full GitHub URL.
