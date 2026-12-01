@@ -334,9 +334,9 @@ steps:
       - Every mitigation references a requirement ID or a plan step
     requirement_ids: [SE-01, SE-02, SE-03, SE-05, PD-01, PD-02, PD-03]
     depends_on: [P0.12]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-02
+    pr: 15
 
   - id: P0.16
     phase: 0

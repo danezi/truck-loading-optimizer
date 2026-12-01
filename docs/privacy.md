@@ -17,6 +17,24 @@ stay out of the high-risk category of the EU AI Act (specification §9.4).
 - **Transparency (IA-03):** users know when they talk to an AI and which data comes from an AI
   estimate.
 
+## Personal data inventory
+
+The first inventory of the personal data TLO will process (record of processing, PD-03). It is
+updated by every step that adds personal data.
+
+| Data | Examples | Purpose | Retention | Introduced by |
+| --- | --- | --- | --- | --- |
+| User account | Name, work e-mail, role, site | Authentication and access control | Until the account is deleted | P1.27 |
+| Audit trail | User, time and reason of a plan change | Traceability of safety-relevant changes | Configurable per customer | P1.26 |
+| Signatures | Driver and dock supervisor signature on a plan | Proof of handover | Configurable per customer | P2.07 |
+| Photos | Items and finished loads (faces and plates blurred) | Measurement, proof in disputes | Configurable per customer | P2.05 |
+| Technical logs | Request metadata without request bodies | Operation and security | Short, configurable | P1.25 |
+
+Not collected: individual loading times or performance per worker (IA-01), location of people,
+private contact data. Indicators stay aggregated per dock or site.
+
+The [threat model](threat-model.md) covers the information-disclosure threats to these data.
+
 ## This documentation site
 
 The site loads no external fonts and no third-party scripts: the theme uses system fonts, and

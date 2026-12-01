@@ -5,6 +5,9 @@ use [GitHub private vulnerability reporting](https://github.com/danezi/truck-loa
 never open a public issue. The full policy is in
 [SECURITY.md](https://github.com/danezi/truck-loading-optimizer/blob/main/SECURITY.md).
 
+The [threat model](threat-model.md) lists the threats per element of the architecture (STRIDE)
+with their mitigations and the plan steps that deliver them.
+
 ## Safety is a security property
 
 A plan shown as valid that violates a hard constraint can hurt people. The engine and an
@@ -36,5 +39,5 @@ as valid.
 - Input validated at the boundary (Pydantic, Zod); explicit error types, no silent fallback.
 - The API container runs as a non-root user.
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
-  tenant isolation) are implemented and traced as the API grows. A threat model is added with
-  plan step P0.15.
+  tenant isolation) are implemented and traced as the API grows; the
+  [threat model](threat-model.md) maps each of them to a plan step.

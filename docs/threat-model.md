@@ -1,0 +1,109 @@
+# Threat model
+
+This is the first threat model of TLO (plan step P0.15). It covers the target architecture of
+the [architecture page](architecture.md), not only the code that exists today, so that the
+mitigations are built into the plan steps from the start. It is reviewed at every phase gate and
+whenever an ADR changes the architecture.
+
+!!! note "Safety is part of security"
+    For TLO, the worst outcome is not a data leak but a load plan shown as valid that violates a
+    hard constraint: it can overload an axle, crush goods or put dangerous goods next to food.
+    Threats to the integrity of plans therefore get the highest priority.
+
+## Method
+
+[STRIDE](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats)
+per element of the data flow diagram: **S**poofing, **T**ampering, **R**epudiation,
+**I**nformation disclosure, **D**enial of service, **E**levation of privilege. Every threat has a
+mitigation with its status, or an accepted risk with its reason. Every mitigation references a
+requirement ID of the [requirements index](requirements.md) or a plan step that delivers it; a
+test checks that these references exist.
+
+## Data flow and trust boundaries
+
+```mermaid
+flowchart LR
+    subgraph client [Untrusted: user devices]
+        web[Web app / PWA<br/>browser, tablet, phone]
+    end
+    subgraph partners [Semi-trusted: customer and partner systems]
+        erp[ERP / WMS / TMS / EDI]
+        files[CSV / Excel files]
+    end
+    subgraph external [External services]
+        ai[AI providers<br/>vision, language model]
+        idp[Identity provider<br/>SSO]
+    end
+    subgraph trusted [Trusted: TLO server, EU hosting]
+        api[API<br/>authentication, validation]
+        engine[Engine]
+        validator[Validator]
+        db[(PostgreSQL)]
+    end
+    subgraph build [Build and delivery]
+        ci[GitHub, CI, registry]
+    end
+
+    web -- "HTTPS, session" --> api
+    files -- "upload" --> api
+    erp -- "API token, webhooks" --> api
+    api -- "data proposals only" --> ai
+    idp -- "SAML / OIDC" --> api
+    api --> engine
+    api --> validator
+    api --> db
+    ci -- "signed image" --> trusted
+```
+
+Every arrow that crosses a boundary is an entry point: input is validated at the boundary
+(Pydantic, Zod) and nothing from outside the trusted zone is trusted, including the web app.
+
+## Assets
+
+| Asset | Why it matters |
+| --- | --- |
+| Integrity of load plans and rule sets | A wrong plan can cause accidents, damage and fines |
+| Customer data (articles, orders, fleets, plans) | Business secrets; isolated per customer |
+| Personal data (accounts, signatures, logs, photos) | GDPR; kept to a minimum |
+| Availability at the loading dock | Trucks wait when plans are unavailable |
+| Source code, build pipeline, release images | A compromise reaches every customer |
+
+## Threats and mitigations
+
+Status: **in place** (implemented and checked today), **planned** (delivered by the referenced
+plan step), **accepted** (risk accepted, reason given).
+
+| ID | STRIDE | Element | Threat | Mitigation | References | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| T01 | S | API | An attacker uses stolen or guessed credentials to act as a user. | Authentication with a proven library, hashed passwords, short-lived sessions, lockout; single sign-on with the customer's identity provider and its MFA. | SE-02, IN-10, P1.27, P2.03 | planned |
+| T02 | S | Integrations | A forged connector or webhook call injects orders or reads plans. | Per-customer API tokens with scopes, signed webhooks, TLS only. | IN-01, P2.01, P2.02 | planned |
+| T03 | S | Repository | A commit with a foreign identity or an AI co-author lands on main. | Authorship check in the commit hook and in CI, protected main with required checks. | SE-03, P0.07, P0.08 | in place |
+| T04 | T | Engine, validator | A plan that violates a hard constraint is shown as valid (engine bug or plan altered in the client). | The server re-checks every plan with the independent validator before returning or storing it; plans from the client are never trusted. | OP-07, QL-02, P1.30 | planned |
+| T05 | T | Rule sets | Someone lowers a safety factor or edits a rule set to make a plan pass. | Versioned and dated rule sets, changes restricted by role and recorded in the audit trail, lower bounds on safety parameters. | RG-02, EM-02, SE-02, P1.06, P1.26 | planned |
+| T06 | T | Supply chain | A malicious dependency or GitHub Action injects code. | Lock files, actions pinned to commit SHAs, dependency review, CodeQL, SBOM, Dependabot alerts. | SE-03, P0.07, P0.09 | in place |
+| T07 | T | Network, database | Data is modified in transit or directly in the database. | TLS 1.2+ everywhere, encryption at rest, least-privilege database user, no direct database access from outside. | SE-01, P2.09 | planned |
+| T08 | T | File import | A spreadsheet carries formulas that run when exported data is opened (CSV injection), or malformed rows corrupt data. | Cells parsed as data only, strict schema validation with error report per row, formula prefixes neutralised on export. | SA-02, IN-06, P1.29 | planned |
+| T09 | R | Plans | A user denies having changed or approved a plan after damage or an accident. | Append-only audit trail of every change with user, time and reason; signatures of driver and dock supervisor. | SE-02, DO-05, DO-04, P1.26, P2.07 | planned |
+| T10 | R | Releases | Nobody can prove which source code a running image comes from. | Annotated tags created by the owner, provenance and SBOM attestations on every release image. | QL-03, P0.10 | in place |
+| T11 | I | API, database | One customer sees another customer's data. | Tenant ID on every record and query, row-level security, tests that cross-tenant access fails. | SE-05, P1.26, P2.09 | planned |
+| T12 | I | Vision | Photos identify people (faces, licence plates). | Photos only for goods; automatic blurring of faces and plates; minimal retention. | PD-02, P2.05 | planned |
+| T13 | I | Logs, accounts | More personal data is collected or logged than needed, or kept too long. | Data minimisation, no individual worker metrics, no personal data in logs, configurable retention. | PD-01, PD-03, IA-01, P1.27, P2.09 | planned |
+| T14 | I | AI ports | Customer or personal data is sent to an external AI provider. | AI behind ports that send only the data needed (goods descriptions, item photos), EU providers under a data processing agreement, AI can be switched off. | IA-03, AS-06, PD-01, P1.31, P2.04 | planned |
+| T15 | I | Repository | A secret (token, password) is committed and leaked. | gitleaks in pre-commit and CI, `.env` never committed, secrets only in GitHub secrets or the hosting vault. | SE-03, P0.06, P0.09 | in place |
+| T16 | I | Shared links | A shared plan link is guessed or forwarded and exposes customer data. | Unguessable, expiring, read-only links without personal data; owner can revoke them. | LO-07, P2.07 | planned |
+| T17 | D | Engine | A huge or adversarial load list exhausts CPU or memory. | Limits on items and values at the boundary, iteration and time budgets, per-request timeout, rate limiting. | OP-01, OP-02, P1.25, P1.30 | planned |
+| T18 | D | File import | An oversized or malicious file (zip bomb, millions of rows) blocks the service. | File size and row limits, streaming parser, rejection before processing. | IN-06, P1.29 | planned |
+| T19 | D | AI ports | An AI provider is down or slow and blocks users. | Timeouts on every external call; degraded mode where every action works through forms. | AS-06, P1.31 | planned |
+| T20 | D | Hosting | An outage or data loss stops loading at the dock. | Availability target, backups with tested restore (RPO 1 h, RTO 4 h), offline mode at the dock. | NF-01, NF-06, NF-04, P1.46, P2.09 | planned |
+| T21 | E | API | A user acts on data of another site, customer or role (broken access control). | Deny by default, role and tenant checks on every endpoint, tests per role. | SE-02, SE-05, P1.27 | planned |
+| T22 | E | Assistant | Prompt injection makes the language model call functions the user may not use, or decide a plan. | Function calls on a strict schema, each one authorised and validated by the server and confirmed by the user; the AI never computes or approves a plan. | AS-02, IA-03, P2.04 | planned |
+| T23 | E | CI/CD | A compromised workflow uses a write token to change the repository or publish images. | Read-only default permissions, write scopes only where needed (pages, packages), no commits by CI, releases started by the owner. | SE-03, P0.07, P0.10 | in place |
+| T24 | I | Documentation site | Very old browsers fetch a compatibility script from a third-party CDN. | Accepted: only browsers without ResizeObserver load it, and the site holds no personal or customer data. | PD-01, P0.12 | accepted |
+| T25 | T | Loading at the dock | The plan is executed differently from what it says (wrong item, wrong place). | Accepted for Phase 1: the plan is decision support that a trained person validates; scan validation and the field check mode reduce it in Phase 2. | AR-07, SI-07, CF-07, P2.07 | accepted |
+
+## Review
+
+- Reviewed at every phase gate and when an ADR changes the architecture.
+- New entry points (an integration, an AI feature, a file format) add their threats here in the
+  same pull request.
+- The `security-reviewer` subagent checks pull requests against this model.
