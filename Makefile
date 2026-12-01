@@ -115,14 +115,16 @@ lint-imports:
 	uv run lint-imports
 
 ## plan: regenerate docs/plan/PROJECT_PLAN.docx from docs/plan/plan.yaml
+PLAN_DOCX := uv run python tools/plan/build_plan_docx.py
+
 plan:
-	uv run python tools/plan/build_plan_docx.py
+	$(PLAN_DOCX)
 
 ## step: set a plan step status, e.g. make step STEP=P1.04 STATUS=done PR=42
 step:
 	@test -n "$(STEP)" -a -n "$(STATUS)" || { echo "usage: make step STEP=P1.04 STATUS=todo|in_progress|done [PR=42]"; exit 2; }
 	uv run python tools/plan/set_status.py $(STEP) $(STATUS) $(if $(PR),--pr $(PR))
-	$(MAKE) --no-print-directory plan
+	$(PLAN_DOCX)
 
 ## requirements: check docs/requirements/requirements.yaml and render docs/requirements.md
 requirements:
