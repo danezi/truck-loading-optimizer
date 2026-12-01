@@ -99,6 +99,23 @@ sources disagree, so:
 OP and NF requirements have a measurable target instead of a priority in the specification;
 their priority is derived and the reason is recorded in `priority_basis`.
 
+## Project agents
+
+Specialised reviewer and helper agents are defined in `.claude/agents/`. Each has a focused
+prompt and the minimum tools; the four reviewers can only read files.
+
+| Agent | Role | Tools |
+| --- | --- | --- |
+| `architect` | Designs structural changes, drafts ADRs | read, write in `docs/` |
+| `domain-expert` | Checks every loading rule against the specification and standards | read-only |
+| `test-engineer` | Designs and writes property-based, golden and end-to-end tests | read, write, run |
+| `code-reviewer` | Reviews every pull request before merge | read-only |
+| `security-reviewer` | Reviews security- and privacy-relevant changes against the threat model | read-only |
+| `docs-writer` | Keeps README, docs and user guides accurate | read, write, run `make docs` |
+| `ui-designer` | Reviews every UI change against the design standard | read-only |
+
+Their findings are fixed or answered in the pull request before merging.
+
 ## Git workflow
 
 - One plan step = one branch `feat/<step-id>-<slug>` (or `fix/…`, `docs/…`, `chore/…`) = one pull
