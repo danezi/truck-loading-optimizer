@@ -225,9 +225,9 @@ steps:
       - No bot is able to open pull requests or commit to the repository
     requirement_ids: [SE-03]
     depends_on: [P0.07]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-12-01"
+    pr: 9
 
   - id: P0.10
     phase: 0
