@@ -50,9 +50,11 @@ make check   # what CI runs: architecture contracts, type check, tests, build
 - **Python:** ruff (lint including Google-style docstrings on every public function, plus format
   check), mypy `--strict`, pytest with Hypothesis, coverage gates per package (85 % for domain,
   engine and validator, 70 % elsewhere), import-linter architecture contracts.
-- **Web:** TypeScript type check, Vitest, production build.
+- **Web:** eslint (strict type-aware rules, React hooks, TSDoc on every exported symbol),
+  prettier check, TypeScript type check, Vitest with a 70 % coverage gate, production build,
+  Playwright end-to-end tests against the production build (Chromium).
 
-`make format` applies the Python formatter and safe lint fixes. Tests that cover a requirement
+`make format` applies the Python and web formatters and safe lint fixes. Tests that cover a requirement
 carry `@pytest.mark.req("EM-03")`; malformed IDs stop the test run.
 
 Load plans are decision support only and must be validated by a trained person.

@@ -149,9 +149,9 @@ steps:
       - An exported function without TSDoc makes the lint fail (verified once)
     requirement_ids: []
     depends_on: [P0.02]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: "2026-12-01"
+    pr: 5
 
   - id: P0.06
     phase: 0

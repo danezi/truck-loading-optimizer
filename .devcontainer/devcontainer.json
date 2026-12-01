@@ -13,7 +13,9 @@
     "source=tlo-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
     "source=tlo-web-node-modules,target=${containerWorkspaceFolder}/apps/web/node_modules,type=volume"
   ],
-  "postCreateCommand": "sudo chown vscode node_modules apps/web/node_modules && make setup",
+  // Playwright's Chromium needs Linux system libraries, installed as root with the user's PATH
+  // (nvm puts node and pnpm on a path that sudo does not see by default).
+  "postCreateCommand": "sudo chown vscode node_modules apps/web/node_modules && make setup && sudo env \"PATH=$PATH\" pnpm --filter @tlo/web exec playwright install-deps chromium",
   "forwardPorts": [8000, 5173],
   "portsAttributes": {
     "8000": { "label": "API" },

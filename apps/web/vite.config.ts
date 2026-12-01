@@ -7,5 +7,14 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // main.tsx only mounts React into the page; it is covered by the Playwright smoke test.
+      exclude: ["src/**/*.test.{ts,tsx}", "src/main.tsx"],
+      reporter: ["text", "lcov"],
+      // CLAUDE.md section 7: at least 70 % outside the core Python packages.
+      thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },
+    },
   },
 });

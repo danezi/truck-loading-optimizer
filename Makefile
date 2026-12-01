@@ -8,7 +8,7 @@ SHELL := /bin/sh
 
 API_PORT ?= 8000
 
-.PHONY: help setup dev dev-api dev-web db-up db-down check lint format test test-py test-web \
+.PHONY: help setup dev dev-api dev-web db-up db-down check lint format test test-py test-web e2e \
         typecheck build lint-imports plan docker-build docs release
 
 ## help: list the available targets
@@ -22,6 +22,7 @@ setup:
 	@test -f .env || { cp .env.example .env && echo "Created .env from .env.example"; }
 	uv sync --locked
 	pnpm install --frozen-lockfile
+	pnpm --filter @tlo/web e2e:install
 
 ## dev: start PostgreSQL, then the API (port 8000) and the web app (port 5173) with reload
 dev: db-up
@@ -40,18 +41,21 @@ db-up:
 db-down:
 	docker compose down
 
-## check: everything CI checks (lint, format, architecture contracts, types, tests, builds)
-check: lint lint-imports typecheck test build
+## check: everything CI checks (lint, format, architecture contracts, types, tests, builds, e2e)
+check: lint lint-imports typecheck test build e2e
 
-## lint: ruff lint and format check (Python)
+## lint: ruff lint and format check (Python), eslint and prettier check (web)
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
+	pnpm -r lint
+	pnpm -r format:check
 
-## format: apply ruff formatting and safe fixes (Python)
+## format: apply formatters and safe lint fixes (Python and web)
 format:
 	uv run ruff check --fix .
 	uv run ruff format .
+	pnpm -r format
 
 ## test: run all Python and web tests
 test: test-py test-web
@@ -69,8 +73,13 @@ test-py:
 	@for p in $(OTHER_PACKAGES); do printf 'coverage %-20s ' "$$p"; \
 		uv run coverage report --include="$$p/*" --format=total --fail-under=70 || exit 1; done
 
+## test-web: web unit tests with coverage gate (70 %)
 test-web:
 	pnpm -r test
+
+## e2e: Playwright end-to-end tests against the production build
+e2e:
+	pnpm -r e2e
 
 ## typecheck: mypy --strict (Python) and tsc (web)
 typecheck:
