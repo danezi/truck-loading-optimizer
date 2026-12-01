@@ -1,0 +1,934 @@
+# English index of the requirements of docs/SPECIFICATION_FR.md (plan step P0.13).
+#
+# The French specification is authoritative; this index gives every requirement a short English
+# title, its MoSCoW priority and the plan phase that delivers it. It feeds docs/requirements.md
+# (make requirements) and the traceability tool.
+#
+# Fields:
+#   id        requirement ID as in the specification, e.g. EM-03
+#   section   section of the specification
+#   title     short English title (a summary, not a translation of every detail)
+#   priority  M (must), S (should) or C (could), as in the specification
+#   priority_basis  only for OP and NF requirements: the specification gives them a measurable
+#             target instead of a priority, so the priority is derived and the reason recorded
+#   target    measurable target (OP and NF requirements only)
+#   phase     first plan phase (1 to 3) in which a step of docs/plan/plan.yaml implements the
+#             requirement. Phase 0 steps only prepare (design, ADRs, threat model) and do not
+#             count, unless no later step references the requirement.
+#
+# Tests check that this file and the specification and the plan agree.
+
+requirements:
+- id: FL-01
+  section: '3.1'
+  title: Create, edit and archive a vehicle (make, model, registration, body type)
+  priority: M
+  phase: 1
+- id: FL-02
+  section: '3.1'
+  title: Usable interior dimensions, and size and position of doors and side openings
+  priority: M
+  phase: 1
+- id: FL-03
+  section: '3.1'
+  title: 'Weights: gross vehicle weight, tare, payload, axle limits, minimum steering and drive axle load'
+  priority: M
+  phase: 1
+- id: FL-04
+  section: '3.1'
+  title: 'Geometry: axle positions, fifth wheel or kingpin position, overhangs'
+  priority: M
+  phase: 1
+- id: FL-05
+  section: '3.1'
+  title: 'Floor: permissible load (kg/m², forklift point load), material, friction coefficient'
+  priority: S
+  phase: 1
+- id: FL-06
+  section: '3.1'
+  title: 'Equipment: lashing points, rails, bars, double deck, tail lift, body certification (EN 12642
+    L/XL)'
+  priority: S
+  phase: 1
+- id: FL-07
+  section: '3.1'
+  title: 'Forbidden or reduced zones: wheel arches, refrigeration unit, movable bulkheads, multi-temperature'
+  priority: M
+  phase: 1
+- id: FL-08
+  section: '3.1'
+  title: Library of standard vehicle models (trailer, mega, 7.5 t truck, 3.5 t van, 20'/40'/40' HC containers),
+    copyable and adjustable
+  priority: M
+  phase: 1
+- id: FL-09
+  section: '3.1'
+  title: Vehicle availability (site, date) and link with the TMS
+  priority: C
+  phase: 2
+- id: MA-01
+  section: '3.2'
+  title: 'Article record: reference, name, load unit type, dimensions, gross weight, photos'
+  priority: M
+  phase: 1
+- id: MA-02
+  section: '3.2'
+  title: 'Content: category, fragility, sensitivity to humidity and temperature'
+  priority: M
+  phase: 1
+- id: MA-03
+  section: '3.2'
+  title: 'Packaging: type, compression strength (BCT or ECT), maximum bearable load'
+  priority: M
+  phase: 1
+- id: MA-04
+  section: '3.2'
+  title: 'Orientation: allowed rotations, ''this way up'', lying down forbidden'
+  priority: M
+  phase: 1
+- id: MA-05
+  section: '3.2'
+  title: 'Stacking: stackable or not, maximum levels, maximum weight on top, ''nothing on top'''
+  priority: M
+  phase: 1
+- id: MA-06
+  section: '3.2'
+  title: Off-centre centre of gravity (machines, furniture) and handling points
+  priority: S
+  phase: 1
+- id: MA-07
+  section: '3.2'
+  title: 'Dangerous goods: UN number, ADR class, packing group, quantities'
+  priority: M
+  phase: 1
+- id: MA-08
+  section: '3.2'
+  title: Declared value and customer requirements (loading direction, accessibility)
+  priority: C
+  phase: 2
+- id: MA-09
+  section: '3.2'
+  title: 'History: recorded damage and dimension corrections'
+  priority: S
+  phase: 3
+- id: SA-01
+  section: '3.3'
+  title: Automatic order import from ERP, WMS or TMS (API, EDI, file)
+  priority: M
+  phase: 2
+- id: SA-02
+  section: '3.3'
+  title: Manual entry and CSV/Excel import with consistency checks
+  priority: M
+  phase: 1
+- id: SA-03
+  section: '3.3'
+  title: Conversational assistant (text and voice) to add, edit and prioritise items and choose the vehicle
+  priority: S
+  phase: 2
+- id: SA-04
+  section: '3.3'
+  title: Dimension measurement by photo (smartphone) or measuring station (depth camera, dimensioner)
+  priority: S
+  phase: 2
+- id: SA-05
+  section: '3.3'
+  title: Flag missing or suspicious data before computing (e.g. a 2 m³ box weighing 0.5 kg)
+  priority: M
+  phase: 1
+- id: SA-06
+  section: '3.3'
+  title: 'Priorities: mandatory, desired and optional items'
+  priority: M
+  phase: 1
+- id: SA-07
+  section: '3.3'
+  title: 'Desired position constraints: on the floor, on top, near the doors, left or right side'
+  priority: S
+  phase: 1
+- id: CA-01
+  section: '3.4'
+  title: Compute the plan automatically for a chosen vehicle
+  priority: M
+  phase: 1
+- id: CA-02
+  section: '3.4'
+  title: Recommend the best-suited vehicle from the available fleet
+  priority: S
+  phase: 1
+- id: CA-03
+  section: '3.4'
+  title: Split the load over several vehicles, minimising their number
+  priority: S
+  phase: 2
+- id: CA-04
+  section: '3.4'
+  title: 'Configurable objective: item count, volume, weight, value, priority'
+  priority: M
+  phase: 1
+- id: CA-05
+  section: '3.4'
+  title: Compare several plan variants (e.g. maximum fill vs fastest loading)
+  priority: C
+  phase: 2
+- id: CA-06
+  section: '3.4'
+  title: Explain every unloaded item with a precise reason
+  priority: M
+  phase: 1
+- id: CA-07
+  section: '3.4'
+  title: Instant recomputation after a change (item added, missing or broken)
+  priority: M
+  phase: 1
+- id: CA-08
+  section: '3.4'
+  title: '''Loading in progress'' mode: recompute the rest when reality departs from the plan'
+  priority: S
+  phase: 3
+- id: SI-01
+  section: '3.5'
+  title: Interactive 3D view (rotate, zoom, section, view from the doors)
+  priority: M
+  phase: 1
+- id: SI-02
+  section: '3.5'
+  title: 'Step-by-step playback: play, pause, forward, back, speed'
+  priority: M
+  phase: 1
+- id: SI-03
+  section: '3.5'
+  title: 'Text and visual instruction per item: position, orientation, support, securing'
+  priority: M
+  phase: 1
+- id: SI-04
+  section: '3.5'
+  title: Colours by stop, by type or by fragility
+  priority: M
+  phase: 1
+- id: SI-05
+  section: '3.5'
+  title: Centre of gravity and axle loads updated at every step
+  priority: M
+  phase: 1
+- id: SI-06
+  section: '3.5'
+  title: Manual editing (move, rotate, exclude an item) with immediate rule checking
+  priority: S
+  phase: 2
+- id: SI-07
+  section: '3.5'
+  title: 'Scan validation: the loader scans an item and the system shows its place'
+  priority: S
+  phase: 2
+- id: SI-08
+  section: '3.5'
+  title: Simulate unloading stop by stop
+  priority: C
+  phase: 2
+- id: DO-01
+  section: '3.6'
+  title: PDF load plan (views, ordered list, instructions)
+  priority: M
+  phase: 1
+- id: DO-02
+  section: '3.6'
+  title: Load distribution plan (according to VDI 2700 sheet 4)
+  priority: M
+  phase: 1
+- id: DO-03
+  section: '3.6'
+  title: 'Securing instructions: recommended means, indicative number of straps, blocking zones'
+  priority: S
+  phase: 1
+- id: DO-04
+  section: '3.6'
+  title: End-of-loading photos, driver and dock supervisor signatures
+  priority: S
+  phase: 2
+- id: DO-05
+  section: '3.6'
+  title: Export to TMS/ERP, archiving, audit trail of changes
+  priority: M
+  phase: 1
+- id: DO-06
+  section: '3.6'
+  title: 'Dashboard: fill rate, damage, loading time, plan vs actual deviations'
+  priority: S
+  phase: 3
+- id: LI-01
+  section: '3.7'
+  title: 'Free list entry: one object per line with quantity, dimensions, weight, content and remarks'
+  priority: M
+  phase: 1
+- id: LI-02
+  section: '3.7'
+  title: Catalogue of common objects with editable typical dimensions and weights (moving box, washing
+    machine, sofa, ...)
+  priority: M
+  phase: 1
+- id: LI-03
+  section: '3.7'
+  title: Entry by voice, assistant, photo or file import, all producing the same list
+  priority: S
+  phase: 2
+- id: LI-04
+  section: '3.7'
+  title: Group by room, customer or stop; mark objects as essential or optional
+  priority: S
+  phase: 1
+- id: LI-05
+  section: '3.7'
+  title: 'Dismountable objects: assembled and disassembled shapes; the system says when disassembly is
+    needed'
+  priority: S
+  phase: 1
+- id: LI-06
+  section: '3.7'
+  title: The list stays editable at any time; every change triggers a recomputation
+  priority: M
+  phase: 1
+- id: CF-01
+  section: '3.8'
+  title: 'Summary of the finished load: every object with position, orientation, loading rank, weight
+    and supports'
+  priority: M
+  phase: 1
+- id: CF-02
+  section: '3.8'
+  title: 'Select an object in the 3D view or the list: detail card (dimensions, weight, load received
+    vs allowed, neighbours)'
+  priority: M
+  phase: 1
+- id: CF-03
+  section: '3.8'
+  title: 'Filters and views: by stop, by type, fragile only, section by length slice, top view, view from
+    the doors'
+  priority: M
+  phase: 1
+- id: CF-04
+  section: '3.8'
+  title: Compute and show free spaces in 3D with usable dimensions and the load they can take
+  priority: M
+  phase: 1
+- id: CF-05
+  section: '3.8'
+  title: Rank free spaces by size and by accessibility from the doors
+  priority: S
+  phase: 1
+- id: CF-06
+  section: '3.8'
+  title: 'Final indicators: remaining volume, remaining weight, unusable voids (too small or inaccessible)'
+  priority: M
+  phase: 1
+- id: CF-07
+  section: '3.8'
+  title: '''Field check'' mode: the user ticks or scans each object actually loaded; deviations are flagged'
+  priority: S
+  phase: 2
+- id: CF-08
+  section: '3.8'
+  title: End-of-loading photo attached to the plan (proof, disputes)
+  priority: S
+  phase: 2
+- id: RP-01
+  section: '3.9'
+  title: 'Quickly add an object after computing: ranked possible places without moving what is already
+    loaded'
+  priority: M
+  phase: 1
+- id: RP-02
+  section: '3.9'
+  title: 'Reverse question ''what else fits?'': waiting or catalogue objects that fit into the free spaces'
+  priority: S
+  phase: 1
+- id: RP-03
+  section: '3.9'
+  title: 'If an object fits nowhere, a minimal proposal: move few objects, disassemble, or take the next
+    larger vehicle'
+  priority: S
+  phase: 1
+- id: RP-04
+  section: '3.9'
+  title: Free spaces that compromise stability are filled with soft objects or dunnage
+  priority: M
+  phase: 1
+- id: LO-01
+  section: '3.10'
+  title: 'Catalogue of partner rental vehicle categories: usable volume, interior dimensions, door opening,
+    payload, licence'
+  priority: M
+  phase: 1
+- id: LO-02
+  section: '3.10'
+  title: Smallest vehicle that fits everything, with fill rate, and the 'smaller vehicle in two trips'
+    alternative
+  priority: M
+  phase: 1
+- id: LO-03
+  section: '3.10'
+  title: 'Side-by-side comparison of 2 or 3 categories: what fits, what remains, free space'
+  priority: S
+  phase: 2
+- id: LO-04
+  section: '3.10'
+  title: Check passage through the doors (long or tall objects, tilting needed) and the ceiling height
+  priority: M
+  phase: 1
+- id: LO-05
+  section: '3.10'
+  title: 'Driving licence check: warn if the load needs a vehicle that a category B licence does not allow'
+  priority: M
+  phase: 1
+- id: LO-06
+  section: '3.10'
+  title: Simple step-by-step self-loading instructions without jargon, with blocking and strapping tips
+  priority: M
+  phase: 1
+- id: LO-07
+  section: '3.10'
+  title: Share the plan by link (friends helping with the move)
+  priority: C
+  phase: 2
+- id: LO-08
+  section: '3.10'
+  title: Direct link to booking at the partner rental company, without handling the rental payment
+  priority: C
+  phase: 2
+- id: LO-09
+  section: '3.10'
+  title: Vehicle data comes from the rental companies, never from unflagged estimates
+  priority: M
+  phase: 1
+- id: EM-01
+  section: '4.2'
+  title: 'Data priority for box strength: measured BCT > estimated BCT (known ECT) > conservative default
+    by board class'
+  priority: M
+  phase: 1
+- id: EM-02
+  section: '4.2'
+  title: Safety factor S and k factors configurable per customer, season (humidity) and transport type
+  priority: M
+  phase: 1
+- id: EM-03
+  section: '4.2'
+  title: Load transmitted by each item to its supports, split by support area and propagated to the floor
+  priority: M
+  phase: 1
+- id: EM-04
+  section: '4.2'
+  title: Penalty when a box straddles two items or overhangs (loss of edge strength)
+  priority: S
+  phase: 1
+- id: EM-05
+  section: '4.2'
+  title: Vertical acceleration while driving (shocks, potholes) taken into account by a configurable dynamic
+    factor
+  priority: S
+  phase: 1
+- id: CO-01
+  section: '4.3'
+  title: Compatibility matrix between categories (forbidden, allowed with distance or separation, allowed)
+  priority: M
+  phase: 1
+- id: CO-02
+  section: '4.3'
+  title: '''Never on top of'' and ''never next to'' rules between categories'
+  priority: M
+  phase: 1
+- id: CO-03
+  section: '4.3'
+  title: 'Learn from experience: frequently damaged articles get stricter rules (after human validation)'
+  priority: S
+  phase: 3
+- id: TE-01
+  section: '4.4'
+  title: Every article has a temperature range; a vehicle with an unsuitable class or temperature is refused
+  priority: M
+  phase: 1
+- id: TE-02
+  section: '4.4'
+  title: Multi-temperature compartments with movable bulkheads
+  priority: S
+  phase: 2
+- id: TE-03
+  section: '4.4'
+  title: 'Keep air circulation in refrigerated vehicles: free space under the ceiling, in front of the
+    unit, along the walls'
+  priority: S
+  phase: 2
+- id: DM-01
+  section: '4.5'
+  title: Without dimensions an article cannot be placed; the system proposes photo measurement or manual
+    entry
+  priority: M
+  phase: 1
+- id: DM-02
+  section: '4.5'
+  title: Without weight, an estimate (category density × volume) is used, marked 'estimated' and flagged
+    on the plan
+  priority: M
+  phase: 1
+- id: DM-03
+  section: '4.5'
+  title: Without fragility information the conservative assumption applies (limited stacking), never the
+    optimistic one
+  priority: M
+  phase: 1
+- id: RG-01
+  section: '5.1'
+  title: Check total weight, payload and axle loads according to the country and type of operation
+  priority: M
+  phase: 1
+- id: RG-02
+  section: '5.1'
+  title: Rule sets per country, versioned and dated, maintained by the publisher
+  priority: M
+  phase: 1
+- id: RG-03
+  section: '5.1'
+  title: Compute with the actual tare of vehicle and tractor, fuel and equipment
+  priority: S
+  phase: 2
+- id: RE-01
+  section: '5.2'
+  title: Axle loads for the complete plan and after each delivery stop (partial unloading can overload
+    or unload the steering axle)
+  priority: M
+  phase: 1
+- id: RE-02
+  section: '5.2'
+  title: Centre of gravity in length, width and height; warn on lateral offset or high centre of gravity
+    (rollover risk)
+  priority: M
+  phase: 1
+- id: RE-03
+  section: '5.2'
+  title: Concentrated loads checked against the vehicle's permissible load curve (manufacturer diagram)
+  priority: M
+  phase: 1
+- id: RE-04
+  section: '5.2'
+  title: 'Vehicles with more than two supports (truck with trailer, lift axles): generalised static model'
+  priority: S
+  phase: 2
+- id: AR-01
+  section: '5.3'
+  title: Choice of the acceleration coefficient set (VDI, CTU, country)
+  priority: M
+  phase: 1
+- id: AR-02
+  section: '5.3'
+  title: Blocking by the front wall according to the body certification (L, XL, value in daN)
+  priority: M
+  phase: 1
+- id: AR-03
+  section: '5.3'
+  title: 'Void detection: flag any void above a configurable threshold, propose airbags, wedges or bars'
+  priority: M
+  phase: 1
+- id: AR-04
+  section: '5.3'
+  title: Tipping check item by item, forward and sideways
+  priority: M
+  phase: 1
+- id: AR-05
+  section: '5.3'
+  title: Indicative number of straps (friction or direct lashing) according to EN 12195-1, configurable
+    friction coefficients
+  priority: S
+  phase: 2
+- id: AR-06
+  section: '5.3'
+  title: Recommend anti-slip mats, edge protectors, locking bars
+  priority: S
+  phase: 2
+- id: AR-07
+  section: '5.3'
+  title: 'The result is decision support: validation by a trained person is mandatory'
+  priority: M
+  phase: 1
+- id: AD-01
+  section: '5.4'
+  title: ADR 7.5.2 mixed-loading matrix built in and updated with every ADR edition
+  priority: M
+  phase: 1
+- id: AD-02
+  section: '5.4'
+  title: Separation from foodstuffs according to ADR 7.5.4 (partition, intermediate packages or 0.8 m)
+  priority: M
+  phase: 1
+- id: AD-03
+  section: '5.4'
+  title: ADR points calculation (exemption 1.1.3.6) and warning about orange plates
+  priority: S
+  phase: 2
+- id: AD-04
+  section: '5.4'
+  title: Dangerous goods placed accessible, 'this way up' respected, never under heavy loads
+  priority: M
+  phase: 1
+- id: AD-05
+  section: '5.4'
+  title: Mandatory validation by the safety adviser or an authorised person
+  priority: M
+  phase: 2
+- id: ST-01
+  section: '5.5'
+  title: Configurable minimum support area (default 70 to 80 %) and four-corner support for rigid loads
+  priority: M
+  phase: 1
+- id: ST-02
+  section: '5.5'
+  title: Permissible floor load (kg/m²) and forklift point load on the floor
+  priority: S
+  phase: 2
+- id: ST-03
+  section: '5.5'
+  title: 'Handling feasibility: realisable loading order (no ''floating'' item), fork entry direction,
+    door height'
+  priority: M
+  phase: 1
+- id: ST-04
+  section: '5.5'
+  title: 'Ergonomics: maximum manual placing height depending on weight (thresholds set by customer and
+    occupational health)'
+  priority: S
+  phase: 2
+- id: ST-05
+  section: '5.5'
+  title: Loading from the rear, the side (curtain sider) or the top depending on the vehicle
+  priority: S
+  phase: 2
+- id: OP-01
+  section: '6.4'
+  title: Computation time for a semi-trailer with up to 300 items
+  priority: M
+  priority_basis: required by the technical acceptance (§11.1)
+  target: < 10 s
+  phase: 1
+- id: OP-02
+  section: '6.4'
+  title: Computation time for up to 1,000 items
+  priority: M
+  priority_basis: required by the technical acceptance (§11.1)
+  target: < 60 s
+  phase: 1
+- id: OP-03
+  section: '6.4'
+  title: Recomputation after a minor change
+  priority: M
+  priority_basis: required by the technical acceptance (§11.1)
+  target: < 3 s
+  phase: 1
+- id: OP-04
+  section: '6.4'
+  title: Quality on public benchmark sets from the literature and on 50 real customer cases
+  priority: M
+  priority_basis: optimisation quality is a technical acceptance criterion (§11.1)
+  target: Published gap, on par with market tools
+  phase: 1
+- id: OP-05
+  section: '6.4'
+  title: 'Reproducibility: same data and parameters give the same plan'
+  priority: M
+  priority_basis: reproducibility is a non-negotiable principle (CLAUDE.md §2)
+  target: Fixed seed
+  phase: 1
+- id: OP-06
+  section: '6.4'
+  title: 'Explainability: reason for every unloaded item and every constrained choice'
+  priority: M
+  priority_basis: target is 100 % of unloaded items; same as CA-06 (M)
+  target: 100 % of unloaded items
+  phase: 1
+- id: OP-07
+  section: '6.4'
+  title: 'Independent validation: a separate checking module re-checks every plan before publication'
+  priority: M
+  priority_basis: target is 'mandatory'; same as QL-02 (M)
+  target: Mandatory
+  phase: 1
+- id: VI-01
+  section: '7.1'
+  title: Measure the three dimensions with a confidence score; human validation when confidence is low
+  priority: M
+  phase: 2
+- id: VI-02
+  section: '7.1'
+  title: Real-time mode (camera) and image import mode
+  priority: M
+  phase: 2
+- id: VI-03
+  section: '7.1'
+  title: Read handling pictograms and ADR labels to propose rules
+  priority: S
+  phase: 2
+- id: VI-04
+  section: '7.1'
+  title: Read barcodes and labels (SSCC, reference) to link the photo to the article
+  priority: S
+  phase: 2
+- id: VI-05
+  section: '7.1'
+  title: Detect damaged packaging at goods receipt, with an archived photo (proof in disputes)
+  priority: C
+  phase: 3
+- id: VI-06
+  section: '7.1'
+  title: 'Non-box shapes (cylinders, irregular objects): estimate the shape and the bounding box'
+  priority: S
+  phase: 2
+- id: VI-07
+  section: '7.1'
+  title: Validated measurements enrich the article master data (one measurement serves all later shipments)
+  priority: M
+  phase: 2
+- id: AS-01
+  section: '7.2'
+  title: 'Natural-language understanding: quantities, dimensions and units, weight, content, stop, constraints'
+  priority: M
+  phase: 2
+- id: AS-02
+  section: '7.2'
+  title: Function calling on a strict schema; every action is validated by the server and confirmed to
+    the user
+  priority: M
+  phase: 2
+- id: AS-03
+  section: '7.2'
+  title: Follow-up questions when data is missing
+  priority: M
+  phase: 2
+- id: AS-04
+  section: '7.2'
+  title: 'Explain results: ''why is this item not loaded?'', ''what must be removed to add X?'''
+  priority: S
+  phase: 2
+- id: AS-05
+  section: '7.2'
+  title: Multilingual (at least French, German, English, Polish, Romanian, Turkish) and voice control
+    at the dock
+  priority: S
+  phase: 2
+- id: AS-06
+  section: '7.2'
+  title: 'Degraded mode without AI: every action remains possible through forms'
+  priority: M
+  phase: 1
+- id: AP-01
+  section: '7.3'
+  title: Record manual corrections to plans (move, rotate, refuse) with their reason
+  priority: M
+  phase: 3
+- id: AP-02
+  section: '7.3'
+  title: Adjust the score function weights from these corrections, validated by an expert before production
+  priority: S
+  phase: 3
+- id: AP-03
+  section: '7.3'
+  title: Imitation learning on plans made by experts, used to propose variants
+  priority: C
+  phase: 3
+- id: AP-04
+  section: '7.3'
+  title: 'Feedback loop: every reported damage is linked to the plan and the item position to find missing
+    rules'
+  priority: S
+  phase: 3
+- id: AP-05
+  section: '7.3'
+  title: Every learned rule is readable, versioned and reversible (no black box)
+  priority: M
+  phase: 3
+- id: IN-01
+  section: '8'
+  title: Public REST API (OpenAPI) and webhooks ('plan ready', 'loading finished')
+  priority: M
+  phase: 1
+- id: IN-02
+  section: '8'
+  title: 'ERP integration (e.g. SAP S/4HANA): articles, orders, plan returned'
+  priority: M
+  phase: 2
+- id: IN-03
+  section: '8'
+  title: 'WMS integration: picking waves, dock staging order aligned with the loading order'
+  priority: M
+  phase: 2
+- id: IN-04
+  section: '8'
+  title: 'TMS integration: available vehicles, tours and stop order, fill rate returned'
+  priority: M
+  phase: 2
+- id: IN-05
+  section: '8'
+  title: 'EDI (EDIFACT, e.g. despatch advice): import of shippers'' consignments'
+  priority: S
+  phase: 2
+- id: IN-06
+  section: '8'
+  title: 'CSV / Excel files: import and export for customers without integration'
+  priority: M
+  phase: 1
+- id: IN-07
+  section: '8'
+  title: 'Scanning terminals (GS1/SSCC barcodes): item-by-item validation at the dock'
+  priority: S
+  phase: 2
+- id: IN-08
+  section: '8'
+  title: 'Dimensioners and scales: automatic dimensions and weight at goods receipt'
+  priority: S
+  phase: 3
+- id: IN-09
+  section: '8'
+  title: 'Vehicle telematics: measured axle loads (if sensors), position'
+  priority: C
+  phase: 3
+- id: IN-10
+  section: '8'
+  title: 'Corporate directory (SSO with SAML / OpenID Connect): authentication and roles'
+  priority: M
+  phase: 2
+- id: NF-01
+  section: '9.1'
+  title: Service availability (operating hours)
+  priority: M
+  priority_basis: required by the technical acceptance (§11.1)
+  target: ≥ 99.9 %
+  phase: 2
+- id: NF-02
+  section: '9.1'
+  title: Screen response time
+  priority: M
+  priority_basis: required by the technical acceptance (§11.1)
+  target: < 1 s for 95 % of requests
+  phase: 1
+- id: NF-03
+  section: '9.1'
+  title: Smooth 3D view on a standard tablet with 500 items
+  priority: M
+  priority_basis: required by the technical acceptance (§11.1)
+  target: ≥ 30 frames/s
+  phase: 1
+- id: NF-04
+  section: '9.1'
+  title: 'Offline mode at the dock: view the plan and validate by scan, synchronise when the network returns'
+  priority: M
+  priority_basis: target is 'mandatory'
+  target: Mandatory
+  phase: 1
+- id: NF-05
+  section: '9.1'
+  title: 'Scalability: hundreds of sites, thousands of plans per day'
+  priority: S
+  priority_basis: architecture target, not part of the technical acceptance
+  target: Horizontal scaling architecture
+  phase: 2
+- id: NF-06
+  section: '9.1'
+  title: 'Backup and recovery: RPO / RTO'
+  priority: S
+  priority_basis: operations target, not part of the technical acceptance
+  target: ≤ 1 h / ≤ 4 h
+  phase: 2
+- id: SE-01
+  section: '9.2'
+  title: Encryption in transit (TLS 1.2+) and at rest, hosting in the EU
+  priority: M
+  phase: 2
+- id: SE-02
+  section: '9.2'
+  title: Fine-grained roles and rights per site, customer and function; tamper-proof audit log
+  priority: M
+  phase: 1
+- id: SE-03
+  section: '9.2'
+  title: Annual penetration tests, vulnerability management, secure development
+  priority: M
+  phase: 2
+- id: SE-04
+  section: '9.2'
+  title: Path to ISO/IEC 27001 certification and NIS2 compliance for the customers concerned
+  priority: S
+  phase: 2
+- id: SE-05
+  section: '9.2'
+  title: Strict data isolation between customers (multi-tenant)
+  priority: M
+  phase: 1
+- id: PD-01
+  section: '9.3'
+  title: 'Data minimisation: mostly goods data; personal data limited to accounts, signatures and logs'
+  priority: M
+  phase: 1
+- id: PD-02
+  section: '9.3'
+  title: Photos must not identify people; automatic blurring of faces and licence plates when needed
+  priority: M
+  phase: 2
+- id: PD-03
+  section: '9.3'
+  title: Record of processing, data processing agreement (GDPR art. 28), configurable retention periods
+  priority: M
+  phase: 2
+- id: IA-01
+  section: '9.4'
+  title: 'Optimise the load, not the people: indicators aggregated per dock or site, no individual ranking
+    of workers'
+  priority: M
+  phase: 2
+- id: IA-02
+  section: '9.4'
+  title: Individual indicators only after a prior legal analysis and informing the staff representatives
+  priority: M
+  phase: 2
+- id: IA-03
+  section: '9.4'
+  title: 'Transparency: users know when they talk to an AI and which data comes from an AI estimate'
+  priority: M
+  phase: 1
+- id: IA-04
+  section: '9.4'
+  title: Train users in the use of AI (AI literacy obligation)
+  priority: S
+  phase: 2
+- id: ER-01
+  section: '9.5'
+  title: 'Usable with gloves: touch targets of at least 44 px, high contrast, readable in sunlight and
+    in a dark dock'
+  priority: M
+  phase: 1
+- id: ER-02
+  section: '9.5'
+  title: A new user makes a simple plan without training in under 10 minutes (user test)
+  priority: M
+  phase: 1
+- id: ER-03
+  section: '9.5'
+  title: Interface translated into the sites' languages; metric and imperial units
+  priority: S
+  phase: 1
+- id: ER-04
+  section: '9.5'
+  title: WCAG 2.2 level AA compliance for desktop screens
+  priority: S
+  phase: 1
+- id: QL-01
+  section: '9.6'
+  title: Automated test coverage of the engine ≥ 85 %, reference cases replayed for every version
+  priority: M
+  phase: 1
+- id: QL-02
+  section: '9.6'
+  title: Every plan is re-checked by a validator independent of the engine
+  priority: M
+  phase: 1
+- id: QL-03
+  section: '9.6'
+  title: 'Versioning of rules and engine: an archived plan can be recomputed identically'
+  priority: S
+  phase: 1

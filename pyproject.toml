@@ -136,6 +136,7 @@ mypy_path = [
     "services/api/src",
     "tools/git",
     "tools/plan",
+    "tools/requirements",
 ]
 explicit_package_bases = true
 files = [

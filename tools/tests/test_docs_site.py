@@ -27,6 +27,7 @@ REQUIRED_PAGES = [
     "security.md",
     "privacy.md",
     "glossary.md",
+    "requirements.md",
     "user-guide/en.md",
     "user-guide/fr.md",
     "user-guide/de.md",

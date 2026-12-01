@@ -43,6 +43,7 @@ make check
 | `make e2e` | Playwright end-to-end tests against the production build |
 | `make hooks` | Every pre-commit hook on all files, including the secret scan |
 | `make plan` | Render `docs/plan/plan.yaml` to `docs/plan/PROJECT_PLAN.docx` |
+| `make requirements` | Check the requirements index against the specification and the plan, render `docs/requirements.md` |
 | `make docs` / `make docs-serve` | Build the documentation site in strict mode / preview it on :8001 |
 | `make docker-build` | Build the API container image |
 | `make release-dry` / `release-prepare` / `release` | Release steps, see [Releases](#releases) |
@@ -66,8 +67,9 @@ make check
 
 A loading rule is a safety rule, so it is added with more care than ordinary code:
 
-1. **Find the requirement** in the [specification](SPECIFICATION_FR.md) (e.g. `EM-03`). If it is
-   missing or ambiguous, ask the owner or open a *Requirement* issue first.
+1. **Find the requirement** in the [requirements index](requirements.md) and its full text in
+   the [specification](SPECIFICATION_FR.md) (e.g. `EM-03`). If it is missing or ambiguous, ask
+   the owner or open a *Requirement* issue first.
 2. **Check the logic** against the specification and its sources (VDI 2700, EN 12195-1, ADR,
    packaging strength) and write down the formula with its source.
 3. **Record an ADR** in `docs/adr/` if the rule changes a public interface or an existing safety
@@ -80,6 +82,21 @@ A loading rule is a safety rule, so it is added with more care than ordinary cod
 6. **Explain refusals:** an item the rule blocks gets a precise reason that names the rule.
 7. **Add or update a golden scenario** in `tests/scenarios/` and document the rule in
    [algorithms](algorithms.md).
+
+## Requirements index
+
+`docs/requirements/requirements.yaml` gives every requirement of the French specification a
+short English title, its MoSCoW priority and the plan phase that delivers it;
+`make requirements` renders it to [requirements.md](requirements.md). Tests fail when the three
+sources disagree, so:
+
+- when the **specification** gains, loses or re-prioritises a requirement, update the index;
+- when a **plan step** starts or stops referencing a requirement, update its `phase` (the first
+  phase from 1 to 3 whose steps reference it; phase 0 steps only prepare and do not count);
+- then run `make requirements` and commit the YAML and the page together.
+
+OP and NF requirements have a measurable target instead of a priority in the specification;
+their priority is derived and the reason is recorded in `priority_basis`.
 
 ## Git workflow
 
