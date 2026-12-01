@@ -1,5 +1,5 @@
 # Single entry point for common tasks (CLAUDE.md section 4).
-# `make check` is exactly what CI runs. Run `make help` for the list of targets.
+# `make check` is exactly what CI runs (the python job runs check-py, the web job check-web). Run `make help` for the list of targets.
 #
 # Works in the devcontainer, on Linux/macOS/WSL2, and on Windows with Git Bash (POSIX shell).
 
@@ -8,8 +8,9 @@ SHELL := /bin/sh
 
 API_PORT ?= 8000
 
-.PHONY: help setup dev dev-api dev-web db-up db-down check lint format hooks test test-py test-web e2e \
-        typecheck build lint-imports plan docker-build docs release
+.PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
+        format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
+        lint-imports plan docker-build docs release
 
 ## help: list the available targets
 help:
@@ -42,13 +43,23 @@ db-up:
 db-down:
 	docker compose down
 
-## check: everything CI checks (lint, format, architecture contracts, types, tests, builds, e2e)
-check: lint lint-imports typecheck test build e2e
+## check: everything CI checks (Python half and web half, see check-py and check-web)
+check: check-py check-web
+
+## check-py: Python lint, format check, architecture contracts, mypy, tests with coverage gates
+check-py: lint-py lint-imports typecheck-py test-py
+
+## check-web: web lint, format check, type check, unit tests with coverage, build, e2e
+check-web: lint-web typecheck-web test-web build e2e
 
 ## lint: ruff lint and format check (Python), eslint and prettier check (web)
-lint:
+lint: lint-py lint-web
+
+lint-py:
 	uv run ruff check .
 	uv run ruff format --check .
+
+lint-web:
 	pnpm -r lint
 	pnpm -r format:check
 
@@ -73,10 +84,8 @@ OTHER_PACKAGES := services/api tools
 ## test-py: Python tests with per-package coverage gates
 test-py:
 	uv run pytest --cov --cov-report=term --cov-report=xml
-	@for p in $(CORE_PACKAGES); do printf 'coverage %-20s ' "$$p"; \
-		uv run coverage report --include="$$p/*" --format=total --fail-under=85 || exit 1; done
-	@for p in $(OTHER_PACKAGES); do printf 'coverage %-20s ' "$$p"; \
-		uv run coverage report --include="$$p/*" --format=total --fail-under=70 || exit 1; done
+	@for p in $(CORE_PACKAGES); do printf 'coverage %-20s ' "$$p"; 		uv run coverage report --include="$$p/*" --format=total --fail-under=85 || exit 1; done
+	@for p in $(OTHER_PACKAGES); do printf 'coverage %-20s ' "$$p"; 		uv run coverage report --include="$$p/*" --format=total --fail-under=70 || exit 1; done
 
 ## test-web: web unit tests with coverage gate (70 %)
 test-web:
@@ -87,8 +96,12 @@ e2e:
 	pnpm -r e2e
 
 ## typecheck: mypy --strict (Python) and tsc (web)
-typecheck:
+typecheck: typecheck-py typecheck-web
+
+typecheck-py:
 	uv run mypy
+
+typecheck-web:
 	pnpm -r typecheck
 
 ## build: build the web app
