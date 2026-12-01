@@ -107,6 +107,7 @@ nav:
       - testing.md
   - Trust:
       - security.md
+      - threat-model.md
       - privacy.md
   - User guide:
       - English: user-guide/en.md

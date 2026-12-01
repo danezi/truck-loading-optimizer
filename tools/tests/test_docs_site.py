@@ -26,6 +26,7 @@ REQUIRED_PAGES = [
     "testing.md",
     "security.md",
     "privacy.md",
+    "threat-model.md",
     "glossary.md",
     "requirements.md",
     "user-guide/en.md",
