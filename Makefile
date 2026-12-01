@@ -8,7 +8,7 @@ SHELL := /bin/sh
 
 API_PORT ?= 8000
 
-.PHONY: help setup dev dev-api dev-web db-up db-down check lint format test test-py test-web e2e \
+.PHONY: help setup dev dev-api dev-web db-up db-down check lint format hooks test test-py test-web e2e \
         typecheck build lint-imports plan docker-build docs release
 
 ## help: list the available targets
@@ -23,6 +23,7 @@ setup:
 	uv sync --locked
 	pnpm install --frozen-lockfile
 	pnpm --filter @tlo/web e2e:install
+	@if [ -d .git ]; then uv run pre-commit install; fi
 
 ## dev: start PostgreSQL, then the API (port 8000) and the web app (port 5173) with reload
 dev: db-up
@@ -56,6 +57,10 @@ format:
 	uv run ruff check --fix .
 	uv run ruff format .
 	pnpm -r format
+
+## hooks: run every pre-commit hook (format, lint, secret scan) on all files
+hooks:
+	uv run pre-commit run --all-files
 
 ## test: run all Python and web tests
 test: test-py test-web
