@@ -1,5 +1,6 @@
 # Single entry point for common tasks (CLAUDE.md section 4).
-# `make check` is exactly what CI runs (the python job runs check-py, the web job check-web). Run `make help` for the list of targets.
+# `make check` is exactly what CI runs (the python job runs check-py, the web job check-web, the
+# docs workflow docs). Run `make help` for the list of targets.
 #
 # Works in the devcontainer, on Linux/macOS/WSL2, and on Windows with Git Bash (POSIX shell).
 
@@ -10,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan docker-build docs release release-dry release-prepare
+        lint-imports plan docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -44,8 +45,8 @@ db-up:
 db-down:
 	docker compose down
 
-## check: everything CI checks (Python half and web half, see check-py and check-web)
-check: check-py check-web
+## check: everything CI checks (Python half, web half and the documentation site)
+check: check-py check-web docs
 
 ## check-py: Python lint, format check, architecture contracts, mypy, tests with coverage gates
 check-py: lint-py lint-imports typecheck-py test-py
@@ -121,9 +122,17 @@ plan:
 docker-build:
 	docker build -f services/api/Dockerfile -t tlo-api:dev .
 
-## docs: build the documentation site (available from plan step P0.12)
+## docs: build the documentation site in strict mode (any warning or broken link fails)
+# Material for MkDocs ends its support on 2027-05-05 (successor: Zensical, same mkdocs.yml); the
+# migration is tracked in docs/development.md, so its banner is not repeated on every build.
+MKDOCS := NO_MKDOCS_2_WARNING=1 uv run mkdocs
+
 docs:
-	@echo "make docs is added with plan step P0.12"; exit 1
+	$(MKDOCS) build --strict --site-dir site
+
+## docs-serve: preview the documentation site with live reload on http://127.0.0.1:8001
+docs-serve:
+	$(MKDOCS) serve --dev-addr 127.0.0.1:8001
 
 # Releases (CLAUDE.md section 6.0) are made by the owner, never by a bot. main is protected, so a
 # release takes two steps; see docs/development.md, section "Releases".

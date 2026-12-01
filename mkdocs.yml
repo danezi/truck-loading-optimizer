@@ -1,0 +1,107 @@
+# Documentation site (CLAUDE.md section 8b, plan step P0.12).
+# Build: `make docs` (strict: any warning, broken link or unlisted page fails the build).
+# Preview: `make docs-serve`, then open http://127.0.0.1:8001.
+
+site_name: Truck Loading Optimizer
+site_description: Safe, legal and optimal load plans for trucks, vans and containers.
+site_url: https://danezi.github.io/truck-loading-optimizer/
+repo_url: https://github.com/danezi/truck-loading-optimizer
+repo_name: danezi/truck-loading-optimizer
+edit_uri: ""
+copyright: "&copy; All rights reserved. Load plans are decision support only."
+
+strict: true
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+# Files under docs/ that are not pages of the site. The specification stays in the repository
+# (authoritative source); the prototype and the plan are linked on GitHub.
+exclude_docs: |
+  prototype/
+  plan/
+
+theme:
+  name: material
+  language: en
+  # Privacy by design (CLAUDE.md principle 7): no Google Fonts request from readers' browsers.
+  font: false
+  icon:
+    logo: material/truck-cargo-container
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - toc.follow
+
+plugins:
+  - search
+  # Downloads external assets (e.g. the Mermaid script) at build time and serves them from the
+  # site itself, so readers' browsers contact no third party.
+  - privacy
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Architecture:
+      - architecture.md
+      - domain-model.md
+      - algorithms.md
+      - api.md
+  - Development:
+      - development.md
+      - testing.md
+  - Trust:
+      - security.md
+      - privacy.md
+  - User guide:
+      - English: user-guide/en.md
+      - Français: user-guide/fr.md
+      - Deutsch: user-guide/de.md
+  - Reference:
+      - glossary.md
+      - Specification (French): SPECIFICATION_FR.md

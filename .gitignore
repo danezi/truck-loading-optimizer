@@ -50,3 +50,6 @@ desktop.ini
 
 # --- Claude Code local overrides (personal, never shared) -------------------------------------
 .claude/settings.local.json
+
+# MkDocs plugin cache (make docs)
+.cache/

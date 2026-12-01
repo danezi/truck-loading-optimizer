@@ -1,7 +1,85 @@
 # Development guide
 
-This page grows with the project. The full guide (setup, make targets, conventions, how to add a
-loading rule) is completed with plan step P0.12.
+Everything a developer needs to work on TLO: setup, daily commands, conventions, the Git
+workflow, releases and the documentation site. The project rules themselves are in `CLAUDE.md`
+at the root of the repository.
+
+## Setup
+
+Prerequisites: Git, make, [uv](https://docs.astral.sh/uv/), Node.js 24 and Docker. All tool
+versions are pinned (`.python-version`, `.nvmrc`, `packageManager` in `package.json`, uv
+`required-version`) and the lock files are committed.
+
+```sh
+git clone https://github.com/danezi/truck-loading-optimizer.git
+cd truck-loading-optimizer
+corepack enable pnpm
+make setup
+make check
+```
+
+- **VS Code devcontainer (recommended):** open the folder and choose *Reopen in Container*; the
+  container runs `make setup` itself. On Windows, clone inside WSL2 for fast file access.
+- **Linux and WSL2:** `make setup` installs the system libraries Chromium needs for the
+  end-to-end tests once, with `sudo`, and says so before asking for a password.
+- **Windows without WSL2:** use Git Bash for `make`; run `corepack enable pnpm` from an
+  administrator shell, or with `--install-directory` pointing to your npm prefix.
+- `make setup` creates `.env` from `.env.example`. `.env` holds local configuration and secrets
+  and is never committed.
+
+## Make targets
+
+`make` is the single entry point (`make help` lists every target).
+
+| Target | What it does |
+| --- | --- |
+| `make setup` | Install locked Python and web dependencies, Playwright Chromium, pre-commit hooks |
+| `make dev` | PostgreSQL (port 5433), API on :8000 and web app on :5173 with reload |
+| `make check` | Everything CI runs: `check-py`, `check-web` and `docs` |
+| `make test` | Python and web tests with coverage gates |
+| `make lint` / `make format` | Check / apply formatting and safe lint fixes |
+| `make typecheck` | mypy `--strict` and `tsc` |
+| `make lint-imports` | Architecture contracts (the validator never imports the engine) |
+| `make e2e` | Playwright end-to-end tests against the production build |
+| `make hooks` | Every pre-commit hook on all files, including the secret scan |
+| `make plan` | Render `docs/plan/plan.yaml` to `docs/plan/PROJECT_PLAN.docx` |
+| `make docs` / `make docs-serve` | Build the documentation site in strict mode / preview it on :8001 |
+| `make docker-build` | Build the API container image |
+| `make release-dry` / `release-prepare` / `release` | Release steps, see [Releases](#releases) |
+
+## Conventions
+
+- **Units:** lengths in cm (float), masses in kg, forces in N internally; convert only at the
+  boundary; name the unit when ambiguous (`height_cm`).
+- **Coordinates:** x from the headboard toward the doors, y from the left wall in driving
+  direction, z from the floor.
+- **Purity:** engine and validator are pure functions: no I/O, no global state, randomness only
+  through an injected, seeded RNG.
+- **Errors:** explicit exception types, never a bare `except`, never swallowed.
+- **Docstrings:** Google style in Python, TSDoc in TypeScript, on every public symbol, with
+  units, errors and requirement IDs. The linters fail without them.
+- **Comments:** explain why; every non-trivial formula cites its source and requirement ID.
+- **Language:** English in code, comments, docs and commits; the UI is translated (fr, de, en).
+- **Bugs:** write the failing test first.
+
+## How to add a loading rule
+
+A loading rule is a safety rule, so it is added with more care than ordinary code:
+
+1. **Find the requirement** in the [specification](SPECIFICATION_FR.md) (e.g. `EM-03`). If it is
+   missing or ambiguous, ask the owner or open a *Requirement* issue first.
+2. **Check the logic** against the specification and its sources (VDI 2700, EN 12195-1, ADR,
+   packaging strength) and write down the formula with its source.
+3. **Record an ADR** in `docs/adr/` if the rule changes a public interface or an existing safety
+   rule.
+4. **Write the tests first**, marked with `@pytest.mark.req("EM-03")`: property-based tests with
+   Hypothesis for the invariant, plus examples at the limits.
+5. **Implement the rule twice, independently:** in `packages/engine` (so plans respect it) and in
+   `packages/validator` (so every plan is re-checked). The validator must not reuse engine code;
+   only the models of `packages/domain` are shared.
+6. **Explain refusals:** an item the rule blocks gets a precise reason that names the rule.
+7. **Add or update a golden scenario** in `tests/scenarios/` and document the rule in
+   [algorithms](algorithms.md).
 
 ## Git workflow
 
@@ -20,7 +98,7 @@ administrators too, so nobody can bypass them by accident.
 | Rule | Setting |
 | --- | --- |
 | Pull request required before merging | yes (0 approvals: single-owner project) |
-| Required status checks | `python`, `web`, `docker`, `authorship` (`ci.yml`); `dependency review`, `gitleaks` (`security.yml`) |
+| Required status checks | `python`, `web`, `docker`, `authorship` (`ci.yml`); `dependency review`, `gitleaks` (`security.yml`); `docs` (`docs.yml`) |
 | Branch must be up to date with `main` before merging | yes |
 | Conversations must be resolved | yes |
 | Linear history | yes (squash merges only; merge commits and rebase merges disabled) |
@@ -47,7 +125,7 @@ gh api -X PUT repos/danezi/truck-loading-optimizer/branches/main/protection --in
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["python", "web", "docker", "authorship", "dependency review", "gitleaks"]
+    "contexts": ["python", "web", "docker", "authorship", "dependency review", "gitleaks", "docs"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": { "required_approving_review_count": 0 },
@@ -92,3 +170,25 @@ make release VERSION=0.1.0          # 3. annotated tag v0.1.0 + GitHub release
   commits.
 - The release commands push with your normal git credentials. If `git push` asks for a password
   or SSH key, run `gh auth setup-git` once.
+
+## Documentation site
+
+The site is built with [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) from
+`mkdocs.yml` and the pages under `docs/`.
+
+- `make docs` builds it in **strict** mode: a broken link, a missing anchor, a page missing from
+  the navigation or any other warning fails the build. CI runs the same build
+  (`.github/workflows/docs.yml`, required check `docs`) on every pull request.
+- Every push to `main` publishes the site to GitHub Pages:
+  <https://danezi.github.io/truck-loading-optimizer/>. Publishing is switched on by the
+  repository variable `DOCS_PAGES=true` (Pages source: GitHub Actions); remove the variable to
+  stop it.
+- `make docs-serve` previews it with live reload on `http://127.0.0.1:8001`.
+- A new page must be added to `nav` in `mkdocs.yml`. Link to files outside `docs/` with their
+  full GitHub URL.
+- Privacy: the theme uses system fonts, and the privacy plugin downloads external assets
+  (Mermaid) at build time so readers' browsers contact no third party. The build therefore needs
+  network access the first time; the downloads are cached in `.cache/`.
+- **Known end of support:** Material for MkDocs receives critical fixes until 2027-05-05. Its
+  successor, [Zensical](https://zensical.org/), is built by the same team and reads the same
+  `mkdocs.yml`. The migration needs an ADR and is planned before that date.
