@@ -29,6 +29,7 @@ REQUIRED_PAGES = [
     "threat-model.md",
     "glossary.md",
     "requirements.md",
+    "traceability.md",
     "user-guide/en.md",
     "user-guide/fr.md",
     "user-guide/de.md",

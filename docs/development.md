@@ -43,6 +43,7 @@ make check
 | `make e2e` | Playwright end-to-end tests against the production build |
 | `make hooks` | Every pre-commit hook on all files, including the secret scan |
 | `make plan` | Render `docs/plan/plan.yaml` to `docs/plan/PROJECT_PLAN.docx` |
+| `make traceability` / `make trace-check` | Write the traceability matrix / check that every due must-have requirement has a test |
 | `make requirements` | Check the requirements index against the specification and the plan, render `docs/requirements.md` |
 | `make docs` / `make docs-serve` | Build the documentation site in strict mode / preview it on :8001 |
 | `make docker-build` | Build the API container image |

@@ -19,7 +19,7 @@ Requirement IDs: <!-- e.g. EM-03, RE-01, or "none" -->
 
 - [ ] **Tests:** added or updated; `make check` passes locally
 - [ ] **Plan updated:** step status, `completed_on` and PR number set in `docs/plan/plan.yaml`, `make plan` run
-- [ ] **Requirement IDs:** listed above and carried by the tests (`@pytest.mark.req(...)` / `describe("[XX-NN] ...")`)
+- [ ] **Requirement IDs:** listed above and carried by the tests (`@pytest.mark.req(...)` / `describe("[XX-NN] ...")`), `make traceability` run
 - [ ] **Docs:** docstrings, `docs/` pages and README updated; ADR added for a stack, interface or safety-rule change
 - [ ] **Safety:** no hard constraint weakened; the validator still does not import the engine
 - [ ] **Security and privacy:** no secrets, no new personal data without a reason
