@@ -352,7 +352,7 @@ steps:
       - Unknown requirement IDs in markers are reported as errors
     requirement_ids: [QL-01]
     depends_on: [P0.13, P0.07]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
