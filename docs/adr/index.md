@@ -14,3 +14,4 @@ a safety rule needs a new ADR.
 | [0005](0005-determinism-policy.md) | Determinism and reproducibility policy | accepted |
 | [0006](0006-pure-python-engine.md) | Pure Python engine first, native code only when measurements require it | accepted |
 | [0007](0007-documentation-site.md) | Documentation site with MkDocs and Material | accepted |
+| [0008](0008-vehicle-model.md) | Vehicle model: technical limits, supports and combinations | accepted |

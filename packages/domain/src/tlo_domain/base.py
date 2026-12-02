@@ -1,31 +1,90 @@
 """Base class and constrained number types of the domain models.
 
-Every domain model is immutable, rejects unknown fields and validates in strict mode, so that a
-typo in an input file or a string where a number is expected fails loudly at the boundary
-instead of being guessed (CLAUDE.md section 2.5). Strict mode still accepts integers for float
-fields: ``120`` and ``120.0`` are the same length.
+Every domain model is immutable and rejects unknown fields, so that a typo in an input file
+fails loudly at the boundary instead of being ignored (CLAUDE.md section 2.5). Numbers and flags
+are strict: a string such as ``"12"`` or a boolean is never read as a number, and ``1`` or
+``"yes"`` is never read as ``True``. Integers are accepted for float fields (``120`` and
+``120.0`` are the same length). Enumerations accept their value (``"van"``) and sequences
+accept lists, because that is how JSON, YAML and CSV deliver them.
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, Strict
 
-__all__ = ["MAX_ABS_CM", "DomainModel", "FiniteCm", "PositiveCm"]
+__all__ = [
+    "MAX_ABS_CM",
+    "MAX_KG",
+    "MAX_N",
+    "Celsius",
+    "Count",
+    "DomainModel",
+    "FiniteCm",
+    "Flag",
+    "Fraction",
+    "KgPerM2",
+    "Label",
+    "NonNegativeCm",
+    "NonNegativeKg",
+    "PositiveCm",
+    "PositiveKg",
+    "PositiveN",
+    "Ratio",
+]
 
 #: Largest accepted length or coordinate magnitude: 10 km, far beyond any vehicle, so that
 #: sums such as ``origin + size`` can never overflow and absurd inputs fail at the boundary.
 MAX_ABS_CM = 1_000_000.0
 
 #: A coordinate or offset in cm: a finite number within ±:data:`MAX_ABS_CM`.
-FiniteCm = Annotated[float, Field(ge=-MAX_ABS_CM, le=MAX_ABS_CM, allow_inf_nan=False)]
+FiniteCm = Annotated[float, Strict(), Field(ge=-MAX_ABS_CM, le=MAX_ABS_CM, allow_inf_nan=False)]
 
 #: A size in cm: a finite number greater than zero and at most :data:`MAX_ABS_CM`.
-PositiveCm = Annotated[float, Field(gt=0, le=MAX_ABS_CM, allow_inf_nan=False)]
+PositiveCm = Annotated[float, Strict(), Field(gt=0, le=MAX_ABS_CM, allow_inf_nan=False)]
+
+#: A size or offset in cm that may be zero.
+NonNegativeCm = Annotated[float, Strict(), Field(ge=0, le=MAX_ABS_CM, allow_inf_nan=False)]
+
+#: Largest accepted mass: 1 000 t, far beyond any road vehicle or container.
+MAX_KG = 1_000_000.0
+
+#: A mass in kg, strictly positive.
+PositiveKg = Annotated[float, Strict(), Field(gt=0, le=MAX_KG, allow_inf_nan=False)]
+
+#: A mass in kg, zero or more.
+NonNegativeKg = Annotated[float, Strict(), Field(ge=0, le=MAX_KG, allow_inf_nan=False)]
+
+#: An area load in kg/m², strictly positive (floor ratings).
+KgPerM2 = Annotated[float, Strict(), Field(gt=0, le=MAX_KG, allow_inf_nan=False)]
+
+#: A fraction between 0 and 1, e.g. a share of the total mass.
+Fraction = Annotated[float, Strict(), Field(ge=0, le=1, allow_inf_nan=False)]
+
+#: Largest accepted force: 10 MN.
+MAX_N = 10_000_000.0
+
+#: A force in N, strictly positive.
+PositiveN = Annotated[float, Strict(), Field(gt=0, le=MAX_N, allow_inf_nan=False)]
+
+#: A temperature in °C, within the range of any refrigerated or heated transport.
+Celsius = Annotated[float, Strict(), Field(ge=-100, le=100, allow_inf_nan=False)]
+
+#: A count (axles, bars): a whole number, never a float or a string.
+Count = Annotated[int, Strict(), Field(ge=0, le=1000)]
+
+#: A yes/no flag: only ``true`` or ``false``.
+Flag = Annotated[bool, Strict()]
+
+#: A dimensionless ratio, e.g. a friction coefficient.
+Ratio = Annotated[float, Strict(), Field(ge=0, le=1000, allow_inf_nan=False)]
+
+#: A short, non-blank label (names, registration plates).
+Label = Annotated[str, Field(min_length=1, max_length=120, pattern=r"\S")]
 
 
 class DomainModel(BaseModel):
     """Immutable, strict base class of all shared domain models."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")

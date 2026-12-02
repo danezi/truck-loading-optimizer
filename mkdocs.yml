@@ -102,6 +102,7 @@ nav:
       - adr/0005-determinism-policy.md
       - adr/0006-pure-python-engine.md
       - adr/0007-documentation-site.md
+      - adr/0008-vehicle-model.md
   - Development:
       - development.md
       - testing.md

@@ -34,8 +34,10 @@ relative error of 10⁻¹².
 
 ## Core value types (`tlo_domain`)
 
-All domain models derive from `DomainModel`: immutable, strict (no string where a number is
-expected, but integers are accepted for floats) and closed (unknown fields are rejected).
+All domain models derive from `DomainModel`: immutable and closed (unknown fields are
+rejected). Numbers and flags are strict: `"12"` or `true` is never read as a number and `1` or
+`"yes"` never as `true`; integers are accepted for floats. Enumerations accept their value
+(`"van"`) and sequences accept lists, as JSON, YAML and CSV deliver them.
 
 | Type | Fields | Notes |
 | --- | --- | --- |
@@ -52,6 +54,56 @@ orientations permitted by the loading rules.
 The domain package holds value types only, **never rule logic** (ADR-0004). Checks such as "no
 overlap", "inside the body" or "this side up" are written twice, independently, in the engine
 and in the validator.
+
+## Vehicles (`tlo_domain.vehicle`, FL-01 to FL-07)
+
+A `Vehicle` is one load carrier: `van`, `rigid_truck`, `semi_trailer`, `drawbar_trailer`,
+`centre_axle_trailer`, `container` or `swap_body`. A `Tractor` is the tractor unit of a
+semi-trailer combination; the combination is composed per load plan. The design is recorded in
+[ADR-0008](adr/0008-vehicle-model.md).
+
+| Part | Fields | Requirement |
+| --- | --- | --- |
+| Identity | `name`, `make`, `model_designation`, `registration`, `kind`, `body_type`, `archived` | FL-01 |
+| Cargo space | `interior: Dimensions` (usable length × width × height) | FL-02 |
+| Openings | `wall` (`rear`, `left`, `right`), `offset_cm` along the wall, `sill_cm`, `width_cm`, `height_cm`; at least one | FL-02 |
+| Weights | `gross_vehicle_weight_kg`, `tare_kg`, `payload_kg`, `tare_source` (registration, weighed, estimated) | FL-03 |
+| Supports | ordered front to back: `kind` (`axle_group`, `kingpin`, `drawbar_coupling`), `x_cm`, `steering`, `driven`, `axle_count`, `axle_spacing_cm`, `air_suspension`, `twin_tyres`, `liftable`, `max_load_kg`, `min_load_kg`, `min_load_fraction`, `tare_load_kg` | FL-03, FL-04 |
+| Operating masses | fuel, driver, AdBlue: `mass_min_kg`, `mass_max_kg`, `x_cm` | RG-03 |
+| Load curve | manufacturer's curve: `x_cm` of the payload's centre of gravity → `max_payload_kg` | RE-03 |
+| Geometry | `track_width_cm`, `floor.floor_height_above_ground_cm` (overturning, RE-02) | FL-04 |
+| Floor | `max_load_kg_per_m2`, `max_forklift_axle_load_kg`, `material`, `friction_coefficient` (all optional) | FL-05 |
+| Equipment | `lashing_points` (position, `capacity_n`), `has_rails`, `locking_bar_count`, `has_double_deck`, `tail_lift_capacity_kg`, `body_certification` (EN 12642 L / XL, ISO 27956, ISO 1496), `certificate_conditions`, declared wall strengths in N | FL-06 |
+| Zones | `kind` (wheel arch, refrigeration unit, bulkhead, movable bulkhead, temperature compartment, airflow clearance, door clearance, other), `region: Box`, `forbidden`, or limits `max_load_kg`, `temperature_min_c` / `temperature_max_c` | FL-07 |
+| Temperature | `atp_class`, `body_temperature_min_c` / `body_temperature_max_c` | TE-01 |
+
+Axle positions use the vehicle coordinate system: the steering axle of a van or rigid truck sits
+in front of the headboard, so its `x_cm` is negative. The rear overhang follows from the last
+axle and the interior length. Limits are the manufacturer's technical limits; legal limits come
+from the rule sets, and the rules apply the stricter one. A minimum axle load is the larger of
+`min_load_kg` and `min_load_fraction` × the actual total mass. A zone's `max_load_kg` limits the
+total mass of all items that overlap the zone, each counted in full.
+
+A vehicle is rejected when its data are inconsistent:
+
+- `payload_kg` above `gross_vehicle_weight_kg − tare_kg` (1 kg rounding allowance), or a tare
+  not below the gross vehicle weight;
+- an opening wider or higher than its wall;
+- a zone outside the cargo space, overlapping temperature compartments, or a lashing point off
+  the body (side rails may stick out up to 15 cm);
+- supports that do not match the kind of vehicle: a van or rigid truck needs at least two axle
+  groups including a steering axle; a drawbar trailer at least two axle groups; a semi-trailer
+  one kingpin in front of its axle groups; a centre-axle trailer one drawbar coupling in front of
+  its axle groups; a container or swap body no supports; supports out of order, at the same
+  position or with duplicate labels;
+- a minimum or tare load above a support's maximum, or known support tares more than
+  max(50 kg, 5 %) away from `tare_kg` (smaller gaps are reported by the data-quality check);
+- a load curve with fewer than two points, positions not strictly increasing or outside the
+  cargo space, or values above the payload.
+
+Unknown values (floor data, tare distribution, wall strengths) stay `None`; the rules that need
+them report the gap instead of assuming a value. Values from EN 12642, EN 12195-1, ISO standards
+and 96/53/EC are taken from secondary sources until the official texts are available.
 
 ## Main entities
 

@@ -14,8 +14,8 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 1 of 172 |
-| Must-have requirements with a test | 1 of 109 |
+| Requirements with at least one test | 8 of 172 |
+| Must-have requirements with a test | 6 of 109 |
 | Must-have requirements due now | 1 |
 | Due requirements without a test | 0 |
 
@@ -23,13 +23,13 @@ has no test. See [testing](testing.md#requirement-traceability).
 
 | ID | Requirement | Priority | Phase | Due | Tests |
 | --- | --- | :---: | :---: | :---: | --- |
-| FL-01 | Create, edit and archive a vehicle (make, model, registration, body type) | M | 1 |  | - |
-| FL-02 | Usable interior dimensions, and size and position of doors and side openings | M | 1 |  | - |
-| FL-03 | Weights: gross vehicle weight, tare, payload, axle limits, minimum steering and drive axle load | M | 1 |  | - |
-| FL-04 | Geometry: axle positions, fifth wheel or kingpin position, overhangs | M | 1 |  | - |
-| FL-05 | Floor: permissible load (kg/m², forklift point load), material, friction coefficient | S | 1 |  | - |
-| FL-06 | Equipment: lashing points, rails, bars, double deck, tail lift, body certification (EN 12642 L/XL) | S | 1 |  | - |
-| FL-07 | Forbidden or reduced zones: wheel arches, refrigeration unit, movable bulkheads, multi-temperature | M | 1 |  | - |
+| FL-01 | Create, edit and archive a vehicle (make, model, registration, body type) | M | 1 |  | `packages/domain/tests/test_vehicle.py` test_container_body_only_on_containers<br>`packages/domain/tests/test_vehicle.py` test_identity_and_archiving<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
+| FL-02 | Usable interior dimensions, and size and position of doors and side openings | M | 1 |  | `packages/domain/tests/test_vehicle.py` test_a_vehicle_needs_an_opening<br>`packages/domain/tests/test_vehicle.py` test_an_opening_exactly_as_large_as_its_wall_fits<br>`packages/domain/tests/test_vehicle.py` test_an_opening_is_accepted_exactly_when_it_fits_its_wall<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
+| FL-03 | Weights: gross vehicle weight, tare, payload, axle limits, minimum steering and drive axle load | M | 1 |  | `packages/domain/tests/test_vehicle.py` test_a_front_axle_may_steer_and_drive<br>`packages/domain/tests/test_vehicle.py` test_every_numeric_field_names_its_unit<br>`packages/domain/tests/test_vehicle.py` test_inconsistent_load_curves_are_rejected<br>`packages/domain/tests/test_vehicle.py` test_inconsistent_supports_are_rejected<br>`packages/domain/tests/test_vehicle.py` test_inconsistent_tractors_are_rejected<br>`packages/domain/tests/test_vehicle.py` test_operating_masses_must_be_ordered<br>`packages/domain/tests/test_vehicle.py` test_payload_above_gvw_minus_tare_is_rejected<br>`packages/domain/tests/test_vehicle.py` test_tare_loads_must_roughly_add_up_to_the_tare<br>`packages/domain/tests/test_vehicle.py` test_tare_must_be_below_gvw<br>`packages/domain/tests/test_vehicle.py` test_tare_source_defaults_to_registration_and_can_be_flagged_estimated<br>`packages/domain/tests/test_vehicle.py` test_unknown_tare_split_is_accepted_and_left_unknown<br>`packages/domain/tests/test_vehicle.py` test_valid_tractor<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
+| FL-04 | Geometry: axle positions, fifth wheel or kingpin position, overhangs | M | 1 |  | `packages/domain/tests/test_vehicle.py` test_axles_in_front_of_the_headboard_have_negative_x<br>`packages/domain/tests/test_vehicle.py` test_inconsistent_tractors_are_rejected<br>`packages/domain/tests/test_vehicle.py` test_supports_must_match_the_vehicle_kind<br>`packages/domain/tests/test_vehicle.py` test_valid_tractor<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
+| FL-05 | Floor: permissible load (kg/m², forklift point load), material, friction coefficient | S | 1 |  | `packages/domain/tests/test_vehicle.py` test_friction_coefficient_is_bounded<br>`packages/domain/tests/test_vehicle.py` test_unknown_floor_data_stay_unknown<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
+| FL-06 | Equipment: lashing points, rails, bars, double deck, tail lift, body certification (EN 12642 L/XL) | S | 1 |  | `packages/domain/tests/test_vehicle.py` test_equipment_defaults_are_conservative<br>`packages/domain/tests/test_vehicle.py` test_lashing_points_must_be_on_the_body<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
+| FL-07 | Forbidden or reduced zones: wheel arches, refrigeration unit, movable bulkheads, multi-temperature | M | 1 |  | `packages/domain/tests/test_vehicle.py` test_a_zone_is_accepted_exactly_when_it_lies_inside_the_body<br>`packages/domain/tests/test_vehicle.py` test_inconsistent_zones_are_rejected<br>`packages/domain/tests/test_vehicle.py` test_reefer_data<br>`packages/domain/tests/test_vehicle.py` test_temperature_compartments_must_not_overlap<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
 | FL-08 | Library of standard vehicle models (trailer, mega, 7.5 t truck, 3.5 t van, 20'/40'/40' HC containers), copyable and adjustable | M | 1 |  | - |
 | FL-09 | Vehicle availability (site, date) and link with the TMS | C | 2 |  | - |
 | MA-01 | Article record: reference, name, load unit type, dimensions, gross weight, photos | M | 1 |  | - |
