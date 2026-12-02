@@ -2,7 +2,8 @@
 
 This is the only package shared by the engine, the validator and the API (CLAUDE.md section 3).
 Lengths are in cm, masses in kg and forces in N everywhere inside the system. The package holds
-value types and conversions only, never loading rules (ADR-0004).
+value types, conversions and the resolution of rule-set parameters, never the loading rules
+that check a plan (ADR-0004, ADR-0010).
 """
 
 from tlo_domain.about import PROJECT_NAME, UNITS, describe

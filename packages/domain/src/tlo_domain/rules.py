@@ -26,6 +26,7 @@ e.g. an updated set maintained by the vendor (RG-02).
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -37,6 +38,7 @@ from pydantic import BeforeValidator, Field, Strict, model_validator
 from pydantic.config import JsonDict
 
 from tlo_domain.base import DomainModel, Flag, Label
+from tlo_domain.load_list import Identifier
 
 __all__ = [
     "OVERRIDE_PREFIX",
@@ -125,8 +127,9 @@ def _field(
     policy: Policy = Policy.FIXED,
 ) -> Any:
     """A rule-set field: an optional sourced value with its direction, bounds and policy."""
-    spec: JsonDict = {"stricter": stricter.value, "low": low, "high": high,
-                      "low_open": low_open, "policy": policy.value}  # fmt: skip
+    # Exposed in the JSON schema under x-tlo-* keys, which schema tools ignore safely.
+    spec: JsonDict = {"x-tlo-stricter": stricter.value, "x-tlo-low": low, "x-tlo-high": high,
+                      "x-tlo-low-open": low_open, "x-tlo-policy": policy.value}  # fmt: skip
     return Field(default=None, description=description, json_schema_extra=spec)
 
 
@@ -139,12 +142,17 @@ class _Section(DomainModel):
         extra = cls.model_fields[name].json_schema_extra
         if not isinstance(extra, dict):  # pragma: no cover - every field uses _field
             raise RuleSetError(f"{cls.__name__}.{name} has no specification")
+        low, high = extra["x-tlo-low"], extra["x-tlo-high"]
+        if not isinstance(low, int | float) or not isinstance(
+            high, int | float
+        ):  # pragma: no cover
+            raise RuleSetError(f"{cls.__name__}.{name} has invalid bounds")
         return _Spec(
-            stricter=Stricter(str(extra["stricter"])),
-            low=float(str(extra["low"])),
-            high=float(str(extra["high"])),
-            low_open=extra["low_open"] is True,
-            policy=Policy(str(extra["policy"])),
+            stricter=Stricter(str(extra["x-tlo-stricter"])),
+            low=float(low),
+            high=float(high),
+            low_open=extra["x-tlo-low-open"] is True,
+            policy=Policy(str(extra["x-tlo-policy"])),
         )
 
     @classmethod
@@ -324,10 +332,12 @@ class RuleSet(DomainModel):
 
     ``jurisdiction`` is ``EU``, an ISO 3166-1 alpha-2 code, ``MULTI`` for a combination of
     several, or ``ANY`` for standards and practices that apply wherever they are chosen.
-    ``version`` is ``YYYY.N``.
+    ``version`` is ``YYYY.N``. A combination made by :func:`strictest` lists the sets it was
+    made of as ``id@version`` in ``components``, so that a plan records every version used
+    (QL-03).
     """
 
-    id: Annotated[str, Strict(), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")]
+    id: Identifier
     version: Annotated[str, Strict(), Field(pattern=r"^\d{4}\.\d+$")]
     valid_from: IsoDate
     valid_until: IsoDate | None = None
@@ -339,6 +349,7 @@ class RuleSet(DomainModel):
     packaging: PackagingFactors = PackagingFactors()
     stowage: StowageParameters = StowageParameters()
     securing: SecuringFactors = SecuringFactors()
+    components: tuple[Annotated[str, Strict(), Field(max_length=120)], ...] = ()
 
     @model_validator(mode="after")
     def _dates(self) -> Self:
@@ -366,6 +377,11 @@ class RuleSet(DomainModel):
         return self.valid_from <= day and (self.valid_until is None or day <= self.valid_until)
 
 
+#: Kinds from the most to the least binding; a combination takes the most binding one.
+_KIND_RANK: Final = (RuleSetKind.LAW, RuleSetKind.STANDARD, RuleSetKind.PRACTICE,
+                     RuleSetKind.PROJECT)  # fmt: skip
+
+
 def _version_key(version: str) -> tuple[int, int]:
     year, number = version.split(".")
     return (int(year), int(number))
@@ -382,7 +398,8 @@ def strictest(rule_sets: Iterable[RuleSet], on: dt.date | None = None) -> RuleSe
         The combined rule set; a single set is returned unchanged.
 
     Raises:
-        RuleSetError: If no rule set is given, or a set is not valid on ``on``.
+        RuleSetError: If no rule set is given, a set is not valid on ``on``, or the sets have
+            no common validity period.
     """
     sets = list(rule_sets)
     if not sets:
@@ -394,19 +411,32 @@ def strictest(rule_sets: Iterable[RuleSet], on: dt.date | None = None) -> RuleSe
     first, rest = sets[0], sets[1:]
     if not rest:
         return first
-    jurisdictions = {s.jurisdiction for s in sets} - {"ANY"}
+    jurisdictions = sorted({s.jurisdiction for s in sets} - {"ANY"})
     ends = [s.valid_until for s in sets if s.valid_until is not None]
+    start = max(s.valid_from for s in sets)
+    if ends and min(ends) < start:
+        raise RuleSetError("the rule sets have no common validity period")
+    components = tuple(c for s in sets for c in (s.components or (f"{s.id}@{s.version}",)))
+    digest = hashlib.sha256("\n".join(components).encode("utf-8")).hexdigest()[:16]
+    if not jurisdictions:
+        jurisdiction = "ANY"
+    elif len(jurisdictions) == 1:
+        jurisdiction = jurisdictions[0]
+    else:
+        jurisdiction = "MULTI"
+    kind = min((s.kind for s in sets), key=_KIND_RANK.index)
     sections = {name: getattr(first, name).combine(getattr(s, name) for s in rest)
                 for name in _SECTIONS}  # fmt: skip
     return RuleSet.model_validate(
         {
-            "id": ":".join(s.id for s in sets)[:200],
+            "id": f"STRICTEST-{digest}",
             "version": max((s.version for s in sets), key=_version_key),
-            "valid_from": max(s.valid_from for s in sets),
+            "valid_from": start,
             "valid_until": min(ends) if ends else None,
-            "kind": RuleSetKind.LAW if any(s.kind is RuleSetKind.LAW for s in sets) else first.kind,
-            "jurisdiction": next(iter(jurisdictions)) if len(jurisdictions) == 1 else "MULTI",
-            "title": ("Strictest of " + ", ".join(f"{s.id} {s.version}" for s in sets))[:120],
+            "kind": kind,
+            "jurisdiction": jurisdiction,
+            "title": f"Strictest of {len(components)} rule sets",
+            "components": components,
             **sections,
         }
     )
@@ -415,14 +445,16 @@ def strictest(rule_sets: Iterable[RuleSet], on: dt.date | None = None) -> RuleSe
 def with_overrides(rule_set: RuleSet, overrides: Mapping[str, SourcedValue]) -> RuleSet:
     """Apply client parameters (EM-02) to a rule set.
 
-    Keys are ``section.field`` names. Tunable values (packaging factors, minimum support) may
-    move within their bounds; all other values (legal weights, accelerations, gaps, securing
-    factors) may only become stricter. The source of every overridden value is prefixed with
-    ``client override:`` so that plans and documents show it.
+    Apply overrides to the result of :func:`strictest`, never before it. Keys are
+    ``section.field`` names. Tunable values (packaging factors, minimum support) may move within
+    their bounds; all other values (legal weights, accelerations, gaps, securing factors) may
+    only become stricter, and only when a selected rule set defines them: a fixed value enters
+    only through a versioned, sourced rule set. Overridden values are marked ``client
+    override:`` in their source and are never ``verified``.
 
     Raises:
-        RuleSetError: For an unknown key, a value outside its bounds, or a fixed value that
-            would become less strict.
+        RuleSetError: For an unknown key, a value outside its bounds, a fixed value that would
+            become less strict or that no selected set defines, or a source that is too long.
     """
     sections: dict[str, dict[str, Any]] = {
         name: getattr(rule_set, name).model_dump() for name in _SECTIONS
@@ -434,7 +466,12 @@ def with_overrides(rule_set: RuleSet, overrides: Mapping[str, SourcedValue]) -> 
         spec = type(getattr(rule_set, section_name)).spec_of(field)
         new = overrides[key]
         current = getattr(getattr(rule_set, section_name), field)
-        if spec.policy is Policy.FIXED and current is not None:
+        if spec.policy is Policy.FIXED:
+            if current is None:
+                raise RuleSetError(
+                    f"{key} is not defined by the selected rule sets; select a rule set that "
+                    "defines it"
+                )
             if spec.stricter is Stricter.LOWER:
                 relaxed = new.value > current.value
             else:
@@ -444,8 +481,10 @@ def with_overrides(rule_set: RuleSet, overrides: Mapping[str, SourcedValue]) -> 
         source = new.source
         if not source.startswith(OVERRIDE_PREFIX):
             source = OVERRIDE_PREFIX + source
-        sections[section_name][field] = {"value": new.value, "source": source[:500],
-                                         "verified": new.verified}  # fmt: skip
+        if len(source) > 500:
+            raise RuleSetError(f"the source of {key} is longer than 500 characters")
+        # The project has not checked a client's value, whatever the client claims.
+        sections[section_name][field] = {"value": new.value, "source": source, "verified": False}
     try:
         return RuleSet.model_validate({**rule_set.model_dump(), **sections})
     except ValueError as exc:

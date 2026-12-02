@@ -266,10 +266,17 @@ must be valid on the transport date. A plan combines the crossed countries, the 
 acceleration set (AR-01) and `TLO-DEFAULTS`; the French 44 t therefore never applies to an
 international transport.
 
-**Client parameters (EM-02).** `with_overrides` lets a client tune the packaging factors and the
-minimum support within safe bounds (S ≥ 1, 0 < k ≤ 1, support ≥ 70 %). Legal weights,
-accelerations, gaps and securing factors may only become stricter. Every overridden value is
-marked `client override:` in its source.
+**Client parameters (EM-02).** `with_overrides` is applied to the result of `strictest`. It lets
+a client tune the packaging factors and the minimum support within safe bounds (S ≥ 1,
+0 < k ≤ 1, support ≥ 70 %). Legal weights, accelerations, gaps and securing factors may only
+become stricter, and only when a selected set defines them: a fixed value enters only through a
+versioned, sourced rule set. Overridden values are marked `client override:` and never count as
+verified.
+
+**Traceability (QL-03).** A combination gets a short stable id (`STRICTEST-` and a hash) and
+lists every set it was made of as `id@version` in `components`. Sets without a common validity
+period are refused. Why this resolution lives in the domain package is recorded in
+[ADR-0010](adr/0010-rule-set-resolution-in-domain.md).
 
 **Obligations of the rules (P1.12 to P1.15).**
 

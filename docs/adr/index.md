@@ -16,3 +16,4 @@ a safety rule needs a new ADR.
 | [0007](0007-documentation-site.md) | Documentation site with MkDocs and Material | accepted |
 | [0008](0008-vehicle-model.md) | Vehicle model: technical limits, supports and combinations | accepted |
 | [0009](0009-placement-rotations.md) | Placement rotations: 24 signed axis permutations | accepted |
+| [0010](0010-rule-set-resolution-in-domain.md) | Rule-set resolution lives in the shared domain package | accepted |

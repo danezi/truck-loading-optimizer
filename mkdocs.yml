@@ -104,6 +104,7 @@ nav:
       - adr/0007-documentation-site.md
       - adr/0008-vehicle-model.md
       - adr/0009-placement-rotations.md
+      - adr/0010-rule-set-resolution-in-domain.md
   - Development:
       - development.md
       - testing.md

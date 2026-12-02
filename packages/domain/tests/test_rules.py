@@ -275,16 +275,27 @@ def test_overrides_never_relax_a_fixed_value(data: st.DataObject) -> None:
     number = data.draw(st.floats(min_value=spec.low, max_value=min(spec.high, 50_000.0),
                                  exclude_min=spec.low_open))  # fmt: skip
     current = getattr(getattr(base, section_name), name)
-    try:
-        result = r.with_overrides(base, {f"{section_name}.{name}": value(number)})
-    except r.RuleSetError:
+    key = f"{section_name}.{name}"
+    fixed = spec.policy is r.Policy.FIXED
+    if fixed and current is None:
+        with pytest.raises(r.RuleSetError, match="not defined by the selected rule sets"):
+            r.with_overrides(base, {key: value(number)})
         return
-    new = getattr(getattr(result, section_name), name)
-    if spec.policy is r.Policy.FIXED and current is not None:
-        if spec.stricter is r.Stricter.LOWER:
-            assert new.value <= current.value
-        else:
-            assert new.value >= current.value
+    relaxes = (
+        fixed
+        and current is not None
+        and (
+            number > current.value if spec.stricter is r.Stricter.LOWER else number < current.value
+        )
+    )
+    if relaxes:
+        with pytest.raises(r.RuleSetError, match="only become stricter"):
+            r.with_overrides(base, {key: value(number)})
+        return
+    new = getattr(getattr(r.with_overrides(base, {key: value(number)}), section_name), name)
+    assert new.value == number
+    assert new.source.startswith(r.OVERRIDE_PREFIX)
+    assert not new.verified
 
 
 @pytest.mark.req("EM-02")
@@ -293,3 +304,69 @@ def test_unknown_override_keys_are_rejected(key: str) -> None:
     defaults = r.load_default_rule_sets()["TLO-DEFAULTS"]
     with pytest.raises(r.RuleSetError, match="unknown"):
         r.with_overrides(defaults, {key: value(1)})
+
+
+@pytest.mark.req("EM-02", "AR-01")
+def test_a_fixed_value_no_set_defines_cannot_be_set_by_a_client() -> None:
+    defaults = r.load_default_rule_sets()["TLO-DEFAULTS"]  # no acceleration set selected
+    with pytest.raises(r.RuleSetError, match="not defined by the selected rule sets"):
+        r.with_overrides(defaults, {"accelerations.forward_g": value(0.01)})
+
+
+@pytest.mark.req("EM-02")
+def test_overrides_are_never_verified_and_sources_are_not_cut() -> None:
+    defaults = r.load_default_rule_sets()["TLO-DEFAULTS"]
+    claimed = r.SourcedValue(value=1.5, source="contract", verified=True)
+    tuned = r.with_overrides(defaults, {"packaging.safety_factor": claimed})
+    assert tuned.packaging.safety_factor is not None
+    assert not tuned.packaging.safety_factor.verified
+    long_source = value(1.5, "x" * 490)
+    with pytest.raises(r.RuleSetError, match="longer than 500"):
+        r.with_overrides(defaults, {"packaging.safety_factor": long_source})
+
+
+@pytest.mark.req("QL-03", "RG-02")
+def test_a_combination_records_every_component_with_a_short_stable_id() -> None:
+    shipped = r.load_default_rule_sets()
+    sets = list(shipped.values())
+    combined = r.strictest(sets)
+    assert len(combined.id) <= 64
+    assert combined.id == r.strictest(sets).id
+    assert combined.components == tuple(f"{s.id}@{s.version}" for s in sets)
+    nested = r.strictest([r.strictest(sets[:3]), *sets[3:]])
+    assert nested.components == combined.components
+    assert nested.id == combined.id
+
+
+@pytest.mark.req("RG-02")
+def test_sets_without_a_common_validity_period_are_refused() -> None:
+    shipped = r.load_default_rule_sets()
+    old = shipped["DE"].model_copy(update={"valid_from": dt.date(2020, 1, 1),
+                                          "valid_until": dt.date(2020, 12, 31)})  # fmt: skip
+    with pytest.raises(r.RuleSetError, match="no common validity period"):
+        r.strictest([old, shipped["FR"]])
+
+
+def test_validity_is_inclusive() -> None:
+    rule_set = r.load_default_rule_sets()["DE"].model_copy(
+        update={"valid_until": dt.date(2026, 12, 31)}
+    )
+    assert rule_set.is_valid_on(dt.date(2026, 1, 1))
+    assert rule_set.is_valid_on(dt.date(2026, 12, 31))
+    assert not rule_set.is_valid_on(dt.date(2027, 1, 1))
+    assert not rule_set.is_valid_on(dt.date(2025, 12, 31))
+
+
+def test_jurisdiction_and_kind_of_combinations_do_not_depend_on_order() -> None:
+    shipped = r.load_default_rule_sets()
+    standard, project = shipped["EN-12195-1"], shipped["TLO-DEFAULTS"]
+    for pair in ([standard, project], [project, standard]):
+        combined = r.strictest(pair)
+        assert combined.jurisdiction == "ANY"
+        assert combined.kind is r.RuleSetKind.STANDARD
+
+
+def test_field_specifications_appear_namespaced_in_the_json_schema() -> None:
+    schema = json.dumps(r.RuleSet.model_json_schema())
+    assert "x-tlo-stricter" in schema
+    assert '"stricter"' not in schema
