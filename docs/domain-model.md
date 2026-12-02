@@ -172,6 +172,26 @@ are available.
     P1.05 will record the actual quarter-turn (recommended) or the rules will take the worst
     case over all variants; an ADR will record the choice.
 
+## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, SA-06, SA-07)
+
+A `LoadList` has a name, optional stops and at least one line.
+
+- **Stop:** identifier, `sequence` in delivery order (1 is unloaded first, so it is loaded last)
+  and an optional name. Identifiers and sequence numbers are unique.
+- **Line (LI-01):** identifier, article, quantity (1 to 10 000), stop, free group such as a
+  customer or a room (LI-04), priority (`mandatory`, `desired`, `optional`; SA-06; default
+  `mandatory`), position wishes (on the floor, on top, near the doors, left or right side;
+  SA-07; contradicting wishes are rejected), remarks and, for objects that can be taken apart,
+  the parts of the dismantled form (LI-05).
+- When the list has stops, every line must name one of them; a list without stops has a single
+  destination.
+
+`LoadList.expand(dismantle=...)` turns the list into `LoadUnit` values: one per item, in list
+order, with stable identifiers (`boxes/2` is the second unit of line `boxes`, `bed/1/2/1` the
+first copy of part 2 of the first dismantled bed). The same list always gives the same units in
+the same order (OP-05). The engine decides which lines to dismantle and reports it (LI-05);
+whether a plan respects the delivery order is a rule of the engine and the validator.
+
 ## Main entities
 
 ```mermaid

@@ -1,0 +1,194 @@
+"""Tests for tlo_domain.load_list (plan step P1.04).
+
+Acceptance criteria: a load list expands to individual load units deterministically (same order
+every time); stops are ordered and every unit references an existing stop.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from pydantic import ValidationError
+from tlo_domain import load_list as ll
+
+
+def box(reference: str = "MB", length: float = 60) -> dict[str, Any]:
+    return {"reference": reference, "designation": reference, "gross_mass_kg": 15,
+            "shape": {"kind": "box", "size": {"length_cm": length, "width_cm": 40,
+                                              "height_cm": 40}}}  # fmt: skip
+
+
+def list_data(**overrides: Any) -> dict[str, Any]:
+    """A two-stop delivery with a bed that can be dismantled."""
+    data: dict[str, Any] = {
+        "name": "Tour 12",
+        "stops": [
+            {"id": "S2", "sequence": 2, "name": "Customer B"},
+            {"id": "S1", "sequence": 1, "name": "Customer A"},
+        ],
+        "lines": [
+            {"id": "boxes", "article": box(), "quantity": 3, "stop_id": "S1", "group": "kitchen",
+             "priority": "mandatory", "position_wishes": ["near_doors"], "remarks": "fragile"},
+            {"id": "bed", "article": box("BED", 200), "stop_id": "S2", "priority": "desired",
+             "dismantled_parts": [{"article": box("FRAME", 190), "quantity": 2},
+                                  {"article": box("SLATS", 100)}]},
+            {"id": "bike", "article": box("BIKE", 170), "stop_id": "S2", "priority": "optional",
+             "position_wishes": ["on_top", "left_side"]},
+        ],
+    }  # fmt: skip
+    data.update(overrides)
+    return data
+
+
+@pytest.mark.req("LI-01", "LI-04", "SA-06", "SA-07")
+def test_valid_list_round_trips() -> None:
+    load_list = ll.LoadList.model_validate(list_data())
+    text = load_list.model_dump_json()
+    assert ll.LoadList.model_validate_json(text) == load_list
+    assert ll.LoadList.model_validate_json(text).model_dump_json() == text
+
+
+@pytest.mark.req("LI-01")
+def test_expansion_gives_one_unit_per_item_in_list_order() -> None:
+    units = ll.LoadList.model_validate(list_data()).expand()
+    assert [u.id for u in units] == ["boxes/1", "boxes/2", "boxes/3", "bed/1", "bike/1"]
+    assert {u.variant for u in units} == {ll.LineVariant.ASSEMBLED}
+    first = units[0]
+    assert (first.stop_id, first.stop_sequence, first.group, first.priority) == (
+        "S1",
+        1,
+        "kitchen",
+        ll.Priority.MANDATORY,
+    )
+    assert first.position_wishes == (ll.PositionWish.NEAR_DOORS,)
+
+
+@pytest.mark.req("LI-05")
+def test_dismantled_form_replaces_the_object_by_its_parts() -> None:
+    units = ll.LoadList.model_validate(list_data()).expand(dismantle=frozenset({"bed"}))
+    bed = [u for u in units if u.line_id == "bed"]
+    assert [u.id for u in bed] == ["bed/1/1/1", "bed/1/1/2", "bed/1/2/1"]
+    assert [u.article.reference for u in bed] == ["FRAME", "FRAME", "SLATS"]
+    assert {u.variant for u in bed} == {ll.LineVariant.DISMANTLED}
+
+
+@pytest.mark.req("LI-05")
+@pytest.mark.parametrize(("line", "message"), [("sofa", "unknown line"), ("bike", "no dismantled")])
+def test_dismantling_needs_a_dismantled_form(line: str, message: str) -> None:
+    load_list = ll.LoadList.model_validate(list_data())
+    with pytest.raises(ValueError, match=message):
+        load_list.expand(dismantle=frozenset({line}))
+
+
+@pytest.mark.req("LI-01", "OP-05")
+@given(
+    quantities=st.lists(st.integers(min_value=1, max_value=5), min_size=1, max_size=6),
+    dismantle_first=st.booleans(),
+)
+def test_expansion_is_deterministic(quantities: list[int], dismantle_first: bool) -> None:
+    lines = [
+        {"id": f"L{i}", "article": box(f"A{i}"), "quantity": q,
+         "dismantled_parts": [{"article": box("P"), "quantity": 2}]}
+        for i, q in enumerate(quantities)
+    ]  # fmt: skip
+    dismantle = frozenset({"L0"}) if dismantle_first else frozenset()
+    first = ll.LoadList.model_validate({"name": "x", "lines": lines}).expand(dismantle)
+    again = ll.LoadList.model_validate({"name": "x", "lines": lines}).expand(dismantle)
+    assert first == again
+    ids = [u.id for u in first]
+    assert len(ids) == len(set(ids))
+    expected = sum(quantities) + (quantities[0] * (2 - 1) if dismantle_first else 0)
+    assert len(first) == expected
+
+
+@pytest.mark.req("LI-04")
+def test_stops_are_ordered_by_sequence() -> None:
+    load_list = ll.LoadList.model_validate(list_data())
+    assert [s.id for s in load_list.ordered_stops()] == ["S1", "S2"]
+
+
+@pytest.mark.req("LI-04")
+@given(data=st.data())
+def test_every_unit_references_an_existing_stop(data: st.DataObject) -> None:
+    stop_count = data.draw(st.integers(min_value=1, max_value=5))
+    stops = [{"id": f"S{i}", "sequence": i} for i in range(1, stop_count + 1)]
+    lines = [
+        {"id": f"L{i}", "article": box(), "quantity": data.draw(st.integers(1, 3)),
+         "stop_id": data.draw(st.sampled_from([s["id"] for s in stops]))}
+        for i in range(data.draw(st.integers(min_value=1, max_value=6)))
+    ]  # fmt: skip
+    load_list = ll.LoadList.model_validate({"name": "x", "stops": stops, "lines": lines})
+    sequence = {s.id: s.sequence for s in load_list.stops}
+    for unit in load_list.expand():
+        assert unit.stop_id in sequence
+        assert unit.stop_sequence == sequence[unit.stop_id]
+
+
+@pytest.mark.req("LI-04")
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"stops": [{"id": "S1", "sequence": 1}, {"id": "S1", "sequence": 2}]}, "identifiers"),
+        ({"stops": [{"id": "S1", "sequence": 1}, {"id": "S2", "sequence": 1}]}, "sequence"),
+        ({"stops": [{"id": "S1", "sequence": 0}]}, "greater than or equal to 1"),
+    ],
+)
+def test_inconsistent_stops_are_rejected(change: dict[str, Any], message: str) -> None:
+    lines = [{"id": "a", "article": box(), "stop_id": "S1"}]
+    with pytest.raises(ValidationError, match=message):
+        ll.LoadList.model_validate({"name": "x", "lines": lines, **change})
+
+
+@pytest.mark.req("LI-04")
+def test_a_line_must_name_an_existing_stop() -> None:
+    data = list_data()
+    data["lines"][0]["stop_id"] = "S9"
+    with pytest.raises(ValidationError, match="unknown stop S9"):
+        ll.LoadList.model_validate(data)
+    data["lines"][0]["stop_id"] = None
+    with pytest.raises(ValidationError, match="needs a stop"):
+        ll.LoadList.model_validate(data)
+
+
+@pytest.mark.req("LI-01")
+def test_a_list_without_stops_has_one_destination() -> None:
+    lines = [{"id": "a", "article": box()}]
+    load_list = ll.LoadList.model_validate({"name": "Move", "lines": lines})
+    unit = load_list.expand()[0]
+    assert (unit.stop_id, unit.stop_sequence) == (None, None)
+    assert unit.priority is ll.Priority.MANDATORY  # unmarked lines must be loaded or reported
+
+
+@pytest.mark.req("LI-01", "SA-07")
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ({"id": "a/b"}, "pattern"),
+        ({"id": "a", "quantity": 0}, "greater than or equal to 1"),
+        ({"id": "a", "quantity": 10_001}, "less than or equal to 10000"),
+        ({"id": "a", "position_wishes": ["on_floor", "on_top"]}, "contradict"),
+        ({"id": "a", "position_wishes": ["left_side", "right_side"]}, "contradict"),
+        ({"id": "a", "position_wishes": ["near_doors", "near_doors"]}, "must not repeat"),
+        ({"id": "a", "dismantled_parts": []}, "at least one part"),
+        ({"id": "a", "priority": "urgent"}, "priority"),
+    ],
+)
+def test_inconsistent_lines_are_rejected(line: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        ll.LoadLine.model_validate({"article": box(), **line})
+
+
+@pytest.mark.req("LI-01")
+def test_line_identifiers_must_be_unique() -> None:
+    lines = [{"id": "a", "article": box()}, {"id": "a", "article": box()}]
+    with pytest.raises(ValidationError, match="line identifiers must be unique"):
+        ll.LoadList.model_validate({"name": "x", "lines": lines})
+
+
+@pytest.mark.req("LI-01")
+def test_a_list_needs_a_line() -> None:
+    with pytest.raises(ValidationError, match="at least 1 item"):
+        ll.LoadList.model_validate({"name": "x", "lines": []})
