@@ -517,9 +517,9 @@ steps:
       - Every numeric default cites its source; unverified values are flagged as such
     requirement_ids: [RG-02, AR-01, EM-02]
     depends_on: [P1.01]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-02
+    pr: 27
 
   - id: P1.07
     phase: 1
