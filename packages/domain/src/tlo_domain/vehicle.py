@@ -30,7 +30,7 @@ from enum import StrEnum
 from itertools import pairwise
 from typing import Annotated, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, Strict, model_validator
 
 from tlo_domain.base import (
     Celsius,
@@ -71,9 +71,6 @@ __all__ = [
     "Zone",
     "ZoneKind",
 ]
-
-# Rounding allowance between values from the same document (registration papers).
-_MASS_TOLERANCE_KG = 1.0
 
 # Support tares come from axle weighbridges (10 to 20 kg steps) while ``tare_kg`` often comes
 # from the registration papers ("mass in running order"), which may differ by a few percent.
@@ -152,8 +149,9 @@ class Support(DomainModel):
     ``max_load_kg`` is the technically permissible load from the manufacturer's plate (FL-03);
     for a kingpin it is the trailer's own kingpin rating. The minimum load that keeps a steering
     or drive axle effective is the larger of ``min_load_kg`` and ``min_load_fraction`` times the
-    actual total mass, because the regulations express it as a share of the mass (96/53/EC,
-    manufacturer data; secondary sources).
+    actual total mass of the loaded vehicle, or of the whole combination for the axles of a
+    tractor, because the regulations express it as a share of that mass (96/53/EC, manufacturer
+    data; secondary sources).
 
     Attributes:
         x_cm: Longitudinal position (centre of an axle group), negative in front of the
@@ -182,7 +180,8 @@ class Support(DomainModel):
     def _consistent(self) -> Self:
         if self.kind is not SupportKind.AXLE_GROUP:
             axle_data = (self.steering, self.driven, self.liftable, self.axle_count != 1)
-            if any(axle_data) or self.axle_spacing_cm is not None:
+            optional = (self.axle_spacing_cm, self.air_suspension, self.twin_tyres)
+            if any(axle_data) or any(o is not None for o in optional):
                 raise ValueError(f"{self.label}: a {self.kind} has no axles")
         if self.axle_count == 1 and self.axle_spacing_cm is not None:
             raise ValueError(f"{self.label}: a single axle has no axle spacing")
@@ -204,8 +203,11 @@ class TareSource(StrEnum):
 class OperatingMass(DomainModel):
     """A mass that varies during operation: fuel, driver, AdBlue, removable equipment (RG-03).
 
-    The rules check maximum loads with the mass at its maximum and minimum loads with the mass
-    at its minimum.
+    Operating masses come *in addition to* ``tare_kg``. A tare from the registration papers
+    ("mass in running order") already contains a driver and most of the fuel: either enter the
+    empty tare and list these masses, or list only what varies beyond the stated tare. The rules
+    check maximum loads with every operating mass at its maximum and minimum loads with every
+    operating mass at its minimum.
     """
 
     label: Label
@@ -226,6 +228,10 @@ class VehicleWeights(DomainModel):
     For a semi-trailer these are the trailer's own values; the limits of the combination come
     from the :class:`Tractor` and the rule set. For a container they are the maximum gross mass,
     the tare and the maximum payload of its CSC plate.
+
+    The rules never allow more than ``min(payload_kg, gross_vehicle_weight_kg - tare_kg -
+    operating masses at their maximum)``; ``payload_kg`` itself may not exceed
+    ``gross_vehicle_weight_kg - tare_kg``.
     """
 
     gross_vehicle_weight_kg: PositiveKg
@@ -238,7 +244,7 @@ class VehicleWeights(DomainModel):
         available = self.gross_vehicle_weight_kg - self.tare_kg
         if available <= 0:
             raise ValueError("tare_kg must be below gross_vehicle_weight_kg")
-        if self.payload_kg > available + _MASS_TOLERANCE_KG:
+        if self.payload_kg > available:
             raise ValueError(
                 f"payload_kg {self.payload_kg:g} is above gross vehicle weight minus tare "
                 f"({available:g} kg)"
@@ -250,7 +256,8 @@ class LoadCurvePoint(DomainModel):
     """One point of the manufacturer's load distribution curve (RE-03, VDI 2700 sheet 4).
 
     The curve gives the maximum payload for a position of the payload's centre of gravity;
-    between points it is linear.
+    between points it is linear. A centre of gravity before the first or after the last point
+    is not allowed: the curve is never extrapolated.
     """
 
     x_cm: FiniteCm
@@ -323,7 +330,9 @@ class Equipment(DomainModel):
     has_double_deck: Flag = False
     tail_lift_capacity_kg: PositiveKg | None = None
     body_certification: BodyCertification = BodyCertification.UNKNOWN
-    certificate_conditions: Annotated[str, Field(max_length=500)] | None = None
+    certificate_conditions: Annotated[str, Strict(), Field(min_length=1, max_length=500)] | None = (
+        None
+    )
     headboard_strength_n: PositiveN | None = None
     side_wall_strength_n: PositiveN | None = None
     rear_wall_strength_n: PositiveN | None = None
@@ -371,8 +380,11 @@ class Zone(DomainModel):
             raise ValueError(f"zone {self.label}: give both temperature limits or none")
         if low is not None and high is not None and low > high:
             raise ValueError(f"zone {self.label}: temperature_min_c is above temperature_max_c")
-        if self.kind is ZoneKind.TEMPERATURE_COMPARTMENT and low is None:
+        is_compartment = self.kind is ZoneKind.TEMPERATURE_COMPARTMENT
+        if is_compartment and low is None:
             raise ValueError(f"zone {self.label}: a temperature compartment needs its range")
+        if not is_compartment and low is not None:
+            raise ValueError(f"zone {self.label}: only a temperature compartment has a range")
         return self
 
 
@@ -395,12 +407,18 @@ def _check_supports_order(supports: tuple[Support, ...]) -> None:
 
 
 def _check_tare_split(supports: tuple[Support, ...], tare_kg: float) -> None:
-    known = [s.tare_load_kg for s in supports]
-    if not supports or any(v is None for v in known):
+    known = [s.tare_load_kg for s in supports if s.tare_load_kg is not None]
+    if not known:
         return
-    total = sum(v for v in known if v is not None)
+    total = sum(known)
     allowed = max(_TARE_SPLIT_ABS_KG, _TARE_SPLIT_REL * tare_kg)
-    if abs(total - tare_kg) > allowed:
+    if len(known) < len(supports):
+        # Partly known: the known shares alone must not already exceed the tare.
+        if total > tare_kg + allowed:
+            raise ValueError(
+                f"known tare loads of the supports ({total:g} kg) exceed tare_kg ({tare_kg:g} kg)"
+            )
+    elif abs(total - tare_kg) > allowed:
         raise ValueError(
             f"tare loads of the supports ({total:g} kg) are more than {allowed:g} kg away from "
             f"tare_kg ({tare_kg:g} kg)"
@@ -459,8 +477,8 @@ class Vehicle(DomainModel):
     def _consistent(self) -> Self:
         if (self.body_type is BodyType.CONTAINER) != (self.kind is VehicleKind.CONTAINER):
             raise ValueError("body type container goes with vehicle kind container, and only it")
-        for opening in self.openings:
-            self._check_opening(opening)
+        for index, opening in enumerate(self.openings):
+            self._check_opening(index, opening)
         self._check_zones()
         for point in self.equipment.lashing_points:
             if not self._holds_lashing_point(point.position):
@@ -470,17 +488,22 @@ class Vehicle(DomainModel):
         low, high = self.body_temperature_min_c, self.body_temperature_max_c
         if (low is None) != (high is None):
             raise ValueError("give both body temperature limits or none")
-        if low is not None and high is not None and low > high:
-            raise ValueError("body_temperature_min_c is above body_temperature_max_c")
+        if low is not None and high is not None:
+            if low > high:
+                raise ValueError("body_temperature_min_c is above body_temperature_max_c")
+            for zone in self.zones:
+                z_low, z_high = zone.temperature_min_c, zone.temperature_max_c
+                if z_low is not None and z_high is not None and not low <= z_low <= z_high <= high:
+                    raise ValueError(f"zone {zone.label}: range outside the body temperature range")
         return self
 
-    def _check_opening(self, opening: Opening) -> None:
+    def _check_opening(self, index: int, opening: Opening) -> None:
         length, width, height = self.interior.as_tuple()
         along = width if opening.wall is Wall.REAR else length
         if opening.offset_cm + opening.width_cm > along:
-            raise ValueError(f"{opening.wall} opening is wider than its wall")
+            raise ValueError(f"opening {index} ({opening.wall}): opening is wider than its wall")
         if opening.sill_cm + opening.height_cm > height:
-            raise ValueError(f"{opening.wall} opening is higher than the cargo space")
+            raise ValueError(f"opening {index} ({opening.wall}): opening is higher than the body")
 
     def _check_zones(self) -> None:
         limits = self.interior.as_tuple()
@@ -499,11 +522,15 @@ class Vehicle(DomainModel):
     def _holds_lashing_point(self, point: Point3) -> bool:
         length, width, height = self.interior.as_tuple()
         rail = _LASHING_RAIL_OUTSIDE_CM
-        return (
+        inside = (
             0 <= point.x_cm <= length
             and -rail <= point.y_cm <= width + rail
             and 0 <= point.z_cm <= height
         )
+        # A lashing point is fixed to the floor, a side wall (or its rail) or the headboard; one
+        # floating in the middle of the cargo space is a data error.
+        on_surface = point.z_cm == 0 or point.y_cm <= 0 or point.y_cm >= width or point.x_cm == 0
+        return inside and on_surface
 
     def _check_supports(self) -> None:
         supports = self.supports
@@ -526,9 +553,15 @@ class Vehicle(DomainModel):
         else:
             if len(axles) != len(supports) or len(axles) < 2:
                 raise ValueError(f"a {self.kind} needs at least two axle groups and nothing else")
-            needs_steering = self.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK)
-            if needs_steering and not any(s.steering for s in axles):
-                raise ValueError(f"a {self.kind} needs a steering axle")
+            if self.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK):
+                if not axles[0].steering:
+                    raise ValueError(f"a {self.kind} needs a steering front axle")
+                if not any(s.driven for s in axles):
+                    raise ValueError(f"a {self.kind} needs a driven axle")
+        if self.kind not in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK) and any(
+            s.driven for s in supports
+        ):
+            raise ValueError(f"a {self.kind} has no driven axle")
         _check_tare_split(supports, self.weights.tare_kg)
 
     def _check_load_curve(self) -> None:
@@ -542,7 +575,7 @@ class Vehicle(DomainModel):
             raise ValueError("load curve positions must increase strictly")
         if positions[0] < 0 or positions[-1] > self.interior.length_cm:
             raise ValueError("load curve positions must lie within the cargo space")
-        if any(p.max_payload_kg > self.weights.payload_kg + _MASS_TOLERANCE_KG for p in curve):
+        if any(p.max_payload_kg > self.weights.payload_kg for p in curve):
             raise ValueError("load curve exceeds the payload")
 
 
@@ -550,7 +583,9 @@ class Tractor(DomainModel):
     """The tractor unit of a semi-trailer combination (FL-03, FL-04, ADR-0008).
 
     Its own coordinate axis runs like the trailer's (x toward the rear) with the origin at its
-    front axle. The trailer's kingpin load acts on the fifth wheel at ``fifth_wheel_x_cm``.
+    front axle, so the first support is at ``x_cm = 0``. The fifth wheel sits between the front
+    axle and the last axle; behind the last axle it would unload the steering axle. The
+    trailer's kingpin load acts on the fifth wheel at ``fifth_wheel_x_cm``.
     The combination is composed per load plan; the rules take the minimum of the trailer's
     kingpin rating, ``fifth_wheel_max_load_kg`` and what the tractor's axles can still carry.
     """
@@ -583,7 +618,11 @@ class Tractor(DomainModel):
         if not any(s.driven for s in self.supports):
             raise ValueError("a tractor needs a driven axle")
         first, last = self.supports[0].x_cm, self.supports[-1].x_cm
-        if not first < self.fifth_wheel_x_cm <= last + 100:
-            raise ValueError("the fifth wheel must sit behind the front axle, near the rear axles")
+        if first != 0:
+            raise ValueError(
+                "the tractor's origin is its front axle: the first support needs x_cm 0"
+            )
+        if not first < self.fifth_wheel_x_cm <= last:
+            raise ValueError("the fifth wheel must sit behind the front axle, up to the last axle")
         _check_tare_split(self.supports, self.tare_kg)
         return self

@@ -10,9 +10,10 @@ accept lists, because that is how JSON, YAML and CSV deliver them.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, Strict
+from pydantic import BaseModel, ConfigDict, Field, Strict, field_validator
 
 __all__ = [
     "MAX_ABS_CM",
@@ -81,10 +82,23 @@ Flag = Annotated[bool, Strict()]
 Ratio = Annotated[float, Strict(), Field(ge=0, le=1000, allow_inf_nan=False)]
 
 #: A short, non-blank label (names, registration plates).
-Label = Annotated[str, Field(min_length=1, max_length=120, pattern=r"\S")]
+Label = Annotated[str, Strict(), Field(min_length=1, max_length=120, pattern=r"\S")]
 
 
 class DomainModel(BaseModel):
-    """Immutable, strict base class of all shared domain models."""
+    """Immutable, closed base class of all shared domain models.
+
+    Numbers, flags and text are strict through the constrained types of this module; a test
+    walks every domain model and fails on a plain ``int``, ``float``, ``bool`` or ``str`` field.
+    Unordered collections (sets) and one-shot iterators are rejected everywhere, so that the
+    order of every sequence, and therefore the serialised output, is reproducible (ADR-0005).
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _ordered_input(cls, value: object) -> object:
+        if isinstance(value, set | frozenset | Iterator):
+            raise ValueError("unordered or one-shot collections are not accepted; use a list")
+        return value

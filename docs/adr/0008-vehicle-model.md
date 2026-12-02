@@ -28,6 +28,15 @@ users to enter made-up values, and a rule computed on made-up values is unsafe.
 - One type per vehicle kind (van, rigid, trailer, container) with fixed front and rear axles
 - A semi-trailer type that embeds its tractor
 
+### Pros and cons of the options
+
+- One type with ordered supports: one rule set for all carriers and real configurations
+  (tridems, front-wheel drive, couplings); the support pattern must be validated per kind.
+- One type per kind: simple fixed fields; cannot express tridems, liftable axles or
+  front-wheel-drive vans without special cases, and rules multiply per type.
+- Semi-trailer with embedded tractor: one object per combination; a trailer would be duplicated
+  for every tractor it runs with, and swapping tractors would mean editing the trailer.
+
 ## Decision Outcome
 
 Chosen option: "One `Vehicle` type with ordered supports, plus a separate `Tractor`", because it
@@ -54,9 +63,19 @@ tractor.
   as not checked; they never pass it silently.
 - **More than two supports carrying load** (RE-04) are statically indeterminate. Until RE-04 is
   implemented, the rules refuse to compute such vehicles.
+- **Strict values, lenient containers.** Numbers, flags and text are strict through the
+  constrained types of `tlo_domain.base` (a string is never a number, `1` is never `true`), but
+  enumerations accept their value and sequences accept lists, because JSON, YAML and CSV deliver
+  them that way. This replaces the global strict mode of P1.01, which rejected `"van"` for an
+  enumeration and lists for sequences. A test walks every domain model and fails on a scalar
+  field without strict validation; sets and one-shot iterators are rejected so that the order
+  of every sequence stays reproducible (ADR-0005).
 - **Model and instance.** One type serves as a catalogue model and as a registered vehicle
   (§10.2 separates them): a fleet vehicle is a copy of a model with its registration and
   deviations (FL-08). A separate type can be introduced if fleet management needs it.
+
+Temperature data are minimal for now: `atp_class` is free text and becomes an enumeration with
+the temperature step (TE-01).
 
 ### Consequences
 

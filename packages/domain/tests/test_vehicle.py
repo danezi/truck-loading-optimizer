@@ -228,7 +228,7 @@ def test_container_body_only_on_containers(make: Any, body: str) -> None:
 @given(
     gvw=st.floats(min_value=1000, max_value=60000),
     tare_share=st.floats(min_value=0.05, max_value=0.95),
-    excess=st.floats(min_value=1.01, max_value=10000),
+    excess=st.floats(min_value=0.01, max_value=10000),
 )
 def test_payload_above_gvw_minus_tare_is_rejected(
     gvw: float, tare_share: float, excess: float
@@ -264,17 +264,20 @@ def test_tare_source_defaults_to_registration_and_can_be_flagged_estimated() -> 
         ({"min_load_fraction": 1.5}, "less than or equal to 1"),
         ({"axle_spacing_cm": 130}, "single axle has no axle spacing"),
         ({"kind": "kingpin"}, "has no axles"),
-        ({"kind": "drawbar_coupling", "steering": False}, None),
+        ({"kind": "kingpin", "steering": False, "air_suspension": True}, "has no axles"),
         ({"kind": "kingpin", "steering": False, "axle_count": 2}, "has no axles"),
     ],
 )
-def test_inconsistent_supports_are_rejected(change: dict[str, Any], message: str | None) -> None:
+def test_inconsistent_supports_are_rejected(change: dict[str, Any], message: str) -> None:
     data = {**axle("front", -150, 1850, steering=True), **change}
-    if message is None:
-        assert v.Support.model_validate(data)
-    else:
-        with pytest.raises(ValidationError, match=message):
-            v.Support.model_validate(data)
+    with pytest.raises(ValidationError, match=message):
+        v.Support.model_validate(data)
+
+
+@pytest.mark.req("FL-04")
+def test_a_drawbar_coupling_is_a_support_without_axles() -> None:
+    coupling = v.Support(label="c", kind=v.SupportKind.DRAWBAR_COUPLING, x_cm=-150, max_load_kg=1)
+    assert (coupling.axle_count, coupling.steering, coupling.driven) == (1, False, False)
 
 
 @pytest.mark.req("FL-03")
@@ -312,6 +315,24 @@ def test_operating_masses_must_be_ordered() -> None:
         v.OperatingMass(label="fuel", mass_min_kg=100, mass_max_kg=50, x_cm=0)
 
 
+@pytest.mark.req("FL-03")
+@pytest.mark.parametrize(
+    ("front_tare_kg", "accepted"), [(2000, True), (2415, True), (2416, False), (5000, False)]
+)
+def test_a_partly_known_tare_split_must_not_exceed_the_tare(
+    front_tare_kg: float, accepted: bool
+) -> None:
+    data = van_data()
+    data["supports"][0]["tare_load_kg"] = front_tare_kg
+    data["supports"][0]["max_load_kg"] = 5000
+    data["supports"][1]["tare_load_kg"] = None
+    if accepted:
+        assert v.Vehicle.model_validate(data)
+    else:
+        with pytest.raises(ValidationError, match="exceed tare_kg"):
+            v.Vehicle.model_validate(data)
+
+
 # --- FL-04: supports and geometry ----------------------------------------------------------
 
 
@@ -323,7 +344,7 @@ def test_operating_masses_must_be_ordered() -> None:
         (van_data, "same_x", "front to back"),
         (van_data, "same_label", "labels must be unique"),
         (van_data, "one_axle", "at least two axle groups"),
-        (van_data, "no_steering", "steering axle"),
+        (van_data, "no_steering", "steering front axle"),
         (van_data, "with_kingpin", "at least two axle groups and nothing else"),
         (trailer_data, "only_axles", "one kingpin"),
         (trailer_data, "only_kingpin", "one kingpin"),
@@ -333,6 +354,10 @@ def test_operating_masses_must_be_ordered() -> None:
         (centre_axle_data, "only_coupling", "needs an axle group"),
         (container_data, "with_axle", "no supports"),
         (drawbar_data, "one_axle", "at least two axle groups"),
+        (van_data, "rear_steering", "steering front axle"),
+        (van_data, "not_driven", "needs a driven axle"),
+        (trailer_data, "driven_trailer", "has no driven axle"),
+        (drawbar_data, "driven_trailer", "has no driven axle"),
     ],
 )
 def test_supports_must_match_the_vehicle_kind(make: Any, supports: str, message: str) -> None:
@@ -352,6 +377,9 @@ def test_supports_must_match_the_vehicle_kind(make: Any, supports: str, message:
         "kingpin_last": [current[1], {**current[0], "x_cm": 1300}],
         "two_kingpins": [{**current[0], "x_cm": 50, "label": "k0"}, *current],
         "with_axle": [axle("a", 0)],
+        "rear_steering": [{**current[0], "steering": False}, {**current[1], "steering": True}],
+        "not_driven": [{**s, "driven": False} for s in current],
+        "driven_trailer": [*current[:-1], {**current[-1], "driven": True}],
     }
     with pytest.raises(ValidationError, match=message):
         v.Vehicle.model_validate({**data, "supports": variants[supports]})
@@ -391,6 +419,8 @@ def test_valid_tractor() -> None:
             "axle groups only",
         ),
         ({"tare_kg": 9000}, "away from tare_kg"),
+        ({"fifth_wheel_x_cm": 371}, "fifth wheel"),
+        ({"supports": [axle("a", 10, steering=True), axle("b", 370, driven=True)]}, "x_cm 0"),
     ],
 )
 def test_inconsistent_tractors_are_rejected(change: dict[str, Any], message: str) -> None:
@@ -410,7 +440,7 @@ def test_inconsistent_tractors_are_rejected(change: dict[str, Any], message: str
         ([{"x_cm": 600, "max_payload_kg": 1}, {"x_cm": 100, "max_payload_kg": 2}], "increase"),
         ([{"x_cm": -1, "max_payload_kg": 1}, {"x_cm": 100, "max_payload_kg": 2}], "within"),
         ([{"x_cm": 0, "max_payload_kg": 1}, {"x_cm": 1361, "max_payload_kg": 2}], "within"),
-        ([{"x_cm": 0, "max_payload_kg": 1}, {"x_cm": 100, "max_payload_kg": 24002}], "exceeds"),
+        ([{"x_cm": 0, "max_payload_kg": 1}, {"x_cm": 100, "max_payload_kg": 24000.01}], "exceeds"),
     ],
 )
 def test_inconsistent_load_curves_are_rejected(curve: list[dict[str, Any]], message: str) -> None:
@@ -493,6 +523,7 @@ def test_a_zone_is_accepted_exactly_when_it_lies_inside_the_body(
         ({"forbidden": False, "temperature_min_c": -20}, "both temperature limits"),
         ({"forbidden": False, "temperature_min_c": 5, "temperature_max_c": -5}, "above"),
         ({"forbidden": False, "max_load_kg": 100, "kind": "temperature_compartment"}, "range"),
+        ({"forbidden": False, "temperature_min_c": 0, "temperature_max_c": 5}, "only a temp"),
     ],
 )
 def test_inconsistent_zones_are_rejected(zone: dict[str, Any], message: str) -> None:
@@ -517,8 +548,10 @@ def test_reefer_data() -> None:
     assert [z.temperature_max_c for z in reefer.zones] == [-18, 6]
 
 
+@pytest.mark.req("FL-07")
 @pytest.mark.parametrize(
-    ("low", "high", "message"), [(-20, None, "both body"), (10, 0, "body_temperature_min_c")]
+    ("low", "high", "message"),
+    [(-20, None, "both body"), (10, 0, "body_temperature_min_c"), (-20, 12, "outside the body")],
 )
 def test_body_temperature_range_is_consistent(low: float, high: float | None, message: str) -> None:
     with pytest.raises(ValidationError, match=message):
@@ -550,6 +583,9 @@ def test_unknown_floor_data_stay_unknown() -> None:
     [
         ({"x_cm": 0, "y_cm": 0, "z_cm": 0}, True),
         ({"x_cm": 420, "y_cm": -15, "z_cm": 190}, True),  # on the outer side rail
+        ({"x_cm": 420, "y_cm": 190, "z_cm": 100}, True),  # right rail, 15 cm outside
+        ({"x_cm": 0, "y_cm": 80, "z_cm": 100}, True),  # headboard
+        ({"x_cm": 200, "y_cm": 80, "z_cm": 100}, False),  # floating in the cargo space
         ({"x_cm": 100, "y_cm": 190, "z_cm": 0}, True),
         ({"x_cm": 100, "y_cm": 190.01, "z_cm": 0}, False),
         ({"x_cm": 420.01, "y_cm": 0, "z_cm": 0}, False),
@@ -641,3 +677,73 @@ def test_every_numeric_field_names_its_unit() -> None:
 def test_numeric_detection() -> None:
     assert not _numeric(bool)
     assert _numeric(float | None)
+
+
+# --- Strictness and ordering of every domain model -------------------------------------------
+
+
+def _domain_models() -> list[type[BaseModel]]:
+    import tlo_domain
+
+    seen: set[type[BaseModel]] = set()
+    for name in tlo_domain.__all__:
+        obj = getattr(tlo_domain, name)
+        if (
+            isinstance(obj, type)
+            and issubclass(obj, BaseModel)
+            and obj is not tlo_domain.DomainModel
+        ):
+            _models(obj, seen)
+    return sorted(seen, key=lambda m: m.__name__)
+
+
+def _loose_scalars(annotation: Any, strict: bool = False) -> list[Any]:
+    """Scalar types (int, float, bool, str) in ``annotation`` that lack Strict metadata."""
+    origin = typing.get_origin(annotation)
+    if origin is typing.Annotated:
+        base, *meta = typing.get_args(annotation)
+        is_strict = strict or any(getattr(m, "strict", False) is True for m in meta)
+        return _loose_scalars(base, is_strict)
+    if origin is not None:
+        return [x for a in typing.get_args(annotation) for x in _loose_scalars(a, strict)]
+    if annotation in (int, float, bool, str) and not strict:
+        return [annotation]
+    return []
+
+
+def test_every_scalar_field_of_every_domain_model_is_strict() -> None:
+    models = _domain_models()
+    assert {v.Vehicle, v.Tractor, Point3, Dimensions, Box} <= set(models)
+    loose = [
+        f"{model.__name__}.{name}"
+        for model in models
+        for name, field in model.model_fields.items()
+        # Pydantic moves the metadata of a top-level Annotated type into field.metadata.
+        if _loose_scalars(field.annotation, _strict_in_metadata(field.metadata))
+    ]
+    assert loose == []
+
+
+def _strict_in_metadata(metadata: list[Any]) -> bool:
+    return any(getattr(m, "strict", False) is True for m in metadata)
+
+
+def test_strictness_detection() -> None:
+    assert _loose_scalars(int) == [int]
+    assert _loose_scalars(typing.Annotated[float, pytest.approx]) == [float]
+    assert _loose_scalars(v.Flag | None) == []
+    assert _loose_scalars(tuple[str, ...]) == [str]
+
+
+@pytest.mark.req("OP-05")
+@pytest.mark.parametrize("container", [frozenset, set, iter])
+def test_unordered_collections_are_rejected(container: Any) -> None:
+    data = van_data()
+    data["openings"] = container(v.Opening.model_validate(o) for o in data["openings"])
+    with pytest.raises(ValidationError, match="use a list"):
+        v.Vehicle.model_validate(data)
+
+
+def test_text_is_strict() -> None:
+    with pytest.raises(ValidationError):
+        v.Vehicle.model_validate(van_data(name=b"Van"))

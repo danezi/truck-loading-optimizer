@@ -35,9 +35,12 @@ relative error of 10⁻¹².
 ## Core value types (`tlo_domain`)
 
 All domain models derive from `DomainModel`: immutable and closed (unknown fields are
-rejected). Numbers and flags are strict: `"12"` or `true` is never read as a number and `1` or
-`"yes"` never as `true`; integers are accepted for floats. Enumerations accept their value
-(`"van"`) and sequences accept lists, as JSON, YAML and CSV deliver them.
+rejected). Numbers, flags and text are strict: `"12"` or `true` is never read as a number, `1`
+or `"yes"` never as `true`, bytes never as text; integers are accepted for floats. Enumerations
+accept their value (`"van"`) and sequences accept lists, as JSON, YAML and CSV deliver them.
+Sets and one-shot iterators are rejected, so the order of every sequence and the serialised
+output stay reproducible. A test walks every domain model and fails on a scalar field without
+strict validation ([ADR-0008](adr/0008-vehicle-model.md)).
 
 | Type | Fields | Notes |
 | --- | --- | --- |
@@ -81,25 +84,39 @@ Axle positions use the vehicle coordinate system: the steering axle of a van or 
 in front of the headboard, so its `x_cm` is negative. The rear overhang follows from the last
 axle and the interior length. Limits are the manufacturer's technical limits; legal limits come
 from the rule sets, and the rules apply the stricter one. A minimum axle load is the larger of
-`min_load_kg` and `min_load_fraction` × the actual total mass. A zone's `max_load_kg` limits the
+`min_load_kg` and `min_load_fraction` × the actual total mass of the loaded vehicle (of the
+whole combination for a tractor's axles). Operating masses come in addition to `tare_kg`. The
+rules never allow more than `min(payload_kg, gross_vehicle_weight_kg − tare_kg − operating
+masses)`, and never extrapolate a load curve beyond its first or last point. A zone's `max_load_kg` limits the
 total mass of all items that overlap the zone, each counted in full.
 
 A vehicle is rejected when its data are inconsistent:
 
-- `payload_kg` above `gross_vehicle_weight_kg − tare_kg` (1 kg rounding allowance), or a tare
-  not below the gross vehicle weight;
+- `payload_kg` above `gross_vehicle_weight_kg − tare_kg`, or a tare not below the gross vehicle
+  weight;
+- body type `container` on another kind of vehicle, or another body type on a container;
 - an opening wider or higher than its wall;
-- a zone outside the cargo space, overlapping temperature compartments, or a lashing point off
-  the body (side rails may stick out up to 15 cm);
+- a zone outside the cargo space, a forbidden zone with limits, a reduced zone without one, a
+  temperature range on a zone that is not a temperature compartment (or a compartment without
+  one), overlapping temperature compartments, or a compartment range outside the body range;
+- a lashing point off the body or floating in the cargo space: it must be on the floor, the
+  headboard or a side wall (side rails may stick out up to 15 cm);
 - supports that do not match the kind of vehicle: a van or rigid truck needs at least two axle
-  groups including a steering axle; a drawbar trailer at least two axle groups; a semi-trailer
-  one kingpin in front of its axle groups; a centre-axle trailer one drawbar coupling in front of
-  its axle groups; a container or swap body no supports; supports out of order, at the same
-  position or with duplicate labels;
-- a minimum or tare load above a support's maximum, or known support tares more than
-  max(50 kg, 5 %) away from `tare_kg` (smaller gaps are reported by the data-quality check);
+  groups, a steering front axle and a driven axle; a drawbar trailer at least two axle groups;
+  a semi-trailer one kingpin in front of its axle groups; a centre-axle trailer one drawbar
+  coupling in front of its axle groups; a container or swap body no supports; trailers have no
+  driven axle; supports out of order, at the same position or with duplicate labels; axle data
+  on a kingpin or coupling;
+- a minimum or tare load above a support's maximum; known support tares more than
+  max(50 kg, 5 %) away from `tare_kg`, or, when only some are known, already above it (smaller
+  gaps are reported by the data-quality check);
 - a load curve with fewer than two points, positions not strictly increasing or outside the
   cargo space, or values above the payload.
+
+A `Tractor` is rejected when its tare is not below its gross vehicle weight, its gross
+combination weight is below its gross vehicle weight, its first axle is not at `x_cm = 0` (its
+origin), it lacks a steering or a driven axle, it rests on anything but axle groups, or its fifth
+wheel is not between the front and the last axle.
 
 Unknown values (floor data, tare distribution, wall strengths) stay `None`; the rules that need
 them report the gap instead of assuming a value. Values from EN 12642, EN 12195-1, ISO standards
