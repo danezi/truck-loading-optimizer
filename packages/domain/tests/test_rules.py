@@ -21,6 +21,7 @@ SECTIONS: dict[str, type[Any]] = {
     "packaging": r.PackagingFactors,
     "stowage": r.StowageParameters,
     "securing": r.SecuringFactors,
+    "densities": r.DensityBands,
 }
 
 
@@ -34,6 +35,15 @@ def rule_sets(draw: st.DrawFn, index: int = 0) -> r.RuleSet:
     sections: dict[str, dict[str, Any]] = {}
     for section_name, section in SECTIONS.items():
         fields = {}
+        if section is r.DensityBands:
+            for name in section.model_fields:
+                if name.endswith("_low_kg_per_m3") and draw(st.booleans()):
+                    pair = sorted(draw(st.lists(st.floats(1, 25_000), min_size=2, max_size=2)))
+                    fields[name] = value(pair[0], f"set {index}")
+                    high_name = name.replace("_low_", "_high_")
+                    fields[high_name] = value(pair[1], f"set {index}")
+            sections[section_name] = fields
+            continue
         for name in section.model_fields:
             if draw(st.booleans()):
                 spec = section.spec_of(name)
@@ -83,7 +93,8 @@ def test_conservative_directions() -> None:
               "min_support_ratio"}  # fmt: skip
     for section in SECTIONS.values():
         for name in section.model_fields:
-            expected = r.Stricter.HIGHER if name in higher else r.Stricter.LOWER
+            in_higher = name in higher or name.endswith("_high_kg_per_m3")
+            expected = r.Stricter.HIGHER if in_higher else r.Stricter.LOWER
             assert section.stricter_of(name) is expected, name
 
 
@@ -370,3 +381,21 @@ def test_field_specifications_appear_namespaced_in_the_json_schema() -> None:
     schema = json.dumps(r.RuleSet.model_json_schema())
     assert "x-tlo-stricter" in schema
     assert '"stricter"' not in schema
+
+
+@pytest.mark.req("DM-02")
+def test_density_bands_need_both_ends_in_order() -> None:
+    with pytest.raises(r.RuleSetError, match="both density values"):
+        r.parse_rule_set(json.dumps({**BASE, "densities": {"glass_low_kg_per_m3": sourced(10)}}))
+    with pytest.raises(r.RuleSetError, match="above its high value"):
+        r.parse_rule_set(
+            json.dumps(
+                {
+                    **BASE,
+                    "densities": {
+                        "glass_low_kg_per_m3": sourced(10),
+                        "glass_high_kg_per_m3": sourced(5),
+                    },
+                }
+            )
+        )

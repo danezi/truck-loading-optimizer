@@ -17,3 +17,4 @@ a safety rule needs a new ADR.
 | [0008](0008-vehicle-model.md) | Vehicle model: technical limits, supports and combinations | accepted |
 | [0009](0009-placement-rotations.md) | Placement rotations: 24 signed axis permutations | accepted |
 | [0010](0010-rule-set-resolution-in-domain.md) | Rule-set resolution lives in the shared domain package | accepted |
+| [0011](0011-shared-data-preparation.md) | Shared data preparation and conservative defaults in the domain | accepted |

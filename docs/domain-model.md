@@ -291,6 +291,35 @@ period are refused. Why this resolution lives in the domain package is recorded 
 - Intermodal 44 t (3-axle tractor, container or swap body) is not modelled yet; the stricter
   40 t applies.
 
+## Data quality (`tlo_domain.data_quality`, SA-05, DM-01, DM-02, DM-03)
+
+The data are checked and completed before the engine runs, so that nothing is guessed silently
+and nothing disappears unseen ([ADR-0011](adr/0011-shared-data-preparation.md)).
+
+| Situation | Result |
+| --- | --- |
+| A draft line without complete dimensions (DM-01) | **blocking** finding; the line is excluded from the list, never placed, and recorded in the plan as an `ExcludedLine` with reason `missing_data`; a mandatory one needs an error-level `mandatory_not_loaded` violation |
+| A draft line without weight (DM-02) | estimated as a **band**: low and high density of its content categories (rule set `densities`) × volume; `gross_mass_kg` is the high value and `mass_low_kg` the low one; the article is marked `estimated` |
+| No density band for a category, or an estimate above 1 000 t | **blocking**: the weight must be entered |
+| Estimated weight or dimensions in a plan | every such unit appears in an `estimated_data` warning (enforced by the plan model) |
+| Density outside 10 to 12 000 kg/m³ (SA-05) | warning, e.g. a 2 m³ carton declared at 0.5 kg |
+| Unknown fragility (DM-03) | warning; stacking limited to one item on top carrying at most the article's own low mass |
+| High fragility | nothing on top, whatever else is declared |
+| Dismantled parts lighter than the object by more than max(1 kg, 2 %) | warning; payload uses the larger value |
+
+Draft lines carry where their values come from (`declared`, `measured`, `estimated`), so that a
+value proposed by a photo or an assistant stays marked until the user confirms it.
+
+**Which end of an estimate.** Rules use the high mass for payload, axle overload, crushing of
+the items below and securing forces, and the low mass for minimum axle loads and for allowances
+that grow with the item's own mass (`Article.mass_band_kg`).
+
+`conservative_stacking(article)` returns the limits to apply with a `defaulted` flag. A
+declared limit is kept, stricter ones are never relaxed, unknown fragility never allows
+unlimited stacking, and a defaulted load limit is combined with the packaging strength limit by
+taking the smaller value. The density bands per category are project assumptions in the
+`TLO-DEFAULTS` rule set, flagged unverified, to be calibrated on the pilot's data.
+
 ## Main entities
 
 ```mermaid

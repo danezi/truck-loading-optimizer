@@ -26,9 +26,10 @@ from typing import Annotated, Final, Self
 
 from pydantic import Field, PrivateAttr, Strict, model_validator
 
+from tlo_domain.article import DataSource
 from tlo_domain.base import MAX_N, DomainModel, Label
 from tlo_domain.geometry import Box, Point3
-from tlo_domain.load_list import ExpandedUnit, Identifier, LoadList, Priority
+from tlo_domain.load_list import ExpandedUnit, Identifier, LoadList, Priority, Quantity
 from tlo_domain.orientation import rotate
 from tlo_domain.rotation import Rotation
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind
@@ -37,6 +38,7 @@ __all__ = [
     "HARD_CONSTRAINT_CODES",
     "REASON_REQUIREMENTS",
     "VIOLATION_REQUIREMENTS",
+    "ExcludedLine",
     "LoadPlan",
     "Parameter",
     "Placement",
@@ -241,6 +243,7 @@ class Violation(DomainModel):
     severity: Severity
     message: Text
     unit_ids: tuple[UnitId, ...] = ()
+    line_ids: tuple[Identifier, ...] = ()
     measured: Annotated[float, Strict(), Field(allow_inf_nan=False)] | None = None
     limit: Annotated[float, Strict(), Field(allow_inf_nan=False)] | None = None
     unit_of_measure: Annotated[str, Strict(), Field(min_length=1, max_length=20)] | None = None
@@ -254,12 +257,34 @@ class Violation(DomainModel):
     def _consistent(self) -> Self:
         if len(set(self.unit_ids)) != len(self.unit_ids):
             raise ValueError("violation units must not repeat")
+        if len(set(self.line_ids)) != len(self.line_ids):
+            raise ValueError("violation lines must not repeat")
         values = (self.measured, self.limit)
         if any(v is not None for v in values) and self.unit_of_measure is None:
             raise ValueError("measured and limit values need their unit_of_measure")
         if self.code in HARD_CONSTRAINT_CODES and self.severity is not Severity.ERROR:
             raise ValueError(f"{self.code} breaks a hard constraint and is always an error")
         return self
+
+
+class ExcludedLine(DomainModel):
+    """A line of the original input left out before the calculation (DM-01, CA-06).
+
+    A line without complete dimensions cannot be expanded into units, so it is not in the load
+    list; it is recorded here with its reason so that the plan never hides it.
+    """
+
+    line_id: Identifier
+    designation: Label
+    quantity: Quantity
+    priority: Priority
+    reason: UnplacedReason = UnplacedReason.MISSING_DATA
+    detail: Text | None = None
+
+    @property
+    def requirement_ids(self) -> tuple[str, ...]:
+        """The requirements behind the reason."""
+        return REASON_REQUIREMENTS[self.reason]
 
 
 class Parameter(DomainModel):
@@ -298,9 +323,10 @@ class LoadPlan(DomainModel):
 
     Bookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;
     loading ranks run from 1 without gaps; supports name placed units; violations name known
-    units; every unplaced mandatory unit has an error-level ``mandatory_not_loaded`` violation;
-    a tractor goes only with a semi-trailer. Whether a placement is legal is decided by the
-    engine and, independently, by the validator.
+    units and lines; every unplaced mandatory unit and every excluded mandatory line has an
+    error-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an
+    ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a
+    placement is legal is decided by the engine and, independently, by the validator.
     """
 
     name: Label
@@ -308,6 +334,7 @@ class LoadPlan(DomainModel):
     tractor: Tractor | None = None
     load_list: LoadList
     dismantled_lines: tuple[Identifier, ...] = ()
+    excluded_lines: tuple[ExcludedLine, ...] = ()
     placements: tuple[Placement, ...] = ()
     unplaced: tuple[UnplacedUnit, ...] = ()
     violations: tuple[Violation, ...] = ()
@@ -343,10 +370,20 @@ class LoadPlan(DomainModel):
             for support in p.supported_by:
                 if support not in placed_ids:
                     raise ValueError(f"{p.unit_id} rests on {support}, which is not placed")
+        excluded = {e.line_id: e for e in self.excluded_lines}
+        if len(excluded) != len(self.excluded_lines):
+            raise ValueError("excluded lines must not repeat")
+        clash = sorted(set(excluded) & {line.id for line in self.load_list.lines})
+        if clash:
+            raise ValueError(f"line {clash[0]} is both excluded and in the load list")
+        known_lines = set(excluded) | {line.id for line in self.load_list.lines}
         for violation in self.violations:
             for unit_id in violation.unit_ids:
                 if unit_id not in expected:
                     raise ValueError(f"violation {violation.code} names unknown unit {unit_id}")
+            for line_id in violation.line_ids:
+                if line_id not in known_lines:
+                    raise ValueError(f"violation {violation.code} names unknown line {line_id}")
         reported = {
             unit_id
             for v in self.violations
@@ -360,6 +397,29 @@ class LoadPlan(DomainModel):
                     f"mandatory unit {item.unit_id} is not loaded without a "
                     "mandatory_not_loaded violation"
                 )
+        reported_lines = {
+            line_id
+            for v in self.violations
+            if v.code is ViolationCode.MANDATORY_NOT_LOADED
+            for line_id in v.line_ids
+        }
+        for line in self.excluded_lines:
+            if line.priority is Priority.MANDATORY and line.line_id not in reported_lines:
+                raise ValueError(
+                    f"mandatory line {line.line_id} is excluded without a "
+                    "mandatory_not_loaded violation"
+                )
+        flagged = {
+            unit_id
+            for v in self.violations
+            if v.code is ViolationCode.ESTIMATED_DATA
+            for unit_id in v.unit_ids
+        }
+        for unit in units:
+            sources = (unit.article.mass_source, unit.article.dimensions_source)
+            if DataSource.ESTIMATED in sources and unit.id not in flagged:
+                raise ValueError(f"unit {unit.id} has estimated data without an estimated_data "
+                                 "violation")  # fmt: skip
         return self
 
     def units(self) -> tuple[ExpandedUnit, ...]:

@@ -747,6 +747,7 @@ class Article(DomainModel):
     dimensions_source: DataSource = DataSource.DECLARED
     gross_mass_kg: PositiveKg
     mass_source: DataSource = DataSource.DECLARED
+    mass_low_kg: PositiveKg | None = None
     photos: tuple[Annotated[str, Strict(), Field(min_length=1, max_length=500)], ...] = ()
     contents: Contents = Contents()
     packaging: Packaging = Packaging()
@@ -761,6 +762,26 @@ class Article(DomainModel):
     def bounding_box(self) -> Dimensions:
         """Bounding box of the load unit in its own frame (cm)."""
         return self.shape.bounding_box()
+
+    @property
+    def mass_band_kg(self) -> tuple[float, float]:
+        """``(low, high)`` mass in kg; both equal ``gross_mass_kg`` unless it is estimated.
+
+        Rules use the high value for payload, axle overload, crushing of the items below and
+        securing forces, and the low value for minimum axle loads and for any allowance that
+        grows with the item's own mass (ADR-0011).
+        """
+        low = self.mass_low_kg if self.mass_low_kg is not None else self.gross_mass_kg
+        return (low, self.gross_mass_kg)
+
+    @model_validator(mode="after")
+    def _mass_band(self) -> Self:
+        if self.mass_low_kg is not None:
+            if self.mass_source is not DataSource.ESTIMATED:
+                raise ValueError("mass_low_kg is only given for an estimated mass")
+            if self.mass_low_kg > self.gross_mass_kg:
+                raise ValueError("mass_low_kg is above gross_mass_kg (the high estimate)")
+        return self
 
     @model_validator(mode="after")
     def _inside_bounding_box(self) -> Self:
