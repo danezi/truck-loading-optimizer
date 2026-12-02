@@ -6,7 +6,7 @@
 | Gate step | P0.19 |
 | Report date | 2026-12-02 |
 | Verified on | `main` at `d94419f`, plus this gate branch |
-| Owner decision | **Pending.** Approve to start Phase 1 |
+| Owner decision | **Approved** on 2026-12-02 (pull request #19 merged by the owner) |
 
 ## Summary
 
@@ -50,7 +50,7 @@ Each criterion was re-checked for this report against the repository and GitHub 
 | P0.16 Traceability tool | #16 | Finds Python and TypeScript markers; fails on a due M requirement without test; unknown IDs are errors | `tools/traceability/tests` (20 tests, fixture repositories); CI step `Requirement traceability` | ✅ |
 | P0.17 Project agents | #17 | Name, description, tools and prompt; reviewers without write tools | `tools/tests/test_agents.py`; 4 read-only reviewers | ✅ |
 | P0.18 Skills, permissions and hooks | #18 | Hook blocks `rm -rf /`, force push to `main`, `git reset --hard` on `main`; attribution stays empty | `tools/agent_hooks/tests` (79 tests); `tools/tests/test_agent_settings.py`; the hooks ran live during P0.18 | ✅ |
-| P0.19 Phase 0 gate | this PR | All steps done and `main` green; owner approval | This report; `ci`, `security`, `docs` and dependency graph green on `d94419f` | ⏳ owner |
+| P0.19 Phase 0 gate | #19 | All steps done and `main` green; owner approval | This report; `ci`, `security`, `docs` and dependency graph green on `d94419f` | ✅ |
 
 ## Quality
 
@@ -130,5 +130,5 @@ To prepare as the owner: the decisions R1, R3, R4 and R7 above.
 
 ## Approval
 
-- [ ] The owner approves the Phase 0 gate (date: ____). Then P0.19 is marked done with this
+- [x] The owner approves the Phase 0 gate (date: 2026-12-02). Then P0.19 is marked done with this
   pull request's number, the pull request is merged and Phase 1 starts.
