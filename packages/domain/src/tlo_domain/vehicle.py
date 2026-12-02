@@ -1,0 +1,628 @@
+"""Vehicle model: load carriers and tractors (FL-01 to FL-07, ADR-0008).
+
+A :class:`Vehicle` describes one load carrier: a van, a rigid truck, a semi-trailer, a drawbar
+or centre-axle trailer, a container or a swap body. A :class:`Tractor` describes the tractor
+unit of a semi-trailer combination; the combination itself is composed per load plan.
+
+All positions use the vehicle coordinate system of :mod:`tlo_domain.geometry`, with its origin
+at the bottom left corner of the headboard (the front wall of the cargo space). The steering
+axle of a van or rigid truck sits in front of the headboard, so its ``x_cm`` is negative. The
+rear overhang follows from the last axle position and the interior length.
+
+The model validates that the data describe a physically consistent vehicle: the payload fits
+within the gross vehicle weight minus the tare, every opening fits on its wall, every zone and
+lashing point lies inside the cargo space, and the supports match the kind of vehicle. It does
+not check a *load* against the vehicle: payload, axle-load, zone and securing rules are
+implemented by the engine and, independently, by the validator (ADR-0004).
+
+Limits stored here are technical limits from the manufacturer's plate. Legal limits come from
+the versioned rule sets (RG-02); the rules apply the stricter of the two.
+
+Missing data are never guessed: optional fields are ``None`` when unknown, and the rules that
+need them report the gap (CLAUDE.md section 2.5). Values marked as coming from EN 12642,
+EN 12195-1 or ISO standards are read from secondary sources until the official texts are
+available (risk R1 of the Phase 0 gate).
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from itertools import pairwise
+from typing import Annotated, Self
+
+from pydantic import Field, Strict, model_validator
+
+from tlo_domain.base import (
+    Celsius,
+    Count,
+    DomainModel,
+    FiniteCm,
+    Flag,
+    Fraction,
+    KgPerM2,
+    Label,
+    NonNegativeCm,
+    NonNegativeKg,
+    PositiveCm,
+    PositiveKg,
+    PositiveN,
+    Ratio,
+)
+from tlo_domain.geometry import Box, Dimensions, Point3
+
+__all__ = [
+    "BodyCertification",
+    "BodyType",
+    "Equipment",
+    "Floor",
+    "FloorMaterial",
+    "LashingPoint",
+    "LoadCurvePoint",
+    "Opening",
+    "OperatingMass",
+    "Support",
+    "SupportKind",
+    "TareSource",
+    "Tractor",
+    "Vehicle",
+    "VehicleKind",
+    "VehicleWeights",
+    "Wall",
+    "Zone",
+    "ZoneKind",
+]
+
+# Support tares come from axle weighbridges (10 to 20 kg steps) while ``tare_kg`` often comes
+# from the registration papers ("mass in running order"), which may differ by a few percent.
+# Larger gaps mean inconsistent data; smaller ones are reported by the data-quality check
+# (P1.07, DM-01 to DM-03) instead of rejecting real vehicles.
+_TARE_SPLIT_ABS_KG = 50.0
+_TARE_SPLIT_REL = 0.05
+
+# Lashing points of curtainsiders sit on the outer side rail, a few cm outside the clear width.
+_LASHING_RAIL_OUTSIDE_CM = 15.0
+
+
+class VehicleKind(StrEnum):
+    """Kind of load carrier; decides which supports the vehicle must have."""
+
+    VAN = "van"
+    RIGID_TRUCK = "rigid_truck"
+    SEMI_TRAILER = "semi_trailer"
+    DRAWBAR_TRAILER = "drawbar_trailer"
+    CENTRE_AXLE_TRAILER = "centre_axle_trailer"
+    CONTAINER = "container"
+    SWAP_BODY = "swap_body"
+
+
+#: Kinds that rest on another vehicle or chassis and have no supports of their own.
+_UNSUPPORTED_KINDS = frozenset({VehicleKind.CONTAINER, VehicleKind.SWAP_BODY})
+
+
+class BodyType(StrEnum):
+    """Body type (FL-01)."""
+
+    CURTAINSIDER = "curtainsider"
+    BOX = "box"
+    REEFER = "reefer"
+    FLATBED = "flatbed"
+    CONTAINER = "container"
+
+
+class Wall(StrEnum):
+    """Wall of the cargo space that carries an opening.
+
+    Top loading (ST-05) is added with the step that implements it.
+    """
+
+    REAR = "rear"
+    LEFT = "left"
+    RIGHT = "right"
+
+
+class Opening(DomainModel):
+    """A door or side opening through which items are loaded (FL-02).
+
+    ``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from
+    the headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the
+    cargo floor. An open side of a flatbed is an opening as long as the body.
+    """
+
+    wall: Wall
+    offset_cm: NonNegativeCm = 0.0
+    sill_cm: NonNegativeCm = 0.0
+    width_cm: PositiveCm
+    height_cm: PositiveCm
+
+
+class SupportKind(StrEnum):
+    """What carries the vehicle at a support point (FL-04)."""
+
+    AXLE_GROUP = "axle_group"
+    KINGPIN = "kingpin"
+    DRAWBAR_COUPLING = "drawbar_coupling"
+
+
+class Support(DomainModel):
+    """A point where the vehicle rests: an axle group, a kingpin or a drawbar coupling.
+
+    ``max_load_kg`` is the technically permissible load from the manufacturer's plate (FL-03);
+    for a kingpin it is the trailer's own kingpin rating. The minimum load that keeps a steering
+    or drive axle effective is the larger of ``min_load_kg`` and ``min_load_fraction`` times the
+    actual total mass of the loaded vehicle, or of the whole combination for the axles of a
+    tractor, because the regulations express it as a share of that mass (96/53/EC, manufacturer
+    data; secondary sources).
+
+    Attributes:
+        x_cm: Longitudinal position (centre of an axle group), negative in front of the
+            headboard (FL-04).
+        tare_load_kg: Load on this support with the vehicle empty, or ``None`` if unknown.
+        axle_spacing_cm: Distance between the axles of a group; legal tandem and tridem limits
+            depend on it.
+    """
+
+    label: Label
+    kind: SupportKind
+    x_cm: FiniteCm
+    steering: Flag = False
+    driven: Flag = False
+    axle_count: Annotated[Count, Field(ge=1, le=6)] = 1
+    axle_spacing_cm: PositiveCm | None = None
+    air_suspension: Flag | None = None
+    twin_tyres: Flag | None = None
+    liftable: Flag = False
+    max_load_kg: PositiveKg
+    min_load_kg: NonNegativeKg = 0.0
+    min_load_fraction: Fraction | None = None
+    tare_load_kg: NonNegativeKg | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.kind is not SupportKind.AXLE_GROUP:
+            axle_data = (self.steering, self.driven, self.liftable, self.axle_count != 1)
+            optional = (self.axle_spacing_cm, self.air_suspension, self.twin_tyres)
+            if any(axle_data) or any(o is not None for o in optional):
+                raise ValueError(f"{self.label}: a {self.kind} has no axles")
+        if self.axle_count == 1 and self.axle_spacing_cm is not None:
+            raise ValueError(f"{self.label}: a single axle has no axle spacing")
+        if self.min_load_kg > self.max_load_kg:
+            raise ValueError(f"{self.label}: min_load_kg is above max_load_kg")
+        if self.tare_load_kg is not None and self.tare_load_kg > self.max_load_kg:
+            raise ValueError(f"{self.label}: tare_load_kg is above max_load_kg")
+        return self
+
+
+class TareSource(StrEnum):
+    """Where the tare figures come from (CLAUDE.md section 2.5: estimated data are flagged)."""
+
+    REGISTRATION = "registration"
+    WEIGHED = "weighed"
+    ESTIMATED = "estimated"
+
+
+class OperatingMass(DomainModel):
+    """A mass that varies during operation: fuel, driver, AdBlue, removable equipment (RG-03).
+
+    Operating masses come *in addition to* ``tare_kg``. A tare from the registration papers
+    ("mass in running order") already contains a driver and most of the fuel: either enter the
+    empty tare and list these masses, or list only what varies beyond the stated tare. The rules
+    check maximum loads with every operating mass at its maximum and minimum loads with every
+    operating mass at its minimum.
+    """
+
+    label: Label
+    mass_min_kg: NonNegativeKg
+    mass_max_kg: NonNegativeKg
+    x_cm: FiniteCm
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.mass_min_kg > self.mass_max_kg:
+            raise ValueError(f"{self.label}: mass_min_kg is above mass_max_kg")
+        return self
+
+
+class VehicleWeights(DomainModel):
+    """Gross vehicle weight, tare and payload of the load carrier (FL-03).
+
+    For a semi-trailer these are the trailer's own values; the limits of the combination come
+    from the :class:`Tractor` and the rule set. For a container they are the maximum gross mass,
+    the tare and the maximum payload of its CSC plate.
+
+    The rules never allow more than ``min(payload_kg, gross_vehicle_weight_kg - tare_kg -
+    operating masses at their maximum)``; ``payload_kg`` itself may not exceed
+    ``gross_vehicle_weight_kg - tare_kg``.
+    """
+
+    gross_vehicle_weight_kg: PositiveKg
+    tare_kg: PositiveKg
+    payload_kg: PositiveKg
+    tare_source: TareSource = TareSource.REGISTRATION
+
+    @model_validator(mode="after")
+    def _payload_fits(self) -> Self:
+        available = self.gross_vehicle_weight_kg - self.tare_kg
+        if available <= 0:
+            raise ValueError("tare_kg must be below gross_vehicle_weight_kg")
+        if self.payload_kg > available:
+            raise ValueError(
+                f"payload_kg {self.payload_kg:g} is above gross vehicle weight minus tare "
+                f"({available:g} kg)"
+            )
+        return self
+
+
+class LoadCurvePoint(DomainModel):
+    """One point of the manufacturer's load distribution curve (RE-03, VDI 2700 sheet 4).
+
+    The curve gives the maximum payload for a position of the payload's centre of gravity;
+    between points it is linear. A centre of gravity before the first or after the last point
+    is not allowed: the curve is never extrapolated.
+    """
+
+    x_cm: FiniteCm
+    max_payload_kg: NonNegativeKg
+
+
+class FloorMaterial(StrEnum):
+    """Material of the cargo floor (FL-05); used to look up friction pairs."""
+
+    WOOD = "wood"
+    HARDWOOD = "hardwood"
+    PLYWOOD = "plywood"
+    FILM_FACED_PLYWOOD = "film_faced_plywood"
+    ALUMINIUM = "aluminium"
+    ALUMINIUM_T_FLOOR = "aluminium_t_floor"
+    STEEL = "steel"
+    COMPOSITE = "composite"
+    BAMBOO = "bamboo"
+    ANTI_SLIP = "anti_slip"
+    OTHER = "other"
+
+
+class Floor(DomainModel):
+    """Cargo floor data (FL-05). Unknown values stay ``None``.
+
+    Friction depends on the pair of surfaces (floor and load underside), so the securing rules
+    look it up by ``material`` and the load's underside. ``friction_coefficient`` overrides that
+    lookup when the value was measured; it is the friction factor μ of EN 12195-1 *before* the
+    safety factor fμ is applied.
+    """
+
+    max_load_kg_per_m2: KgPerM2 | None = None
+    max_forklift_axle_load_kg: PositiveKg | None = None
+    material: FloorMaterial | None = None
+    friction_coefficient: Annotated[Ratio, Field(gt=0, le=1.0)] | None = None
+    floor_height_above_ground_cm: PositiveCm | None = None
+
+
+class BodyCertification(StrEnum):
+    """Body strength certification (FL-06).
+
+    EN 12642 L and XL for trucks and trailers, ISO 27956 for vans up to 3.5 t, ISO 1496 for
+    containers. ``UNKNOWN`` and ``NONE`` give no wall strength to the securing rules.
+    """
+
+    NONE = "none"
+    EN12642_L = "EN12642_L"
+    EN12642_XL = "EN12642_XL"
+    ISO_27956 = "ISO_27956"
+    ISO_1496 = "ISO_1496"
+    UNKNOWN = "unknown"
+
+
+class LashingPoint(DomainModel):
+    """A lashing point: position and lashing capacity (FL-06)."""
+
+    position: Point3
+    capacity_n: PositiveN
+
+
+class Equipment(DomainModel):
+    """Securing and handling equipment of the vehicle (FL-06).
+
+    Declared wall strengths override the values derived from the certification class.
+    """
+
+    lashing_points: tuple[LashingPoint, ...] = ()
+    has_rails: Flag = False
+    locking_bar_count: Annotated[Count, Field(le=100)] = 0
+    has_double_deck: Flag = False
+    tail_lift_capacity_kg: PositiveKg | None = None
+    body_certification: BodyCertification = BodyCertification.UNKNOWN
+    certificate_conditions: Annotated[str, Strict(), Field(min_length=1, max_length=500)] | None = (
+        None
+    )
+    headboard_strength_n: PositiveN | None = None
+    side_wall_strength_n: PositiveN | None = None
+    rear_wall_strength_n: PositiveN | None = None
+
+
+class ZoneKind(StrEnum):
+    """Why part of the cargo space is forbidden or restricted (FL-07)."""
+
+    WHEEL_ARCH = "wheel_arch"
+    REFRIGERATION_UNIT = "refrigeration_unit"
+    BULKHEAD = "bulkhead"
+    MOVABLE_BULKHEAD = "movable_bulkhead"
+    TEMPERATURE_COMPARTMENT = "temperature_compartment"
+    AIRFLOW_CLEARANCE = "airflow_clearance"
+    DOOR_CLEARANCE = "door_clearance"
+    OTHER = "other"
+
+
+class Zone(DomainModel):
+    """A forbidden or reduced region of the cargo space (FL-07).
+
+    A forbidden zone may hold nothing (a wheel arch, a refrigeration unit, an airflow gap). A
+    reduced zone may hold items within its limits. ``max_load_kg`` limits the total mass of all
+    items that overlap the zone, each counted in full (the conservative reading). A temperature
+    compartment of a multi-temperature body carries its temperature range.
+    """
+
+    label: Label
+    kind: ZoneKind
+    region: Box
+    forbidden: Flag
+    max_load_kg: NonNegativeKg | None = None
+    temperature_min_c: Celsius | None = None
+    temperature_max_c: Celsius | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        low, high = self.temperature_min_c, self.temperature_max_c
+        limits = (self.max_load_kg, low, high)
+        if self.forbidden and any(v is not None for v in limits):
+            raise ValueError(f"zone {self.label}: a forbidden zone takes no load or temperature")
+        if not self.forbidden and all(v is None for v in limits):
+            raise ValueError(f"zone {self.label}: a reduced zone needs at least one limit")
+        if (low is None) != (high is None):
+            raise ValueError(f"zone {self.label}: give both temperature limits or none")
+        if low is not None and high is not None and low > high:
+            raise ValueError(f"zone {self.label}: temperature_min_c is above temperature_max_c")
+        is_compartment = self.kind is ZoneKind.TEMPERATURE_COMPARTMENT
+        if is_compartment and low is None:
+            raise ValueError(f"zone {self.label}: a temperature compartment needs its range")
+        if not is_compartment and low is not None:
+            raise ValueError(f"zone {self.label}: only a temperature compartment has a range")
+        return self
+
+
+def _boxes_overlap(a: Box, b: Box) -> bool:
+    """True if two boxes share a volume (touching faces do not count)."""
+    return all(
+        lo_a < hi_b and lo_b < hi_a
+        for lo_a, hi_a, lo_b, hi_b in zip(
+            a.origin.as_tuple(), a.max_corner_cm, b.origin.as_tuple(), b.max_corner_cm, strict=True
+        )
+    )
+
+
+def _check_supports_order(supports: tuple[Support, ...]) -> None:
+    positions = [s.x_cm for s in supports]
+    if positions != sorted(positions) or len(set(positions)) != len(positions):
+        raise ValueError("supports must be listed from front to back at distinct x_cm")
+    if len({s.label for s in supports}) != len(supports):
+        raise ValueError("support labels must be unique")
+
+
+def _check_tare_split(supports: tuple[Support, ...], tare_kg: float) -> None:
+    known = [s.tare_load_kg for s in supports if s.tare_load_kg is not None]
+    if not known:
+        return
+    total = sum(known)
+    allowed = max(_TARE_SPLIT_ABS_KG, _TARE_SPLIT_REL * tare_kg)
+    if len(known) < len(supports):
+        # Partly known: the known shares alone must not already exceed the tare.
+        if total > tare_kg + allowed:
+            raise ValueError(
+                f"known tare loads of the supports ({total:g} kg) exceed tare_kg ({tare_kg:g} kg)"
+            )
+    elif abs(total - tare_kg) > allowed:
+        raise ValueError(
+            f"tare loads of the supports ({total:g} kg) are more than {allowed:g} kg away from "
+            f"tare_kg ({tare_kg:g} kg)"
+        )
+
+
+class Vehicle(DomainModel):
+    """A load carrier with everything the optimizer and the validator need (FL-01 to FL-07).
+
+    One type serves both as a catalogue model and as a registered vehicle: a fleet vehicle is
+    a copy of a model with its registration and deviations (FL-08, ADR-0008).
+
+    Example:
+        >>> van = Vehicle(
+        ...     name="Van 3.5 t",
+        ...     kind=VehicleKind.VAN,
+        ...     body_type=BodyType.BOX,
+        ...     interior=Dimensions(length_cm=420, width_cm=175, height_cm=190),
+        ...     openings=(Opening(wall=Wall.REAR, width_cm=155, height_cm=180),),
+        ...     weights=VehicleWeights(
+        ...         gross_vehicle_weight_kg=3500, tare_kg=2300, payload_kg=1200
+        ...     ),
+        ...     supports=(
+        ...         Support(label="front", kind=SupportKind.AXLE_GROUP, x_cm=-150,
+        ...                 steering=True, driven=True, max_load_kg=1850),
+        ...         Support(label="rear", kind=SupportKind.AXLE_GROUP, x_cm=250,
+        ...                 max_load_kg=2300),
+        ...     ),
+        ... )
+        >>> van.interior.volume_cm3 / 1e6
+        13.965
+    """
+
+    name: Label
+    make: Label | None = None
+    model_designation: Label | None = None
+    registration: Label | None = None
+    kind: VehicleKind
+    body_type: BodyType
+    interior: Dimensions
+    openings: tuple[Opening, ...] = Field(min_length=1)
+    weights: VehicleWeights
+    supports: tuple[Support, ...] = ()
+    operating_masses: tuple[OperatingMass, ...] = ()
+    load_curve: tuple[LoadCurvePoint, ...] | None = None
+    track_width_cm: PositiveCm | None = None
+    floor: Floor = Floor()
+    equipment: Equipment = Equipment()
+    zones: tuple[Zone, ...] = ()
+    atp_class: Label | None = None
+    body_temperature_min_c: Celsius | None = None
+    body_temperature_max_c: Celsius | None = None
+    archived: Flag = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if (self.body_type is BodyType.CONTAINER) != (self.kind is VehicleKind.CONTAINER):
+            raise ValueError("body type container goes with vehicle kind container, and only it")
+        for index, opening in enumerate(self.openings):
+            self._check_opening(index, opening)
+        self._check_zones()
+        for point in self.equipment.lashing_points:
+            if not self._holds_lashing_point(point.position):
+                raise ValueError(f"lashing point {point.position.as_tuple()} is outside the body")
+        self._check_supports()
+        self._check_load_curve()
+        low, high = self.body_temperature_min_c, self.body_temperature_max_c
+        if (low is None) != (high is None):
+            raise ValueError("give both body temperature limits or none")
+        if low is not None and high is not None:
+            if low > high:
+                raise ValueError("body_temperature_min_c is above body_temperature_max_c")
+            for zone in self.zones:
+                z_low, z_high = zone.temperature_min_c, zone.temperature_max_c
+                if z_low is not None and z_high is not None and not low <= z_low <= z_high <= high:
+                    raise ValueError(f"zone {zone.label}: range outside the body temperature range")
+        return self
+
+    def _check_opening(self, index: int, opening: Opening) -> None:
+        length, width, height = self.interior.as_tuple()
+        along = width if opening.wall is Wall.REAR else length
+        if opening.offset_cm + opening.width_cm > along:
+            raise ValueError(f"opening {index} ({opening.wall}): opening is wider than its wall")
+        if opening.sill_cm + opening.height_cm > height:
+            raise ValueError(f"opening {index} ({opening.wall}): opening is higher than the body")
+
+    def _check_zones(self) -> None:
+        limits = self.interior.as_tuple()
+        for zone in self.zones:
+            low, high = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+            if any(v < 0 for v in low) or any(h > m for h, m in zip(high, limits, strict=True)):
+                raise ValueError(f"zone {zone.label} lies outside the cargo space")
+        compartments = [z for z in self.zones if z.kind is ZoneKind.TEMPERATURE_COMPARTMENT]
+        for i, first in enumerate(compartments):
+            for second in compartments[i + 1 :]:
+                if _boxes_overlap(first.region, second.region):
+                    raise ValueError(
+                        f"temperature compartments {first.label} and {second.label} overlap"
+                    )
+
+    def _holds_lashing_point(self, point: Point3) -> bool:
+        length, width, height = self.interior.as_tuple()
+        rail = _LASHING_RAIL_OUTSIDE_CM
+        inside = (
+            0 <= point.x_cm <= length
+            and -rail <= point.y_cm <= width + rail
+            and 0 <= point.z_cm <= height
+        )
+        # A lashing point is fixed to the floor, a side wall (or its rail) or the headboard; one
+        # floating in the middle of the cargo space is a data error.
+        on_surface = point.z_cm == 0 or point.y_cm <= 0 or point.y_cm >= width or point.x_cm == 0
+        return inside and on_surface
+
+    def _check_supports(self) -> None:
+        supports = self.supports
+        _check_supports_order(supports)
+        kinds = [s.kind for s in supports]
+        axles = [s for s in supports if s.kind is SupportKind.AXLE_GROUP]
+        if self.kind in _UNSUPPORTED_KINDS:
+            if supports:
+                raise ValueError(f"a {self.kind} has no supports of its own")
+        elif self.kind is VehicleKind.SEMI_TRAILER:
+            if kinds[:1] != [SupportKind.KINGPIN] or len(axles) != len(supports) - 1 or not axles:
+                raise ValueError("a semi-trailer needs one kingpin in front of its axle groups")
+        elif self.kind is VehicleKind.CENTRE_AXLE_TRAILER:
+            if kinds[:1] != [SupportKind.DRAWBAR_COUPLING] or len(axles) != len(supports) - 1:
+                raise ValueError(
+                    "a centre-axle trailer needs one drawbar coupling in front of its axle groups"
+                )
+            if not axles:
+                raise ValueError("a centre-axle trailer needs an axle group")
+        else:
+            if len(axles) != len(supports) or len(axles) < 2:
+                raise ValueError(f"a {self.kind} needs at least two axle groups and nothing else")
+            if self.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK):
+                if not axles[0].steering:
+                    raise ValueError(f"a {self.kind} needs a steering front axle")
+                if not any(s.driven for s in axles):
+                    raise ValueError(f"a {self.kind} needs a driven axle")
+        if self.kind not in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK) and any(
+            s.driven for s in supports
+        ):
+            raise ValueError(f"a {self.kind} has no driven axle")
+        _check_tare_split(supports, self.weights.tare_kg)
+
+    def _check_load_curve(self) -> None:
+        curve = self.load_curve
+        if curve is None:
+            return
+        positions = [p.x_cm for p in curve]
+        if len(curve) < 2:
+            raise ValueError("a load curve needs at least two points")
+        if any(b <= a for a, b in pairwise(positions)):
+            raise ValueError("load curve positions must increase strictly")
+        if positions[0] < 0 or positions[-1] > self.interior.length_cm:
+            raise ValueError("load curve positions must lie within the cargo space")
+        if any(p.max_payload_kg > self.weights.payload_kg for p in curve):
+            raise ValueError("load curve exceeds the payload")
+
+
+class Tractor(DomainModel):
+    """The tractor unit of a semi-trailer combination (FL-03, FL-04, ADR-0008).
+
+    Its own coordinate axis runs like the trailer's (x toward the rear) with the origin at its
+    front axle, so the first support is at ``x_cm = 0``. The fifth wheel sits between the front
+    axle and the last axle; behind the last axle it would unload the steering axle. The
+    trailer's kingpin load acts on the fifth wheel at ``fifth_wheel_x_cm``.
+    The combination is composed per load plan; the rules take the minimum of the trailer's
+    kingpin rating, ``fifth_wheel_max_load_kg`` and what the tractor's axles can still carry.
+    """
+
+    name: Label
+    make: Label | None = None
+    model_designation: Label | None = None
+    registration: Label | None = None
+    tare_kg: PositiveKg
+    tare_source: TareSource = TareSource.REGISTRATION
+    gross_vehicle_weight_kg: PositiveKg
+    gross_combination_weight_kg: PositiveKg
+    supports: tuple[Support, ...] = Field(min_length=2)
+    fifth_wheel_x_cm: FiniteCm
+    fifth_wheel_max_load_kg: PositiveKg
+    operating_masses: tuple[OperatingMass, ...] = ()
+    archived: Flag = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.tare_kg >= self.gross_vehicle_weight_kg:
+            raise ValueError("tare_kg must be below gross_vehicle_weight_kg")
+        if self.gross_combination_weight_kg < self.gross_vehicle_weight_kg:
+            raise ValueError("gross_combination_weight_kg is below gross_vehicle_weight_kg")
+        _check_supports_order(self.supports)
+        if any(s.kind is not SupportKind.AXLE_GROUP for s in self.supports):
+            raise ValueError("a tractor rests on axle groups only")
+        if not any(s.steering for s in self.supports):
+            raise ValueError("a tractor needs a steering axle")
+        if not any(s.driven for s in self.supports):
+            raise ValueError("a tractor needs a driven axle")
+        first, last = self.supports[0].x_cm, self.supports[-1].x_cm
+        if first != 0:
+            raise ValueError(
+                "the tractor's origin is its front axle: the first support needs x_cm 0"
+            )
+        if not first < self.fifth_wheel_x_cm <= last:
+            raise ValueError("the fifth wheel must sit behind the front axle, up to the last axle")
+        _check_tare_split(self.supports, self.tare_kg)
+        return self
