@@ -499,9 +499,9 @@ steps:
       - Every reason and violation type maps to at least one requirement ID
     requirement_ids: [CA-06, OP-05, OP-06, QL-03]
     depends_on: [P1.02, P1.04]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-02
+    pr: 26
 
   - id: P1.06
     phase: 1

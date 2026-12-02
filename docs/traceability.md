@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 25 of 172 |
 | Must-have requirements with a test | 18 of 109 |
-| Must-have requirements due now | 14 |
+| Must-have requirements due now | 16 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -53,7 +53,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | CA-03 | Split the load over several vehicles, minimising their number | S | 2 |  | - |
 | CA-04 | Configurable objective: item count, volume, weight, value, priority | M | 1 |  | - |
 | CA-05 | Compare several plan variants (e.g. maximum fill vs fastest loading) | C | 2 |  | - |
-| CA-06 | Explain every unloaded item with a precise reason | M | 1 |  | `packages/domain/tests/test_plan.py` test_an_unplaced_mandatory_unit_needs_an_error<br>`packages/domain/tests/test_plan.py` test_bookkeeping_errors_are_rejected<br>`packages/domain/tests/test_plan.py` test_dismantled_plan<br>`packages/domain/tests/test_plan.py` test_every_reason_and_violation_maps_to_existing_requirements<br>`packages/domain/tests/test_plan.py` test_unplaced_units_and_violations_carry_their_requirements |
+| CA-06 | Explain every unloaded item with a precise reason | M | 1 | yes | `packages/domain/tests/test_plan.py` test_an_unplaced_mandatory_unit_needs_an_error<br>`packages/domain/tests/test_plan.py` test_bookkeeping_errors_are_rejected<br>`packages/domain/tests/test_plan.py` test_dismantled_plan<br>`packages/domain/tests/test_plan.py` test_every_reason_and_violation_maps_to_existing_requirements<br>`packages/domain/tests/test_plan.py` test_unplaced_units_and_violations_carry_their_requirements |
 | CA-07 | Instant recomputation after a change (item added, missing or broken) | M | 1 |  | - |
 | CA-08 | 'Loading in progress' mode: recompute the rest when reality departs from the plan | S | 3 |  | - |
 | SI-01 | Interactive 3D view (rotate, zoom, section, view from the doors) | M | 1 |  | - |
@@ -140,7 +140,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | OP-03 | Recomputation after a minor change | M | 1 |  | - |
 | OP-04 | Quality on public benchmark sets from the literature and on 50 real customer cases | M | 1 |  | - |
 | OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_article.py` test_unordered_input_is_rejected_in_nested_article_fields<br>`packages/domain/tests/test_article.py` test_unordered_input_is_rejected_inside_the_shape_union<br>`packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_plan.py` test_json_is_identical_across_processes<br>`packages/domain/tests/test_plan.py` test_json_is_stable_for_any_seed<br>`packages/domain/tests/test_plan.py` test_loading_ranks_run_from_one_without_gaps<br>`packages/domain/tests/test_plan.py` test_loading_sequence_and_placed_boxes<br>`packages/domain/tests/test_plan.py` test_provenance_is_complete<br>`packages/domain/tests/test_plan.py` test_serialising_the_same_plan_twice_gives_identical_bytes<br>`packages/domain/tests/test_rotation.py` test_canonical_order_and_canonical_rotations<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
-| OP-06 | Explainability: reason for every unloaded item and every constrained choice | M | 1 |  | `packages/domain/tests/test_plan.py` test_every_reason_and_violation_maps_to_existing_requirements<br>`packages/domain/tests/test_plan.py` test_unplaced_units_and_violations_carry_their_requirements |
+| OP-06 | Explainability: reason for every unloaded item and every constrained choice | M | 1 | yes | `packages/domain/tests/test_plan.py` test_every_reason_and_violation_maps_to_existing_requirements<br>`packages/domain/tests/test_plan.py` test_unplaced_units_and_violations_carry_their_requirements |
 | OP-07 | Independent validation: a separate checking module re-checks every plan before publication | M | 1 |  | - |
 | VI-01 | Measure the three dimensions with a confidence score; human validation when confidence is low | M | 2 |  | - |
 | VI-02 | Real-time mode (camera) and image import mode | M | 2 |  | - |
