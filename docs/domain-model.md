@@ -172,6 +172,36 @@ are available.
     P1.05 will record the actual quarter-turn (recommended) or the rules will take the worst
     case over all variants; an ADR will record the choice.
 
+## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, SA-06, SA-07)
+
+A `LoadList` has a name, optional stops and at least one line.
+
+- **Stop:** identifier, `sequence` in delivery order (1 is unloaded first, so it is loaded last)
+  and an optional name. Identifiers and sequence numbers are unique.
+- **Line (LI-01):** identifier, article, quantity (1 to 10 000), stop, free group such as a
+  customer or a room (LI-04), priority (`mandatory`, `desired`, `optional`; SA-06; default
+  `mandatory`), position wishes (on the floor, on top, near the doors, left or right side;
+  SA-07; contradicting wishes are rejected), remarks and, for objects that can be taken apart,
+  the parts of the dismantled form (LI-05).
+- When the list has stops, every line must name one of them; a list without stops has a single
+  destination.
+
+`LoadList.expand(dismantle=...)` turns the list into `ExpandedUnit` values: one per item, in list
+order, with stable identifiers (`boxes/2` is the second unit of line `boxes`, `bed/1/2/1` the
+first copy of part 2 of the first dismantled bed). The same list always gives the same units in
+the same order (OP-05). The engine decides which lines to dismantle and reports it (LI-05);
+whether a plan respects the delivery order is a rule of the engine and the validator.
+
+- **Identifiers** of stops and lines are case-sensitive, at most 64 characters, and never
+  contain `/`, which separates the parts of a unit identifier.
+- **Stop sequences** may have gaps (1, 3, 7), and stops that no line uses are allowed.
+- **Caps:** a list holds at most 2 000 lines and 1 000 stops, a dismantled form at most 100
+  parts, and a list expands to at most 10 000 units (assembled or dismantled). The engine's
+  performance target is 500 items; the caps bound memory and computing time for any input.
+- **Remarks** of a line travel with its units to the step card.
+- The data-quality check (P1.07) will warn when the parts of a dismantled form weigh much less
+  than the assembled object, which would understate payload and axle loads.
+
 ## Main entities
 
 ```mermaid
@@ -179,9 +209,9 @@ erDiagram
     VEHICLE_MODEL ||--o{ VEHICLE : "is instance of"
     SITE ||--o{ VEHICLE : hosts
     ARTICLE ||--o{ MEASUREMENT : "measured by"
-    SHIPMENT }o--o{ ARTICLE : contains
+    LOAD_LIST }o--o{ ARTICLE : contains
     LOAD_PLAN }o--|| VEHICLE : uses
-    LOAD_PLAN }o--o{ SHIPMENT : loads
+    LOAD_PLAN }o--|| LOAD_LIST : loads
     LOAD_PLAN ||--o{ PLACEMENT : contains
     LOAD_PLAN }o--|| RULE_SET : "checked against"
     LOAD_PLAN ||--o{ CORRECTION : "corrected by"
@@ -194,7 +224,7 @@ erDiagram
 | Vehicle | Registration, model, site, availability, deviations from the model |
 | Article | Reference, unit type, dimensions, weight, content, packaging, BCT/ECT, orientation, stacking, ADR, temperature range |
 | Measurement | Article, source (photo, LiDAR, station), values, confidence, validated by, date |
-| Shipment | Lines (article, quantity), stop, priority, delivery window, customer requirements |
+| Load list (shipment) | Stops; lines with article, quantity, stop, group, priority, position wishes, dismantled form |
 | Load plan | Vehicle, shipments, objective, parameters, engine and rule versions, status |
 | Placement | Plan, item, position x/y/z, orientation, loading rank, supports, load received, securing instruction |
 | Rule set | Country or customer, version, effective date, content (weights, axles, ADR, compatibilities) |

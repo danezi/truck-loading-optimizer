@@ -14,9 +14,9 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 15 of 172 |
-| Must-have requirements with a test | 12 of 109 |
-| Must-have requirements due now | 12 |
+| Requirements with at least one test | 20 of 172 |
+| Must-have requirements with a test | 14 of 109 |
+| Must-have requirements due now | 14 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -46,8 +46,8 @@ has no test. See [testing](testing.md#requirement-traceability).
 | SA-03 | Conversational assistant (text and voice) to add, edit and prioritise items and choose the vehicle | S | 2 |  | - |
 | SA-04 | Dimension measurement by photo (smartphone) or measuring station (depth camera, dimensioner) | S | 2 |  | - |
 | SA-05 | Flag missing or suspicious data before computing (e.g. a 2 m³ box weighing 0.5 kg) | M | 1 |  | - |
-| SA-06 | Priorities: mandatory, desired and optional items | M | 1 |  | - |
-| SA-07 | Desired position constraints: on the floor, on top, near the doors, left or right side | S | 1 |  | - |
+| SA-06 | Priorities: mandatory, desired and optional items | M | 1 | yes | `packages/domain/tests/test_load_list.py` test_a_list_without_stops_has_one_destination<br>`packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
+| SA-07 | Desired position constraints: on the floor, on top, near the doors, left or right side | S | 1 |  | `packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
 | CA-01 | Compute the plan automatically for a chosen vehicle | M | 1 |  | - |
 | CA-02 | Recommend the best-suited vehicle from the available fleet | S | 1 |  | - |
 | CA-03 | Split the load over several vehicles, minimising their number | S | 2 |  | - |
@@ -70,11 +70,11 @@ has no test. See [testing](testing.md#requirement-traceability).
 | DO-04 | End-of-loading photos, driver and dock supervisor signatures | S | 2 |  | - |
 | DO-05 | Export to TMS/ERP, archiving, audit trail of changes | M | 1 |  | - |
 | DO-06 | Dashboard: fill rate, damage, loading time, plan vs actual deviations | S | 3 |  | - |
-| LI-01 | Free list entry: one object per line with quantity, dimensions, weight, content and remarks | M | 1 |  | - |
+| LI-01 | Free list entry: one object per line with quantity, dimensions, weight, content and remarks | M | 1 | yes | `packages/domain/tests/test_load_list.py` test_a_line_may_hold_up_to_the_unit_cap<br>`packages/domain/tests/test_load_list.py` test_a_list_needs_a_line<br>`packages/domain/tests/test_load_list.py` test_a_list_without_stops_has_one_destination<br>`packages/domain/tests/test_load_list.py` test_expansion_gives_one_unit_per_item_in_list_order<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_load_list.py` test_inconsistent_expanded_units_are_rejected<br>`packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_line_and_part_counts_are_bounded<br>`packages/domain/tests/test_load_list.py` test_line_identifiers_must_be_unique<br>`packages/domain/tests/test_load_list.py` test_remarks_reach_the_units<br>`packages/domain/tests/test_load_list.py` test_the_list_is_capped_in_units<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
 | LI-02 | Catalogue of common objects with editable typical dimensions and weights (moving box, washing machine, sofa, ...) | M | 1 |  | - |
 | LI-03 | Entry by voice, assistant, photo or file import, all producing the same list | S | 2 |  | - |
-| LI-04 | Group by room, customer or stop; mark objects as essential or optional | S | 1 |  | - |
-| LI-05 | Dismountable objects: assembled and disassembled shapes; the system says when disassembly is needed | S | 1 |  | - |
+| LI-04 | Group by room, customer or stop; mark objects as essential or optional | S | 1 |  | `packages/domain/tests/test_load_list.py` test_a_line_must_name_an_existing_stop<br>`packages/domain/tests/test_load_list.py` test_every_unit_references_an_existing_stop<br>`packages/domain/tests/test_load_list.py` test_inconsistent_stops_are_rejected<br>`packages/domain/tests/test_load_list.py` test_stops_are_ordered_by_sequence<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
+| LI-05 | Dismountable objects: assembled and disassembled shapes; the system says when disassembly is needed | S | 1 |  | `packages/domain/tests/test_load_list.py` test_dismantled_form_replaces_the_object_by_its_parts<br>`packages/domain/tests/test_load_list.py` test_dismantling_is_capped_before_units_are_built<br>`packages/domain/tests/test_load_list.py` test_dismantling_needs_a_dismantled_form<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic |
 | LI-06 | The list stays editable at any time; every change triggers a recomputation | M | 1 |  | - |
 | CF-01 | Summary of the finished load: every object with position, orientation, loading rank, weight and supports | M | 1 |  | - |
 | CF-02 | Select an object in the 3D view or the list: detail card (dimensions, weight, load received vs allowed, neighbours) | M | 1 |  | - |
@@ -139,7 +139,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | OP-02 | Computation time for up to 1,000 items | M | 1 |  | - |
 | OP-03 | Recomputation after a minor change | M | 1 |  | - |
 | OP-04 | Quality on public benchmark sets from the literature and on 50 real customer cases | M | 1 |  | - |
-| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_article.py` test_unordered_input_is_rejected_in_nested_article_fields<br>`packages/domain/tests/test_article.py` test_unordered_input_is_rejected_inside_the_shape_union<br>`packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
+| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_article.py` test_unordered_input_is_rejected_in_nested_article_fields<br>`packages/domain/tests/test_article.py` test_unordered_input_is_rejected_inside_the_shape_union<br>`packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
 | OP-06 | Explainability: reason for every unloaded item and every constrained choice | M | 1 |  | - |
 | OP-07 | Independent validation: a separate checking module re-checks every plan before publication | M | 1 |  | - |
 | VI-01 | Measure the three dimensions with a confidence score; human validation when confidence is low | M | 2 |  | - |

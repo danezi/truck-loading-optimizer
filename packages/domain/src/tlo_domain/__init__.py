@@ -39,6 +39,18 @@ from tlo_domain.article import (
 )
 from tlo_domain.base import DomainModel
 from tlo_domain.geometry import Box, Dimensions, Point3
+from tlo_domain.load_list import (
+    MAX_UNITS,
+    DismantledPart,
+    ExpandedUnit,
+    LineVariant,
+    LoadLine,
+    LoadList,
+    LoadListExpansionError,
+    PositionWish,
+    Priority,
+    Stop,
+)
 from tlo_domain.orientation import Orientation, distinct_orientations, rotate
 from tlo_domain.units import (
     ForceUnit,
@@ -78,6 +90,7 @@ from tlo_domain.vehicle import (
 )
 
 __all__ = [
+    "MAX_UNITS",
     "PROJECT_NAME",
     "UNITS",
     "AdrClass",
@@ -95,8 +108,10 @@ __all__ = [
     "DangerousGoods",
     "DataSource",
     "Dimensions",
+    "DismantledPart",
     "DomainModel",
     "Equipment",
+    "ExpandedUnit",
     "Floor",
     "FloorMaterial",
     "FluteType",
@@ -106,7 +121,11 @@ __all__ = [
     "IbcShape",
     "LashingPoint",
     "LengthUnit",
+    "LineVariant",
     "LoadCurvePoint",
+    "LoadLine",
+    "LoadList",
+    "LoadListExpansionError",
     "LoadUnitShape",
     "LongGoodsShape",
     "MachineShape",
@@ -122,8 +141,11 @@ __all__ = [
     "PalletType",
     "PhysicalState",
     "Point3",
+    "PositionWish",
+    "Priority",
     "RollCageShape",
     "Stacking",
+    "Stop",
     "Support",
     "SupportKind",
     "TareSource",
