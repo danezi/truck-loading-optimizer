@@ -1,0 +1,71 @@
+{
+  "id": "TLO-DEFAULTS",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "project",
+  "jurisdiction": "ANY",
+  "title": "Project defaults: conservative assumptions to complete every selection",
+  "weights": {
+    "min_steering_axle_share": {
+      "value": 0.2,
+      "source": "Project assumption after type-approval practice (Regulation (EU) 2021/535, formerly 1230/2012) and manufacturer data; the higher of this and the manufacturer value applies; vans may need more (secondary source; verify)",
+      "verified": false
+    }
+  },
+  "accelerations": {
+    "vertical_dynamic_factor": {
+      "value": 1.3,
+      "source": "Project assumption: static vertical load x 1.3 for driving shocks (EM-05); not verified against a standard",
+      "verified": false
+    }
+  },
+  "packaging": {
+    "safety_factor": {
+      "value": 2.0,
+      "source": "Project assumption, conservative (EM-02); the k factors are applied separately",
+      "verified": false
+    },
+    "k_humidity": {
+      "value": 0.8,
+      "source": "Project assumption for dry transport when the climate is unknown (palletisation-software practice, specification 4.2; verify)",
+      "verified": false
+    },
+    "k_humidity_reefer": {
+      "value": 0.5,
+      "source": "A carton loses half or more of its strength from 50 to 90 % relative humidity (secondary source: specification 4.2, University of Pretoria study; verify)",
+      "verified": false
+    },
+    "k_duration": {
+      "value": 0.6,
+      "source": "Project assumption for storage and transport of several weeks (palletisation-software practice, specification 4.2; verify)",
+      "verified": false
+    },
+    "k_overhang": {
+      "value": 0.7,
+      "source": "Project assumption: an overhang of about 25 mm costs 20 to 40 % (domain-expert review; verify, EM-04)",
+      "verified": false
+    },
+    "k_stacking": {
+      "value": 0.6,
+      "source": "Project assumption for cross or misaligned stacking (specification 4.2; verify)",
+      "verified": false
+    }
+  },
+  "stowage": {
+    "min_support_ratio": {
+      "value": 0.8,
+      "source": "Specification ST-01: 70 to 80 % by default; the conservative end is used",
+      "verified": false
+    },
+    "max_gap_cm": {
+      "value": 10,
+      "source": "Project assumption for AR-03 (configurable threshold, per gap); to be confirmed against VDI 2700 practice",
+      "verified": false
+    },
+    "max_headboard_gap_cm": {
+      "value": 0,
+      "source": "Project assumption: any gap at the front wall cancels its blocking effect (AR-02, domain-expert review; verify)",
+      "verified": false
+    }
+  }
+}

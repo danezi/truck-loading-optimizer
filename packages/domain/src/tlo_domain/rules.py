@@ -1,0 +1,482 @@
+"""Versioned rule sets: legal limits, acceleration coefficients and safety parameters.
+
+Requirements: RG-02, AR-01, EM-02.
+
+Rules change: Directive 96/53/EC is being revised, countries allow more or less on their own
+roads, clients tune packaging factors per season. So the numbers the rules use are data, not
+code. A :class:`RuleSet` is versioned, dated, of a given kind (law, standard, practice, project
+assumption) and gives every value with its source. Values that come from secondary sources, or
+that are project assumptions, are flagged ``verified=False`` (Phase 0 gate, risk R1).
+
+Every field declares which direction is the more conservative one, the plausible range of its
+values, and who may change it: law and standard values may only be made stricter by a client;
+packaging factors and the minimum support may be tuned within safe bounds (EM-02).
+
+When a transport crosses several countries, :func:`strictest` combines their rule sets value by
+value. Limits that depend on the vehicle (axle spacing, number of axles) are separate fields,
+one per band, so that a rule can never apply a limit to a configuration it was not made for.
+A value that no selected set defines stays ``None``: the rules must then report a blocking gap
+for the check that needs it, never assume a value (DM-03).
+
+:func:`load_default_rule_sets` reads the rule sets shipped with this package; it is the only
+function here that reads files. :func:`parse_rule_set` validates a rule set given as JSON text,
+e.g. an updated set maintained by the vendor (RG-02).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from importlib import resources
+from typing import Annotated, Any, Final, Self
+
+from pydantic import BeforeValidator, Field, Strict, model_validator
+from pydantic.config import JsonDict
+
+from tlo_domain.base import DomainModel, Flag, Label
+
+__all__ = [
+    "OVERRIDE_PREFIX",
+    "AccelerationCoefficients",
+    "LegalWeights",
+    "PackagingFactors",
+    "Policy",
+    "RuleSet",
+    "RuleSetError",
+    "RuleSetKind",
+    "SecuringFactors",
+    "SourcedValue",
+    "StowageParameters",
+    "Stricter",
+    "load_default_rule_sets",
+    "parse_rule_set",
+    "strictest",
+    "with_overrides",
+]
+
+Text = Annotated[str, Strict(), Field(min_length=1, max_length=500)]
+
+#: Prefix of the source of a value set by a client override.
+OVERRIDE_PREFIX: Final = "client override: "
+
+
+def _iso_date(value: object) -> object:
+    """Accept a date or an ISO ``YYYY-MM-DD`` string; never a number or a timestamp."""
+    if isinstance(value, dt.datetime) or not isinstance(value, dt.date | str):
+        raise ValueError("a date must be given as YYYY-MM-DD")
+    if isinstance(value, str) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError("a date must be given as YYYY-MM-DD")
+    return value
+
+
+#: A calendar date, given as a date or as ``YYYY-MM-DD``.
+IsoDate = Annotated[dt.date, BeforeValidator(_iso_date)]
+
+
+class RuleSetError(ValueError):
+    """Raised when rule sets cannot be loaded, combined or overridden."""
+
+
+class Stricter(StrEnum):
+    """Which direction of a value is the more conservative one."""
+
+    LOWER = "lower"
+    HIGHER = "higher"
+
+
+class Policy(StrEnum):
+    """Who may change a value.
+
+    ``fixed`` values (laws, standards, thresholds) only become stricter through a client
+    override; ``tunable`` values move freely within their bounds (EM-02).
+    """
+
+    FIXED = "fixed"
+    TUNABLE = "tunable"
+
+
+@dataclass(frozen=True)
+class _Spec:
+    stricter: Stricter
+    low: float
+    high: float
+    low_open: bool
+    policy: Policy
+
+
+class SourcedValue(DomainModel):
+    """A number with its source; ``verified`` is false for secondary sources and assumptions."""
+
+    value: Annotated[float, Strict(), Field(ge=0, le=1_000_000, allow_inf_nan=False)]
+    source: Text
+    verified: Flag = False
+
+
+def _field(
+    stricter: Stricter,
+    description: str,
+    *,
+    low: float = 0.0,
+    high: float = 1_000_000.0,
+    low_open: bool = False,
+    policy: Policy = Policy.FIXED,
+) -> Any:
+    """A rule-set field: an optional sourced value with its direction, bounds and policy."""
+    spec: JsonDict = {"stricter": stricter.value, "low": low, "high": high,
+                      "low_open": low_open, "policy": policy.value}  # fmt: skip
+    return Field(default=None, description=description, json_schema_extra=spec)
+
+
+class _Section(DomainModel):
+    """A group of sourced values; each field declares direction, bounds and policy."""
+
+    @classmethod
+    def spec_of(cls, name: str) -> _Spec:
+        """The specification of field ``name``."""
+        extra = cls.model_fields[name].json_schema_extra
+        if not isinstance(extra, dict):  # pragma: no cover - every field uses _field
+            raise RuleSetError(f"{cls.__name__}.{name} has no specification")
+        return _Spec(
+            stricter=Stricter(str(extra["stricter"])),
+            low=float(str(extra["low"])),
+            high=float(str(extra["high"])),
+            low_open=extra["low_open"] is True,
+            policy=Policy(str(extra["policy"])),
+        )
+
+    @classmethod
+    def stricter_of(cls, name: str) -> Stricter:
+        """The conservative direction of field ``name``."""
+        return cls.spec_of(name).stricter
+
+    @model_validator(mode="after")
+    def _within_bounds(self) -> Self:
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if value is None:
+                continue
+            spec = type(self).spec_of(name)
+            too_low = value.value <= spec.low if spec.low_open else value.value < spec.low
+            if too_low or value.value > spec.high:
+                bracket = "(" if spec.low_open else "["
+                raise ValueError(
+                    f"{name} {value.value:g} is outside its range {bracket}{spec.low:g}, "
+                    f"{spec.high:g}]"
+                )
+        return self
+
+    def combine(self, others: Iterable[Self]) -> Self:
+        """Value by value, the most conservative of ``self`` and ``others``."""
+        sections = [self, *others]
+        combined: dict[str, SourcedValue | None] = {}
+        for name in type(self).model_fields:
+            present = [v for s in sections if (v := getattr(s, name)) is not None]
+            if not present:
+                combined[name] = None
+                continue
+            pick = min if type(self).stricter_of(name) is Stricter.LOWER else max
+            # Ties keep the first set's value, so the result does not depend on hashing.
+            best = pick(v.value for v in present)
+            combined[name] = next(v for v in present if v.value == best)
+        return type(self).model_validate(combined)
+
+
+_L, _H = Stricter.LOWER, Stricter.HIGHER
+
+
+class LegalWeights(_Section):
+    """Legal weight limits (RG-01): maxima in kg, minimum shares as fractions.
+
+    Limits that depend on the axle spacing or the number of axles are one field per band; a
+    rule may only apply the field whose band matches the vehicle, and must report a blocking
+    gap for a configuration no field covers. The lower of the legal and the manufacturer limit
+    always applies (ADR-0008).
+    """
+
+    max_articulated_5_6_axles_kg: SourcedValue | None = _field(
+        _L, "Articulated vehicle with 5 or 6 axles"
+    )
+    max_articulated_4_axles_kg: SourcedValue | None = _field(_L, "Articulated vehicle, 4 axles")
+    max_rigid_2_axles_kg: SourcedValue | None = _field(_L, "Rigid motor vehicle with 2 axles")
+    max_rigid_3_axles_kg: SourcedValue | None = _field(_L, "Rigid motor vehicle with 3 axles")
+    max_single_axle_kg: SourcedValue | None = _field(_L, "Single non-driving axle")
+    max_drive_axle_kg: SourcedValue | None = _field(_L, "Single driving axle")
+    max_trailer_tandem_spacing_under_100_kg: SourcedValue | None = _field(
+        _L, "Trailer tandem, axle spacing under 1.0 m"
+    )
+    max_trailer_tandem_spacing_100_130_kg: SourcedValue | None = _field(
+        _L, "Trailer tandem, axle spacing 1.0 m to under 1.3 m"
+    )
+    max_trailer_tandem_spacing_130_180_kg: SourcedValue | None = _field(
+        _L, "Trailer tandem, axle spacing 1.3 m to under 1.8 m"
+    )
+    max_trailer_tandem_spacing_180_plus_kg: SourcedValue | None = _field(
+        _L, "Trailer tandem, axle spacing 1.8 m or more"
+    )
+    max_trailer_tridem_spacing_up_to_130_kg: SourcedValue | None = _field(
+        _L, "Trailer tridem, axle spacing up to 1.3 m"
+    )
+    max_trailer_tridem_spacing_130_140_kg: SourcedValue | None = _field(
+        _L, "Trailer tridem, axle spacing over 1.3 m up to 1.4 m"
+    )
+    min_drive_axle_share: SourcedValue | None = _field(
+        _H, "Minimum share of the total weight on the drive axle(s)", high=1.0
+    )
+    min_steering_axle_share: SourcedValue | None = _field(
+        _H, "Minimum share of the total weight on the steering axle(s)", high=1.0
+    )
+
+
+class AccelerationCoefficients(_Section):
+    """Acceleration coefficients for load securing, in g (AR-01, EN 12195-1, VDI 2700, CTU).
+
+    A set is chosen as a whole (AR-01); a client may only make a value stricter. When
+    ``sideways_tipping_g`` is missing, the tipping rule uses the larger of the sideways values
+    or reports a blocking gap.
+    """
+
+    forward_g: SourcedValue | None = _field(_H, "Forward (braking)", high=2.0, low_open=True)
+    rearward_g: SourcedValue | None = _field(_H, "Rearward", high=2.0, low_open=True)
+    sideways_g: SourcedValue | None = _field(_H, "Sideways (sliding)", high=2.0, low_open=True)
+    sideways_tipping_g: SourcedValue | None = _field(
+        _H, "Sideways, for the tipping check", high=2.0, low_open=True
+    )
+    vertical_dynamic_factor: SourcedValue | None = _field(
+        _H, "Factor on static vertical loads for driving shocks (EM-05)", low=1.0, high=3.0
+    )
+
+
+class PackagingFactors(_Section):
+    """Reduction factors and safety factor for packaging strength (EM-02, §4.2).
+
+    The permissible load is BCT x k_humidity x k_duration x k_overhang x k_stacking / S. In a
+    reefer, or when the vehicle or the article temperature is unknown, the humidity factor is
+    ``min(k_humidity, k_humidity_reefer)`` (DM-03).
+    """
+
+    safety_factor: SourcedValue | None = _field(
+        _H, "Safety factor S", low=1.0, high=20.0, policy=Policy.TUNABLE
+    )
+    k_humidity: SourcedValue | None = _field(
+        _L, "Humidity factor", high=1.0, low_open=True, policy=Policy.TUNABLE
+    )
+    k_humidity_reefer: SourcedValue | None = _field(
+        _L, "Humidity factor in a reefer (humid)", high=1.0, low_open=True, policy=Policy.TUNABLE
+    )
+    k_duration: SourcedValue | None = _field(
+        _L, "Storage time factor", high=1.0, low_open=True, policy=Policy.TUNABLE
+    )
+    k_overhang: SourcedValue | None = _field(
+        _L, "Overhang factor", high=1.0, low_open=True, policy=Policy.TUNABLE
+    )
+    k_stacking: SourcedValue | None = _field(
+        _L, "Cross-stacking factor", high=1.0, low_open=True, policy=Policy.TUNABLE
+    )
+
+
+class StowageParameters(_Section):
+    """Stowage parameters (ST-01, AR-03)."""
+
+    min_support_ratio: SourcedValue | None = _field(
+        _H, "Minimum share of an item's base that must be supported", low=0.7, high=1.0,
+        policy=Policy.TUNABLE,
+    )  # fmt: skip
+    max_gap_cm: SourcedValue | None = _field(
+        _L, "Largest void between items accepted without a blocking measure", high=200.0
+    )
+    max_headboard_gap_cm: SourcedValue | None = _field(
+        _L, "Largest gap at the front wall that still counts as blocking (AR-02)", high=50.0
+    )
+
+
+class SecuringFactors(_Section):
+    """Factors of the securing calculation (EN 12195-1, P1.15)."""
+
+    friction_safety_factor: SourcedValue | None = _field(
+        _L, "Factor fμ applied to the friction coefficient", high=1.0, low_open=True
+    )
+    anti_slip_mat_min_friction: SourcedValue | None = _field(
+        _L, "Friction coefficient of a standard anti-slip mat", high=1.5, low_open=True
+    )
+    vertical_acceleration_g: SourcedValue | None = _field(
+        _L, "Vertical acceleration cz reducing friction", low=0.5, high=1.0
+    )
+
+
+#: The sections of a rule set, in order.
+_SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing")
+
+
+class RuleSetKind(StrEnum):
+    """What a rule set is: a law, a standard, a professional practice or a project assumption."""
+
+    LAW = "law"
+    STANDARD = "standard"
+    PRACTICE = "practice"
+    PROJECT = "project"
+
+
+class RuleSet(DomainModel):
+    """A versioned, dated rule set (RG-02).
+
+    ``jurisdiction`` is ``EU``, an ISO 3166-1 alpha-2 code, ``MULTI`` for a combination of
+    several, or ``ANY`` for standards and practices that apply wherever they are chosen.
+    ``version`` is ``YYYY.N``.
+    """
+
+    id: Annotated[str, Strict(), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")]
+    version: Annotated[str, Strict(), Field(pattern=r"^\d{4}\.\d+$")]
+    valid_from: IsoDate
+    valid_until: IsoDate | None = None
+    kind: RuleSetKind
+    jurisdiction: Annotated[str, Strict(), Field(pattern=r"^(EU|MULTI|ANY|[A-Z]{2})$")]
+    title: Label
+    weights: LegalWeights = LegalWeights()
+    accelerations: AccelerationCoefficients = AccelerationCoefficients()
+    packaging: PackagingFactors = PackagingFactors()
+    stowage: StowageParameters = StowageParameters()
+    securing: SecuringFactors = SecuringFactors()
+
+    @model_validator(mode="after")
+    def _dates(self) -> Self:
+        if self.valid_until is not None and self.valid_until < self.valid_from:
+            raise ValueError("valid_until is before valid_from")
+        return self
+
+    def values(self) -> dict[str, SourcedValue]:
+        """All defined values as ``section.field`` -> value, in declaration order."""
+        result: dict[str, SourcedValue] = {}
+        for section_name in _SECTIONS:
+            section = getattr(self, section_name)
+            for name in type(section).model_fields:
+                value = getattr(section, name)
+                if value is not None:
+                    result[f"{section_name}.{name}"] = value
+        return result
+
+    def unverified(self) -> tuple[str, ...]:
+        """Names of the values that come from secondary sources or assumptions."""
+        return tuple(name for name, value in self.values().items() if not value.verified)
+
+    def is_valid_on(self, day: dt.date) -> bool:
+        """True if the rule set applies on ``day``."""
+        return self.valid_from <= day and (self.valid_until is None or day <= self.valid_until)
+
+
+def _version_key(version: str) -> tuple[int, int]:
+    year, number = version.split(".")
+    return (int(year), int(number))
+
+
+def strictest(rule_sets: Iterable[RuleSet], on: dt.date | None = None) -> RuleSet:
+    """Combine rule sets (crossed countries, chosen standards, defaults): strictest everywhere.
+
+    Args:
+        rule_sets: At least one rule set; order only decides which source is kept on ties.
+        on: The transport date; every set must be valid on it. ``None`` skips the date check.
+
+    Returns:
+        The combined rule set; a single set is returned unchanged.
+
+    Raises:
+        RuleSetError: If no rule set is given, or a set is not valid on ``on``.
+    """
+    sets = list(rule_sets)
+    if not sets:
+        raise RuleSetError("at least one rule set is needed")
+    if on is not None:
+        for s in sets:
+            if not s.is_valid_on(on):
+                raise RuleSetError(f"rule set {s.id} {s.version} is not valid on {on}")
+    first, rest = sets[0], sets[1:]
+    if not rest:
+        return first
+    jurisdictions = {s.jurisdiction for s in sets} - {"ANY"}
+    ends = [s.valid_until for s in sets if s.valid_until is not None]
+    sections = {name: getattr(first, name).combine(getattr(s, name) for s in rest)
+                for name in _SECTIONS}  # fmt: skip
+    return RuleSet.model_validate(
+        {
+            "id": ":".join(s.id for s in sets)[:200],
+            "version": max((s.version for s in sets), key=_version_key),
+            "valid_from": max(s.valid_from for s in sets),
+            "valid_until": min(ends) if ends else None,
+            "kind": RuleSetKind.LAW if any(s.kind is RuleSetKind.LAW for s in sets) else first.kind,
+            "jurisdiction": next(iter(jurisdictions)) if len(jurisdictions) == 1 else "MULTI",
+            "title": ("Strictest of " + ", ".join(f"{s.id} {s.version}" for s in sets))[:120],
+            **sections,
+        }
+    )
+
+
+def with_overrides(rule_set: RuleSet, overrides: Mapping[str, SourcedValue]) -> RuleSet:
+    """Apply client parameters (EM-02) to a rule set.
+
+    Keys are ``section.field`` names. Tunable values (packaging factors, minimum support) may
+    move within their bounds; all other values (legal weights, accelerations, gaps, securing
+    factors) may only become stricter. The source of every overridden value is prefixed with
+    ``client override:`` so that plans and documents show it.
+
+    Raises:
+        RuleSetError: For an unknown key, a value outside its bounds, or a fixed value that
+            would become less strict.
+    """
+    sections: dict[str, dict[str, Any]] = {
+        name: getattr(rule_set, name).model_dump() for name in _SECTIONS
+    }
+    for key in sorted(overrides):
+        section_name, _, field = key.partition(".")
+        if section_name not in sections or field not in sections[section_name]:
+            raise RuleSetError(f"unknown rule-set value {key}")
+        spec = type(getattr(rule_set, section_name)).spec_of(field)
+        new = overrides[key]
+        current = getattr(getattr(rule_set, section_name), field)
+        if spec.policy is Policy.FIXED and current is not None:
+            if spec.stricter is Stricter.LOWER:
+                relaxed = new.value > current.value
+            else:
+                relaxed = new.value < current.value
+            if relaxed:
+                raise RuleSetError(f"{key} may only become stricter")
+        source = new.source
+        if not source.startswith(OVERRIDE_PREFIX):
+            source = OVERRIDE_PREFIX + source
+        sections[section_name][field] = {"value": new.value, "source": source[:500],
+                                         "verified": new.verified}  # fmt: skip
+    try:
+        return RuleSet.model_validate({**rule_set.model_dump(), **sections})
+    except ValueError as exc:
+        raise RuleSetError(f"invalid overrides: {exc}") from exc
+
+
+def parse_rule_set(text: str) -> RuleSet:
+    """Validate a rule set given as JSON text.
+
+    Raises:
+        RuleSetError: If the text is not a valid rule set.
+    """
+    try:
+        return RuleSet.model_validate_json(text)
+    except ValueError as exc:
+        raise RuleSetError(f"invalid rule set: {exc}") from exc
+
+
+def load_default_rule_sets() -> dict[str, RuleSet]:
+    """The rule sets shipped with this package, by id (reads package data files).
+
+    Raises:
+        RuleSetError: If a shipped file is invalid or two files share an id.
+    """
+    folder = resources.files("tlo_domain") / "data" / "rule_sets"
+    result: dict[str, RuleSet] = {}
+    for entry in sorted(folder.iterdir(), key=lambda e: e.name):
+        if not entry.name.endswith(".json"):
+            continue
+        rule_set = parse_rule_set(entry.read_text(encoding="utf-8"))
+        if rule_set.id in result:
+            raise RuleSetError(f"two shipped rule sets have the id {rule_set.id}")
+        result[rule_set.id] = rule_set
+    return result

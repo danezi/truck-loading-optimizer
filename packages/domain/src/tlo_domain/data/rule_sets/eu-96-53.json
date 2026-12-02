@@ -1,0 +1,75 @@
+{
+  "id": "EU-96-53",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "law",
+  "jurisdiction": "EU",
+  "title": "EU weights for international transport (Directive 96/53/EC)",
+  "weights": {
+    "max_articulated_5_6_axles_kg": {
+      "value": 40000,
+      "source": "Directive 96/53/EC, Annex I point 2.2.2 (secondary source: https://questions.assemblee-nationale.fr/dyn/13/questions/QANR5L13QE112866.pdf; verify)",
+      "verified": false
+    },
+    "max_articulated_4_axles_kg": {
+      "value": 36000,
+      "source": "Directive 96/53/EC, Annex I point 2.2, two-axle tractor with two-axle semi-trailer (secondary source; verify)",
+      "verified": false
+    },
+    "max_rigid_2_axles_kg": {
+      "value": 18000,
+      "source": "Directive 96/53/EC, Annex I point 2.3.1 (secondary source; verify)",
+      "verified": false
+    },
+    "max_rigid_3_axles_kg": {
+      "value": 25000,
+      "source": "Directive 96/53/EC, Annex I point 2.3.2, 26 t only with air suspension and twin tyres (secondary source; verify)",
+      "verified": false
+    },
+    "max_single_axle_kg": {
+      "value": 10000,
+      "source": "Directive 96/53/EC, Annex I point 3.1, single non-driving axle (secondary source; verify)",
+      "verified": false
+    },
+    "max_drive_axle_kg": {
+      "value": 11500,
+      "source": "Directive 96/53/EC, Annex I point 3.4, driving axle (secondary source; verify)",
+      "verified": false
+    },
+    "max_trailer_tandem_spacing_under_100_kg": {
+      "value": 11000,
+      "source": "Directive 96/53/EC, Annex I point 3.2 (secondary source; verify)",
+      "verified": false
+    },
+    "max_trailer_tandem_spacing_100_130_kg": {
+      "value": 16000,
+      "source": "Directive 96/53/EC, Annex I point 3.2 (secondary source; verify)",
+      "verified": false
+    },
+    "max_trailer_tandem_spacing_130_180_kg": {
+      "value": 18000,
+      "source": "Directive 96/53/EC, Annex I point 3.2 (secondary source; verify)",
+      "verified": false
+    },
+    "max_trailer_tandem_spacing_180_plus_kg": {
+      "value": 20000,
+      "source": "Directive 96/53/EC, Annex I point 3.2 (secondary source; verify)",
+      "verified": false
+    },
+    "max_trailer_tridem_spacing_up_to_130_kg": {
+      "value": 21000,
+      "source": "Directive 96/53/EC, Annex I point 3.3 (secondary source; verify)",
+      "verified": false
+    },
+    "max_trailer_tridem_spacing_130_140_kg": {
+      "value": 24000,
+      "source": "Directive 96/53/EC, Annex I point 3.3 (secondary source; verify)",
+      "verified": false
+    },
+    "min_drive_axle_share": {
+      "value": 0.25,
+      "source": "Directive 96/53/EC, Annex I: driving axle(s) at least 25 % of the laden weight in international traffic (point to verify; secondary source)",
+      "verified": false
+    }
+  }
+}

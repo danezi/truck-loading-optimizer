@@ -1,0 +1,20 @@
+{
+  "id": "DE",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "law",
+  "jurisdiction": "DE",
+  "title": "Germany: national road transport weights",
+  "weights": {
+    "max_articulated_5_6_axles_kg": {
+      "value": 40000,
+      "source": "StVZO section 34: 40 t; 44 t only in intermodal transport, not modelled yet (secondary source: specification 5.1; verify)",
+      "verified": false
+    },
+    "max_drive_axle_kg": {
+      "value": 11500,
+      "source": "StVZO section 34, driving axle (secondary source; verify)",
+      "verified": false
+    }
+  }
+}

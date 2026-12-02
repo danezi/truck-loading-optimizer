@@ -1,0 +1,47 @@
+{
+  "id": "EN-12195-1",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "standard",
+  "jurisdiction": "ANY",
+  "title": "EN 12195-1 road transport: accelerations and securing factors",
+  "accelerations": {
+    "forward_g": {
+      "value": 0.8,
+      "source": "EN 12195-1:2010, road, forward (secondary source: https://tis-gdv.de/?p=39087; verify)",
+      "verified": false
+    },
+    "rearward_g": {
+      "value": 0.5,
+      "source": "EN 12195-1:2010, road, rearward (secondary source; verify)",
+      "verified": false
+    },
+    "sideways_g": {
+      "value": 0.5,
+      "source": "EN 12195-1:2010, road, sideways sliding (secondary source; verify)",
+      "verified": false
+    },
+    "sideways_tipping_g": {
+      "value": 0.6,
+      "source": "EN 12195-1:2010, road, sideways tipping (secondary source; verify)",
+      "verified": false
+    }
+  },
+  "securing": {
+    "friction_safety_factor": {
+      "value": 0.75,
+      "source": "EN 12195-1:2010, factor f-mu on the friction coefficient (secondary source, domain-expert review; verify which formulas apply)",
+      "verified": false
+    },
+    "anti_slip_mat_min_friction": {
+      "value": 0.6,
+      "source": "Common anti-slip mats offer at least 0.6 (secondary source: specification 5.3, https://spanset.com/uploads/cms-files/fr/ft-grip-g.pdf; verify)",
+      "verified": false
+    },
+    "vertical_acceleration_g": {
+      "value": 1.0,
+      "source": "EN 12195-1:2010, road, vertical cz = 1.0 (secondary source, domain-expert review; verify)",
+      "verified": false
+    }
+  }
+}

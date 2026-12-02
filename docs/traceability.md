@@ -14,8 +14,8 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 25 of 172 |
-| Must-have requirements with a test | 18 of 109 |
+| Requirements with at least one test | 29 of 172 |
+| Must-have requirements with a test | 22 of 109 |
 | Must-have requirements due now | 16 |
 | Due requirements without a test | 0 |
 
@@ -98,7 +98,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | LO-08 | Direct link to booking at the partner rental company, without handling the rental payment | C | 2 |  | - |
 | LO-09 | Vehicle data comes from the rental companies, never from unflagged estimates | M | 1 |  | - |
 | EM-01 | Data priority for box strength: measured BCT > estimated BCT (known ECT) > conservative default by board class | M | 1 |  | - |
-| EM-02 | Safety factor S and k factors configurable per customer, season (humidity) and transport type | M | 1 |  | - |
+| EM-02 | Safety factor S and k factors configurable per customer, season (humidity) and transport type | M | 1 |  | `packages/domain/tests/test_rules.py` test_boundary_values_are_accepted<br>`packages/domain/tests/test_rules.py` test_clients_tune_packaging_within_bounds_and_overrides_are_marked<br>`packages/domain/tests/test_rules.py` test_fixed_values_may_only_become_stricter<br>`packages/domain/tests/test_rules.py` test_invalid_rule_sets_are_rejected<br>`packages/domain/tests/test_rules.py` test_overrides_never_relax_a_fixed_value<br>`packages/domain/tests/test_rules.py` test_shipped_rule_sets_load_and_cite_their_sources<br>`packages/domain/tests/test_rules.py` test_strictest_takes_the_most_conservative_value_everywhere<br>`packages/domain/tests/test_rules.py` test_unknown_override_keys_are_rejected |
 | EM-03 | Load transmitted by each item to its supports, split by support area and propagated to the floor | M | 1 |  | - |
 | EM-04 | Penalty when a box straddles two items or overhangs (loss of edge strength) | S | 1 |  | - |
 | EM-05 | Vertical acceleration while driving (shocks, potholes) taken into account by a configurable dynamic factor | S | 1 |  | - |
@@ -111,14 +111,14 @@ has no test. See [testing](testing.md#requirement-traceability).
 | DM-01 | Without dimensions an article cannot be placed; the system proposes photo measurement or manual entry | M | 1 |  | - |
 | DM-02 | Without weight, an estimate (category density × volume) is used, marked 'estimated' and flagged on the plan | M | 1 |  | - |
 | DM-03 | Without fragility information the conservative assumption applies (limited stacking), never the optimistic one | M | 1 |  | - |
-| RG-01 | Check total weight, payload and axle loads according to the country and type of operation | M | 1 |  | - |
-| RG-02 | Rule sets per country, versioned and dated, maintained by the publisher | M | 1 |  | - |
+| RG-01 | Check total weight, payload and axle loads according to the country and type of operation | M | 1 |  | `packages/domain/tests/test_rules.py` test_crossing_france_and_the_eu_keeps_the_international_limits<br>`packages/domain/tests/test_rules.py` test_fixed_values_may_only_become_stricter |
+| RG-02 | Rule sets per country, versioned and dated, maintained by the publisher | M | 1 |  | `packages/domain/tests/test_rules.py` test_crossing_france_and_the_eu_keeps_the_international_limits<br>`packages/domain/tests/test_rules.py` test_invalid_rule_sets_are_rejected<br>`packages/domain/tests/test_rules.py` test_shipped_rule_sets_load_and_cite_their_sources<br>`packages/domain/tests/test_rules.py` test_strictest_is_deterministic_idempotent_and_keeps_the_first_source_on_ties<br>`packages/domain/tests/test_rules.py` test_strictest_needs_valid_rule_sets<br>`packages/domain/tests/test_rules.py` test_strictest_takes_the_most_conservative_value_everywhere |
 | RG-03 | Compute with the actual tare of vehicle and tractor, fuel and equipment | S | 2 |  | - |
 | RE-01 | Axle loads for the complete plan and after each delivery stop (partial unloading can overload or unload the steering axle) | M | 1 |  | - |
 | RE-02 | Centre of gravity in length, width and height; warn on lateral offset or high centre of gravity (rollover risk) | M | 1 |  | - |
 | RE-03 | Concentrated loads checked against the vehicle's permissible load curve (manufacturer diagram) | M | 1 |  | - |
 | RE-04 | Vehicles with more than two supports (truck with trailer, lift axles): generalised static model | S | 2 |  | - |
-| AR-01 | Choice of the acceleration coefficient set (VDI, CTU, country) | M | 1 |  | - |
+| AR-01 | Choice of the acceleration coefficient set (VDI, CTU, country) | M | 1 |  | `packages/domain/tests/test_rules.py` test_choosing_acceleration_sets<br>`packages/domain/tests/test_rules.py` test_fixed_values_may_only_become_stricter<br>`packages/domain/tests/test_rules.py` test_shipped_rule_sets_load_and_cite_their_sources<br>`packages/domain/tests/test_rules.py` test_strictest_takes_the_most_conservative_value_everywhere |
 | AR-02 | Blocking by the front wall according to the body certification (L, XL, value in daN) | M | 1 |  | - |
 | AR-03 | Void detection: flag any void above a configurable threshold, propose airbags, wedges or bars | M | 1 |  | - |
 | AR-04 | Tipping check item by item, forward and sideways | M | 1 |  | - |
@@ -139,7 +139,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | OP-02 | Computation time for up to 1,000 items | M | 1 |  | - |
 | OP-03 | Recomputation after a minor change | M | 1 |  | - |
 | OP-04 | Quality on public benchmark sets from the literature and on 50 real customer cases | M | 1 |  | - |
-| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_article.py` test_unordered_input_is_rejected_in_nested_article_fields<br>`packages/domain/tests/test_article.py` test_unordered_input_is_rejected_inside_the_shape_union<br>`packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_plan.py` test_json_is_identical_across_processes<br>`packages/domain/tests/test_plan.py` test_json_is_stable_for_any_seed<br>`packages/domain/tests/test_plan.py` test_loading_ranks_run_from_one_without_gaps<br>`packages/domain/tests/test_plan.py` test_loading_sequence_and_placed_boxes<br>`packages/domain/tests/test_plan.py` test_provenance_is_complete<br>`packages/domain/tests/test_plan.py` test_serialising_the_same_plan_twice_gives_identical_bytes<br>`packages/domain/tests/test_rotation.py` test_canonical_order_and_canonical_rotations<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
+| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_article.py` test_unordered_input_is_rejected_in_nested_article_fields<br>`packages/domain/tests/test_article.py` test_unordered_input_is_rejected_inside_the_shape_union<br>`packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_plan.py` test_json_is_identical_across_processes<br>`packages/domain/tests/test_plan.py` test_json_is_stable_for_any_seed<br>`packages/domain/tests/test_plan.py` test_loading_ranks_run_from_one_without_gaps<br>`packages/domain/tests/test_plan.py` test_loading_sequence_and_placed_boxes<br>`packages/domain/tests/test_plan.py` test_provenance_is_complete<br>`packages/domain/tests/test_plan.py` test_serialising_the_same_plan_twice_gives_identical_bytes<br>`packages/domain/tests/test_rotation.py` test_canonical_order_and_canonical_rotations<br>`packages/domain/tests/test_rules.py` test_strictest_is_deterministic_idempotent_and_keeps_the_first_source_on_ties<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
 | OP-06 | Explainability: reason for every unloaded item and every constrained choice | M | 1 | yes | `packages/domain/tests/test_plan.py` test_every_reason_and_violation_maps_to_existing_requirements<br>`packages/domain/tests/test_plan.py` test_unplaced_units_and_violations_carry_their_requirements |
 | OP-07 | Independent validation: a separate checking module re-checks every plan before publication | M | 1 |  | - |
 | VI-01 | Measure the three dimensions with a confidence score; human validation when confidence is low | M | 2 |  | - |
