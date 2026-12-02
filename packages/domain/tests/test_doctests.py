@@ -1,0 +1,18 @@
+"""Run the examples in the docstrings of tlo_domain, so the documentation cannot drift."""
+
+from __future__ import annotations
+
+import doctest
+import importlib
+import pkgutil
+
+import pytest
+import tlo_domain
+
+MODULES = sorted(m.name for m in pkgutil.iter_modules(tlo_domain.__path__, "tlo_domain."))
+
+
+@pytest.mark.parametrize("name", MODULES)
+def test_docstring_examples(name: str) -> None:
+    result = doctest.testmod(importlib.import_module(name), raise_on_error=False)
+    assert result.failed == 0
