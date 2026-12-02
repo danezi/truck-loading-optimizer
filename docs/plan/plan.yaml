@@ -535,7 +535,7 @@ steps:
       - Missing fragility information leads to limited stacking, never unlimited
     requirement_ids: [SA-05, DM-01, DM-02, DM-03]
     depends_on: [P1.04, P1.06]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
