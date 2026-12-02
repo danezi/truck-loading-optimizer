@@ -11,6 +11,8 @@ load plans for trucks, vans and containers, and guides the user step by step in 
 3D simulation.
 
 - Full specification (French, authoritative): `docs/SPECIFICATION_FR.md`
+- Translations (English, German; kept in sync by a test): `docs/SPECIFICATION_EN.md`,
+  `docs/SPECIFICATION_DE.md`
 - English requirements index (generated in Phase 0): `docs/requirements.md`
 - Working prototype (single HTML file, reference only): `docs/prototype/index.html`
 - Project plan (source of truth): `docs/plan/plan.yaml` → rendered to `docs/plan/PROJECT_PLAN.docx`

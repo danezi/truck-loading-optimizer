@@ -119,4 +119,7 @@ nav:
       - requirements.md
       - traceability.md
       - glossary.md
-      - Specification (French): SPECIFICATION_FR.md
+      - Specification:
+          - English: SPECIFICATION_EN.md
+          - Deutsch: SPECIFICATION_DE.md
+          - Français (authoritative): SPECIFICATION_FR.md
