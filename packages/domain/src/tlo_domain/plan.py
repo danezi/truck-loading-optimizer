@@ -24,19 +24,21 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Annotated, Final, Self
 
-from pydantic import Field, Strict, model_validator
+from pydantic import Field, PrivateAttr, Strict, model_validator
 
 from tlo_domain.base import MAX_N, DomainModel, Label
 from tlo_domain.geometry import Box, Point3
-from tlo_domain.load_list import ExpandedUnit, Identifier, LoadList
+from tlo_domain.load_list import ExpandedUnit, Identifier, LoadList, Priority
 from tlo_domain.orientation import rotate
 from tlo_domain.rotation import Rotation
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind
 
 __all__ = [
+    "HARD_CONSTRAINT_CODES",
     "REASON_REQUIREMENTS",
     "VIOLATION_REQUIREMENTS",
     "LoadPlan",
+    "Parameter",
     "Placement",
     "Provenance",
     "Severity",
@@ -104,7 +106,7 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
     {
         UnplacedReason.NO_SPACE: ("CA-01", "CA-06"),
         UnplacedReason.DOES_NOT_FIT_VEHICLE: ("FL-02", "CA-06"),
-        UnplacedReason.DOES_NOT_FIT_DOOR: ("FL-02",),
+        UnplacedReason.DOES_NOT_FIT_DOOR: ("FL-02", "ST-03"),
         UnplacedReason.NO_ALLOWED_ROTATION: ("MA-04",),
         UnplacedReason.PAYLOAD: ("RG-01",),
         UnplacedReason.AXLE_LOAD: ("RE-01",),
@@ -113,10 +115,10 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
         UnplacedReason.SUPPORT: ("ST-01",),
         UnplacedReason.TIPPING: ("AR-04",),
         UnplacedReason.DELIVERY_ORDER: ("LI-04",),
-        UnplacedReason.INCOMPATIBLE_GOODS: ("CO-01", "CO-02", "AD-02"),
+        UnplacedReason.INCOMPATIBLE_GOODS: ("CO-01", "CO-02", "AD-01", "AD-02"),
         UnplacedReason.TEMPERATURE: ("TE-01",),
         UnplacedReason.ZONE: ("FL-07",),
-        UnplacedReason.MISSING_DATA: ("DM-01",),
+        UnplacedReason.MISSING_DATA: ("DM-01", "SA-05"),
         UnplacedReason.LOWER_PRIORITY: ("SA-06", "CA-04"),
     }
 )
@@ -132,18 +134,18 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.NOTHING_ON_TOP: ("MA-05",),
         ViolationCode.STACK_LEVELS: ("MA-05",),
         ViolationCode.CRUSH: ("EM-01", "EM-03"),
-        ViolationCode.SUPPORT: ("ST-01",),
+        ViolationCode.SUPPORT: ("ST-01", "ST-03"),
         ViolationCode.PAYLOAD: ("RG-01",),
-        ViolationCode.AXLE_OVERLOAD: ("RE-01",),
-        ViolationCode.AXLE_UNDERLOAD: ("RE-01",),
+        ViolationCode.AXLE_OVERLOAD: ("RE-01", "RG-01"),
+        ViolationCode.AXLE_UNDERLOAD: ("RE-01", "FL-03"),
         ViolationCode.CENTRE_OF_GRAVITY: ("RE-02",),
         ViolationCode.LOAD_CURVE: ("RE-03",),
         ViolationCode.TIPPING: ("AR-04",),
         ViolationCode.DELIVERY_ORDER: ("LI-04",),
-        ViolationCode.DANGEROUS_GOODS: ("AD-02",),
-        ViolationCode.FOOD_SEPARATION: ("CO-01", "CO-02"),
+        ViolationCode.DANGEROUS_GOODS: ("AD-01", "AD-04"),
+        ViolationCode.FOOD_SEPARATION: ("CO-01", "CO-02", "AD-02"),
         ViolationCode.TEMPERATURE: ("TE-01",),
-        ViolationCode.COMBINATION_NOT_CHECKED: ("RG-01", "RE-01"),
+        ViolationCode.COMBINATION_NOT_CHECKED: ("RG-01", "RE-01", "FL-04"),
         ViolationCode.ESTIMATED_DATA: ("DM-02",),
         ViolationCode.MANDATORY_NOT_LOADED: ("SA-06", "CA-06"),
         ViolationCode.DISMANTLING_NEEDED: ("LI-05",),
@@ -158,14 +160,43 @@ class Severity(StrEnum):
     WARNING = "warning"
 
 
+#: Violation codes for hard constraints (specification §6.2): never a mere warning.
+HARD_CONSTRAINT_CODES: Final = frozenset(
+    {
+        ViolationCode.OVERLAP,
+        ViolationCode.OUT_OF_BOUNDS,
+        ViolationCode.DOOR,
+        ViolationCode.ZONE,
+        ViolationCode.ROTATION,
+        ViolationCode.NOTHING_ON_TOP,
+        ViolationCode.STACK_LEVELS,
+        ViolationCode.CRUSH,
+        ViolationCode.SUPPORT,
+        ViolationCode.PAYLOAD,
+        ViolationCode.AXLE_OVERLOAD,
+        ViolationCode.AXLE_UNDERLOAD,
+        ViolationCode.LOAD_CURVE,
+        ViolationCode.TIPPING,
+        ViolationCode.DELIVERY_ORDER,
+        ViolationCode.DANGEROUS_GOODS,
+        ViolationCode.FOOD_SEPARATION,
+        ViolationCode.TEMPERATURE,
+        ViolationCode.MANDATORY_NOT_LOADED,
+    }
+)
+
+
 class Placement(DomainModel):
     """Where and how one unit is loaded.
 
     ``position`` is the minimum corner of the placed box in the vehicle; ``rotation`` gives the
     pose (ADR-0009); the placed size is derived from the article and the rotation, never
-    stored. ``loading_rank`` is the 1-based step in the loading sequence. ``supported_by``
-    lists the units it rests on (all loaded before it); ``received_load_n`` the vertical load
-    it carries from the units above, when computed (EM-03).
+    stored. ``loading_rank`` is the 1-based step in the loading sequence.
+
+    ``supported_by`` and ``received_load_n`` are the engine's claims about which units carry
+    this one and which vertical load it receives (EM-03). The validator does not trust them: it
+    derives supports and loads from the geometry and reports a unit loaded before its supports
+    (ST-03, ADR-0004). The model therefore only checks that the claims name placed units.
     """
 
     unit_id: UnitId
@@ -203,6 +234,7 @@ class Violation(DomainModel):
     """A rule the plan breaks, with the units concerned and the measured values.
 
     ``measured`` and ``limit`` are in ``unit_of_measure`` (e.g. ``kg``, ``N``, ``cm``, ``%``).
+    A violation of a hard constraint (:data:`HARD_CONSTRAINT_CODES`) is always an error.
     """
 
     code: ViolationCode
@@ -225,21 +257,39 @@ class Violation(DomainModel):
         values = (self.measured, self.limit)
         if any(v is not None for v in values) and self.unit_of_measure is None:
             raise ValueError("measured and limit values need their unit_of_measure")
+        if self.code in HARD_CONSTRAINT_CODES and self.severity is not Severity.ERROR:
+            raise ValueError(f"{self.code} breaks a hard constraint and is always an error")
         return self
 
 
+class Parameter(DomainModel):
+    """One engine parameter, recorded as text so that any value round-trips exactly."""
+
+    name: Identifier
+    value: Annotated[str, Strict(), Field(max_length=200)]
+
+
 class Provenance(DomainModel):
-    """What computed the plan, so that it can be recomputed identically (OP-05, QL-03)."""
+    """What computed the plan, so that it can be recomputed identically (OP-05, QL-03).
+
+    ``objective`` and ``parameters`` record the optimisation settings (CA-04); the parameter
+    model itself is defined with the rule sets (P1.06). Parameters are sorted by name.
+    """
 
     engine_version: Annotated[str, Strict(), Field(pattern=r"^\d+\.\d+\.\d+([.+-][0-9A-Za-z.]+)?$")]
     rule_set_id: Identifier | None = None
     rule_set_version: Annotated[str, Strict(), Field(min_length=1, max_length=40)] | None = None
     seed: Annotated[int, Strict(), Field(ge=0, le=2**63 - 1)]
+    objective: Identifier | None = None
+    parameters: tuple[Parameter, ...] = Field(default=(), max_length=500)
 
     @model_validator(mode="after")
-    def _rule_set(self) -> Self:
+    def _consistent(self) -> Self:
         if (self.rule_set_id is None) != (self.rule_set_version is None):
             raise ValueError("rule_set_id and rule_set_version go together")
+        names = [p.name for p in self.parameters]
+        if names != sorted(names) or len(set(names)) != len(names):
+            raise ValueError("parameters must be sorted by name without repeats")
         return self
 
 
@@ -247,8 +297,10 @@ class LoadPlan(DomainModel):
     """A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).
 
     Bookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;
-    loading ranks run from 1 without gaps; a unit rests only on placed units loaded before it;
-    a tractor goes only with a semi-trailer.
+    loading ranks run from 1 without gaps; supports name placed units; violations name known
+    units; every unplaced mandatory unit has an error-level ``mandatory_not_loaded`` violation;
+    a tractor goes only with a semi-trailer. Whether a placement is legal is decided by the
+    engine and, independently, by the validator.
     """
 
     name: Label
@@ -261,19 +313,24 @@ class LoadPlan(DomainModel):
     violations: tuple[Violation, ...] = ()
     provenance: Provenance
 
+    _units: dict[str, ExpandedUnit] = PrivateAttr(default_factory=dict)
+
     @model_validator(mode="after")
     def _consistent(self) -> Self:
         if self.tractor is not None and self.vehicle.kind is not VehicleKind.SEMI_TRAILER:
             raise ValueError("a tractor goes only with a semi-trailer")
         if len(set(self.dismantled_lines)) != len(self.dismantled_lines):
             raise ValueError("dismantled lines must not repeat")
-        expected = [u.id for u in self.units()]
+        # Expand once and keep the result: placed_box() and units() must stay O(1) per call.
+        units = self.load_list.expand(frozenset(self.dismantled_lines))
+        self._units = {u.id: u for u in units}
+        expected = set(self._units)
         placed = [p.unit_id for p in self.placements]
         left = [u.unit_id for u in self.unplaced]
         if len(set(placed + left)) != len(placed) + len(left):
             raise ValueError("a unit is placed or unplaced only once")
-        missing = sorted(set(expected) - set(placed) - set(left))
-        unknown = sorted(set(placed + left) - set(expected))
+        missing = sorted(expected - set(placed) - set(left))
+        unknown = sorted(set(placed + left) - expected)
         if missing:
             raise ValueError(f"units neither placed nor unplaced: {', '.join(missing[:5])}")
         if unknown:
@@ -281,37 +338,67 @@ class LoadPlan(DomainModel):
         ranks = sorted(p.loading_rank for p in self.placements)
         if ranks != list(range(1, len(ranks) + 1)):
             raise ValueError("loading ranks must run from 1 without gaps or repeats")
-        rank_of = {p.unit_id: p.loading_rank for p in self.placements}
+        placed_ids = set(placed)
         for p in self.placements:
             for support in p.supported_by:
-                if support not in rank_of:
+                if support not in placed_ids:
                     raise ValueError(f"{p.unit_id} rests on {support}, which is not placed")
-                if rank_of[support] >= p.loading_rank:
-                    raise ValueError(f"{p.unit_id} rests on {support}, which is loaded later")
-        known = set(expected)
         for violation in self.violations:
             for unit_id in violation.unit_ids:
-                if unit_id not in known:
+                if unit_id not in expected:
                     raise ValueError(f"violation {violation.code} names unknown unit {unit_id}")
+        reported = {
+            unit_id
+            for v in self.violations
+            if v.code is ViolationCode.MANDATORY_NOT_LOADED
+            for unit_id in v.unit_ids
+        }
+        for item in self.unplaced:
+            mandatory = self._units[item.unit_id].priority is Priority.MANDATORY
+            if mandatory and item.unit_id not in reported:
+                raise ValueError(
+                    f"mandatory unit {item.unit_id} is not loaded without a "
+                    "mandatory_not_loaded violation"
+                )
         return self
 
     def units(self) -> tuple[ExpandedUnit, ...]:
         """The expanded units of the load list, with the dismantled lines of this plan."""
-        return self.load_list.expand(frozenset(self.dismantled_lines))
+        return tuple(self._units.values())
+
+    def unit(self, unit_id: str) -> ExpandedUnit:
+        """The expanded unit with this identifier.
+
+        Raises:
+            KeyError: If the plan has no unit with this identifier.
+        """
+        try:
+            return self._units[unit_id]
+        except KeyError:
+            raise KeyError(f"{unit_id} is not a unit of this plan") from None
 
     def loading_sequence(self) -> tuple[Placement, ...]:
         """Placements in loading order (rank 1 first)."""
         return tuple(sorted(self.placements, key=lambda p: p.loading_rank))
 
     def placed_box(self, placement: Placement) -> Box:
-        """The box a placement occupies in the vehicle (cm)."""
-        article = {u.id: u.article for u in self.units()}[placement.unit_id]
+        """The box a placement occupies in the vehicle (cm).
+
+        Raises:
+            KeyError: If the placement's unit is not a unit of this plan.
+        """
+        article = self.unit(placement.unit_id).article
         size = rotate(article.bounding_box(), placement.rotation.orientation)
         return Box(origin=placement.position, size=size)
 
     @property
     def has_errors(self) -> bool:
-        """True if any violation is an error: the plan must not be shown as valid."""
+        """True if any violation is an error.
+
+        Hard-constraint violations and unplaced mandatory units are always errors, so a plan
+        with ``has_errors`` false states no breach of a hard constraint. The validity verdict
+        shown to users comes from the independent validator (ADR-0004).
+        """
         return any(v.severity is Severity.ERROR for v in self.violations)
 
     def to_json(self) -> str:

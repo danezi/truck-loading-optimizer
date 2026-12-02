@@ -112,17 +112,20 @@ class Rotation(StrEnum):
     @classmethod
     def canonical(cls, orientation: Orientation) -> Rotation:
         """The canonical rotation of a permutation: y and z signs positive."""
-        return next(r for r in cls if r.orientation is orientation)
+        wanted = Orientation(orientation)
+        return next(r for r in cls if r.orientation == wanted)
 
     @classmethod
     def of(cls, orientation: Orientation, axis_signs: tuple[Sign, Sign, Sign]) -> Rotation:
         """The rotation with this permutation and these axis signs.
 
         Raises:
-            MirrorRotationError: If the combination is a mirror image, or a sign is not ±1.
+            MirrorRotationError: If the combination is a mirror image.
+            ValueError: If ``axis_signs`` is not three values of +1 or -1.
         """
-        if any(s not in (1, -1) for s in axis_signs):
-            raise MirrorRotationError(f"axis signs must be +1 or -1, got {axis_signs}")
+        values: tuple[object, ...] = tuple(axis_signs)  # checked at run time, not only typed
+        if len(values) != 3 or any(s not in (1, -1) for s in values):
+            raise ValueError(f"axis signs must be three values of +1 or -1, got {axis_signs}")
         parity = -1 if Orientation(orientation) in _ODD else 1
         if parity * axis_signs[0] * axis_signs[1] * axis_signs[2] != 1:
             raise MirrorRotationError(f"{orientation} with signs {axis_signs} is a mirror image")
@@ -133,13 +136,25 @@ class Rotation(StrEnum):
         return cls(value)
 
 
-def place_point(point: Point3, dimensions: Dimensions, rotation: Rotation) -> tuple[float, ...]:
-    """Offset of a point of the item from the minimum corner of the placed box (cm).
+def place_point(
+    point: Point3, dimensions: Dimensions, rotation: Rotation
+) -> tuple[float, float, float]:
+    """Offset of a point of the item from the minimum corner of the placed box (cm, MA-06).
 
     ``point`` is given in the item's own frame, from the corner of its bounding box closest to
     the origin (as the centre of gravity and handling points of an article are). For placed axis
     j with source dimension s: the offset is ``p[s]`` when the sign is +1 and ``dims[s] - p[s]``
     when it is -1 (ADR-0009).
+
+    Args:
+        point: The point in the item's own frame; it must lie inside ``dimensions`` (the
+            ``Article`` model guarantees this for its centre of gravity and points), otherwise
+            offsets can be negative.
+        dimensions: The item's bounding box in its own frame (cm).
+        rotation: The placement's rotation.
+
+    Returns:
+        The offset ``(x, y, z)`` in cm from the minimum corner of the placed box.
 
     Example:
         >>> d = Dimensions(length_cm=200, width_cm=100, height_cm=50)
@@ -147,7 +162,8 @@ def place_point(point: Point3, dimensions: Dimensions, rotation: Rotation) -> tu
         (80.0, 150.0, 10.0)
     """
     p, dims = point.as_tuple(), dimensions.as_tuple()
-    return tuple(
+    x, y, z = (
         p[s] if sign == 1 else dims[s] - p[s]
         for sign, s in zip(rotation.axis_signs, rotation.orientation.axis_sources, strict=True)
     )
+    return (x, y, z)

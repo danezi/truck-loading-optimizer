@@ -213,7 +213,7 @@ identically (QL-03).
 | `Placement` | unit, minimum corner in the vehicle, `rotation` (one of the 24, ADR-0009), loading rank, the units it rests on, the load it receives in N |
 | `UnplacedUnit` | unit and typed reason (`no_space`, `payload`, `axle_load`, `no_allowed_rotation`, `delivery_order`, `incompatible_goods`, …) with an optional detail (CA-06) |
 | `Violation` | typed code, severity (`error`, `warning`), message, units concerned, measured value and limit with their unit of measure |
-| `Provenance` | engine version, rule set and version, seed (OP-05) |
+| `Provenance` | engine version, rule set and version, seed, objective and parameters sorted by name (OP-05, QL-03) |
 
 Every reason and every violation code maps to the requirement IDs it traces to
 (`REASON_REQUIREMENTS`, `VIOLATION_REQUIREMENTS`); a test checks that each one exists in the
@@ -221,8 +221,13 @@ requirements index (OP-06). The placed size is derived from the article and the 
 stored, so the two cannot disagree.
 
 The model checks the bookkeeping only: every expanded unit is placed or unplaced exactly once;
-loading ranks run from 1 without gaps; a unit rests only on units placed before it; violations
-name existing units; a tractor goes only with a semi-trailer. Whether a placement is legal is
+loading ranks run from 1 without gaps; supports name placed units; violations name existing
+units; a tractor goes only with a semi-trailer. A violation of a hard constraint (§6.2) is
+always an error, and every unplaced mandatory unit has an error-level `mandatory_not_loaded`
+violation, so `has_errors` is false only for a plan that claims no breach. `supported_by` and
+`received_load_n` are the engine's claims: the validator derives supports and loads from the
+geometry and reports a unit loaded before its supports (ST-03), so the model accepts such a
+plan for the validator to judge. Whether a placement is legal is
 decided by the engine and, independently, by the validator. `LoadPlan.to_json()` gives the same
 bytes for the same plan every time: no timestamps and no unordered collections.
 
@@ -250,6 +255,6 @@ erDiagram
 | Measurement | Article, source (photo, LiDAR, station), values, confidence, validated by, date |
 | Load list (shipment) | Stops; lines with article, quantity, stop, group, priority, position wishes, dismantled form |
 | Load plan | Vehicle, shipments, objective, parameters, engine and rule versions, status |
-| Placement | Plan, item, position x/y/z, orientation, loading rank, supports, load received, securing instruction |
+| Placement | Plan, item, position x/y/z, rotation (ADR-0009), loading rank, supports, load received, securing instruction |
 | Rule set | Country or customer, version, effective date, content (weights, axles, ADR, compatibilities) |
 | Correction | Plan, user, action, reason, date |

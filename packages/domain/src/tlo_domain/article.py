@@ -80,7 +80,7 @@ __all__ = [
 ]
 
 _ALL = frozenset(Orientation)
-#: Orientations that keep the item on its base (original height along z).
+#: Orientations with the original height axis vertical; the rotation decides up or down.
 _UPRIGHT = frozenset(o for o in Orientation if o.keeps_height_vertical)
 #: Orientations that keep the original length horizontal (long goods, lying cylinders).
 _LENGTH_HORIZONTAL = frozenset(o for o in Orientation if o.value[2] != "L")
@@ -203,7 +203,7 @@ class PalletShape(_Shape):
         return self.size
 
     def admissible_orientations(self) -> frozenset[Orientation]:
-        """A pallet only turns on its base."""
+        """A pallet keeps its height axis vertical (and upright: ADR-0009)."""
         return _UPRIGHT
 
 

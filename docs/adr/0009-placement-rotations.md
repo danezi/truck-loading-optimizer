@@ -79,7 +79,7 @@ the meaning of the proposed permutation-plus-signs design while making mirror im
 to represent, and it gives the engine, the validator, the API and the web app one stable,
 explicit value to agree on.
 
-- **Value.** `tlo_domain.orientation.Rotation` is a string enumeration of the 24 proper
+- **Value.** `tlo_domain.rotation.Rotation` is a string enumeration of the 24 proper
   axis-aligned rotations. Each value lists, for the placed x, y and z axes in that order, a sign
   and the source dimension: `+L+W+H` is the item as described, `-W+L+H` is the item turned by
   90° to the left on the floor (seen from above), `+L-W-H` is the item upside down. The value
@@ -156,7 +156,8 @@ explicit value to agree on.
   placed box and keeps distances, and JSON round-trips are exact (OP-05).
 - A hypothesis property test checks that `place_point` agrees exactly with the matrix form and
   that every point inside the item stays inside the placed box.
-- Validator rule tests (MA-04) reject an upside-down item with "this way up" and an upright-only
+- Planned with the validator (P1.10) and the physics steps (P1.13, P1.15): validator rule
+  tests (MA-04) reject an upside-down item with "this way up" and an upright-only
   shape that is lying or upside down. A golden scenario with a machine whose CoG is off-centre,
   placed in its four rotations of one permutation, checks the axle loads (RE-01) and the tipping
   check (AR-04) against hand-computed values.

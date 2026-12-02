@@ -53,9 +53,11 @@ from tlo_domain.load_list import (
 )
 from tlo_domain.orientation import Orientation, distinct_orientations, rotate
 from tlo_domain.plan import (
+    HARD_CONSTRAINT_CODES,
     REASON_REQUIREMENTS,
     VIOLATION_REQUIREMENTS,
     LoadPlan,
+    Parameter,
     Placement,
     Provenance,
     Severity,
@@ -108,6 +110,7 @@ from tlo_domain.vehicle import (
 )
 
 __all__ = [
+    "HARD_CONSTRAINT_CODES",
     "MAX_UNITS",
     "PROJECT_NAME",
     "REASON_REQUIREMENTS",
@@ -162,6 +165,7 @@ __all__ = [
     "PackingGroup",
     "PalletShape",
     "PalletType",
+    "Parameter",
     "PhysicalState",
     "Placement",
     "Point3",

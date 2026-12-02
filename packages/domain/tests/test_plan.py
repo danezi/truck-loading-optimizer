@@ -44,7 +44,7 @@ LOAD_LIST = {
     "name": "Move",
     "lines": [
         {"id": "boxes", "article": box("MB"), "quantity": 3},
-        {"id": "bed", "article": box("BED", 200),
+        {"id": "bed", "article": box("BED", 200), "priority": "optional",
          "dismantled_parts": [{"article": box("FRAME", 190), "quantity": 2}]},
     ],
 }  # fmt: skip
@@ -117,7 +117,7 @@ def test_every_reason_and_violation_maps_to_existing_requirements() -> None:
 def test_unplaced_units_and_violations_carry_their_requirements() -> None:
     plan = pl.LoadPlan.model_validate(plan_data())
     assert plan.unplaced[0].requirement_ids == ("CA-01", "CA-06")
-    assert plan.violations[1].requirement_ids == ("RE-01",)
+    assert plan.violations[1].requirement_ids == ("RE-01", "FL-03")
     assert plan.has_errors
 
 
@@ -173,6 +173,7 @@ def test_dismantled_plan() -> None:
                                                  pl.UnplacedReason.LOWER_PRIORITY]  # fmt: skip
 
 
+@pytest.mark.req("OP-05")
 @pytest.mark.parametrize(
     ("ranks", "message"),
     [((1, 2, 2), "without gaps or repeats"), ((1, 2, 4), "without gaps"), ((0, 1, 2), "greater")],
@@ -185,22 +186,26 @@ def test_loading_ranks_run_from_one_without_gaps(ranks: tuple[int, ...], message
         pl.LoadPlan.model_validate(data)
 
 
+@pytest.mark.req("ST-03")
 @pytest.mark.parametrize(
     ("supported_by", "message"),
     [(["boxes/3"], "rest on itself"), (["boxes/2", "boxes/2"], "must not repeat"),
-     (["bed/1"], "not placed"), (["boxes/2"], None)],
+     (["bed/1"], "not placed")],
 )  # fmt: skip
-def test_supports_must_be_placed_earlier(supported_by: list[str], message: str | None) -> None:
+def test_supports_must_name_placed_units(supported_by: list[str], message: str) -> None:
     data = plan_data()
     data["placements"][2]["supported_by"] = supported_by
-    if message is None:
-        assert pl.LoadPlan.model_validate(data)
-        data["placements"][1]["loading_rank"], data["placements"][2]["loading_rank"] = 3, 2
-        with pytest.raises(ValidationError, match="loaded later"):
-            pl.LoadPlan.model_validate(data)
-    else:
-        with pytest.raises(ValidationError, match=message):
-            pl.LoadPlan.model_validate(data)
+    with pytest.raises(ValidationError, match=message):
+        pl.LoadPlan.model_validate(data)
+
+
+@pytest.mark.req("ST-03")
+def test_a_unit_loaded_before_its_support_reaches_the_validator() -> None:
+    # The validator must be able to receive and report this (P1.10), so the model accepts it.
+    data = plan_data()
+    data["placements"][2]["supported_by"] = ["boxes/2"]
+    data["placements"][1]["loading_rank"], data["placements"][2]["loading_rank"] = 3, 2
+    assert pl.LoadPlan.model_validate(data).placements[2].supported_by == ("boxes/2",)
 
 
 @pytest.mark.parametrize(
@@ -219,6 +224,7 @@ def test_inconsistent_violations_are_rejected(violation: dict[str, Any], message
         pl.Violation.model_validate({**base, **violation})
 
 
+@pytest.mark.req("OP-05", "QL-03")
 @pytest.mark.parametrize(
     ("provenance", "message"),
     [
@@ -226,6 +232,22 @@ def test_inconsistent_violations_are_rejected(violation: dict[str, Any], message
         ({"engine_version": "1.0.0", "seed": -1}, "greater than or equal to 0"),
         ({"engine_version": "1.0.0", "seed": 1, "rule_set_id": "EU"}, "go together"),
         ({"engine_version": "1.0.0"}, "seed"),
+        (
+            {
+                "engine_version": "1.0.0",
+                "seed": 1,
+                "parameters": [{"name": "b", "value": "1"}, {"name": "a", "value": "2"}],
+            },
+            "sorted",
+        ),
+        (
+            {
+                "engine_version": "1.0.0",
+                "seed": 1,
+                "parameters": [{"name": "a", "value": "1"}, {"name": "a", "value": "2"}],
+            },
+            "repeats",
+        ),
     ],
 )
 def test_provenance_is_complete(provenance: dict[str, Any], message: str) -> None:
@@ -238,3 +260,75 @@ def test_unknown_rotation_is_rejected() -> None:
     data["placements"][0]["rotation"] = "-L+W+H"  # a mirror image does not exist as a value
     with pytest.raises(ValidationError, match="rotation"):
         pl.LoadPlan.model_validate(data)
+
+
+@pytest.mark.req("QL-03")
+def test_objective_and_parameters_are_recorded() -> None:
+    parameters = [{"name": "min_support", "value": "0.75"}, {"name": "time_s", "value": "10"}]
+    provenance = {"engine_version": "0.1.0", "seed": 7, "objective": "volume",
+                  "parameters": parameters}  # fmt: skip
+    data = plan_data(provenance=provenance)
+    plan = pl.LoadPlan.model_validate(data)
+    assert plan.provenance.objective == "volume"
+    assert [p.name for p in plan.provenance.parameters] == ["min_support", "time_s"]
+
+
+@pytest.mark.req("QL-02")
+@pytest.mark.parametrize("code", sorted(pl.HARD_CONSTRAINT_CODES))
+def test_hard_constraint_violations_are_always_errors(code: pl.ViolationCode) -> None:
+    assert pl.Violation(code=code, severity=pl.Severity.ERROR, message="x")
+    with pytest.raises(ValidationError, match="always an error"):
+        pl.Violation(code=code, severity=pl.Severity.WARNING, message="x")
+
+
+@pytest.mark.req("SA-06", "CA-06")
+def test_an_unplaced_mandatory_unit_needs_an_error() -> None:
+    data = plan_data()
+    bed = {**LOAD_LIST["lines"][1], "priority": "mandatory"}
+    data["load_list"] = {**LOAD_LIST, "lines": [LOAD_LIST["lines"][0], bed]}
+    with pytest.raises(ValidationError, match="mandatory unit bed/1"):
+        pl.LoadPlan.model_validate(data)
+    data["violations"] = [*data["violations"], {"code": "mandatory_not_loaded", "severity":
+                          "error", "message": "bed not loaded", "unit_ids": ["bed/1"]}]  # fmt: skip
+    assert pl.LoadPlan.model_validate(data).has_errors
+
+
+def test_a_plan_without_errors() -> None:
+    data = plan_data(violations=[{"code": "estimated_data", "severity": "warning",
+                                  "message": "mass estimated"}])  # fmt: skip
+    assert not pl.LoadPlan.model_validate(data).has_errors
+
+
+@pytest.mark.req("LI-05")
+def test_placed_box_of_a_dismantled_unit_and_of_an_unknown_unit() -> None:
+    data = plan_data(dismantled_lines=["bed"], unplaced=[])
+    data["placements"].append({"unit_id": "bed/1/1/1", "position": {"x_cm": 100, "y_cm": 0,
+                               "z_cm": 0}, "rotation": "+L+W+H", "loading_rank": 4})  # fmt: skip
+    data["unplaced"] = [{"unit_id": "bed/1/1/2", "reason": "no_space"}]
+    plan = pl.LoadPlan.model_validate(data)
+    frame = next(p for p in plan.placements if p.unit_id == "bed/1/1/1")
+    assert plan.placed_box(frame).size.length_cm == 190
+    stranger = frame.model_copy(update={"unit_id": "sofa/1"})
+    with pytest.raises(KeyError, match="not a unit of this plan"):
+        plan.placed_box(stranger)
+
+
+@pytest.mark.req("OP-05")
+def test_json_is_identical_across_processes() -> None:
+    import os
+    import subprocess
+    import sys
+
+    here = str(Path(__file__).parent)
+    script = (
+        f"import sys; sys.path.insert(0, {here!r}); from test_plan import plan_data; "
+        "from tlo_domain.plan import LoadPlan; "
+        "print(LoadPlan.model_validate(plan_data()).to_json())"
+    )
+    outputs = set()
+    for seed in ("1", "12345"):
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                              env=env, check=True)  # fmt: skip
+        outputs.add(done.stdout)
+    assert len(outputs) == 1

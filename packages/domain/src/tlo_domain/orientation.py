@@ -42,7 +42,7 @@ class Orientation(StrEnum):
 
     @property
     def keeps_height_vertical(self) -> bool:
-        """True if the original height stays along z (the item stands on its base)."""
+        """True if the original height stays along z (up or down: see ``Rotation``)."""
         return self.value[2] == "H"
 
 
