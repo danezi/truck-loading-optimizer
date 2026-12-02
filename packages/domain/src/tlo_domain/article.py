@@ -515,9 +515,9 @@ class Packaging(DomainModel):
 class OrientationRules(DomainModel):
     """Orientations declared by the shipper (MA-04).
 
-    ``this_side_up`` keeps the original height vertical ("this way up", "do not lay flat"):
-    the six axis-aligned orientations never turn an item upside down, so both labels mean the
-    same here. ``allowed`` lists the permitted orientations when they are narrower, e.g. a glass
+    ``this_side_up`` requires an upright rotation: the original height vertical and pointing up
+    ("this way up", "do not lay flat"), so the item is neither lying nor upside down (ADR-0009).
+    ``allowed`` lists the permitted orientations when they are narrower, e.g. a glass
     pane that must stand on its edge (``None``: no restriction). The rules combine these with the
     shape's admissible orientations; an item with no remaining orientation cannot be placed.
 
