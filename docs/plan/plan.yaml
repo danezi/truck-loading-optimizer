@@ -426,7 +426,7 @@ steps:
       - Unit conversions round-trip within tolerance (property test)
     requirement_ids: [OP-05]
     depends_on: [P0.19]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
