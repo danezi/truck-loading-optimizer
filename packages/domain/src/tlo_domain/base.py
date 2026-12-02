@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, Strict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, Strict, model_validator
 
 __all__ = [
     "MAX_ABS_CM",
@@ -96,9 +96,15 @@ class DomainModel(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    @field_validator("*", mode="before")
+    @model_validator(mode="before")
     @classmethod
-    def _ordered_input(cls, value: object) -> object:
-        if isinstance(value, set | frozenset | Iterator):
-            raise ValueError("unordered or one-shot collections are not accepted; use a list")
-        return value
+    def _ordered_input(cls, data: object) -> object:
+        # Each nested model runs this check on its own input, so one level is enough. Only
+        # dict input is inspected: JSON, YAML and CSV parsers deliver dicts at the boundary.
+        if isinstance(data, dict):
+            for key, value in data.items():
+                if isinstance(value, set | frozenset | Iterator):
+                    raise ValueError(
+                        f"{key}: unordered or one-shot collections are not accepted; use a list"
+                    )
+        return data

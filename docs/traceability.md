@@ -14,9 +14,9 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 8 of 172 |
-| Must-have requirements with a test | 6 of 109 |
-| Must-have requirements due now | 6 |
+| Requirements with at least one test | 15 of 172 |
+| Must-have requirements with a test | 12 of 109 |
+| Must-have requirements due now | 12 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -32,13 +32,13 @@ has no test. See [testing](testing.md#requirement-traceability).
 | FL-07 | Forbidden or reduced zones: wheel arches, refrigeration unit, movable bulkheads, multi-temperature | M | 1 | yes | `packages/domain/tests/test_vehicle.py` test_a_zone_is_accepted_exactly_when_it_lies_inside_the_body<br>`packages/domain/tests/test_vehicle.py` test_body_temperature_range_is_consistent<br>`packages/domain/tests/test_vehicle.py` test_inconsistent_zones_are_rejected<br>`packages/domain/tests/test_vehicle.py` test_reefer_data<br>`packages/domain/tests/test_vehicle.py` test_temperature_compartments_must_not_overlap<br>`packages/domain/tests/test_vehicle.py` test_valid_vehicles_are_accepted_and_round_trip |
 | FL-08 | Library of standard vehicle models (trailer, mega, 7.5 t truck, 3.5 t van, 20'/40'/40' HC containers), copyable and adjustable | M | 1 |  | - |
 | FL-09 | Vehicle availability (site, date) and link with the TMS | C | 2 |  | - |
-| MA-01 | Article record: reference, name, load unit type, dimensions, gross weight, photos | M | 1 |  | - |
-| MA-02 | Content: category, fragility, sensitivity to humidity and temperature | M | 1 |  | - |
-| MA-03 | Packaging: type, compression strength (BCT or ECT), maximum bearable load | M | 1 |  | - |
-| MA-04 | Orientation: allowed rotations, 'this way up', lying down forbidden | M | 1 |  | - |
-| MA-05 | Stacking: stackable or not, maximum levels, maximum weight on top, 'nothing on top' | M | 1 |  | - |
-| MA-06 | Off-centre centre of gravity (machines, furniture) and handling points | S | 1 |  | - |
-| MA-07 | Dangerous goods: UN number, ADR class, packing group, quantities | M | 1 |  | - |
+| MA-01 | Article record: reference, name, load unit type, dimensions, gross weight, photos | M | 1 | yes | `packages/domain/tests/test_article.py` test_each_shape_yields_a_bounding_box_and_orientations<br>`packages/domain/tests/test_article.py` test_estimated_values_are_flagged<br>`packages/domain/tests/test_article.py` test_every_numeric_article_field_names_its_unit<br>`packages/domain/tests/test_article.py` test_every_shape_kind_is_tested<br>`packages/domain/tests/test_article.py` test_ibc_volume_is_bounded_by_the_adr_definition<br>`packages/domain/tests/test_article.py` test_pallet_base<br>`packages/domain/tests/test_article.py` test_pallet_base_size<br>`packages/domain/tests/test_article.py` test_photos_are_references<br>`packages/domain/tests/test_article.py` test_unknown_shape_kind_is_rejected<br>`packages/domain/tests/test_article.py` test_valid_article_round_trips |
+| MA-02 | Content: category, fragility, sensitivity to humidity and temperature | M | 1 | yes | `packages/domain/tests/test_article.py` test_inconsistent_contents_are_rejected<br>`packages/domain/tests/test_article.py` test_one_sided_temperature_ranges_are_accepted<br>`packages/domain/tests/test_article.py` test_undeclared_data_are_unknown_never_optimistic<br>`packages/domain/tests/test_article.py` test_valid_article_round_trips |
+| MA-03 | Packaging: type, compression strength (BCT or ECT), maximum bearable load | M | 1 | yes | `packages/domain/tests/test_article.py` test_implausible_packaging_is_rejected<br>`packages/domain/tests/test_article.py` test_measured_bct_on_any_packaging<br>`packages/domain/tests/test_article.py` test_undeclared_data_are_unknown_never_optimistic<br>`packages/domain/tests/test_article.py` test_valid_article_round_trips |
+| MA-04 | Orientation: allowed rotations, 'this way up', lying down forbidden | M | 1 | yes | `packages/domain/tests/test_article.py` test_a_cylinder_axis_keeps_its_direction<br>`packages/domain/tests/test_article.py` test_each_shape_yields_a_bounding_box_and_orientations<br>`packages/domain/tests/test_article.py` test_inconsistent_orientation_rules_are_rejected<br>`packages/domain/tests/test_article.py` test_long_goods_length_is_never_vertical<br>`packages/domain/tests/test_article.py` test_long_goods_never_stand_on_their_end<br>`packages/domain/tests/test_article.py` test_orientation_rules_are_data_for_the_rules<br>`packages/domain/tests/test_article.py` test_valid_article_round_trips |
+| MA-05 | Stacking: stackable or not, maximum levels, maximum weight on top, 'nothing on top' | M | 1 | yes | `packages/domain/tests/test_article.py` test_inconsistent_stacking_is_rejected<br>`packages/domain/tests/test_article.py` test_non_stackable_sets_both_restrictions<br>`packages/domain/tests/test_article.py` test_undeclared_data_are_unknown_never_optimistic<br>`packages/domain/tests/test_article.py` test_valid_article_round_trips |
+| MA-06 | Off-centre centre of gravity (machines, furniture) and handling points | S | 1 |  | `packages/domain/tests/test_article.py` test_centre_of_gravity_must_lie_inside_the_bounding_box<br>`packages/domain/tests/test_article.py` test_centre_of_gravity_uses_the_shape_bounding_box<br>`packages/domain/tests/test_article.py` test_item_points_must_lie_inside_the_bounding_box |
+| MA-07 | Dangerous goods: UN number, ADR class, packing group, quantities | M | 1 | yes | `packages/domain/tests/test_article.py` test_incomplete_or_wrong_dangerous_goods_are_rejected<br>`packages/domain/tests/test_article.py` test_valid_dangerous_goods |
 | MA-08 | Declared value and customer requirements (loading direction, accessibility) | C | 2 |  | - |
 | MA-09 | History: recorded damage and dimension corrections | S | 3 |  | - |
 | SA-01 | Automatic order import from ERP, WMS or TMS (API, EDI, file) | M | 2 |  | - |
@@ -139,7 +139,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | OP-02 | Computation time for up to 1,000 items | M | 1 |  | - |
 | OP-03 | Recomputation after a minor change | M | 1 |  | - |
 | OP-04 | Quality on public benchmark sets from the literature and on 50 real customer cases | M | 1 |  | - |
-| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
+| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_article.py` test_unordered_input_is_rejected_in_nested_article_fields<br>`packages/domain/tests/test_article.py` test_unordered_input_is_rejected_inside_the_shape_union<br>`packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed<br>`packages/domain/tests/test_vehicle.py` test_unordered_collections_are_rejected |
 | OP-06 | Explainability: reason for every unloaded item and every constrained choice | M | 1 |  | - |
 | OP-07 | Independent validation: a separate checking module re-checks every plan before publication | M | 1 |  | - |
 | VI-01 | Measure the three dimensions with a confidence score; human validation when confidence is low | M | 2 |  | - |

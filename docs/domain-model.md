@@ -122,6 +122,56 @@ Unknown values (floor data, tare distribution, wall strengths) stay `None`; the 
 them report the gap instead of assuming a value. Values from EN 12642, EN 12195-1, ISO standards
 and 96/53/EC are taken from secondary sources until the official texts are available.
 
+## Articles and load units (`tlo_domain.article`, MA-01 to MA-07)
+
+An `Article` is one kind of load unit: reference, designation, shape, gross mass (with its
+source: declared, measured or estimated), photos, contents, packaging, declared orientations
+and stacking limits, underside material, centre of gravity, handling and lashing points, and
+dangerous-goods data.
+
+| Shape (`kind`) | Bounding box | Orientations the geometry admits |
+| --- | --- | --- |
+| `box` (carton, crate, container, furniture) | the box | all six |
+| `pallet` (EUR 120 × 80, industrial 120 × 100, half 80 × 60, custom) | pallet with load; the base carries the load | upright only |
+| `cylinder`, axis `vertical` | diameter × diameter × length | upright only |
+| `cylinder`, axis `longitudinal` / `transverse` / `horizontal` | length × diameter × diameter | axis along x / along y / any horizontal |
+| `cylinder`, axis `any` | length × diameter × diameter | all six |
+| `long_goods` (tubes, profiles, panels) | the box, length the longest side | length never vertical |
+| `bag`, `ibc`, `machine`, `roll_cage` | the box | upright only |
+
+**Missing data are never optimistic (DM-03).** Content categories, fragility, moisture
+sensitivity, packaging type (`unknown`), stacking flags and the underside material default to
+"not declared"; the rules then apply the conservative assumption and flag it.
+
+- **Contents:** one or more categories (glass, liquid, food, animal feed, chemical…), fragility,
+  odour and soiling flags, and a temperature range that may be one-sided.
+- **Packaging:** type, flute, measured BCT in N, ECT in N/cm and board thickness. Values that
+  only a unit mistake can produce are rejected (ECT above 500 N/cm, thickness above 2 cm or
+  outside the plausible range of its flute), and the flute must match the wall type.
+- **Orientation:** `this_side_up` and an optional list of allowed orientations, which must not
+  contradict each other. An undeclared carton may be laid on its side; its measured BCT then no
+  longer applies and the strength rule uses the conservative default.
+- **Stacking:** `may_rest_on_others`, `nothing_on_top`, `max_levels` (load units of any kind
+  above it, plus one) and `max_load_on_top_kg`. "Non gerbable" sets both restrictions.
+- **Points:** the centre of gravity and the handling and lashing points are measured from the
+  bounding box corner in the item's own frame and must lie inside the bounding box.
+- **Dangerous goods:** UN number (four digits) and class are required. Classes 1, 2 and 7 never
+  carry a packing group; for the other classes it is optional here because some entries (e.g.
+  lithium batteries, UN 3480) have none. The per-UN check against ADR table A comes with the
+  ADR rules (P1.14); until then a missing packing group counts as the most severe case. Danger
+  labels (the primary label must belong to the class), classification code, tunnel code,
+  physical state, quantities, limited and excepted quantities are recorded too.
+
+Values from ADR, FEFCO and EPAL documents come from secondary sources until the official texts
+are available.
+
+!!! warning "Open decision for P1.05: rotations"
+    The six orientations are permutations of the axes. For an item with an off-centre centre
+    of gravity, a permutation such as `WLH` matches two physically different quarter-turns, so
+    the position of the centre of gravity after placement is ambiguous. The placement model of
+    P1.05 will record the actual quarter-turn (recommended) or the rules will take the worst
+    case over all variants; an ADR will record the choice.
+
 ## Main entities
 
 ```mermaid
