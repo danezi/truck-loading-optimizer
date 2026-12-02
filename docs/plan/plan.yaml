@@ -444,7 +444,7 @@ steps:
       - Every field carries its unit in its name or type
     requirement_ids: [FL-01, FL-02, FL-03, FL-04, FL-05, FL-06, FL-07]
     depends_on: [P1.01]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
