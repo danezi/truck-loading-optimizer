@@ -113,6 +113,8 @@ nav:
       - English: user-guide/en.md
       - Français: user-guide/fr.md
       - Deutsch: user-guide/de.md
+  - Reports:
+      - reports/phase-0-gate.md
   - Reference:
       - requirements.md
       - traceability.md
