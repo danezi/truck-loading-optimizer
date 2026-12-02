@@ -39,6 +39,18 @@ from tlo_domain.article import (
     UndersideMaterial,
 )
 from tlo_domain.base import DomainModel
+from tlo_domain.data_quality import (
+    DENSITY_KG_PER_M3,
+    FINDING_REQUIREMENTS,
+    DraftLine,
+    Finding,
+    FindingCode,
+    FindingSeverity,
+    check_load_list,
+    complete_drafts,
+    conservative_stacking,
+    estimated_data_violations,
+)
 from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.load_list import (
     MAX_UNITS,
@@ -129,6 +141,8 @@ from tlo_domain.vehicle import (
 )
 
 __all__ = [
+    "DENSITY_KG_PER_M3",
+    "FINDING_REQUIREMENTS",
     "HARD_CONSTRAINT_CODES",
     "MAX_UNITS",
     "OVERRIDE_PREFIX",
@@ -154,8 +168,12 @@ __all__ = [
     "Dimensions",
     "DismantledPart",
     "DomainModel",
+    "DraftLine",
     "Equipment",
     "ExpandedUnit",
+    "Finding",
+    "FindingCode",
+    "FindingSeverity",
     "Floor",
     "FloorMaterial",
     "FluteType",
@@ -225,11 +243,15 @@ __all__ = [
     "Wall",
     "Zone",
     "ZoneKind",
+    "check_load_list",
+    "complete_drafts",
+    "conservative_stacking",
     "convert_force",
     "convert_length",
     "convert_mass",
     "describe",
     "distinct_orientations",
+    "estimated_data_violations",
     "from_cm",
     "from_kg",
     "from_newton",

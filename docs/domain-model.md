@@ -291,6 +291,27 @@ period are refused. Why this resolution lives in the domain package is recorded 
 - Intermodal 44 t (3-axle tractor, container or swap body) is not modelled yet; the stricter
   40 t applies.
 
+## Data quality (`tlo_domain.data_quality`, SA-05, DM-01, DM-02, DM-03)
+
+The data are checked and completed before the engine runs, so that nothing is guessed silently.
+
+| Situation | Result |
+| --- | --- |
+| A draft line without complete dimensions (DM-01) | **blocking** finding; the line is left out of the list and never placed; the user is asked to measure or enter it |
+| A draft line without weight (DM-02) | weight = typical density of the content category × volume (the densest category if several); the article is marked `estimated`; the plan carries an `estimated_data` warning per line |
+| Density outside 10 to 8 000 kg/m³ (SA-05) | warning, e.g. a 2 m³ carton declared at 0.5 kg |
+| Estimated weight or dimensions | warning |
+| Unknown fragility (DM-03) | warning; stacking limited to one item on top carrying at most the article's own mass |
+| High fragility without a declaration | nothing on top |
+| Dismantled parts lighter than 90 % of the object | warning (it would understate payload and axle loads) |
+
+`conservative_stacking(article)` gives the limits to apply: a declared limit is kept, stricter
+ones are never relaxed, and unknown fragility never allows unlimited stacking. Typical densities
+per category (kg/m³): general 250, glass 600, liquid 900, electronics 250, food 400, animal feed
+600, pharmaceutical 250, chemical 900, heavy metal 2 000, textile 150, furniture 150. These and
+the thresholds are project assumptions, to be calibrated on the pilot's data. Like the rule sets
+(ADR-0010), this preparation is shared by the engine and the validator.
+
 ## Main entities
 
 ```mermaid
