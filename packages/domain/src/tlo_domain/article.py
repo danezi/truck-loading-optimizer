@@ -166,13 +166,15 @@ class PalletShape(_Shape):
         standard = self.pallet_type.base_cm
         given = (self.base_length_cm, self.base_width_cm)
         if standard is None:
-            if None in given:
+            base_length, base_width = given
+            if base_length is None or base_width is None:
                 raise ValueError("a custom pallet needs base_length_cm and base_width_cm")
-            length, width = given[0] or 0.0, given[1] or 0.0
+            length, width = base_length, base_width
         else:
             if any(v is not None for v in given) and given != standard:
                 raise ValueError(
-                    f"a {self.pallet_type} pallet base is {standard[0]:g} x {standard[1]:g}"
+                    f"a {self.pallet_type} pallet base is {standard[0]:g} x {standard[1]:g}; "
+                    "give both base sides with these values or neither"
                 )
             length, width = standard
         if length < width:
@@ -185,12 +187,16 @@ class PalletShape(_Shape):
             raise ValueError("base_height_cm must be below the total height")
         return self
 
+    @property
     def base_cm(self) -> tuple[float, float]:
         """Length and width of the base (cm), the area that carries the load."""
         standard = self.pallet_type.base_cm
         if standard is not None:
             return standard
-        return (self.base_length_cm or 0.0, self.base_width_cm or 0.0)
+        length, width = self.base_length_cm, self.base_width_cm
+        if length is None or width is None:  # pragma: no cover - rejected by the validator
+            raise ValueError("a custom pallet needs base_length_cm and base_width_cm")
+        return (length, width)
 
     def bounding_box(self) -> Dimensions:
         """The pallet with its load."""
@@ -251,7 +257,7 @@ class CylinderShape(_Shape):
 class LongGoodsShape(_Shape):
     """Long goods: tubes, profiles, timber, panels. Never placed on their end.
 
-    ``length_cm`` must be the longest side, so that "on its end" is unambiguous.
+    ``length_cm`` must be strictly the longest side, so that "on its end" is unambiguous.
     ``max_overhang_cm`` and ``min_supports`` are the shipper's limits for overhang and for the
     number of supports under the goods (§4.1).
     """
@@ -263,8 +269,8 @@ class LongGoodsShape(_Shape):
 
     @model_validator(mode="after")
     def _length_is_longest(self) -> Self:
-        if self.size.length_cm < max(self.size.width_cm, self.size.height_cm):
-            raise ValueError("long goods: length_cm must be the longest side")
+        if self.size.length_cm <= max(self.size.width_cm, self.size.height_cm):
+            raise ValueError("long goods: length_cm must be strictly the longest side")
         return self
 
     def bounding_box(self) -> Dimensions:
@@ -492,12 +498,16 @@ class Packaging(DomainModel):
             return self
         if self.flute is not None and self.flute not in flutes:
             raise ValueError(f"flute {self.flute} does not match a {self.type}")
-        if self.flute is not None and self.board_thickness_cm is not None:
-            low, high = _FLUTE_THICKNESS_CM[self.flute]
+        if self.board_thickness_cm is not None:
+            # Without a flute, the thickness must fit at least one flute of the wall type.
+            candidates = (self.flute,) if self.flute is not None else tuple(flutes)
+            low = min(_FLUTE_THICKNESS_CM[f][0] for f in candidates)
+            high = max(_FLUTE_THICKNESS_CM[f][1] for f in candidates)
             if not low <= self.board_thickness_cm <= high:
+                what = f"flute {self.flute}" if self.flute is not None else f"a {self.type}"
                 raise ValueError(
-                    f"board_thickness_cm {self.board_thickness_cm:g} is implausible for flute "
-                    f"{self.flute} ({low:g} to {high:g} cm); check the unit"
+                    f"board_thickness_cm {self.board_thickness_cm:g} is implausible for {what} "
+                    f"({low:g} to {high:g} cm); check the unit"
                 )
         return self
 
@@ -510,6 +520,9 @@ class OrientationRules(DomainModel):
     same here. ``allowed`` lists the permitted orientations when they are narrower, e.g. a glass
     pane that must stand on its edge (``None``: no restriction). The rules combine these with the
     shape's admissible orientations; an item with no remaining orientation cannot be placed.
+
+    An undeclared carton may be turned on its side; its measured BCT then no longer applies, and
+    the strength rule uses the conservative default for that direction.
     """
 
     this_side_up: Flag = False
@@ -522,6 +535,10 @@ class OrientationRules(DomainModel):
                 raise ValueError("allowed orientations must not be empty; omit the field instead")
             if len(set(self.allowed)) != len(self.allowed):
                 raise ValueError("allowed orientations must not repeat")
+            if self.this_side_up and not all(o.keeps_height_vertical for o in self.allowed):
+                raise ValueError(
+                    "this_side_up contradicts an allowed orientation that is not upright"
+                )
         return self
 
 
@@ -546,6 +563,10 @@ class Stacking(DomainModel):
             raise ValueError("nothing_on_top contradicts a positive max_load_on_top_kg")
         if self.nothing_on_top and self.max_levels not in (None, 1):
             raise ValueError("nothing_on_top contradicts max_levels above 1")
+        if self.max_levels == 1 and self.max_load_on_top_kg not in (None, 0):
+            raise ValueError(
+                "max_levels 1 (nothing above) contradicts a positive max_load_on_top_kg"
+            )
         return self
 
 
@@ -589,6 +610,7 @@ class TunnelCode(StrEnum):
     C = "C"
     C_D = "C/D"
     C_E = "C/E"
+    C5000D = "C5000D"
     D = "D"
     D_E = "D/E"
     E = "E"
@@ -604,6 +626,25 @@ class PhysicalState(StrEnum):
     ARTICLE = "article"
 
 
+#: Danger labels of ADR 5.2.2.2 (one label for divisions 1.1 to 1.3; radioactive 7A to 7E;
+#: 9A lithium batteries). Secondary source; verify.
+_LABEL_PATTERN = r"^(1(\.[4-6])?|2\.[1-3]|3|4\.[1-3]|5\.[12]|6\.[12]|7[ABCE]|8|9A?)$"
+
+#: Prefix of the primary label for classes whose labels differ from the class number.
+_LABEL_PREFIX = {
+    AdrClass.CLASS_1: "1",
+    AdrClass.CLASS_2: "2.",
+    AdrClass.CLASS_7: "7",
+    AdrClass.CLASS_9: "9",
+}
+
+
+def _primary_label_fits(label: str, adr_class: AdrClass) -> bool:
+    """True if ``label`` can be the primary danger label of ``adr_class``."""
+    prefix = _LABEL_PREFIX.get(adr_class)
+    return label.startswith(prefix) if prefix is not None else label == adr_class.value
+
+
 class DangerousGoods(DomainModel):
     """Dangerous-goods data of one load unit (MA-07).
 
@@ -615,10 +656,12 @@ class DangerousGoods(DomainModel):
     e.g. ``3``, ``6.1``); mixed-loading rules work on labels, not classes.
 
     Quantities are per load unit: net mass for solids, volume for liquids, gross mass for
-    articles; ``net_explosive_mass_kg`` for class 1.
+    articles; ``net_explosive_mass_kg`` for class 1. ``environmentally_hazardous`` defaults to
+    ``False`` because it is part of the shipper's declaration; the table A lookup (P1.14) will
+    flag entries where it is missing.
     """
 
-    un_number: Annotated[str, Strict(), Field(pattern=r"^\d{4}$")]
+    un_number: Annotated[str, Strict(), Field(pattern=r"^[0-9]{4}$")]
     adr_class: AdrClass
     classification_code: Annotated[str, Strict(), Field(pattern=r"^[0-9A-Z.]{1,8}$")] | None = None
     packing_group: PackingGroup | None = None
@@ -626,7 +669,7 @@ class DangerousGoods(DomainModel):
         Annotated[
             str,
             Strict(),
-            Field(pattern=r"^(1(\.[1-6])?|2\.[1-3]|3|4\.[1-3]|5\.[12]|6\.[12]|7[ABCE]?|8|9A?)$"),
+            Field(pattern=_LABEL_PATTERN),
         ],
         ...,
     ] = ()
@@ -650,6 +693,10 @@ class DangerousGoods(DomainModel):
             raise ValueError("a load unit is either a limited or an excepted quantity, not both")
         if len(set(self.labels)) != len(self.labels):
             raise ValueError("danger labels must not repeat")
+        if self.labels and not _primary_label_fits(self.labels[0], self.adr_class):
+            raise ValueError(
+                f"primary label {self.labels[0]} does not belong to class {self.adr_class}"
+            )
         return self
 
 

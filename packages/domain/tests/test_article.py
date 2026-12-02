@@ -55,10 +55,7 @@ def cylinder(axis: str, d: float = 120, length: float = 150) -> dict[str, Any]:
     return {"kind": "cylinder", "diameter_cm": d, "length_cm": length, "axis": axis}
 
 
-@pytest.mark.req("MA-01", "MA-04")
-@pytest.mark.parametrize(
-    ("shape", "box", "orientations"),
-    [
+SHAPE_CASES = [
         ({"kind": "box", "size": size(60, 40, 30)}, (60, 40, 30), ALL),
         ({"kind": "pallet", "pallet_type": "eur", "size": size(120, 80, 150)}, (120, 80, 150),
          UPRIGHT),
@@ -74,8 +71,11 @@ def cylinder(axis: str, d: float = 120, length: float = 150) -> dict[str, Any]:
         ({"kind": "machine", "size": size(200, 120, 160)}, (200, 120, 160), UPRIGHT),
         ({"kind": "roll_cage", "size": size(80, 72, 180), "has_brakes": True}, (80, 72, 180),
          UPRIGHT),
-    ],
-)  # fmt: skip
+]  # fmt: skip
+
+
+@pytest.mark.req("MA-01", "MA-04")
+@pytest.mark.parametrize(("shape", "box", "orientations"), SHAPE_CASES)
 def test_each_shape_yields_a_bounding_box_and_orientations(
     shape: dict[str, Any], box: tuple[float, float, float], orientations: frozenset[Ori]
 ) -> None:
@@ -84,11 +84,11 @@ def test_each_shape_yields_a_bounding_box_and_orientations(
     assert parsed.admissible_orientations() == orientations
 
 
+@pytest.mark.req("MA-01")
 def test_every_shape_kind_is_tested() -> None:
     union = typing.get_args(a.LoadUnitShape)[0]
     kinds = {t.model_fields["kind"].default for t in typing.get_args(union)}
-    assert kinds == {"box", "pallet", "cylinder", "long_goods", "bag", "ibc", "machine",
-                     "roll_cage"}  # fmt: skip
+    assert kinds == {case[0]["kind"] for case in SHAPE_CASES}
 
 
 @pytest.mark.req("MA-04")
@@ -124,6 +124,25 @@ def test_long_goods_never_stand_on_their_end() -> None:
     assert 600 not in heights
     with pytest.raises(ValidationError, match="longest side"):
         a.LongGoodsShape(size=Dimensions(length_cm=20, width_cm=600, height_cm=10))
+    with pytest.raises(ValidationError, match="strictly"):  # a square panel has no clear length
+        a.LongGoodsShape(size=Dimensions(length_cm=200, width_cm=200, height_cm=2))
+
+
+@pytest.mark.req("MA-04")
+@given(
+    length=st.floats(min_value=10, max_value=1300),
+    width_share=st.floats(min_value=0.01, max_value=0.99),
+    height_share=st.floats(min_value=0.01, max_value=0.99),
+)
+def test_long_goods_length_is_never_vertical(
+    length: float, width_share: float, height_share: float
+) -> None:
+    goods = a.LongGoodsShape(
+        size=Dimensions(length_cm=length, width_cm=length * width_share,
+                        height_cm=length * height_share)
+    )  # fmt: skip
+    for orientation in goods.admissible_orientations():
+        assert rotate(goods.bounding_box(), orientation).height_cm != length
 
 
 @pytest.mark.req("MA-01")
@@ -136,6 +155,8 @@ def test_long_goods_never_stand_on_their_end() -> None:
         ({"pallet_type": "industrial", "size": size(120, 99, 100)}, "smaller than"),
         ({"pallet_type": "eur", "size": size(120, 80, 100), "base_length_cm": 80,
           "base_width_cm": 120}, "base is 120 x 80"),
+        ({"pallet_type": "eur", "size": size(120, 80, 100), "base_length_cm": 120},
+         "both base sides"),
         ({"pallet_type": "custom", "size": size(110, 110, 100)}, "needs base_length_cm"),
         ({"pallet_type": "custom", "size": size(110, 110, 100), "base_length_cm": 80,
           "base_width_cm": 100}, "longer base side"),
@@ -148,22 +169,24 @@ def test_long_goods_never_stand_on_their_end() -> None:
 def test_pallet_base(pallet: dict[str, Any], message: str | None) -> None:
     data = {"kind": "pallet", **pallet}
     if message is None:
-        assert SHAPES.validate_python(data)
+        assert SHAPES.validate_python(data).bounding_box() == Dimensions(**pallet["size"])
     else:
         with pytest.raises(ValidationError, match=message):
             SHAPES.validate_python(data)
 
 
+@pytest.mark.req("MA-01")
 def test_pallet_base_size() -> None:
     eur = a.PalletShape(pallet_type=a.PalletType.EUR, size=Dimensions(length_cm=130,
                         width_cm=90, height_cm=100), fork_entry=a.ForkEntry.FOUR_WAY)  # fmt: skip
-    assert eur.base_cm() == (120, 80)
+    assert eur.base_cm == (120, 80)
     custom = a.PalletShape(pallet_type=a.PalletType.CUSTOM, base_length_cm=110,
                            base_width_cm=110, size=Dimensions(length_cm=110, width_cm=110,
                                                               height_cm=100))  # fmt: skip
-    assert custom.base_cm() == (110, 110)
+    assert custom.base_cm == (110, 110)
 
 
+@pytest.mark.req("MA-01")
 def test_unknown_shape_kind_is_rejected() -> None:
     with pytest.raises(ValidationError):
         SHAPES.validate_python({"kind": "sphere", "size": size(1, 1, 1)})
@@ -281,6 +304,10 @@ def test_item_points_must_lie_inside_the_bounding_box(
          "proper_shipping_name": "SULPHURIC ACID", "tunnel_code": "B1000C"},
         {"un_number": "1263", "adr_class": "3", "packing_group": "III", "tunnel_code": "-",
          "excepted_quantity": True},
+        {"un_number": "0081", "adr_class": "1", "classification_code": "1.1D", "labels": ["1"],
+         "tunnel_code": "B1000C"},
+        {"un_number": "0012", "adr_class": "1", "labels": ["1.4"], "tunnel_code": "C5000D"},
+        {"un_number": "1789", "adr_class": "8", "packing_group": "II", "labels": ["8", "6.1"]},
     ],
 )  # fmt: skip
 def test_valid_dangerous_goods(dangerous: dict[str, Any]) -> None:
@@ -304,6 +331,11 @@ def test_valid_dangerous_goods(dangerous: dict[str, Any]) -> None:
         ({"un_number": "1203", "adr_class": "3", "packing_group": "IV"}, "packing_group"),
         ({"un_number": "1203", "adr_class": "3", "tunnel_code": "A"}, "tunnel_code"),
         ({"un_number": "1203", "adr_class": "3", "labels": ["11"]}, "pattern"),
+        ({"un_number": "\u0661\u0662\u0660\u0663", "adr_class": "3"}, "pattern"),
+        ({"un_number": "0081", "adr_class": "1", "labels": ["1.1"]}, "pattern"),
+        ({"un_number": "2915", "adr_class": "7", "labels": ["7"]}, "pattern"),
+        ({"un_number": "1203", "adr_class": "3", "labels": ["8"]}, "does not belong"),
+        ({"un_number": "1950", "adr_class": "2", "labels": ["3"]}, "does not belong"),
         ({"un_number": "1203", "adr_class": "3", "labels": ["3", "3"]}, "must not repeat"),
         ({"un_number": "1203", "adr_class": "3", "net_explosive_mass_kg": 1}, "class 1 only"),
         ({"un_number": "1203", "adr_class": "3", "limited_quantity": True,
@@ -356,6 +388,8 @@ def test_one_sided_temperature_ranges_are_accepted(contents: dict[str, Any]) -> 
         ({"type": "single_wall_carton", "flute": "BC"}, "does not match"),
         ({"type": "double_wall_carton", "flute": "C"}, "does not match"),
         ({"type": "triple_wall_carton", "flute": "BC"}, "does not match"),
+        ({"type": "single_wall_carton", "board_thickness_cm": 1.5}, "implausible for a single"),
+        ({"type": "double_wall_carton", "board_thickness_cm": 0.15}, "implausible for a double"),
     ],
 )
 def test_implausible_packaging_is_rejected(packaging: dict[str, Any], message: str) -> None:
@@ -366,6 +400,7 @@ def test_implausible_packaging_is_rejected(packaging: dict[str, Any], message: s
 @pytest.mark.req("MA-03")
 def test_measured_bct_on_any_packaging() -> None:
     assert a.Packaging(type=a.PackagingType.WOODEN_CRATE, bct_n=50000).bct_n == 50000
+    assert a.Packaging(type=a.PackagingType.DOUBLE_WALL_CARTON, board_thickness_cm=0.7)
     carton = a.Packaging(type=a.PackagingType.SINGLE_WALL_CARTON, flute=a.FluteType.C,
                          board_thickness_cm=0.4, ect_n_per_cm=60)  # fmt: skip
     assert carton.flute is a.FluteType.C
@@ -374,7 +409,11 @@ def test_measured_bct_on_any_packaging() -> None:
 @pytest.mark.req("MA-04")
 @pytest.mark.parametrize(
     ("rules", "message"),
-    [({"allowed": []}, "must not be empty"), ({"allowed": ["LWH", "LWH"]}, "must not repeat")],
+    [
+        ({"allowed": []}, "must not be empty"),
+        ({"allowed": ["LWH", "LWH"]}, "must not repeat"),
+        ({"this_side_up": True, "allowed": ["HWL"]}, "contradicts"),
+    ],
 )
 def test_inconsistent_orientation_rules_are_rejected(rules: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
@@ -395,6 +434,7 @@ def test_orientation_rules_are_data_for_the_rules() -> None:
         ({"nothing_on_top": True, "max_load_on_top_kg": 5}, "max_load_on_top_kg"),
         ({"nothing_on_top": True, "max_levels": 2}, "max_levels"),
         ({"max_levels": 0}, "greater than or equal to 1"),
+        ({"max_levels": 1, "max_load_on_top_kg": 10}, "max_levels 1"),
     ],
 )
 def test_inconsistent_stacking_is_rejected(stacking: dict[str, Any], message: str) -> None:
@@ -409,6 +449,7 @@ def test_non_stackable_sets_both_restrictions() -> None:
     assert (stacking.may_rest_on_others, stacking.nothing_on_top) == (False, True)
 
 
+@pytest.mark.req("MA-01")
 def test_photos_are_references() -> None:
     article = a.Article.model_validate(article_data(photos=["photos/c-4030.jpg"]))
     assert article.photos == ("photos/c-4030.jpg",)
@@ -444,3 +485,27 @@ def test_every_numeric_article_field_names_its_unit() -> None:
         if _numeric(field.annotation) and not name.endswith(suffixes) and name not in dimensionless
     ]
     assert offenders == []
+
+
+@pytest.mark.req("OP-05")
+@pytest.mark.parametrize("container", [set, frozenset, iter])
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda c: article_data(contents={"categories": c(["glass"])}),
+        lambda c: article_data(orientation={"allowed": c(["LWH"])}),
+        lambda c: article_data(dangerous_goods={"un_number": "1203", "adr_class": "3",
+                                                "labels": c(["3"])}),
+        lambda c: article_data(handling_points=c([a.Point3(x_cm=0, y_cm=0, z_cm=0)])),
+    ],
+)  # fmt: skip
+def test_unordered_input_is_rejected_in_nested_article_fields(build: Any, container: Any) -> None:
+    with pytest.raises(ValidationError, match="use a list"):
+        a.Article.model_validate(build(container))
+
+
+@pytest.mark.req("OP-05")
+def test_unordered_input_is_rejected_inside_the_shape_union() -> None:
+    with pytest.raises(ValidationError, match="use a list"):
+        SHAPES.validate_python({"kind": "long_goods", "size": size(600, 20, 10),
+                                "max_overhang_cm": 5, "extra": {1, 2}})  # fmt: skip

@@ -148,7 +148,9 @@ sensitivity, packaging type (`unknown`), stacking flags and the underside materi
 - **Packaging:** type, flute, measured BCT in N, ECT in N/cm and board thickness. Values that
   only a unit mistake can produce are rejected (ECT above 500 N/cm, thickness above 2 cm or
   outside the plausible range of its flute), and the flute must match the wall type.
-- **Orientation:** `this_side_up` and an optional list of allowed orientations.
+- **Orientation:** `this_side_up` and an optional list of allowed orientations, which must not
+  contradict each other. An undeclared carton may be laid on its side; its measured BCT then no
+  longer applies and the strength rule uses the conservative default.
 - **Stacking:** `may_rest_on_others`, `nothing_on_top`, `max_levels` (load units of any kind
   above it, plus one) and `max_load_on_top_kg`. "Non gerbable" sets both restrictions.
 - **Points:** the centre of gravity and the handling and lashing points are measured from the
@@ -157,8 +159,8 @@ sensitivity, packaging type (`unknown`), stacking flags and the underside materi
   carry a packing group; for the other classes it is optional here because some entries (e.g.
   lithium batteries, UN 3480) have none. The per-UN check against ADR table A comes with the
   ADR rules (P1.14); until then a missing packing group counts as the most severe case. Danger
-  labels, classification code, tunnel code, physical state, quantities, limited and excepted
-  quantities are recorded too.
+  labels (the primary label must belong to the class), classification code, tunnel code,
+  physical state, quantities, limited and excepted quantities are recorded too.
 
 Values from ADR, FEFCO and EPAL documents come from secondary sources until the official texts
 are available.

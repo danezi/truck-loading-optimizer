@@ -99,7 +99,8 @@ class DomainModel(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _ordered_input(cls, data: object) -> object:
-        # Each nested model runs this check on its own input, so one level is enough.
+        # Each nested model runs this check on its own input, so one level is enough. Only
+        # dict input is inspected: JSON, YAML and CSV parsers deliver dicts at the boundary.
         if isinstance(data, dict):
             for key, value in data.items():
                 if isinstance(value, set | frozenset | Iterator):
