@@ -165,12 +165,12 @@ sensitivity, packaging type (`unknown`), stacking flags and the underside materi
 Values from ADR, FEFCO and EPAL documents come from secondary sources until the official texts
 are available.
 
-!!! warning "Open decision for P1.05: rotations"
-    The six orientations are permutations of the axes. For an item with an off-centre centre
-    of gravity, a permutation such as `WLH` matches two physically different quarter-turns, so
-    the position of the centre of gravity after placement is ambiguous. The placement model of
-    P1.05 will record the actual quarter-turn (recommended) or the rules will take the worst
-    case over all variants; an ADR will record the choice.
+**Rotations of placed items.** The six orientations are axis permutations: they fix the placed
+size, not the physical pose. Each permutation matches four rotations (differing by half turns),
+so a placement records one of the 24 rotations (`Rotation`, e.g. `+L+W+H`, `-W+L+H`), which
+fixes where the centre of gravity and the handling and lashing points end up and whether the
+item is upright, upside down or lying. "This way up" and upright-only shapes require an upright
+rotation. The design is recorded in [ADR-0009](adr/0009-placement-rotations.md).
 
 ## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, SA-06, SA-07)
 
@@ -202,6 +202,35 @@ whether a plan respects the delivery order is a rule of the engine and the valid
 - The data-quality check (P1.07) will warn when the parts of a dismantled form weigh much less
   than the assembled object, which would understate payload and axle loads.
 
+## Load plans (`tlo_domain.plan`, CA-06, OP-05, OP-06, QL-03)
+
+A `LoadPlan` holds its inputs (vehicle, optional tractor, load list, dismantled lines), its
+results and its provenance, so that an archived plan can be recomputed and re-checked
+identically (QL-03).
+
+| Part | Content |
+| --- | --- |
+| `Placement` | unit, minimum corner in the vehicle, `rotation` (one of the 24, ADR-0009), loading rank, the units it rests on, the load it receives in N |
+| `UnplacedUnit` | unit and typed reason (`no_space`, `payload`, `axle_load`, `no_allowed_rotation`, `delivery_order`, `incompatible_goods`, …) with an optional detail (CA-06) |
+| `Violation` | typed code, severity (`error`, `warning`), message, units concerned, measured value and limit with their unit of measure |
+| `Provenance` | engine version, rule set and version, seed, objective and parameters sorted by name (OP-05, QL-03) |
+
+Every reason and every violation code maps to the requirement IDs it traces to
+(`REASON_REQUIREMENTS`, `VIOLATION_REQUIREMENTS`); a test checks that each one exists in the
+requirements index (OP-06). The placed size is derived from the article and the rotation, never
+stored, so the two cannot disagree.
+
+The model checks the bookkeeping only: every expanded unit is placed or unplaced exactly once;
+loading ranks run from 1 without gaps; supports name placed units; violations name existing
+units; a tractor goes only with a semi-trailer. A violation of a hard constraint (§6.2) is
+always an error, and every unplaced mandatory unit has an error-level `mandatory_not_loaded`
+violation, so `has_errors` is false only for a plan that claims no breach. `supported_by` and
+`received_load_n` are the engine's claims: the validator derives supports and loads from the
+geometry and reports a unit loaded before its supports (ST-03), so the model accepts such a
+plan for the validator to judge. Whether a placement is legal is
+decided by the engine and, independently, by the validator. `LoadPlan.to_json()` gives the same
+bytes for the same plan every time: no timestamps and no unordered collections.
+
 ## Main entities
 
 ```mermaid
@@ -226,6 +255,6 @@ erDiagram
 | Measurement | Article, source (photo, LiDAR, station), values, confidence, validated by, date |
 | Load list (shipment) | Stops; lines with article, quantity, stop, group, priority, position wishes, dismantled form |
 | Load plan | Vehicle, shipments, objective, parameters, engine and rule versions, status |
-| Placement | Plan, item, position x/y/z, orientation, loading rank, supports, load received, securing instruction |
+| Placement | Plan, item, position x/y/z, rotation (ADR-0009), loading rank, supports, load received, securing instruction |
 | Rule set | Country or customer, version, effective date, content (weights, axles, ADR, compatibilities) |
 | Correction | Plan, user, action, reason, date |
