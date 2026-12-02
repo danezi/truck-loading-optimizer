@@ -332,3 +332,20 @@ def test_json_is_identical_across_processes() -> None:
                               env=env, check=True)  # fmt: skip
         outputs.add(done.stdout)
     assert len(outputs) == 1
+
+
+@pytest.mark.req("DM-01", "CA-06")
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"excluded_lines": [{"line_id": "boxes", "designation": "x", "quantity": 1,
+                              "priority": "optional"}]}, "both excluded and in the load list"),
+        ({"excluded_lines": [{"line_id": "sofa", "designation": "x", "quantity": 1,
+                              "priority": "optional"}] * 2}, "must not repeat"),
+        ({"violations": [{"code": "crush", "severity": "error", "message": "x",
+                          "line_ids": ["sofa"]}]}, "unknown line sofa"),
+    ],
+)  # fmt: skip
+def test_excluded_lines_are_consistent(change: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        pl.LoadPlan.model_validate(plan_data(**change))

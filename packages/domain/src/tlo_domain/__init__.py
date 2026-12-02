@@ -40,16 +40,18 @@ from tlo_domain.article import (
 )
 from tlo_domain.base import DomainModel
 from tlo_domain.data_quality import (
-    DENSITY_KG_PER_M3,
     FINDING_REQUIREMENTS,
+    DraftCompletion,
     DraftLine,
     Finding,
     FindingCode,
     FindingSeverity,
+    StackingLimits,
     check_load_list,
     complete_drafts,
     conservative_stacking,
     estimated_data_violations,
+    excluded_line_violations,
 )
 from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.load_list import (
@@ -69,6 +71,7 @@ from tlo_domain.plan import (
     HARD_CONSTRAINT_CODES,
     REASON_REQUIREMENTS,
     VIOLATION_REQUIREMENTS,
+    ExcludedLine,
     LoadPlan,
     Parameter,
     Placement,
@@ -88,6 +91,7 @@ from tlo_domain.rotation import (
 from tlo_domain.rules import (
     OVERRIDE_PREFIX,
     AccelerationCoefficients,
+    DensityBands,
     LegalWeights,
     PackagingFactors,
     Policy,
@@ -141,7 +145,6 @@ from tlo_domain.vehicle import (
 )
 
 __all__ = [
-    "DENSITY_KG_PER_M3",
     "FINDING_REQUIREMENTS",
     "HARD_CONSTRAINT_CODES",
     "MAX_UNITS",
@@ -165,11 +168,14 @@ __all__ = [
     "CylinderShape",
     "DangerousGoods",
     "DataSource",
+    "DensityBands",
     "Dimensions",
     "DismantledPart",
     "DomainModel",
+    "DraftCompletion",
     "DraftLine",
     "Equipment",
+    "ExcludedLine",
     "ExpandedUnit",
     "Finding",
     "FindingCode",
@@ -223,6 +229,7 @@ __all__ = [
     "Severity",
     "SourcedValue",
     "Stacking",
+    "StackingLimits",
     "Stop",
     "StowageParameters",
     "Stricter",
@@ -252,6 +259,7 @@ __all__ = [
     "describe",
     "distinct_orientations",
     "estimated_data_violations",
+    "excluded_line_violations",
     "from_cm",
     "from_kg",
     "from_newton",

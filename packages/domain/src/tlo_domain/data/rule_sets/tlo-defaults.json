@@ -67,5 +67,117 @@
       "source": "Project assumption: any gap at the front wall cancels its blocking effect (AR-02, domain-expert review; verify)",
       "verified": false
     }
+  },
+  "densities": {
+    "general_low_kg_per_m3": {
+      "value": 100,
+      "source": "Project assumption, about P10/P90 of packed general freight, e.g. book boxes up to 600; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "general_high_kg_per_m3": {
+      "value": 600,
+      "source": "Project assumption, about P10/P90 of packed general freight, e.g. book boxes up to 600; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "glass_low_kg_per_m3": {
+      "value": 300,
+      "source": "Project assumption, about P10/P90 of packed glassware to flat glass at about 2 500; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "glass_high_kg_per_m3": {
+      "value": 2500,
+      "source": "Project assumption, about P10/P90 of packed glassware to flat glass at about 2 500; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "liquid_low_kg_per_m3": {
+      "value": 700,
+      "source": "Project assumption, about P10/P90 of beverages and oils to acids up to 1 800; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "liquid_high_kg_per_m3": {
+      "value": 1800,
+      "source": "Project assumption, about P10/P90 of beverages and oils to acids up to 1 800; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "electronics_low_kg_per_m3": {
+      "value": 150,
+      "source": "Project assumption, about P10/P90 of consumer devices to UPS and battery units at 500 to 1 500; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "electronics_high_kg_per_m3": {
+      "value": 1500,
+      "source": "Project assumption, about P10/P90 of consumer devices to UPS and battery units at 500 to 1 500; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "food_low_kg_per_m3": {
+      "value": 200,
+      "source": "Project assumption, about P10/P90 of packed food; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "food_high_kg_per_m3": {
+      "value": 1000,
+      "source": "Project assumption, about P10/P90 of packed food; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "animal_feed_low_kg_per_m3": {
+      "value": 300,
+      "source": "Project assumption, about P10/P90 of bagged feed; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "animal_feed_high_kg_per_m3": {
+      "value": 800,
+      "source": "Project assumption, about P10/P90 of bagged feed; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "pharmaceutical_low_kg_per_m3": {
+      "value": 100,
+      "source": "Project assumption, about P10/P90 of packed pharmaceuticals; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "pharmaceutical_high_kg_per_m3": {
+      "value": 600,
+      "source": "Project assumption, about P10/P90 of packed pharmaceuticals; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "chemical_low_kg_per_m3": {
+      "value": 700,
+      "source": "Project assumption, about P10/P90 of packed chemicals up to acids at 1 800; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "chemical_high_kg_per_m3": {
+      "value": 1800,
+      "source": "Project assumption, about P10/P90 of packed chemicals up to acids at 1 800; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "heavy_metal_low_kg_per_m3": {
+      "value": 1000,
+      "source": "Project assumption, about P10/P90 of metal parts to solid steel at 7 850; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "heavy_metal_high_kg_per_m3": {
+      "value": 7900,
+      "source": "Project assumption, about P10/P90 of metal parts to solid steel at 7 850; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "textile_low_kg_per_m3": {
+      "value": 50,
+      "source": "Project assumption, about P10/P90 of loose to pressed textiles; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "textile_high_kg_per_m3": {
+      "value": 400,
+      "source": "Project assumption, about P10/P90 of loose to pressed textiles; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "furniture_low_kg_per_m3": {
+      "value": 50,
+      "source": "Project assumption, about P10/P90 of assembled to flat-packed furniture; to be calibrated on the pilot's data",
+      "verified": false
+    },
+    "furniture_high_kg_per_m3": {
+      "value": 500,
+      "source": "Project assumption, about P10/P90 of assembled to flat-packed furniture; to be calibrated on the pilot's data",
+      "verified": false
+    }
   }
 }

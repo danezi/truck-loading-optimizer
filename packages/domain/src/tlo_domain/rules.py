@@ -43,6 +43,7 @@ from tlo_domain.load_list import Identifier
 __all__ = [
     "OVERRIDE_PREFIX",
     "AccelerationCoefficients",
+    "DensityBands",
     "LegalWeights",
     "PackagingFactors",
     "Policy",
@@ -314,8 +315,173 @@ class SecuringFactors(_Section):
     )
 
 
+class DensityBands(_Section):
+    """Densities per content category in kg/m³, to estimate a missing weight (DM-02).
+
+    Each category has a low and a high value; the estimate carries both so that every rule can
+    take the conservative end (ADR-0011). A category without values cannot be estimated: the
+    item's weight must be entered.
+    """
+
+    general_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of general (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    general_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of general (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    glass_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of glass (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    glass_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of glass (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    liquid_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of liquid (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    liquid_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of liquid (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    electronics_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of electronics (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    electronics_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of electronics (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    food_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of food (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    food_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of food (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    animal_feed_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of animal feed (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    animal_feed_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of animal feed (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    pharmaceutical_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of pharmaceutical (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    pharmaceutical_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of pharmaceutical (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    chemical_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of chemical (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    chemical_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of chemical (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    heavy_metal_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of heavy metal (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    heavy_metal_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of heavy metal (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    textile_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of textile (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    textile_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of textile (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+    furniture_low_kg_per_m3: SourcedValue | None = _field(
+        _L,
+        "Low density of furniture (minimum axle loads, own-mass allowances)",
+        low=1.0,
+        high=25_000.0,
+    )
+    furniture_high_kg_per_m3: SourcedValue | None = _field(
+        _H,
+        "High density of furniture (payload, overload, crushing, securing)",
+        low=1.0,
+        high=25_000.0,
+    )
+
+    def band(self, category: str) -> tuple[SourcedValue, SourcedValue] | None:
+        """``(low, high)`` density of a category, or ``None`` if either is missing."""
+        low = getattr(self, f"{category}_low_kg_per_m3", None)
+        high = getattr(self, f"{category}_high_kg_per_m3", None)
+        if low is None or high is None:
+            return None
+        return (low, high)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        for name in type(self).model_fields:
+            if not name.endswith("_low_kg_per_m3"):
+                continue
+            category = name.removesuffix("_low_kg_per_m3")
+            low = getattr(self, name)
+            high = getattr(self, f"{category}_high_kg_per_m3")
+            # Both ends or none: otherwise a combination could end with low above high.
+            if (low is None) != (high is None):
+                raise ValueError(f"{category}: give both density values or none")
+            if low is not None and high is not None and low.value > high.value:
+                raise ValueError(f"{name} is above its high value")
+        return self
+
+
 #: The sections of a rule set, in order.
-_SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing")
+_SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing", "densities")
 
 
 class RuleSetKind(StrEnum):
@@ -349,6 +515,7 @@ class RuleSet(DomainModel):
     packaging: PackagingFactors = PackagingFactors()
     stowage: StowageParameters = StowageParameters()
     securing: SecuringFactors = SecuringFactors()
+    densities: DensityBands = DensityBands()
     components: tuple[Annotated[str, Strict(), Field(max_length=120)], ...] = ()
 
     @model_validator(mode="after")
