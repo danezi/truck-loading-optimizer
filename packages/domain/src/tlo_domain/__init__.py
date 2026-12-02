@@ -40,11 +40,13 @@ from tlo_domain.article import (
 from tlo_domain.base import DomainModel
 from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.load_list import (
+    MAX_UNITS,
     DismantledPart,
+    ExpandedUnit,
     LineVariant,
     LoadLine,
     LoadList,
-    LoadUnit,
+    LoadListExpansionError,
     PositionWish,
     Priority,
     Stop,
@@ -88,6 +90,7 @@ from tlo_domain.vehicle import (
 )
 
 __all__ = [
+    "MAX_UNITS",
     "PROJECT_NAME",
     "UNITS",
     "AdrClass",
@@ -108,6 +111,7 @@ __all__ = [
     "DismantledPart",
     "DomainModel",
     "Equipment",
+    "ExpandedUnit",
     "Floor",
     "FloorMaterial",
     "FluteType",
@@ -121,7 +125,7 @@ __all__ = [
     "LoadCurvePoint",
     "LoadLine",
     "LoadList",
-    "LoadUnit",
+    "LoadListExpansionError",
     "LoadUnitShape",
     "LongGoodsShape",
     "MachineShape",

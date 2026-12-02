@@ -1,4 +1,4 @@
-"""Load lists: lines, stops, priorities and their expansion into load units.
+"""Load lists: lines, stops, priorities and their expansion into expanded units.
 
 Requirements: LI-01, LI-04, LI-05, SA-06, SA-07.
 
@@ -7,13 +7,19 @@ quantity and remarks (LI-01), grouped by stop, customer or room (LI-04), with a 
 (SA-06), optional position wishes (SA-07) and, for objects that can be dismantled, the parts of
 the dismantled form (LI-05).
 
-The optimizer does not place lines but individual load units. :meth:`LoadList.expand` turns the
-list into :class:`LoadUnit` values in a fixed order with stable identifiers, so that the same
-list always gives the same units in the same order (OP-05).
+The optimizer does not place lines but individual items. :meth:`LoadList.expand` turns the list
+into :class:`ExpandedUnit` values (not to be confused with an article's shape) in a fixed order
+with stable identifiers, so that the same list always gives the same units in the same order
+(OP-05). A list expands to at most :data:`MAX_UNITS` units, so that a hostile or mistaken input
+cannot exhaust memory.
 
 Stops are numbered in delivery order: stop 1 is unloaded first, so it is loaded last, near the
-doors. Whether a plan respects that order is a rule of the engine and the validator (LI-04,
-ADR-0004); this module only guarantees that every unit names an existing stop.
+doors. Sequence numbers may have gaps, and stops no line uses are allowed. Whether a plan
+respects the order is a rule of the engine and the validator (LI-04, ADR-0004); this module
+only guarantees that every unit names an existing stop.
+
+Identifiers are case-sensitive (``S1`` and ``s1`` are two stops), at most 64 characters, and
+never contain ``/``, which separates the parts of a unit identifier.
 """
 
 from __future__ import annotations
@@ -24,24 +30,34 @@ from typing import Annotated, Self
 from pydantic import Field, Strict, model_validator
 
 from tlo_domain.article import Article
-from tlo_domain.base import Count, DomainModel, Label
+from tlo_domain.base import DomainModel, Label
 
 __all__ = [
+    "MAX_UNITS",
     "DismantledPart",
+    "ExpandedUnit",
     "LineVariant",
     "LoadLine",
     "LoadList",
-    "LoadUnit",
+    "LoadListExpansionError",
     "PositionWish",
     "Priority",
     "Stop",
 ]
 
-#: Largest quantity on one line; larger orders are split into several lines.
-_MAX_QUANTITY = 10_000
+#: Largest number of units a list may expand to. The performance target is 500 items per plan
+#: (NF-03); the cap leaves a wide margin while bounding memory and computing time.
+MAX_UNITS = 10_000
 
-#: Separator of the parts of a load unit identifier.
-_ID_SEPARATOR = "/"
+#: Largest quantity on one line.
+_MAX_QUANTITY = MAX_UNITS
+
+#: Separator of the parts of a unit identifier.
+_SEP = "/"
+
+
+class LoadListExpansionError(ValueError):
+    """Raised when a list cannot be expanded: unknown line, no dismantled form, too many units."""
 
 
 class Priority(StrEnum):
@@ -72,15 +88,18 @@ _CONFLICTING_WISHES = (
     frozenset({PositionWish.LEFT_SIDE, PositionWish.RIGHT_SIDE}),
 )
 
-#: An identifier: letters, digits and a few separators, no ``/`` (used in unit identifiers).
+#: An identifier: letters, digits and ``. _ : -``, at most 64 characters, never ``/``.
 Identifier = Annotated[str, Strict(), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")]
+
+Quantity = Annotated[int, Strict(), Field(ge=1, le=_MAX_QUANTITY)]
+StopSequence = Annotated[int, Strict(), Field(ge=1, le=1000)]
 
 
 class Stop(DomainModel):
     """A delivery stop. ``sequence`` 1 is the first stop to be unloaded."""
 
     id: Identifier
-    sequence: Annotated[Count, Field(ge=1, le=1000)]
+    sequence: StopSequence
     name: Label | None = None
 
 
@@ -88,7 +107,7 @@ class DismantledPart(DomainModel):
     """One part of the dismantled form of an object (LI-05), e.g. a bed frame side."""
 
     article: Article
-    quantity: Annotated[Count, Field(ge=1, le=1000)] = 1
+    quantity: Annotated[int, Strict(), Field(ge=1, le=1000)] = 1
 
 
 class LineVariant(StrEnum):
@@ -109,13 +128,13 @@ class LoadLine(DomainModel):
 
     id: Identifier
     article: Article
-    quantity: Annotated[Count, Field(ge=1, le=_MAX_QUANTITY)] = 1
+    quantity: Quantity = 1
     stop_id: Identifier | None = None
     group: Label | None = None
     priority: Priority = Priority.MANDATORY
     position_wishes: tuple[PositionWish, ...] = ()
     remarks: Annotated[str, Strict(), Field(max_length=1000)] | None = None
-    dismantled_parts: tuple[DismantledPart, ...] | None = None
+    dismantled_parts: tuple[DismantledPart, ...] | None = Field(default=None, max_length=100)
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -130,30 +149,51 @@ class LoadLine(DomainModel):
             raise ValueError(f"line {self.id}: a dismantled form needs at least one part")
         return self
 
+    def unit_count(self, dismantled: bool) -> int:
+        """Number of units this line expands to, assembled or dismantled."""
+        if not dismantled or self.dismantled_parts is None:
+            return self.quantity
+        return self.quantity * sum(part.quantity for part in self.dismantled_parts)
 
-class LoadUnit(DomainModel):
+
+class ExpandedUnit(DomainModel):
     """One physical item to place, produced by :meth:`LoadList.expand`.
 
     ``id`` is stable: ``<line>/<n>`` for the n-th unit of a line (1-based) and
-    ``<line>/<n>/<part>/<m>`` for the m-th copy of a part of the n-th dismantled object.
+    ``<line>/<n>/<part>/<m>`` for the m-th copy of part ``part`` of the n-th dismantled object.
+    ``remarks`` carries the handling notes of the line to the step card.
     """
 
-    id: Annotated[str, Strict(), Field(min_length=1, max_length=300)]
+    id: Annotated[str, Strict(), Field(min_length=3, max_length=300)]
     line_id: Identifier
     article: Article
     stop_id: Identifier | None
-    stop_sequence: Annotated[Count, Field(ge=1, le=1000)] | None
+    stop_sequence: StopSequence | None
     group: Label | None
     priority: Priority
     position_wishes: tuple[PositionWish, ...]
+    remarks: Annotated[str, Strict(), Field(max_length=1000)] | None
     variant: LineVariant
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if (self.stop_id is None) != (self.stop_sequence is None):
+            raise ValueError(f"unit {self.id}: stop_id and stop_sequence go together")
+        parts = self.id.split(_SEP)
+        expected = 2 if self.variant is LineVariant.ASSEMBLED else 4
+        if parts[0] != self.line_id or len(parts) != expected:
+            raise ValueError(f"unit {self.id}: id does not match line {self.line_id} and variant")
+        if not all(p.isdecimal() and not p.startswith("0") for p in parts[1:]):
+            raise ValueError(f"unit {self.id}: unit numbers must be positive integers")
+        return self
 
 
 class LoadList(DomainModel):
     """A load list: stops and lines (LI-01, LI-04).
 
     Stops must have unique identifiers and unique sequence numbers. When the list has stops,
-    every line must name one of them; a list without stops has a single destination.
+    every line must name one of them; a list without stops has a single destination. The
+    assembled list may not exceed :data:`MAX_UNITS` units.
 
     Example:
         >>> from tlo_domain.article import BoxShape
@@ -168,8 +208,8 @@ class LoadList(DomainModel):
     """
 
     name: Label
-    stops: tuple[Stop, ...] = ()
-    lines: tuple[LoadLine, ...] = Field(min_length=1)
+    stops: tuple[Stop, ...] = Field(default=(), max_length=1000)
+    lines: tuple[LoadLine, ...] = Field(min_length=1, max_length=2000)
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -188,14 +228,17 @@ class LoadList(DomainModel):
                 raise ValueError(f"line {line.id} refers to an unknown stop {line.stop_id}")
             if self.stops and line.stop_id is None:
                 raise ValueError(f"line {line.id} needs a stop: the list has stops")
+        total = sum(line.quantity for line in self.lines)
+        if total > MAX_UNITS:
+            raise ValueError(f"the list has {total} units; at most {MAX_UNITS} are accepted")
         return self
 
     def ordered_stops(self) -> tuple[Stop, ...]:
         """Stops in delivery order (first to unload first)."""
         return tuple(sorted(self.stops, key=lambda s: s.sequence))
 
-    def expand(self, dismantle: frozenset[str] = frozenset()) -> tuple[LoadUnit, ...]:
-        """Turn the list into individual load units, deterministically (OP-05).
+    def expand(self, dismantle: frozenset[str] = frozenset()) -> tuple[ExpandedUnit, ...]:
+        """Turn the list into individual units, deterministically (OP-05).
 
         Units come in list order, line by line, unit by unit; the parts of a dismantled object
         follow each other in part order. The same list and the same ``dismantle`` set always
@@ -205,24 +248,29 @@ class LoadList(DomainModel):
             dismantle: Identifiers of lines to load in their dismantled form (LI-05).
 
         Returns:
-            The load units.
+            The expanded units.
 
         Raises:
-            ValueError: If ``dismantle`` names an unknown line or a line without a dismantled
-                form.
+            LoadListExpansionError: If ``dismantle`` names an unknown line or a line without a
+                dismantled form, or if the result would exceed :data:`MAX_UNITS` units.
         """
         by_id = {line.id: line for line in self.lines}
         for line_id in sorted(dismantle):
             line = by_id.get(line_id)
             if line is None:
-                raise ValueError(f"cannot dismantle unknown line {line_id}")
+                raise LoadListExpansionError(f"cannot dismantle unknown line {line_id}")
             if line.dismantled_parts is None:
-                raise ValueError(f"line {line_id} has no dismantled form")
+                raise LoadListExpansionError(f"line {line_id} has no dismantled form")
+        # Count first, so that an oversized request fails before any unit is built.
+        total = sum(line.unit_count(line.id in dismantle) for line in self.lines)
+        if total > MAX_UNITS:
+            raise LoadListExpansionError(
+                f"the list would expand to {total} units; at most {MAX_UNITS} are accepted"
+            )
         sequence = {s.id: s.sequence for s in self.stops}
-        units: list[LoadUnit] = []
 
-        def unit(line: LoadLine, unit_id: str, item: Article, variant: LineVariant) -> LoadUnit:
-            return LoadUnit(
+        def unit(line: LoadLine, unit_id: str, item: Article, variant: LineVariant) -> ExpandedUnit:
+            return ExpandedUnit(
                 id=unit_id,
                 line_id=line.id,
                 article=item,
@@ -231,18 +279,20 @@ class LoadList(DomainModel):
                 group=line.group,
                 priority=line.priority,
                 position_wishes=line.position_wishes,
+                remarks=line.remarks,
                 variant=variant,
             )
 
-        sep = _ID_SEPARATOR
+        units: list[ExpandedUnit] = []
         for line in self.lines:
+            parts = line.dismantled_parts if line.id in dismantle else None
             for n in range(1, line.quantity + 1):
-                base = f"{line.id}{sep}{n}"
-                if line.id not in dismantle or line.dismantled_parts is None:
+                base = f"{line.id}{_SEP}{n}"
+                if parts is None:
                     units.append(unit(line, base, line.article, LineVariant.ASSEMBLED))
                     continue
-                for p, part in enumerate(line.dismantled_parts, start=1):
+                for p, part in enumerate(parts, start=1):
                     for m in range(1, part.quantity + 1):
-                        part_id = f"{base}{sep}{p}{sep}{m}"
+                        part_id = f"{base}{_SEP}{p}{_SEP}{m}"
                         units.append(unit(line, part_id, part.article, LineVariant.DISMANTLED))
         return tuple(units)
