@@ -463,9 +463,9 @@ steps:
       - ADR data requires UN number, class and packing group when present
     requirement_ids: [MA-01, MA-02, MA-03, MA-04, MA-05, MA-06, MA-07]
     depends_on: [P1.01]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-02
+    pr: 24
 
   - id: P1.04
     phase: 1
