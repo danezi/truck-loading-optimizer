@@ -122,7 +122,7 @@ diagrams, domain model, algorithms, testing, security, privacy, user guides in E
 and German) is built from `docs/` with `make docs` and previewed with `make docs-serve` on
 `http://127.0.0.1:8001`.
 
-- [Specification](docs/SPECIFICATION_FR.md) (French, authoritative)
+- Specification: [English](docs/SPECIFICATION_EN.md), [Deutsch](docs/SPECIFICATION_DE.md), [Français](docs/SPECIFICATION_FR.md) (authoritative)
 - [Project plan](docs/plan/plan.yaml)
 - [Development guide](docs/development.md): setup, make targets, Git workflow, releases
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) ·
