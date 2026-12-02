@@ -12,13 +12,17 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-__all__ = ["DomainModel", "FiniteCm", "PositiveCm"]
+__all__ = ["MAX_ABS_CM", "DomainModel", "FiniteCm", "PositiveCm"]
 
-#: A coordinate or offset in cm: any finite real number.
-FiniteCm = Annotated[float, Field(allow_inf_nan=False)]
+#: Largest accepted length or coordinate magnitude: 10 km, far beyond any vehicle, so that
+#: sums such as ``origin + size`` can never overflow and absurd inputs fail at the boundary.
+MAX_ABS_CM = 1_000_000.0
 
-#: A size in cm: a finite number strictly greater than zero.
-PositiveCm = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+#: A coordinate or offset in cm: a finite number within ±:data:`MAX_ABS_CM`.
+FiniteCm = Annotated[float, Field(ge=-MAX_ABS_CM, le=MAX_ABS_CM, allow_inf_nan=False)]
+
+#: A size in cm: a finite number greater than zero and at most :data:`MAX_ABS_CM`.
+PositiveCm = Annotated[float, Field(gt=0, le=MAX_ABS_CM, allow_inf_nan=False)]
 
 
 class DomainModel(BaseModel):

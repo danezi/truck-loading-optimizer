@@ -24,7 +24,7 @@ def test_dimensions_properties() -> None:
     assert d.footprint_cm2 == 9_600.0
 
 
-@pytest.mark.parametrize("bad", [0, -1, math.nan, math.inf, "120", True, None])
+@pytest.mark.parametrize("bad", [0, -1, 1_000_001, math.nan, math.inf, "120", True, None])
 @pytest.mark.parametrize("field", ["length_cm", "width_cm", "height_cm"])
 def test_dimensions_must_be_positive_finite_numbers(field: str, bad: object) -> None:
     values: dict[str, object] = {"length_cm": 1, "width_cm": 1, "height_cm": 1, field: bad}
@@ -32,7 +32,7 @@ def test_dimensions_must_be_positive_finite_numbers(field: str, bad: object) -> 
         Dimensions.model_validate(values)
 
 
-@pytest.mark.parametrize("bad", [math.nan, math.inf, "0", False])
+@pytest.mark.parametrize("bad", [math.nan, math.inf, 1e7, -1e7, "0", False])
 def test_points_must_be_finite_numbers(bad: object) -> None:
     with pytest.raises(ValidationError):
         Point3.model_validate({"x_cm": 0, "y_cm": 0, "z_cm": bad})
@@ -56,7 +56,7 @@ def test_points_may_be_negative_offsets() -> None:
 
 @given(box=boxes)
 def test_box_corners_and_centre(box: Box) -> None:
-    low, high, mid = box.origin.as_tuple(), box.max_corner.as_tuple(), box.center.as_tuple()
+    low, high, mid = box.origin.as_tuple(), box.max_corner_cm, box.center_cm
     for a, b, c in zip(low, high, mid, strict=True):
         assert a < b
         assert a <= c <= b
@@ -77,3 +77,12 @@ def test_json_input_accepts_integers_but_not_strings() -> None:
     assert Box.model_validate_json(raw + '{"length_cm": 1, "width_cm": 2, "height_cm": 3}}')
     with pytest.raises(ValidationError):
         Box.model_validate_json(raw + '{"length_cm": "1", "width_cm": 2, "height_cm": 3}}')
+
+
+def test_largest_box_has_finite_corners() -> None:
+    big = Box(
+        origin=Point3(x_cm=1e6, y_cm=1e6, z_cm=1e6),
+        size=Dimensions(length_cm=1e6, width_cm=1e6, height_cm=1e6),
+    )
+    assert big.max_corner_cm == (2e6, 2e6, 2e6)
+    assert big.center_cm == (1.5e6, 1.5e6, 1.5e6)

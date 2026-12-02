@@ -10,6 +10,12 @@ Every conversion factor is exact by definition:
 - 1 kgf = 9.806 65 N (standard gravity, 3rd CGPM, 1901); 1 lbf = 1 lb x standard gravity;
 - 1 daN = 10 N (the unit of lashing capacity LC and standard tension force STF in EN 12195-1).
 
+The factors are stored as the nearest IEEE-754 double, so a conversion and its inverse agree
+within a few units in the last place (property-tested to a relative error of 1e-12).
+
+Requirements: OP-05 (a fixed conversion path keeps results reproducible); the internal units
+themselves are a project convention (CLAUDE.md section 8), not a numbered requirement.
+
 The functions reject NaN, infinities and booleans, and fail instead of returning an infinite
 result, so that a bad input value can never become a silent wrong number (CLAUDE.md section 2.5).
 """
@@ -103,9 +109,14 @@ def _checked(value: float, what: str) -> float:
     # bool is a subclass of int; True must never be read as "1 cm".
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise UnitConversionError(f"{what} must be a number, got {type(value).__name__}")
-    if not math.isfinite(value):
+    try:
+        # Python ints are unbounded (e.g. 10**400 from a JSON file) and may not fit a float.
+        number = float(value)
+    except OverflowError as exc:
+        raise UnitConversionError(f"{what} is out of range") from exc
+    if not math.isfinite(number):
         raise UnitConversionError(f"{what} must be finite, got {value!r}")
-    return float(value)
+    return number
 
 
 def _scale(value: float, factor: float, divide: bool, what: str) -> float:

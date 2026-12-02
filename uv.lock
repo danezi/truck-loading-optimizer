@@ -1719,7 +1719,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pydantic", specifier = ">=2.14.4" }]
+requires-dist = [{ name = "pydantic", specifier = ">=2.14.4,<3" }]
 
 [[package]]
 name = "tlo-engine"

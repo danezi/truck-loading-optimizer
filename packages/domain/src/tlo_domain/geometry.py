@@ -12,6 +12,9 @@ origin (front, left, bottom) and its size along x, y and z.
 This module holds value types only. Rules such as "boxes must not overlap" or "a box must stay
 inside the body" are implemented separately by the engine and by the validator (ADR-0004), so
 that both implementations cannot share one bug through this shared package.
+
+Coordinates and sizes are bounded to ±10 km (:data:`tlo_domain.base.MAX_ABS_CM`), so derived
+corners always stay finite. Requirement: OP-05 (exact, lossless JSON round trip of every value).
 """
 
 from __future__ import annotations
@@ -81,7 +84,7 @@ class Box(DomainModel):
         ...     origin=Point3(x_cm=10, y_cm=0, z_cm=0),
         ...     size=Dimensions(length_cm=120, width_cm=80, height_cm=100),
         ... )
-        >>> box.max_corner.as_tuple()
+        >>> box.max_corner_cm
         (130.0, 80.0, 100.0)
     """
 
@@ -89,22 +92,19 @@ class Box(DomainModel):
     size: Dimensions
 
     @property
-    def max_corner(self) -> Point3:
-        """Corner opposite to :attr:`origin` (largest x, y and z)."""
-        return Point3(
-            x_cm=self.origin.x_cm + self.size.length_cm,
-            y_cm=self.origin.y_cm + self.size.width_cm,
-            z_cm=self.origin.z_cm + self.size.height_cm,
-        )
+    def max_corner_cm(self) -> tuple[float, float, float]:
+        """Corner opposite to :attr:`origin` (largest x, y and z), as ``(x, y, z)`` in cm.
+
+        Returned as a plain tuple: it may lie beyond the input bound of :class:`Point3`.
+        """
+        o, s = self.origin, self.size
+        return (o.x_cm + s.length_cm, o.y_cm + s.width_cm, o.z_cm + s.height_cm)
 
     @property
-    def center(self) -> Point3:
-        """Geometric centre of the box (the centre of gravity of a homogeneous item)."""
-        return Point3(
-            x_cm=self.origin.x_cm + self.size.length_cm / 2,
-            y_cm=self.origin.y_cm + self.size.width_cm / 2,
-            z_cm=self.origin.z_cm + self.size.height_cm / 2,
-        )
+    def center_cm(self) -> tuple[float, float, float]:
+        """Geometric centre ``(x, y, z)`` in cm (centre of gravity of a homogeneous item)."""
+        o, s = self.origin, self.size
+        return (o.x_cm + s.length_cm / 2, o.y_cm + s.width_cm / 2, o.z_cm + s.height_cm / 2)
 
     @property
     def volume_cm3(self) -> float:

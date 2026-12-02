@@ -104,7 +104,9 @@ def test_units_are_accepted_by_their_symbol() -> None:
         u.to_cm(1, "furlong")  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, True, "12", None])
+@pytest.mark.parametrize(
+    "bad", [math.nan, math.inf, -math.inf, True, "12", None, pytest.param(10**400, id="huge-int")]
+)
 @pytest.mark.parametrize(("_units", "to_internal", "from_internal"), QUANTITIES)
 def test_non_numbers_are_rejected(
     bad: object,

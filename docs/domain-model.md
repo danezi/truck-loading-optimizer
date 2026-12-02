@@ -19,7 +19,7 @@ Missing or estimated values are never silently replaced: they are flagged as suc
 ### Conversion at the boundary (`tlo_domain.units`)
 
 Values from users, files and integrations are converted once, when they enter or leave the
-system. The factors are exact by definition:
+system. The units are defined exactly; the factors are stored as the nearest double:
 
 | Quantity | Accepted units | Factor to the internal unit |
 | --- | --- | --- |
@@ -39,9 +39,9 @@ expected, but integers are accepted for floats) and closed (unknown fields are r
 
 | Type | Fields | Notes |
 | --- | --- | --- |
-| `Point3` | `x_cm`, `y_cm`, `z_cm` | Any finite number: positions and offsets |
-| `Dimensions` | `length_cm`, `width_cm`, `height_cm` | Strictly positive; `volume_cm3`, `footprint_cm2` |
-| `Box` | `origin: Point3`, `size: Dimensions` | Axis-aligned; `origin` is the front, left, bottom corner; `max_corner`, `center`, `volume_cm3` |
+| `Point3` | `x_cm`, `y_cm`, `z_cm` | Finite, within ±10 km: positions and offsets |
+| `Dimensions` | `length_cm`, `width_cm`, `height_cm` | Greater than 0, at most 10 km; `volume_cm3`, `footprint_cm2` |
+| `Box` | `origin: Point3`, `size: Dimensions` | Axis-aligned; `origin` is the front, left, bottom corner; `max_corner_cm`, `center_cm` (tuples), `volume_cm3` |
 | `Orientation` | `LWH`, `WLH`, `LHW`, `HLW`, `WHL`, `HWL` | Which original dimension lies along x, y and z |
 
 `rotate(dimensions, orientation)` gives the placed size of an item. `distinct_orientations`

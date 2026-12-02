@@ -100,3 +100,9 @@ def test_orientations_are_accepted_by_name() -> None:
     d = Dimensions(length_cm=60, width_cm=40, height_cm=30)
     assert rotate(d, "HWL").as_tuple() == (30.0, 40.0, 60.0)  # type: ignore[arg-type]
     assert distinct_orientations(d, ["WLH"]) == ((Orientation.WLH, rotate(d, Orientation.WLH)),)  # type: ignore[list-item]
+
+
+def test_a_single_string_is_not_a_list_of_orientations() -> None:
+    d = Dimensions(length_cm=60, width_cm=40, height_cm=30)
+    with pytest.raises(TypeError, match="not a str"):
+        distinct_orientations(d, "LWH")

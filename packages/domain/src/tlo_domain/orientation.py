@@ -82,13 +82,21 @@ def distinct_orientations(
             ``None``. The order of ``allowed`` does not matter.
 
     Returns:
-        ``(orientation, placed size)`` pairs in canonical order, without duplicate sizes.
+        ``(orientation, placed size)`` pairs in canonical order, without duplicate sizes
+        (deterministic, OP-05).
+
+    Raises:
+        TypeError: If ``allowed`` is a single string instead of an iterable of orientations.
+        ValueError: If an entry of ``allowed`` is not an orientation name.
 
     Example:
         >>> d = Dimensions(length_cm=40, width_cm=40, height_cm=30)
         >>> [o.value for o, _ in distinct_orientations(d)]
         ['LWH', 'LHW', 'HLW']
     """
+    if isinstance(allowed, str):
+        # A bare "LWH" would otherwise be read letter by letter.
+        raise TypeError("allowed must be an iterable of Orientation values, not a str")
     permitted = set(Orientation) if allowed is None else {Orientation(o) for o in allowed}
     seen: set[tuple[float, float, float]] = set()
     result: list[tuple[Orientation, Dimensions]] = []
