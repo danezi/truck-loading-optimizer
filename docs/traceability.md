@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 20 of 172 |
 | Must-have requirements with a test | 14 of 109 |
-| Must-have requirements due now | 12 |
+| Must-have requirements due now | 14 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -46,7 +46,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | SA-03 | Conversational assistant (text and voice) to add, edit and prioritise items and choose the vehicle | S | 2 |  | - |
 | SA-04 | Dimension measurement by photo (smartphone) or measuring station (depth camera, dimensioner) | S | 2 |  | - |
 | SA-05 | Flag missing or suspicious data before computing (e.g. a 2 m³ box weighing 0.5 kg) | M | 1 |  | - |
-| SA-06 | Priorities: mandatory, desired and optional items | M | 1 |  | `packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
+| SA-06 | Priorities: mandatory, desired and optional items | M | 1 | yes | `packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
 | SA-07 | Desired position constraints: on the floor, on top, near the doors, left or right side | S | 1 |  | `packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
 | CA-01 | Compute the plan automatically for a chosen vehicle | M | 1 |  | - |
 | CA-02 | Recommend the best-suited vehicle from the available fleet | S | 1 |  | - |
@@ -70,7 +70,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | DO-04 | End-of-loading photos, driver and dock supervisor signatures | S | 2 |  | - |
 | DO-05 | Export to TMS/ERP, archiving, audit trail of changes | M | 1 |  | - |
 | DO-06 | Dashboard: fill rate, damage, loading time, plan vs actual deviations | S | 3 |  | - |
-| LI-01 | Free list entry: one object per line with quantity, dimensions, weight, content and remarks | M | 1 |  | `packages/domain/tests/test_load_list.py` test_a_list_needs_a_line<br>`packages/domain/tests/test_load_list.py` test_a_list_without_stops_has_one_destination<br>`packages/domain/tests/test_load_list.py` test_expansion_gives_one_unit_per_item_in_list_order<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_line_identifiers_must_be_unique<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
+| LI-01 | Free list entry: one object per line with quantity, dimensions, weight, content and remarks | M | 1 | yes | `packages/domain/tests/test_load_list.py` test_a_list_needs_a_line<br>`packages/domain/tests/test_load_list.py` test_a_list_without_stops_has_one_destination<br>`packages/domain/tests/test_load_list.py` test_expansion_gives_one_unit_per_item_in_list_order<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_line_identifiers_must_be_unique<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
 | LI-02 | Catalogue of common objects with editable typical dimensions and weights (moving box, washing machine, sofa, ...) | M | 1 |  | - |
 | LI-03 | Entry by voice, assistant, photo or file import, all producing the same list | S | 2 |  | - |
 | LI-04 | Group by room, customer or stop; mark objects as essential or optional | S | 1 |  | `packages/domain/tests/test_load_list.py` test_a_line_must_name_an_existing_stop<br>`packages/domain/tests/test_load_list.py` test_every_unit_references_an_existing_stop<br>`packages/domain/tests/test_load_list.py` test_inconsistent_stops_are_rejected<br>`packages/domain/tests/test_load_list.py` test_stops_are_ordered_by_sequence<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |

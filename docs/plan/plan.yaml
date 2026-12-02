@@ -481,9 +481,9 @@ steps:
       - Stops are ordered and every unit references an existing stop
     requirement_ids: [LI-01, LI-04, LI-05, SA-06, SA-07]
     depends_on: [P1.03]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-02
+    pr: 25
 
   - id: P1.05
     phase: 1
