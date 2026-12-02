@@ -1,0 +1,25 @@
+{
+  "id": "FR",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "law",
+  "jurisdiction": "FR",
+  "title": "France: national road transport weights (up to 44 t)",
+  "weights": {
+    "max_articulated_5_6_axles_kg": {
+      "value": 44000,
+      "source": "Code de la route R312-4: 44 t for 5 axles or more on national roads (secondary source: https://www.normandie.developpement-durable.gouv.fr/IMG/pdf/Plaquette_ministere.pdf; verify)",
+      "verified": false
+    },
+    "max_drive_axle_kg": {
+      "value": 12000,
+      "source": "Limit between 40 and 44 t, applied at every weight on purpose (conservative; below 40 t France allows 13 t) (secondary source: https://www.normandie.developpement-durable.gouv.fr/IMG/pdf/Plaquette_ministere.pdf; verify)",
+      "verified": false
+    },
+    "max_trailer_tridem_spacing_130_140_kg": {
+      "value": 27000,
+      "source": "Limit between 40 and 44 t, applied at every weight on purpose (secondary source: https://www.normandie.developpement-durable.gouv.fr/IMG/pdf/Plaquette_ministere.pdf; verify)",
+      "verified": false
+    }
+  }
+}

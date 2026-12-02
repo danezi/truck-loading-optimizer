@@ -1,0 +1,25 @@
+{
+  "id": "VDI-2700",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "practice",
+  "jurisdiction": "ANY",
+  "title": "German calculation practice (VDI 2700)",
+  "accelerations": {
+    "forward_g": {
+      "value": 0.8,
+      "source": "German calculation practice, 0.8 g forward (secondary source: https://tis-gdv.de/?p=39087; verify)",
+      "verified": false
+    },
+    "rearward_g": {
+      "value": 0.5,
+      "source": "German calculation practice, 0.5 g rearward (secondary source: https://tis-gdv.de/?p=39087; verify)",
+      "verified": false
+    },
+    "sideways_g": {
+      "value": 0.5,
+      "source": "German calculation practice, 0.5 g sideways (secondary source: https://tis-gdv.de/?p=39087; verify); no tipping value, combine with EN-12195-1",
+      "verified": false
+    }
+  }
+}

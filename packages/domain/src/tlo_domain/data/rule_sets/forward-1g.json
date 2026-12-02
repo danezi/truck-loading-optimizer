@@ -1,0 +1,15 @@
+{
+  "id": "FORWARD-1G",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "practice",
+  "jurisdiction": "ANY",
+  "title": "Practice of European countries that calculate with 1.0 g forward",
+  "accelerations": {
+    "forward_g": {
+      "value": 1.0,
+      "source": "Several European countries use 1.0 g forward; the countries are to be named (secondary source: https://tis-gdv.de/?p=39087; verify)",
+      "verified": false
+    }
+  }
+}

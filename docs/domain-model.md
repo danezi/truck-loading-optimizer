@@ -231,6 +231,66 @@ plan for the validator to judge. Whether a placement is legal is
 decided by the engine and, independently, by the validator. `LoadPlan.to_json()` gives the same
 bytes for the same plan every time: no timestamps and no unordered collections.
 
+## Rule sets (`tlo_domain.rules`, RG-02, AR-01, EM-02)
+
+The numbers the rules use are data, so that they can change without redeployment. A `RuleSet`
+has an id, a version (`YYYY.N`), a validity period, a kind (law, standard, practice, project
+assumption), a jurisdiction (`EU`, a country, `ANY` for standards and practices, `MULTI` for a
+combination) and up to five sections of sourced values:
+
+| Section | Values |
+| --- | --- |
+| `weights` | maxima per vehicle configuration: articulated 4 or 5–6 axles, rigid 2 or 3 axles, single and drive axle, trailer tandem and tridem **per axle-spacing band**; minimum drive and steering axle shares |
+| `accelerations` | forward, rearward, sideways, sideways for tipping (in g), vertical dynamic factor (EM-05) |
+| `packaging` | safety factor S and the reduction factors k (humidity, humidity in a reefer, duration, overhang, stacking) |
+| `stowage` | minimum support ratio, largest accepted gap, largest gap at the front wall |
+| `securing` | friction factor fμ, anti-slip mat friction, vertical acceleration cz |
+
+Every value carries its source and a `verified` flag. All shipped values come from secondary
+sources or are project assumptions, so all are flagged unverified (Phase 0 gate, risk R1).
+
+| Shipped set | Kind | Content |
+| --- | --- | --- |
+| `EU-96-53` | law | Directive 96/53/EC: 40 t on 5–6 axles, axle limits per spacing band, 25 % on the drive axle |
+| `DE` | law | 40 t (44 t intermodal is not modelled yet), 11.5 t drive axle |
+| `FR` | law | 44 t national; the 40–44 t limits (12 t drive axle, 27 t tridem) applied at every weight |
+| `EN-12195-1` | standard | 0.8 / 0.5 / 0.5 g, 0.6 g for tipping, fμ 0.75, anti-slip mat 0.6, cz 1.0 |
+| `VDI-2700` | practice | 0.8 / 0.5 / 0.5 g (no tipping value) |
+| `FORWARD-1G` | practice | 1.0 g forward |
+| `TLO-DEFAULTS` | project | S 2.0, k 0.8 / 0.5 / 0.6 / 0.7 / 0.6, minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 % |
+
+**Combining.** `strictest(sets, on=date)` takes, value by value, the most conservative one: the
+lowest maximum, the highest minimum, the highest acceleration, the highest safety factor, the
+lowest reduction factor and the smallest gap. Ties keep the source of the first set. Every set
+must be valid on the transport date. A plan combines the crossed countries, the chosen
+acceleration set (AR-01) and `TLO-DEFAULTS`; the French 44 t therefore never applies to an
+international transport.
+
+**Client parameters (EM-02).** `with_overrides` is applied to the result of `strictest`. It lets
+a client tune the packaging factors and the minimum support within safe bounds (S ≥ 1,
+0 < k ≤ 1, support ≥ 70 %). Legal weights, accelerations, gaps and securing factors may only
+become stricter, and only when a selected set defines them: a fixed value enters only through a
+versioned, sourced rule set. Overridden values are marked `client override:` and never count as
+verified.
+
+**Traceability (QL-03).** A combination gets a short stable id (`STRICTEST-` and a hash) and
+lists every set it was made of as `id@version` in `components`. Sets without a common validity
+period are refused. Why this resolution lives in the domain package is recorded in
+[ADR-0010](adr/0010-rule-set-resolution-in-domain.md).
+
+**Obligations of the rules (P1.12 to P1.15).**
+
+- A value that no selected set defines is a **blocking gap** for the check that needs it.
+- Limits that depend on the vehicle apply only to the matching band; a configuration that no
+  field covers (e.g. a 7-axle combination) is a blocking gap. The lower of the legal and the
+  manufacturer limit always applies.
+- In a reefer, or when the vehicle or article temperature is unknown, the humidity factor is
+  `min(k_humidity, k_humidity_reefer)`.
+- Without `sideways_tipping_g`, the tipping check uses the larger sideways value or reports a
+  blocking gap.
+- Intermodal 44 t (3-axle tractor, container or swap body) is not modelled yet; the stricter
+  40 t applies.
+
 ## Main entities
 
 ```mermaid

@@ -2,7 +2,8 @@
 
 This is the only package shared by the engine, the validator and the API (CLAUDE.md section 3).
 Lengths are in cm, masses in kg and forces in N everywhere inside the system. The package holds
-value types and conversions only, never loading rules (ADR-0004).
+value types, conversions and the resolution of rule-set parameters, never the loading rules
+that check a plan (ADR-0004, ADR-0010).
 """
 
 from tlo_domain.about import PROJECT_NAME, UNITS, describe
@@ -72,6 +73,24 @@ from tlo_domain.rotation import (
     Rotation,
     place_point,
 )
+from tlo_domain.rules import (
+    OVERRIDE_PREFIX,
+    AccelerationCoefficients,
+    LegalWeights,
+    PackagingFactors,
+    Policy,
+    RuleSet,
+    RuleSetError,
+    RuleSetKind,
+    SecuringFactors,
+    SourcedValue,
+    StowageParameters,
+    Stricter,
+    load_default_rule_sets,
+    parse_rule_set,
+    strictest,
+    with_overrides,
+)
 from tlo_domain.units import (
     ForceUnit,
     LengthUnit,
@@ -112,10 +131,12 @@ from tlo_domain.vehicle import (
 __all__ = [
     "HARD_CONSTRAINT_CODES",
     "MAX_UNITS",
+    "OVERRIDE_PREFIX",
     "PROJECT_NAME",
     "REASON_REQUIREMENTS",
     "UNITS",
     "VIOLATION_REQUIREMENTS",
+    "AccelerationCoefficients",
     "AdrClass",
     "Article",
     "ArticleLashingPoint",
@@ -144,6 +165,7 @@ __all__ = [
     "HeightAxis",
     "IbcShape",
     "LashingPoint",
+    "LegalWeights",
     "LengthUnit",
     "LineVariant",
     "LoadCurvePoint",
@@ -161,6 +183,7 @@ __all__ = [
     "Orientation",
     "OrientationRules",
     "Packaging",
+    "PackagingFactors",
     "PackagingType",
     "PackingGroup",
     "PalletShape",
@@ -169,14 +192,22 @@ __all__ = [
     "PhysicalState",
     "Placement",
     "Point3",
+    "Policy",
     "PositionWish",
     "Priority",
     "Provenance",
     "RollCageShape",
     "Rotation",
+    "RuleSet",
+    "RuleSetError",
+    "RuleSetKind",
+    "SecuringFactors",
     "Severity",
+    "SourcedValue",
     "Stacking",
     "Stop",
+    "StowageParameters",
+    "Stricter",
     "Support",
     "SupportKind",
     "TareSource",
@@ -202,10 +233,14 @@ __all__ = [
     "from_cm",
     "from_kg",
     "from_newton",
+    "load_default_rule_sets",
+    "parse_rule_set",
     "place_point",
     "rotate",
+    "strictest",
     "to_cm",
     "to_kg",
     "to_newton",
+    "with_overrides",
 ]
 __version__ = "0.1.0"
