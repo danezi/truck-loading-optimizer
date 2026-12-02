@@ -31,7 +31,7 @@ belongings fit into.
   [français](user-guide/fr.md) or [Deutsch](user-guide/de.md).
 - **Requirements:** the [English requirements index](requirements.md) lists all 172 requirement
   IDs with priority and phase; the authoritative text is the
-  [specification](SPECIFICATION_FR.md) (French). Vocabulary: [glossary](glossary.md).
+  specification in [English](SPECIFICATION_EN.md), [Deutsch](SPECIFICATION_DE.md) and [Français](SPECIFICATION_FR.md) (the French version is authoritative). Vocabulary: [glossary](glossary.md).
 
 ## Project status
 
