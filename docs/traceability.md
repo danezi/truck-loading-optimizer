@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 1 of 172 |
 | Must-have requirements with a test | 1 of 109 |
-| Must-have requirements due now | 0 |
+| Must-have requirements due now | 1 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -139,7 +139,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | OP-02 | Computation time for up to 1,000 items | M | 1 |  | - |
 | OP-03 | Recomputation after a minor change | M | 1 |  | - |
 | OP-04 | Quality on public benchmark sets from the literature and on 50 real customer cases | M | 1 |  | - |
-| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 |  | `packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed |
+| OP-05 | Reproducibility: same data and parameters give the same plan | M | 1 | yes | `packages/domain/tests/test_geometry.py` test_json_round_trip_is_lossless_and_byte_identical<br>`packages/domain/tests/test_orientation.py` test_order_is_canonical_whatever_the_order_of_allowed |
 | OP-06 | Explainability: reason for every unloaded item and every constrained choice | M | 1 |  | - |
 | OP-07 | Independent validation: a separate checking module re-checks every plan before publication | M | 1 |  | - |
 | VI-01 | Measure the three dimensions with a confidence score; human validation when confidence is low | M | 2 |  | - |
