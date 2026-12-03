@@ -320,6 +320,49 @@ unlimited stacking, and a defaulted load limit is combined with the packaging st
 taking the smaller value. The density bands per category are project assumptions in the
 `TLO-DEFAULTS` rule set, flagged unverified, to be calibrated on the pilot's data.
 
+## Content categories and compatibility (`tlo_domain.compatibility`, CO-01, CO-02, MA-02)
+
+The contents of an item determine default handling rules (specification §4.3), and pairs of
+contents may need to be kept apart. Both are versioned data with sources
+(`data/compatibility.json`, `TLO-COMPATIBILITY`), like the rule sets.
+
+**Tags.** Rules apply to *tags*: the content categories of an article, `unknown_contents` when
+none is declared (it could be food, DM-03), the traits `odorous`, `odour_sensitive` and
+`soiling`, `liquid` for every IBC, drum or liquid dangerous good whatever its category, and
+`dangerous_goods` for every article with ADR data. Deriving a tag can only add restrictions.
+
+**Handling defaults (MA-02).** Each category has defaults from §4.3, e.g. glass: this way up,
+nothing on top (or a very limited load), never in the door row, lateral blocking; liquids:
+upright, low; electronics: shock- and moisture-sensitive, central zone; heavy loads: floor,
+centre, little load on top; textiles: on top. Several categories combine (every restriction
+applies; floor beats top). `Article.handling_overrides` can add a rule, or lift one with a
+`source` shown on the plan. Restrictions that follow from the article's declarations or from
+law cannot be lifted: declared orientation and stacking, a temperature range (TE-01), unknown
+or high fragility (limited load on top, DM-03), dangerous goods accessible and liquid ones
+upright (AD-04).
+
+**Compatibility (CO-01, CO-02).** One rule per unordered pair of tags:
+
+- `relation`: `forbidden`, `separated` (minimum distance in cm, or a partition when allowed) or
+  `allowed`; symmetric. Unlisted pairs are allowed; the table lists exceptions.
+- `never_above` (a never above b) and `never_below` (b never above a); `never_next_to`
+  (symmetric).
+
+`CompatibilityData.between(a, b)` returns a `PairCheck`: the strictest relation over all tag
+pairs, the largest separation distance, whether a partition is allowed for every separated
+pair, the above/below/next-to restrictions and the rules that apply with their sources, so that
+every rejection can be explained (OP-06). The words "above", "next to" and "separated" are
+defined in [Algorithms](algorithms.md#shared-geometric-definitions).
+
+Shipped rules (project assumptions unless §4.3 states them, all flagged in their source):
+liquids and chemicals never above sensitive goods; chemicals and liquids never on each other;
+chemicals separated 80 cm from food, feed, pharmaceuticals and undeclared contents; odorous and
+soiling goods separated 50 cm from food, feed, pharmaceuticals, odour-sensitive goods,
+textiles and undeclared contents; soiling goods never above textiles, furniture, electronics;
+heavy metal never above fragile, soft, leaking, undeclared or dangerous goods. Nothing is
+`forbidden` by default: the ADR matrix (7.5.2) and food separation (7.5.4) come with P1.14,
+and until then a plan with dangerous goods is reported as "ADR rules not checked".
+
 ## Main entities
 
 ```mermaid

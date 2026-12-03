@@ -1,0 +1,381 @@
+{
+  "id": "TLO-COMPATIBILITY",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "title": "Content category defaults and compatibility rules (specification 4.3)",
+  "defaults": [
+    {
+      "category": "general",
+      "handling": {},
+      "source": "Specification 4.3: no specific rule for general goods"
+    },
+    {
+      "category": "glass",
+      "handling": {
+        "this_side_up": true,
+        "nothing_on_top": true,
+        "limited_load_on_top": true,
+        "avoid_door_row": true,
+        "lateral_blocking": true
+      },
+      "source": "Specification 4.3: glass, ceramics, mirrors"
+    },
+    {
+      "category": "liquid",
+      "handling": {
+        "this_side_up": true,
+        "prefer_floor": true
+      },
+      "source": "Specification 4.3: liquids upright, preferably at the bottom"
+    },
+    {
+      "category": "electronics",
+      "handling": {
+        "shock_sensitive": true,
+        "moisture_sensitive": true,
+        "prefer_centre": true
+      },
+      "source": "Specification 4.3: electronics sensitive to shocks and humidity, central zone"
+    },
+    {
+      "category": "food",
+      "handling": {
+        "temperature_controlled": true
+      },
+      "source": "Specification 4.3: food, temperature compliance and cleanliness"
+    },
+    {
+      "category": "animal_feed",
+      "handling": {},
+      "source": "Treated like food for separations (ADR 7.5.4 names animal feed); project assumption, conservative; to be confirmed by the domain expert"
+    },
+    {
+      "category": "pharmaceutical",
+      "handling": {
+        "temperature_controlled": true
+      },
+      "source": "Specification 4.3: pharmaceuticals, controlled temperature"
+    },
+    {
+      "category": "chemical",
+      "handling": {
+        "this_side_up": true,
+        "accessible": true
+      },
+      "source": "Specification 4.3: chemicals accessible in case of incident; upright as project assumption, conservative; to be confirmed by the domain expert"
+    },
+    {
+      "category": "heavy_metal",
+      "handling": {
+        "prefer_floor": true,
+        "prefer_centre": true,
+        "limited_load_on_top": true
+      },
+      "source": "Specification 4.3: heavy loads on the floor, in the centre, little stacking on top"
+    },
+    {
+      "category": "textile",
+      "handling": {
+        "prefer_top": true
+      },
+      "source": "Specification 4.3: textiles and light bulky items on top, filling voids"
+    },
+    {
+      "category": "furniture",
+      "handling": {
+        "protect_corners": true,
+        "this_side_up": true
+      },
+      "source": "Specification 4.3: furniture, protection of corners and surfaces, this way up often required (applied by default, project assumption, conservative; to be confirmed by the domain expert)"
+    }
+  ],
+  "pairs": [
+    {
+      "a": "liquid",
+      "b": "electronics",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "food",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "animal_feed",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "pharmaceutical",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "textile",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "furniture",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "glass",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "general",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "liquid",
+      "b": "unknown_contents",
+      "never_above": true,
+      "source": "Specification 4.3: liquids never above sensitive products (leakage)"
+    },
+    {
+      "a": "chemical",
+      "b": "food",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "animal_feed",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "pharmaceutical",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "unknown_contents",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "electronics",
+      "never_above": true,
+      "source": "Chemicals never above other goods (leakage, analogous to liquids in Specification 4.3; project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "textile",
+      "never_above": true,
+      "source": "Chemicals never above other goods (leakage, analogous to liquids in Specification 4.3; project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "furniture",
+      "never_above": true,
+      "source": "Chemicals never above other goods (leakage, analogous to liquids in Specification 4.3; project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "glass",
+      "never_above": true,
+      "source": "Chemicals never above other goods (leakage, analogous to liquids in Specification 4.3; project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "general",
+      "never_above": true,
+      "source": "Chemicals never above other goods (leakage, analogous to liquids in Specification 4.3; project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "chemical",
+      "b": "liquid",
+      "never_above": true,
+      "never_below": true,
+      "source": "Chemicals and other liquids never stacked on each other (leakage, mixing; project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "odorous",
+      "b": "food",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "source": "Specification 4.3: food separated from odorous products; 50 cm or a partition (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "odorous",
+      "b": "animal_feed",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "source": "Specification 4.3: food separated from odorous products; 50 cm or a partition (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "odorous",
+      "b": "pharmaceutical",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "source": "Specification 4.3: food separated from odorous products; 50 cm or a partition (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "odorous",
+      "b": "odour_sensitive",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "source": "Specification 4.3: food separated from odorous products; 50 cm or a partition (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "odorous",
+      "b": "textile",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "source": "Specification 4.3: food separated from odorous products; 50 cm or a partition (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "odorous",
+      "b": "unknown_contents",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "source": "Specification 4.3: food separated from odorous products; 50 cm or a partition (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "food",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from dirty products; never below them (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "animal_feed",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from dirty products; never below them (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "pharmaceutical",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from dirty products; never below them (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "unknown_contents",
+      "relation": "separated",
+      "min_distance_cm": 50,
+      "never_above": true,
+      "source": "Specification 4.3: food separated from dirty products; never below them (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "textile",
+      "never_above": true,
+      "source": "Dirty goods never above goods they would soil (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "furniture",
+      "never_above": true,
+      "source": "Dirty goods never above goods they would soil (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "soiling",
+      "b": "electronics",
+      "never_above": true,
+      "source": "Dirty goods never above goods they would soil (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "glass",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "electronics",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "textile",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "furniture",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "food",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "pharmaceutical",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "liquid",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "chemical",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "animal_feed",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "general",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "unknown_contents",
+      "never_above": true,
+      "source": "Specification 4.3: heavy loads on the floor; never above more fragile goods (project assumption, conservative; to be confirmed by the domain expert)"
+    },
+    {
+      "a": "heavy_metal",
+      "b": "dangerous_goods",
+      "never_above": true,
+      "source": "AD-04: dangerous goods never under heavy loads (specification 5.4)"
+    }
+  ]
+}
