@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 38 of 172 |
 | Must-have requirements with a test | 31 of 109 |
-| Must-have requirements due now | 25 |
+| Must-have requirements due now | 26 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -91,7 +91,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | LO-01 | Catalogue of partner rental vehicle categories: usable volume, interior dimensions, door opening, payload, licence | M | 1 |  | - |
 | LO-02 | Smallest vehicle that fits everything, with fill rate, and the 'smaller vehicle in two trips' alternative | M | 1 |  | - |
 | LO-03 | Side-by-side comparison of 2 or 3 categories: what fits, what remains, free space | S | 2 |  | - |
-| LO-04 | Check passage through the doors (long or tall objects, tilting needed) and the ceiling height | M | 1 |  | `packages/validator/tests/test_geometry.py` test_a_lying_coil_is_not_stood_on_end_to_pass_the_door<br>`packages/validator/tests/test_geometry.py` test_a_side_opening_counts<br>`packages/validator/tests/test_geometry.py` test_a_unit_larger_than_the_door_is_reported<br>`packages/validator/tests/test_geometry.py` test_a_unit_passes_in_its_placed_pose_turned_about_the_vertical_axis |
+| LO-04 | Check passage through the doors (long or tall objects, tilting needed) and the ceiling height | M | 1 | yes | `packages/validator/tests/test_geometry.py` test_a_lying_coil_is_not_stood_on_end_to_pass_the_door<br>`packages/validator/tests/test_geometry.py` test_a_side_opening_counts<br>`packages/validator/tests/test_geometry.py` test_a_unit_larger_than_the_door_is_reported<br>`packages/validator/tests/test_geometry.py` test_a_unit_passes_in_its_placed_pose_turned_about_the_vertical_axis |
 | LO-05 | Driving licence check: warn if the load needs a vehicle that a category B licence does not allow | M | 1 |  | - |
 | LO-06 | Simple step-by-step self-loading instructions without jargon, with blocking and strapping tips | M | 1 |  | - |
 | LO-07 | Share the plan by link (friends helping with the move) | C | 2 |  | - |
