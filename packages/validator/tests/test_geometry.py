@@ -12,6 +12,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from tlo_domain.plan import LoadPlan, ViolationCode
+from tlo_domain.rotation import Rotation
 from tlo_validator.geometry import check_geometry, extents
 
 INTERIOR = {"length_cm": 1200, "width_cm": 240, "height_cm": 260}
@@ -114,7 +115,7 @@ def test_every_unit_outside_the_cargo_space_is_detected(
     assert (ViolationCode.OUT_OF_BOUNDS in found) == outside
 
 
-@pytest.mark.req("FL-02", "MA-06")
+@pytest.mark.req("FL-02")
 def test_rotation_changes_the_placed_size() -> None:
     long_box = [((1100, 0, 0), (200, 100, 50))]
     assert codes(check_geometry(plan(long_box))) == [ViolationCode.OUT_OF_BOUNDS]
@@ -135,21 +136,25 @@ def test_a_unit_larger_than_the_door_is_reported() -> None:
 
 
 @pytest.mark.req("LO-04")
-def test_a_unit_may_be_turned_to_pass_the_door() -> None:
-    # 240 x 240 x 200 does not pass 230 x 250 standing, but lying (200 across, 240 up) it does.
-    assert check_geometry(plan([((0, 0, 0), (240, 240, 200))])) == ()
+def test_a_unit_passes_in_its_placed_pose_turned_about_the_vertical_axis() -> None:
+    # 240 x 240 x 200 standing does not pass 230 x 250; lying (+L-H+W: 240 x 200 x 240) it does.
+    assert codes(check_geometry(plan([((0, 0, 0), (240, 240, 200))]))) == [ViolationCode.DOOR]
+    assert check_geometry(plan([((0, 0, 0), (240, 240, 200))], rotation="+L-H+W")) == ()
+    # Turning about the vertical axis is allowed: 100 x 240 passes with the 100 side across.
+    assert check_geometry(plan([((0, 0, 0), (100, 240, 200))])) == ()
 
 
 @pytest.mark.req("LO-04", "MA-04")
-def test_an_upright_unit_may_not_be_turned_to_pass_the_door() -> None:
-    articles = [box_article((240, 240, 200), orientation={"this_side_up": True})]
-    found = check_geometry(plan([((0, 0, 0), (240, 240, 200))], articles=articles))
+def test_a_lying_coil_is_not_stood_on_end_to_pass_the_door() -> None:
+    coil = {"reference": "C", "designation": "Coil", "gross_mass_kg": 500,
+            "shape": {"kind": "cylinder", "diameter_cm": 240, "length_cm": 50,
+                      "axis": "longitudinal"}}  # fmt: skip
+    vehicle = container(openings=[{"wall": "rear", "width_cm": 238, "height_cm": 200}])
+    found = check_geometry(plan([((0, 0, 0), (50, 240, 240))], vehicle=vehicle,
+                                articles=[coil]))  # fmt: skip
     assert codes(found) == [ViolationCode.DOOR]
-    pallet = {"reference": "P", "designation": "Pallet", "gross_mass_kg": 300,
-              "shape": {"kind": "pallet", "pallet_type": "eur",
-                        "size": {"length_cm": 240, "width_cm": 235, "height_cm": 120}}}  # fmt: skip
-    found = check_geometry(plan([((0, 0, 0), (240, 235, 120))], articles=[pallet]))
-    assert codes(found) == [ViolationCode.DOOR]
+    assert "50 x 240 x 240 cm as placed" in found[0].message
+    assert found[0].requirement_ids == ("FL-02", "LO-04")
 
 
 @pytest.mark.req("LO-04")
@@ -192,6 +197,16 @@ def test_a_reduced_zone_limits_the_load() -> None:
     assert (found[0].measured, found[0].limit, found[0].unit_of_measure) == (40, 30, "kg")
 
 
+@pytest.mark.req("FL-07")
+def test_units_standing_above_a_reduced_zone_count_too() -> None:
+    reduced = zone(False, kind="other", label="soft floor", max_load_kg=30)
+    reduced["region"]["size"]["height_cm"] = 1
+    stacked = [((500, 0, 0), (50, 50, 50)), ((500, 0, 50), (50, 50, 50))]
+    found = check_geometry(plan(stacked, vehicle=container(zones=[reduced])))
+    assert codes(found) == [ViolationCode.ZONE]
+    assert found[0].measured == 40
+
+
 def test_findings_carry_requirement_ids_and_are_errors() -> None:
     found = check_geometry(plan([((0, 0, 0), (100, 100, 100)), ((50, 0, 0), (100, 100, 100))]))
     assert found[0].requirement_ids == ("CA-01", "QL-02")
@@ -206,3 +221,36 @@ def test_the_result_does_not_depend_on_the_order_of_placements() -> None:
     shuffled = first.model_copy(update={"placements": tuple(reversed(first.placements))})
     assert check_geometry(first) == check_geometry(shuffled)
     assert len(check_geometry(first)) == 4  # 3 overlaps and 1 out of bounds
+
+
+# --- Rotations and tolerance -----------------------------------------------------------------
+
+
+@pytest.mark.req("FL-02", "QL-02")
+@given(
+    rotation=st.sampled_from(list(Rotation)),
+    size=st.tuples(st.integers(10, 120), st.integers(10, 120), st.integers(10, 120)),
+)
+def test_placed_boxes_agree_with_the_domain_for_every_rotation(
+    rotation: Rotation, size: tuple[int, int, int]
+) -> None:
+    dims = tuple(float(v) for v in size)
+    checked = plan([((10, 10, 10), dims)], rotation=rotation.value)  # type: ignore[list-item]
+    box = extents(checked)[0]
+    domain = checked.placed_box(checked.placements[0])
+    assert box.low == domain.origin.as_tuple()
+    assert box.high == domain.max_corner_cm
+
+
+@pytest.mark.req("FL-02")
+@pytest.mark.parametrize(("depth", "reported"), [(5e-5, False), (2e-4, True)])
+def test_overlap_tolerance(depth: float, reported: bool) -> None:
+    items = [((0, 0, 0), (100, 100, 100)), ((100 - depth, 0, 0), (100, 100, 100))]
+    assert (ViolationCode.OVERLAP in codes(check_geometry(plan(items)))) == reported
+
+
+@pytest.mark.req("FL-02")
+@pytest.mark.parametrize(("excess", "reported"), [(5e-5, False), (2e-4, True)])
+def test_bounds_tolerance(excess: float, reported: bool) -> None:
+    items = [((1100 + excess, 0, 0), (100, 100, 100))]
+    assert (ViolationCode.OUT_OF_BOUNDS in codes(check_geometry(plan(items)))) == reported

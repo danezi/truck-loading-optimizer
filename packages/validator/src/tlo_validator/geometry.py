@@ -3,41 +3,32 @@
 Requirements: FL-02, FL-07, LO-04 (and QL-02, OP-07: independent re-check of every plan).
 
 This module re-checks a :class:`~tlo_domain.plan.LoadPlan` with its own implementation, never
-importing the engine (ADR-0004). It also does not use the domain's ``place_point`` or
+importing the engine (ADR-0004). It does not use the domain's ``place_point`` or
 ``LoadPlan.placed_box`` helpers: it derives the placed size from the rotation matrix itself
 (ADR-0009), so that a bug in a shared helper cannot hide a violation.
 
 The checks favour simple, exhaustive code over speed:
 
 - **bounds** (FL-02): every placed box lies inside the usable interior;
-- **overlaps**: no two placed boxes share a volume (touching faces are fine);
-- **zones** (FL-07): nothing overlaps a forbidden zone; the units overlapping a reduced zone,
-  each counted in full with its high mass, stay within its load limit;
-- **doors** (LO-04): every placed unit fits through at least one opening in a pose its handling
-  allows (upright only when it must stay upright); tilting beyond axis-aligned poses is not
-  assumed, which is the conservative reading.
+- **overlaps** (CA-01): no two placed boxes share a volume (touching faces are fine);
+- **zones** (FL-07): nothing overlaps a forbidden zone; every unit pressing on a reduced zone
+  (footprint overlapping the zone's footprint, at or above its bottom), counted in full with
+  its high mass, stays within the zone's load limit;
+- **doors** (LO-04): every placed unit passes through at least one opening in its placed pose,
+  turned only about the vertical axis; whether that pose is allowed is checked separately
+  (MA-04, P1.10), and tilting is never assumed.
 
-Distances are compared with a tolerance of :data:`TOLERANCE_CM`, far below any measuring
-precision, so that rounding never creates or hides a violation by itself.
+Comparisons use :data:`TOLERANCE_CM` as defined in ``docs/algorithms.md`` ("Shared geometric
+definitions"): a box is inside when ``low >= -t`` and ``high <= limit + t``; two boxes overlap
+when they share more than ``t`` along all three axes.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import permutations
 from typing import Final
 
-from tlo_domain.article import (
-    Article,
-    BagShape,
-    CylinderAxis,
-    CylinderShape,
-    IbcShape,
-    MachineShape,
-    PalletShape,
-    RollCageShape,
-)
-from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
+from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
 
 __all__ = ["TOLERANCE_CM", "Extent", "check_geometry", "extents"]
 
@@ -47,32 +38,51 @@ TOLERANCE_CM: Final = 1e-4
 
 @dataclass(frozen=True)
 class Extent:
-    """An axis-aligned box as min and max corners in the vehicle frame (cm)."""
+    """An axis-aligned box as min and max corners in the vehicle frame (cm).
 
-    unit_id: str
+    ``label`` is the unit identifier for a placed unit, or the zone label for a zone.
+    """
+
+    label: str
     low: tuple[float, float, float]
     high: tuple[float, float, float]
 
     def overlaps(self, other: Extent) -> bool:
-        """True if the two boxes share a volume larger than the tolerance on every axis."""
+        """True if the two boxes share more than the tolerance along every axis."""
         return all(
             min(self.high[i], other.high[i]) - max(self.low[i], other.low[i]) > TOLERANCE_CM
             for i in range(3)
         )
 
+    def footprint_overlaps(self, other: Extent) -> bool:
+        """True if the two boxes share more than the tolerance along x and y."""
+        return all(
+            min(self.high[i], other.high[i]) - max(self.low[i], other.low[i]) > TOLERANCE_CM
+            for i in range(2)
+        )
 
-def _placed_size(article: Article, matrix: tuple[tuple[int, int, int], ...]) -> tuple[float, ...]:
-    """Size along x, y, z of a rotated item: |R| applied to its own dimensions."""
-    dims = article.bounding_box().as_tuple()
-    return tuple(sum(abs(r) * d for r, d in zip(row, dims, strict=True)) for row in matrix)
+
+def _placed_size(plan: LoadPlan, placement: Placement) -> tuple[float, float, float]:
+    """Size along x, y, z of a placed unit: |R| applied to the item's own dimensions."""
+    dims = plan.unit(placement.unit_id).article.bounding_box().as_tuple()
+    sx, sy, sz = (
+        sum(abs(r) * d for r, d in zip(row, dims, strict=True)) for row in placement.rotation.matrix
+    )
+    return (sx, sy, sz)
 
 
 def extents(plan: LoadPlan) -> tuple[Extent, ...]:
-    """The placed boxes of a plan, in loading order."""
-    articles = {u.id: u.article for u in plan.load_list.expand(frozenset(plan.dismantled_lines))}
+    """The placed boxes of a plan, in loading order.
+
+    Args:
+        plan: The plan to check.
+
+    Returns:
+        One extent per placement, corners in cm in the vehicle frame (FL-02).
+    """
     result = []
     for placement in sorted(plan.placements, key=lambda p: p.loading_rank):
-        size = _placed_size(articles[placement.unit_id], placement.rotation.matrix)
+        size = _placed_size(plan, placement)
         low = placement.position.as_tuple()
         high = (low[0] + size[0], low[1] + size[1], low[2] + size[2])
         result.append(Extent(placement.unit_id, low, high))
@@ -105,96 +115,87 @@ def _check_bounds(plan: LoadPlan, boxes: tuple[Extent, ...]) -> list[Violation]:
         if outside:
             found.append(_error(
                 ViolationCode.OUT_OF_BOUNDS,
-                f"{box.unit_id} lies outside the cargo space along {', '.join(outside)}",
-                (box.unit_id,),
+                f"{box.label} lies outside the cargo space along {', '.join(outside)}",
+                (box.label,),
             ))  # fmt: skip
     return found
 
 
 def _check_overlaps(boxes: tuple[Extent, ...]) -> list[Violation]:
-    """Sweep along x: only boxes whose x ranges meet are compared (exact, O(n log n + k))."""
-    ordered = sorted(boxes, key=lambda b: (b.low[0], b.unit_id))
-    found: list[tuple[str, str]] = []
+    """Sweep along x: only boxes whose x ranges meet are compared; exact, O(n log n + n·m).
+
+    ``m`` is the largest number of boxes whose x ranges meet one box. Boxes are sorted by their
+    low x, so a box whose high x is not beyond the current low x can never meet a later one.
+    """
+    ordered = sorted(boxes, key=lambda b: (b.low[0], b.label))
+    found: set[tuple[str, str]] = set()
     active: list[Extent] = []
     for box in ordered:
         active = [a for a in active if a.high[0] - box.low[0] > TOLERANCE_CM]
         for other in active:
             if box.overlaps(other):
-                found.append(tuple(sorted((box.unit_id, other.unit_id))))  # type: ignore[arg-type]
+                a, b = sorted((box.label, other.label))
+                found.add((a, b))
         active.append(box)
-    return [
-        _error(ViolationCode.OVERLAP, f"{a} and {b} overlap", (a, b)) for a, b in sorted(set(found))
-    ]
+    return [_error(ViolationCode.OVERLAP, f"{a} and {b} overlap", (a, b)) for a, b in sorted(found)]
 
 
 def _check_zones(plan: LoadPlan, boxes: tuple[Extent, ...]) -> list[Violation]:
-    articles = {u.id: u.article for u in plan.load_list.expand(frozenset(plan.dismantled_lines))}
     found = []
     for zone in plan.vehicle.zones:
-        low = zone.region.origin.as_tuple()
-        region = Extent(zone.label, low, zone.region.max_corner_cm)
-        inside = tuple(b.unit_id for b in boxes if b.overlaps(region))
-        if not inside:
-            continue
+        region = Extent(zone.label, zone.region.origin.as_tuple(), zone.region.max_corner_cm)
         if zone.forbidden:
-            found.append(
-                _error(
-                    ViolationCode.ZONE,
-                    f"{', '.join(inside)} in forbidden zone {zone.label}",
-                    inside,
-                )
-            )
+            inside = tuple(b.label for b in boxes if b.overlaps(region))
+            if inside:
+                found.append(_error(ViolationCode.ZONE,
+                                    f"{', '.join(inside)} in forbidden zone {zone.label}",
+                                    inside))  # fmt: skip
         elif zone.max_load_kg is not None:
-            load = sum(articles[u].mass_band_kg[1] for u in inside)
+            # Every unit standing on or above the zone presses on it (conservative reading).
+            pressing = tuple(
+                b.label
+                for b in boxes
+                if b.footprint_overlaps(region) and b.high[2] - region.low[2] > TOLERANCE_CM
+            )
+            load = sum(plan.unit(u).article.mass_band_kg[1] for u in pressing)
             if load > zone.max_load_kg:
                 found.append(_error(
-                    ViolationCode.ZONE, f"zone {zone.label} carries {load:g} kg", inside,
+                    ViolationCode.ZONE, f"zone {zone.label} carries {load:g} kg", pressing,
                     measured=load, limit=zone.max_load_kg, unit_of_measure="kg",
                 ))  # fmt: skip
     return found
 
 
-def _must_stay_upright(article: Article) -> bool:
-    """Conservative: declared "this way up" or a shape that only stands on its base."""
-    if article.orientation.this_side_up:
-        return True
-    shape = article.shape
-    if isinstance(shape, CylinderShape):
-        return shape.axis is CylinderAxis.VERTICAL
-    return isinstance(shape, PalletShape | BagShape | IbcShape | MachineShape | RollCageShape)
-
-
-def _fits_opening(article: Article, width_cm: float, height_cm: float) -> bool:
-    """True if some allowed pose presents a cross-section within the opening."""
-    dims = article.bounding_box().as_tuple()
-    for across, up, _along in permutations(range(3)):
-        if _must_stay_upright(article) and up != 2:
-            continue
-        if dims[across] <= width_cm + TOLERANCE_CM and dims[up] <= height_cm + TOLERANCE_CM:
-            return True
-    return False
-
-
 def _check_doors(plan: LoadPlan) -> list[Violation]:
-    articles = {u.id: u.article for u in plan.load_list.expand(frozenset(plan.dismantled_lines))}
     openings = plan.vehicle.openings
     found = []
     for placement in sorted(plan.placements, key=lambda p: p.loading_rank):
-        article = articles[placement.unit_id]
-        if not any(_fits_opening(article, o.width_cm, o.height_cm) for o in openings):
+        sx, sy, sz = _placed_size(plan, placement)
+        # Turned only about the vertical axis: the height stays, either side can go first.
+        passes = any(
+            sz <= o.height_cm + TOLERANCE_CM and min(sx, sy) <= o.width_cm + TOLERANCE_CM
+            for o in openings
+        )
+        if not passes:
             sizes = ", ".join(f"{o.wall} {o.width_cm:g} x {o.height_cm:g}" for o in openings)
             found.append(_error(
                 ViolationCode.DOOR,
-                f"{placement.unit_id} does not pass through any opening ({sizes} cm)",
+                f"{placement.unit_id} ({sx:g} x {sy:g} x {sz:g} cm as placed) does not pass "
+                f"through any opening ({sizes} cm)",
                 (placement.unit_id,),
             ))  # fmt: skip
     return found
 
 
 def check_geometry(plan: LoadPlan) -> tuple[Violation, ...]:
-    """All geometry violations of a plan, in a fixed order (FL-02, FL-07, LO-04).
+    """All geometry violations of a plan, in a fixed order (FL-02, FL-07, LO-04, CA-01).
 
-    Order: bounds, overlaps, zones, doors; within each, by loading order or by unit id.
+    Args:
+        plan: The plan to check; its own violations are ignored.
+
+    Returns:
+        Errors in the order bounds, overlaps, zones, doors; within each, by loading order or by
+        unit identifier. The result does not depend on the order of the placements.
 
     Example:
         A plan whose units all lie inside the vehicle, apart, outside forbidden zones and pass

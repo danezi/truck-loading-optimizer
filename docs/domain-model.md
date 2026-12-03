@@ -88,7 +88,8 @@ from the rule sets, and the rules apply the stricter one. A minimum axle load is
 whole combination for a tractor's axles). Operating masses come in addition to `tare_kg`. The
 rules never allow more than `min(payload_kg, gross_vehicle_weight_kg − tare_kg − operating
 masses)`, and never extrapolate a load curve beyond its first or last point. A zone's `max_load_kg` limits the
-total mass of all items that overlap the zone, each counted in full.
+total mass of all items pressing on it (footprint overlapping the zone's footprint, at or above
+its bottom), each counted in full.
 
 A vehicle is rejected when its data are inconsistent:
 

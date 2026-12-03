@@ -55,19 +55,29 @@ violation. All comparisons use the tolerance t = 0.0001 cm; touching faces never
 | Check | Rule | Violation |
 | --- | --- | --- |
 | Bounds (FL-02) | every placed box lies inside the usable interior | `out_of_bounds` |
-| Overlap | no two placed boxes share a volume; a sweep along x compares only boxes whose x ranges meet, which is exact | `overlap` |
+| Overlap (CA-01) | no two placed boxes share a volume; a sweep along x compares only boxes whose x ranges meet, which is exact | `overlap` |
 | Forbidden zone (FL-07) | no placed box overlaps it | `zone` |
-| Reduced zone (FL-07) | the units overlapping it, each counted in full with its high mass, stay within its load limit | `zone`, with measured and limit in kg |
-| Doors (LO-04) | each placed unit passes at least one opening: some axis-aligned pose presents a cross-section within the opening's width and height; a unit that must stay upright ("this way up", pallet, standing cylinder, bag, IBC, machine, roll cage) keeps its height vertical; tilting is not assumed | `door` |
+| Reduced zone (FL-07) | every unit pressing on it (footprint overlapping the zone's footprint, at or above its bottom), counted in full with its high mass, stays within its load limit | `zone`, with measured and limit in kg |
+| Doors (LO-04) | each placed unit passes at least one opening in its placed pose, turned only about the vertical axis: its placed height fits the opening height and one of its horizontal sides fits the opening width; whether the placed pose itself is allowed is checked with the orientation rules (MA-04, P1.10); tilting is never assumed | `door` |
 
 Every violation is an error and carries its requirement IDs. The result is ordered (bounds,
 overlaps, zones, doors) and does not depend on the order of the placements.
+
+Not covered yet: whether a unit can reach its position past the units loaded before it (path
+and door offset), and passages that need tilting (reported as not passing, the conservative
+side).
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the
 rules use are defined once here:
 
 All comparisons use the geometric tolerance t = 0.0001 cm.
+
+- **inside**: a box lies inside the cargo space when, on every axis, its low corner is at least
+  −t and its high corner at most the interior size + t.
+- **overlap**: two boxes overlap when they share more than t along all three axes; touching
+  faces never overlap.
 
 - **a above b**: the bottom of a is at or above the top of b minus t, and their footprints
   overlap in x/y with a positive area (more than t along both x and y; touching edges do not

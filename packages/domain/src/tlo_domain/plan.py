@@ -130,7 +130,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
     {
         ViolationCode.OVERLAP: ("CA-01", "QL-02"),
         ViolationCode.OUT_OF_BOUNDS: ("FL-02", "QL-02"),
-        ViolationCode.DOOR: ("FL-02",),
+        ViolationCode.DOOR: ("FL-02", "LO-04"),
         ViolationCode.ZONE: ("FL-07",),
         ViolationCode.ROTATION: ("MA-04",),
         ViolationCode.NOTHING_ON_TOP: ("MA-05",),
