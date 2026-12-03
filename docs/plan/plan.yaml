@@ -553,9 +553,9 @@ steps:
       - The matrix is symmetric where the rule is symmetric (test)
     requirement_ids: [CO-01, CO-02, MA-02]
     depends_on: [P1.03, P1.06]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-03
+    pr: 29
 
   # Independent validator -------------------------------------------------------------------------
   - id: P1.09

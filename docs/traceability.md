@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 37 of 172 |
 | Must-have requirements with a test | 30 of 109 |
-| Must-have requirements due now | 23 |
+| Must-have requirements due now | 25 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -102,8 +102,8 @@ has no test. See [testing](testing.md#requirement-traceability).
 | EM-03 | Load transmitted by each item to its supports, split by support area and propagated to the floor | M | 1 |  | - |
 | EM-04 | Penalty when a box straddles two items or overhangs (loss of edge strength) | S | 1 |  | - |
 | EM-05 | Vertical acceleration while driving (shocks, potholes) taken into account by a configurable dynamic factor | S | 1 |  | - |
-| CO-01 | Compatibility matrix between categories (forbidden, allowed with distance or separation, allowed) | M | 1 |  | `packages/domain/tests/test_compatibility.py` test_adding_a_category_never_makes_a_pair_more_lenient<br>`packages/domain/tests/test_compatibility.py` test_article_checks_are_symmetric_and_mirror_above_and_below<br>`packages/domain/tests/test_compatibility.py` test_food_is_separated_and_the_rule_is_explained<br>`packages/domain/tests/test_compatibility.py` test_invalid_compatibility_data_are_rejected<br>`packages/domain/tests/test_compatibility.py` test_partition_is_allowed_only_if_every_separated_pair_allows_it<br>`packages/domain/tests/test_compatibility.py` test_relations_and_never_next_to_are_symmetric<br>`packages/domain/tests/test_compatibility.py` test_undeclared_contents_are_kept_apart_like_food |
-| CO-02 | 'Never on top of' and 'never next to' rules between categories | M | 1 |  | `packages/domain/tests/test_compatibility.py` test_article_checks_are_symmetric_and_mirror_above_and_below<br>`packages/domain/tests/test_compatibility.py` test_liquids_are_recognised_whatever_their_category<br>`packages/domain/tests/test_compatibility.py` test_never_above_is_directional<br>`packages/domain/tests/test_compatibility.py` test_never_next_to_rule |
+| CO-01 | Compatibility matrix between categories (forbidden, allowed with distance or separation, allowed) | M | 1 | yes | `packages/domain/tests/test_compatibility.py` test_adding_a_category_never_makes_a_pair_more_lenient<br>`packages/domain/tests/test_compatibility.py` test_article_checks_are_symmetric_and_mirror_above_and_below<br>`packages/domain/tests/test_compatibility.py` test_food_is_separated_and_the_rule_is_explained<br>`packages/domain/tests/test_compatibility.py` test_invalid_compatibility_data_are_rejected<br>`packages/domain/tests/test_compatibility.py` test_partition_is_allowed_only_if_every_separated_pair_allows_it<br>`packages/domain/tests/test_compatibility.py` test_relations_and_never_next_to_are_symmetric<br>`packages/domain/tests/test_compatibility.py` test_undeclared_contents_are_kept_apart_like_food |
+| CO-02 | 'Never on top of' and 'never next to' rules between categories | M | 1 | yes | `packages/domain/tests/test_compatibility.py` test_article_checks_are_symmetric_and_mirror_above_and_below<br>`packages/domain/tests/test_compatibility.py` test_liquids_are_recognised_whatever_their_category<br>`packages/domain/tests/test_compatibility.py` test_never_above_is_directional<br>`packages/domain/tests/test_compatibility.py` test_never_next_to_rule |
 | CO-03 | Learn from experience: frequently damaged articles get stricter rules (after human validation) | S | 3 |  | - |
 | TE-01 | Every article has a temperature range; a vehicle with an unsuitable class or temperature is refused | M | 1 |  | `packages/domain/tests/test_compatibility.py` test_declared_and_legal_restrictions_cannot_be_lifted |
 | TE-02 | Multi-temperature compartments with movable bulkheads | S | 2 |  | - |
