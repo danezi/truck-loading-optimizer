@@ -356,7 +356,8 @@ class Zone(DomainModel):
 
     A forbidden zone may hold nothing (a wheel arch, a refrigeration unit, an airflow gap). A
     reduced zone may hold items within its limits. ``max_load_kg`` limits the total mass of all
-    items that overlap the zone, each counted in full (the conservative reading). A temperature
+    items pressing on the zone: every item whose footprint overlaps the zone's footprint at or
+    above its bottom, each counted in full (the conservative reading). A temperature
     compartment of a multi-temperature body carries its temperature range.
     """
 
