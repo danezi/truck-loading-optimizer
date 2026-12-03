@@ -10,19 +10,14 @@ contents, are versioned data with sources, like the rule sets (ADR-0010):
 - :class:`CategoryDefaults` gives the handling defaults of one content category;
   :func:`effective_handling` combines the defaults of all the categories of an article with the
   article's own declarations, which take precedence (MA-02).
-- :class:`CompatibilityTable` holds the matrix between *tags* (content categories and content
+- :class:`CompatibilityData` holds the matrix between *tags* (content categories and content
   traits such as ``odorous`` or ``soiling``): ``forbidden``, ``separated`` (a minimum distance
   or a partition) or ``allowed`` (CO-01); plus "never above" (directional) and "never next to"
   (symmetric) rules (CO-02).
 
-Shared definitions, so that the engine and the validator read the rules alike:
-
-- **a above b**: the bottom of a is at or above the top of b and their footprints overlap in x/y,
-  at any height (a leak runs down), not only when a rests directly on b;
-- **a next to b**: their height ranges overlap and the horizontal gap between them is below the
-  "next to" threshold (to be set with the first rule that uses it; no shipped rule does yet);
-- **separated by d**: the shortest horizontal distance between the two boxes is at least d, or
-  a partition at least as high as the goods stands between them when the rule allows it.
+The words "above", "next to" and "separated" have one shared geometric definition for the
+engine and the validator, in ``docs/algorithms.md`` ("Shared geometric definitions"). Rules
+"never next to" are refused until their distance threshold is defined there.
 
 Dangerous goods follow ADR table 7.5.2 and 7.5.4, which the ADR rules implement (P1.14). Until
 then, a plan with dangerous goods is reported as "ADR rules not checked" and never as valid. Whether
@@ -54,6 +49,7 @@ __all__ = [
     "CategoryDefaults",
     "CompatibilityData",
     "CompatibilityError",
+    "EffectiveHandling",
     "PairCheck",
     "PairRule",
     "Relation",
@@ -102,6 +98,8 @@ class Relation(StrEnum):
 
 _RELATION_RANK: Final = (Relation.FORBIDDEN, Relation.SEPARATED, Relation.ALLOWED)
 
+_CATEGORY_VALUES: Final = frozenset(c.value for c in ContentCategory)
+
 
 def tags_of(article: Article) -> tuple[Tag, ...]:
     """The tags of an article, derived from everything it declares.
@@ -135,32 +133,6 @@ def tags_of(article: Article) -> tuple[Tag, ...]:
     return tuple(tags)
 
 
-class PairCheck(DomainModel):
-    """The result of comparing two articles: relation, separation and the rules behind it.
-
-    ``min_distance_cm`` is the largest distance among the separated tag pairs;
-    ``partition_allowed`` is true only if every separated pair allows a partition instead of the
-    distance (a partition at least as high as the goods, AD-02 wording). ``rules`` lists the
-    pair rules that apply, with their sources, so that a rejection can be explained (OP-06).
-    """
-
-    relation: Relation
-    min_distance_cm: Annotated[float, Strict(), Field(gt=0)] | None = None
-    partition_allowed: Flag = True
-    never_above: Flag = False
-    never_below: Flag = False
-    never_next_to: Flag = False
-    rules: tuple[PairRule, ...] = ()
-
-
-class CategoryDefaults(DomainModel):
-    """The handling defaults of one content category, with their source (§4.3)."""
-
-    category: ContentCategory
-    handling: Handling
-    source: Text
-
-
 class PairRule(DomainModel):
     """A rule between two tags.
 
@@ -185,11 +157,41 @@ class PairRule(DomainModel):
         if (self.relation is Relation.SEPARATED) != (self.min_distance_cm is not None):
             raise ValueError(f"{self.a}/{self.b}: a separated relation needs min_distance_cm, "
                              "and only it")  # fmt: skip
-        rules = (self.relation is not Relation.ALLOWED, self.never_above, self.never_below,
-                 self.never_next_to)  # fmt: skip
+        if self.never_next_to:
+            # The "next to" distance is not defined yet (docs/algorithms.md); refuse rather than
+            # let the engine and the validator each pick their own.
+            raise ValueError(f"{self.a}/{self.b}: never_next_to needs its distance threshold, "
+                             "which is not defined yet")  # fmt: skip
+        rules = (self.relation is not Relation.ALLOWED, self.never_above, self.never_below)
         if not any(rules):
             raise ValueError(f"{self.a}/{self.b}: the rule says nothing")
         return self
+
+
+class PairCheck(DomainModel):
+    """The result of comparing two articles: relation, separation and the rules behind it.
+
+    ``min_distance_cm`` is the largest distance among the separated tag pairs;
+    ``partition_allowed`` is true only if every separated pair allows a partition instead of the
+    distance (a partition at least as high as the goods, AD-02 wording). ``rules`` lists the
+    pair rules that apply, with their sources, so that a rejection can be explained (OP-06).
+    """
+
+    relation: Relation
+    min_distance_cm: Annotated[float, Strict(), Field(gt=0)] | None = None
+    partition_allowed: Flag = True
+    never_above: Flag = False
+    never_below: Flag = False
+    never_next_to: Flag = False
+    rules: tuple[PairRule, ...] = ()
+
+
+class CategoryDefaults(DomainModel):
+    """The handling defaults of one content category, with their source (§4.3)."""
+
+    category: ContentCategory
+    handling: Handling
+    source: Text
 
 
 class CompatibilityData(DomainModel):
@@ -222,7 +224,8 @@ class CompatibilityData(DomainModel):
     def relation(self, a: Tag, b: Tag) -> tuple[Relation, float | None]:
         """The relation between two tags and the separation distance in cm (symmetric).
 
-        Pairs without a rule are allowed.
+        Pairs without a rule are allowed. Whether a partition may replace the distance is only
+        in :meth:`between`, which callers must use for separations.
         """
         for rule in self.pairs:
             if {rule.a, rule.b} == {a, b} and rule.relation is not Relation.ALLOWED:
@@ -280,10 +283,24 @@ class CompatibilityData(DomainModel):
         return self.between(first, second).never_next_to
 
 
-def effective_handling(article: Article, data: CompatibilityData) -> Handling:
+class EffectiveHandling(DomainModel):
+    """The handling rules of an article and the defaults its overrides lifted, with the source.
+
+    ``lifted`` lists the flags a category default set and the article's overrides cleared;
+    plans show them as "default lifted" with ``source`` (MA-02).
+    """
+
+    handling: Handling
+    lifted: tuple[Annotated[str, Strict(), Field(max_length=64)], ...] = ()
+    source: Annotated[str, Strict(), Field(min_length=1, max_length=500)] | None = None
+
+
+def effective_handling(article: Article, data: CompatibilityData) -> EffectiveHandling:
     """The handling rules of an article: category defaults, then article overrides (MA-02).
 
-    The defaults of all the article's categories are combined (every restriction applies); a
+    The defaults of all the article's content categories, including ``liquid`` when it is
+    derived from the shape, packaging or ADR data (:func:`tags_of`), are combined (every
+    restriction applies); a
     value set in ``Article.handling_overrides`` replaces the combined default, so an article
     can lift or add a rule; lifting a rule needs a source. Without categories, the ``general``
     defaults apply. Restrictions that follow from the article's own declarations or from law
@@ -292,9 +309,11 @@ def effective_handling(article: Article, data: CompatibilityData) -> Handling:
     fragility (limited load on top, DM-03), dangerous goods accessible and liquid ones upright
     (AD-04). Preferring the floor always beats preferring the top.
     """
+    categories = [ContentCategory(t.value) for t in tags_of(article) if t.value in _CATEGORY_VALUES]
     combined = Handling()
-    for category in article.contents.categories or (ContentCategory.GENERAL,):
+    for category in categories or [ContentCategory.GENERAL]:
         combined = combined.merged(data.defaults_of(category))
+    defaults = combined
     overrides = article.handling_overrides
     if overrides is not None:
         changes = {k: v for k, v in overrides.model_dump(exclude={"source"}).items()
@@ -313,6 +332,8 @@ def effective_handling(article: Article, data: CompatibilityData) -> Handling:
         declared["temperature_controlled"] = True  # TE-01
     if contents.fragility in (None, Fragility.HIGH):
         declared["limited_load_on_top"] = True  # DM-03; the strength rule sets the limit
+    if contents.fragility is Fragility.HIGH:
+        declared["nothing_on_top"] = True  # same answer as data_quality.conservative_stacking
     if goods is not None:
         declared["accessible"] = True  # AD-04
         if goods.physical_state is PhysicalState.LIQUID:
@@ -320,7 +341,11 @@ def effective_handling(article: Article, data: CompatibilityData) -> Handling:
     result = {**combined.model_dump(), **declared}
     if result["prefer_floor"] and result["prefer_top"]:
         result["prefer_top"] = False  # low beats high whatever the overrides say
-    return Handling.model_validate(result)
+    handling = Handling.model_validate(result)
+    lifted = tuple(name for name in type(handling).model_fields
+                   if getattr(defaults, name) and not getattr(handling, name))  # fmt: skip
+    source = overrides.source if overrides is not None and lifted else None
+    return EffectiveHandling(handling=handling, lifted=lifted, source=source)
 
 
 def parse_compatibility(text: str) -> CompatibilityData:

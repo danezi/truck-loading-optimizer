@@ -37,6 +37,10 @@ def article(categories: list[str] | None = None, **fields: Any) -> Article:
     return Article.model_validate(data)
 
 
+def handle(item: Article) -> Any:
+    return c.effective_handling(item, DATA).handling
+
+
 def on(handling: Any) -> set[str]:
     return {name for name, value in handling.model_dump().items() if value}
 
@@ -74,9 +78,9 @@ def test_defaults_follow_the_specification(category: str, expected: set[str]) ->
 
 @pytest.mark.req("MA-02")
 def test_several_categories_combine_their_restrictions() -> None:
-    wine = c.effective_handling(article(["glass", "liquid", "food"]), DATA)
+    wine = handle(article(["glass", "liquid", "food"]))
     assert {"this_side_up", "nothing_on_top", "prefer_floor", "temperature_controlled"} <= on(wine)
-    mixed = c.effective_handling(article(["textile", "heavy_metal"]), DATA)
+    mixed = handle(article(["textile", "heavy_metal"]))
     assert (mixed.prefer_floor, mixed.prefer_top) == (True, False)
 
 
@@ -90,7 +94,7 @@ def test_article_overrides_take_precedence() -> None:
             "source": "shipper test report 12",
         },
     )
-    handling = c.effective_handling(robust_glass, DATA)
+    handling = handle(robust_glass)
     assert not handling.nothing_on_top  # lifted by the article
     assert handling.limited_load_on_top  # glass falls back to a very limited load
     assert handling.protect_corners  # added by the article
@@ -99,7 +103,7 @@ def test_article_overrides_take_precedence() -> None:
 
 @pytest.mark.req("MA-02")
 def test_lifting_a_default_needs_a_source() -> None:
-    with pytest.raises(ValidationError, match="lifting nothing_on_top needs a source"):
+    with pytest.raises(ValidationError, match="setting nothing_on_top to false needs a source"):
         article(["glass"], handling_overrides={"nothing_on_top": False})
     assert article(["glass"], handling_overrides={"protect_corners": True})  # adding needs none
 
@@ -113,7 +117,7 @@ def test_declared_and_legal_restrictions_cannot_be_lifted() -> None:
                    dangerous_goods={"un_number": "1203", "adr_class": "3", "packing_group": "II",
                                     "physical_state": "liquid"},
                    handling_overrides=lift_all)  # fmt: skip
-    handling = c.effective_handling(item, DATA)
+    handling = handle(item)
     assert {"this_side_up", "nothing_on_top", "temperature_controlled", "accessible",
             "limited_load_on_top"} <= on(handling)  # fmt: skip
 
@@ -121,14 +125,14 @@ def test_declared_and_legal_restrictions_cannot_be_lifted() -> None:
 @pytest.mark.req("MA-02")
 def test_preferring_the_floor_always_beats_the_top() -> None:
     liquid = article(["liquid"], handling_overrides={"prefer_top": True})
-    handling = c.effective_handling(liquid, DATA)
+    handling = handle(liquid)
     assert (handling.prefer_floor, handling.prefer_top) == (True, False)
 
 
 @pytest.mark.req("MA-02", "DM-03")
 def test_an_article_without_category_gets_general_defaults_and_unknown_contents() -> None:
     item = article()
-    assert on(c.effective_handling(item, DATA)) == set()
+    assert on(handle(item)) == set()
     assert c.tags_of(item) == (c.Tag.UNKNOWN_CONTENTS,)
 
 
@@ -140,8 +144,8 @@ def test_an_article_without_category_gets_general_defaults_and_unknown_contents(
 def test_adding_a_category_never_clears_a_restriction(
     categories: list[ContentCategory], extra: ContentCategory
 ) -> None:
-    before = on(c.effective_handling(article([x.value for x in categories]), DATA))
-    after = on(c.effective_handling(article([x.value for x in {*categories, extra}]), DATA))
+    before = on(handle(article([x.value for x in categories])))
+    after = on(handle(article(sorted({x.value for x in [*categories, extra]}))))
     assert before - {"prefer_top"} <= after  # only the top preference may give way to the floor
 
 
@@ -213,7 +217,7 @@ def test_adding_a_category_never_makes_a_pair_more_lenient(
     base: Article, extra: ContentCategory, other: Article
 ) -> None:
     ranks = [c.Relation.FORBIDDEN, c.Relation.SEPARATED, c.Relation.ALLOWED]
-    categories = list({*base.contents.categories, extra})
+    categories = sorted({*base.contents.categories, extra})
     bigger = base.model_copy(update={"contents": base.contents.model_copy(
         update={"categories": tuple(categories)})})  # fmt: skip
     before, after = DATA.between(base, other), DATA.between(bigger, other)
@@ -273,20 +277,27 @@ def test_never_above_is_directional() -> None:
 
 
 @pytest.mark.req("CO-02")
-def test_never_next_to_rule() -> None:
+def test_never_next_to_is_refused_until_its_threshold_is_defined() -> None:
     base = json.loads(DATA.model_dump_json())
     base["pairs"] = [{"a": "chemical", "b": "food", "never_next_to": True, "source": "test"}]
+    with pytest.raises(c.CompatibilityError, match="needs its distance threshold"):
+        c.parse_compatibility(json.dumps(base))
+
+
+@pytest.mark.req("CO-02")
+def test_a_same_tag_rule_blocks_both_directions() -> None:
+    base = json.loads(DATA.model_dump_json())
+    base["pairs"] = [{"a": "liquid", "b": "liquid", "never_above": True, "source": "test"}]
     data = c.parse_compatibility(json.dumps(base))
-    assert data.articles_never_next_to(article(["food"]), article(["chemical"]))
-    assert data.articles_never_next_to(article(["chemical"]), article(["food"]))
-    assert not data.articles_never_next_to(article(["food"]), article(["glass"]))
+    check = data.between(article(["liquid"]), article(["liquid", "food"]))
+    assert (check.never_above, check.never_below) == (True, True)
 
 
 def test_an_article_with_every_tag_works() -> None:
     everything = article([x.value for x in ContentCategory], **dict.fromkeys(TRAITS, True))
     check = DATA.between(everything, everything)
     assert check.relation is c.Relation.SEPARATED
-    assert c.effective_handling(everything, DATA).this_side_up
+    assert handle(everything).this_side_up
 
 
 # --- Data validation -----------------------------------------------------------------------
@@ -331,3 +342,76 @@ def test_every_shipped_rule_cites_a_source() -> None:
 def test_shipped_data_round_trip() -> None:
     assert c.parse_compatibility(DATA.model_dump_json()) == DATA
     assert c.load_default_compatibility() == DATA
+
+
+@pytest.mark.req("MA-02", "CO-02")
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"shape": {"kind": "ibc", "size": {"length_cm": 120, "width_cm": 100, "height_cm": 116}}},
+        {"packaging": {"type": "drum"}},
+    ],
+)  # fmt: skip
+def test_derived_liquids_get_the_liquid_handling(fields: dict[str, Any]) -> None:
+    handling = handle(article(["general"], **fields))
+    assert (handling.this_side_up, handling.prefer_floor) == (True, True)
+
+
+@pytest.mark.req("DM-03")
+def test_high_fragility_agrees_with_the_stacking_default() -> None:
+    from tlo_domain.data_quality import conservative_stacking
+
+    fragile = article(["general"], fragility="high")
+    assert handle(fragile).nothing_on_top
+    assert conservative_stacking(fragile).nothing_on_top
+
+
+@pytest.mark.req("MA-02")
+def test_lifted_defaults_are_reported_with_their_source() -> None:
+    robust_glass = article(
+        ["glass"], handling_overrides={"nothing_on_top": False, "source": "shipper test report 12"}
+    )
+    result = c.effective_handling(robust_glass, DATA)
+    assert (result.lifted, result.source) == (("nothing_on_top",), "shipper test report 12")
+    plain = c.effective_handling(article(["glass"]), DATA)
+    assert (plain.lifted, plain.source) == ((), None)
+
+
+FLAGS = [name for name in c.Handling.model_fields if name not in ("prefer_floor", "prefer_top")]
+
+
+@pytest.mark.req("MA-02", "MA-04", "MA-05", "TE-01", "AD-04", "DM-03")
+@given(
+    categories=st.lists(st.sampled_from(list(ContentCategory)), max_size=3, unique=True),
+    lift=st.sets(st.sampled_from(FLAGS)),
+    this_side_up=st.booleans(),
+    levels=st.sampled_from([None, 1, 3]),
+    temperature=st.booleans(),
+    fragility=st.sampled_from([None, "none", "low", "medium", "high"]),
+    liquid_goods=st.booleans(),
+)
+def test_declared_and_legal_restrictions_survive_any_override(
+    categories: list[ContentCategory],
+    lift: set[str],
+    this_side_up: bool,
+    levels: int | None,
+    temperature: bool,
+    fragility: str | None,
+    liquid_goods: bool,
+) -> None:
+    overrides = {**dict.fromkeys(sorted(lift), False), "source": "client"} if lift else None
+    fields: dict[str, Any] = {"orientation": {"this_side_up": this_side_up},
+                              "stacking": {"max_levels": levels}, "fragility": fragility,
+                              "handling_overrides": overrides}  # fmt: skip
+    if temperature:
+        fields["temperature_max_c"] = 25
+    if liquid_goods:
+        fields["dangerous_goods"] = {"un_number": "1203", "adr_class": "3", "packing_group": "II",
+                                     "physical_state": "liquid"}  # fmt: skip
+    handling = handle(article(sorted(x.value for x in categories), **fields))
+    assert not (handling.prefer_floor and handling.prefer_top)
+    assert handling.this_side_up >= (this_side_up or liquid_goods)
+    assert handling.nothing_on_top >= (levels == 1 or fragility == "high")
+    assert handling.temperature_controlled >= temperature
+    assert handling.limited_load_on_top >= (fragility in (None, "high"))
+    assert handling.accessible >= liquid_goods

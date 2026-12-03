@@ -756,7 +756,7 @@ class HandlingOverrides(DomainModel):
     def _lifting_needs_a_source(self) -> Self:
         lifted = [k for k, v in self.model_dump(exclude={"source"}).items() if v is False]
         if lifted and self.source is None:
-            raise ValueError(f"lifting {', '.join(lifted)} needs a source")
+            raise ValueError(f"setting {', '.join(lifted)} to false needs a source")
         return self
 
 

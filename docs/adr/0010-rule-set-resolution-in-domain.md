@@ -39,8 +39,8 @@ resolutions would make the engine and the validator disagree by construction.
 - The guard against a shared bug is a set of property tests in the domain: the combination is
   the most conservative value for every field, it is deterministic and idempotent, and an
   override never relaxes a fixed value or fills a missing one.
-- Reading the shipped JSON files with `importlib.resources` in `load_default_rule_sets()` is the
-  only I/O in the domain package.
+- Reading shipped JSON files with `importlib.resources` (`load_default_rule_sets()`, and
+  `load_default_compatibility()` from ADR-0012) is the only I/O in the domain package.
 
 ### Consequences
 

@@ -231,6 +231,10 @@ def test_inconsistent_violations_are_rejected(violation: dict[str, Any], message
         ({"engine_version": "1.0", "seed": 1}, "pattern"),
         ({"engine_version": "1.0.0", "seed": -1}, "greater than or equal to 0"),
         ({"engine_version": "1.0.0", "seed": 1, "rule_set_id": "EU"}, "go together"),
+        (
+            {"engine_version": "1.0.0", "seed": 1, "compatibility_id": "TLO-COMPATIBILITY"},
+            "compatibility_id and compatibility_version go together",
+        ),
         ({"engine_version": "1.0.0"}, "seed"),
         (
             {
