@@ -67,6 +67,24 @@ Not covered yet: whether a unit can reach its position past the units loaded bef
 and door offset), and passages that need tilting (reported as not passing, the conservative
 side).
 
+## Validator: support, loading order, orientation and stacking (P1.10)
+
+`tlo_validator.check_stacking(plan, rules, compatibility)` derives supports from the geometry and
+ignores the engine's `supported_by` claims (ADR-0004).
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Support (ST-01) | a unit not on the floor rests on the units whose top is at its bottom (within t) with an overlapping footprint; their overlap must cover at least `stowage.min_support_ratio` of its base; without that value every such unit is reported (blocking gap) | `support`, with the measured ratio |
+| Four corners (ST-01) | a rigid load (pallet, machine, IBC, roll cage, wooden crate, plastic container) not on the floor has all four bottom corners on a supporting top face | `support` |
+| Loading order (ST-03) | every supporting unit has a lower loading rank than the unit it carries | `support` |
+| Orientation (MA-04) | the placed permutation is admitted by the shape and allowed by the shipper; units that must stay upright (declared, by shape, or by content handling) are upright, never lying or upside down | `rotation` |
+| Nothing on top (MA-05) | no unit is above a unit that takes nothing on top (declared, high fragility, or content handling such as glass) | `nothing_on_top` |
+| Levels (MA-05) | the number of units above a unit does not exceed its level limit minus one (declared, or 2 levels for unknown fragility) | `stack_levels` |
+| Rest on others (MA-05) | a unit that may not rest on others is on the floor | `stack_levels` |
+
+"Above" is the shared definition below: at any height, with an overlapping footprint. Content
+handling defaults are checked when the compatibility data are given.
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the
