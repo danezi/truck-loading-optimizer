@@ -45,6 +45,23 @@ tests. The list follows the specification §6.2:
 | Dangerous-goods segregation (ADR) | §5.4 |
 | Temperature compatibility | §4.4 |
 
+## Validator: geometry, zones and doors (P1.09)
+
+`tlo_validator.check_geometry(plan)` re-checks every placement with its own code (ADR-0004). It
+derives each placed size from the rotation matrix itself (|R| applied to the item's own
+dimensions, ADR-0009) instead of the domain helpers, so that a shared bug cannot hide a
+violation. All comparisons use the tolerance t = 0.0001 cm; touching faces never count.
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Bounds (FL-02) | every placed box lies inside the usable interior | `out_of_bounds` |
+| Overlap | no two placed boxes share a volume; a sweep along x compares only boxes whose x ranges meet, which is exact | `overlap` |
+| Forbidden zone (FL-07) | no placed box overlaps it | `zone` |
+| Reduced zone (FL-07) | the units overlapping it, each counted in full with its high mass, stay within its load limit | `zone`, with measured and limit in kg |
+| Doors (LO-04) | each placed unit passes at least one opening: some axis-aligned pose presents a cross-section within the opening's width and height; a unit that must stay upright ("this way up", pallet, standing cylinder, bag, IBC, machine, roll cage) keeps its height vertical; tilting is not assumed | `door` |
+
+Every violation is an error and carries its requirement IDs. The result is ordered (bounds,
+overlaps, zones, doors) and does not depend on the order of the placements.
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the
