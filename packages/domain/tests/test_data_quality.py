@@ -292,7 +292,7 @@ def test_unknown_fragility_never_allows_unlimited_stacking(
                                           "mass_low_kg": mass * low_share}  # fmt: skip
     item = article(gross_mass_kg=mass, stacking=stacking.model_dump(), **extra)
     result = dq.conservative_stacking(item)
-    assert result.defaulted
+    assert result.defaulted or result.nothing_on_top  # a declared zero load is kept as is
     assert result.max_levels is not None
     assert result.max_levels <= 2
     assert result.max_load_on_top_kg is not None
@@ -350,3 +350,45 @@ def test_mass_band_is_only_for_estimates() -> None:
     with pytest.raises(ValidationError, match="above gross_mass_kg"):
         article(mass_source="estimated", mass_low_kg=20)
     assert article().mass_band_kg == (15, 15)
+
+
+@pytest.mark.req("MA-05")
+def test_shape_defaults_for_stacking() -> None:
+    cage = article(shape={"kind": "roll_cage", "size": {"length_cm": 80, "width_cm": 70,
+                                                        "height_cm": 160}},
+                   stacking={"nothing_on_top": False, "may_rest_on_others": True},
+                   contents={"fragility": "low"})  # fmt: skip
+    limits = dq.conservative_stacking(cage)
+    assert (limits.nothing_on_top, limits.may_rest_on_others) == (True, False)
+    assert limits.defaulted
+    declared = cage.model_copy(update={"stacking": Stacking(nothing_on_top=True,
+                                                            may_rest_on_others=False)})  # fmt: skip
+    assert not dq.conservative_stacking(declared).defaulted
+    machine = article(shape={"kind": "machine", "size": {"length_cm": 80, "width_cm": 70,
+                                                         "height_cm": 100}},
+                      contents={"fragility": "low"})  # fmt: skip
+    assert dq.conservative_stacking(machine).nothing_on_top
+    ibc = article(shape={"kind": "ibc", "size": {"length_cm": 120, "width_cm": 100,
+                                                 "height_cm": 116}},
+                  contents={"fragility": "low"})  # fmt: skip
+    assert dq.conservative_stacking(ibc).may_rest_on_others is False
+
+
+@pytest.mark.req("MA-05", "DM-03")
+@pytest.mark.parametrize(("packaging", "limited"), [("wooden_crate", True), ("single_wall_carton",
+                                                    False), ("unknown", False)])  # fmt: skip
+def test_known_fragility_without_limits_is_limited_unless_a_strength_model_applies(
+    packaging: str, limited: bool
+) -> None:
+    item = article(contents={"fragility": "low"}, packaging={"type": packaging})
+    limits = dq.conservative_stacking(item)
+    assert (limits.max_levels == 2) == limited
+
+
+@pytest.mark.req("MA-04", "SA-05")
+def test_a_lying_cylinder_that_must_stay_upright_is_reported() -> None:
+    drum = article(shape={"kind": "cylinder", "diameter_cm": 60, "length_cm": 90,
+                          "axis": "longitudinal"},
+                   orientation={"this_side_up": True}, contents={"fragility": "low"})  # fmt: skip
+    findings = dq.check_load_list(LoadList(name="x", lines=(LoadLine(id="d", article=drum),)))
+    assert [f.code for f in findings] == [dq.FindingCode.LYING_BUT_UPRIGHT]

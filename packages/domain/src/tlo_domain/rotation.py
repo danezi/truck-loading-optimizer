@@ -97,6 +97,14 @@ class Rotation(StrEnum):
             rows.append((row[0], row[1], row[2]))
         return tuple(rows)
 
+    def stands_on(self, up: str) -> bool:
+        """True if the own-frame axis ``up`` (``"L"``, ``"W"`` or ``"H"``) points up (+z).
+
+        Use it with ``shape.up_axis()``: a drum described lying stands upright when its axis
+        ``L`` points up, not ``H`` (ADR-0009).
+        """
+        return self.value[5] == up and self.value[4] == "+"
+
     @property
     def height_axis(self) -> HeightAxis:
         """Whether the original height points up, down, or lies horizontally."""

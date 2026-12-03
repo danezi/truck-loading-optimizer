@@ -127,6 +127,11 @@ explicit value to agree on.
 - **Explanations.** Violations and reasons for unplaced items that concern the pose name the
   rotation and the requirement (MA-04, MA-06), e.g. "no upright rotation fits" (CA-06, OP-06).
 
+- **Up axis per shape** (added with P1.10). "Upright" means the shape's up axis points to +z:
+  `H` for every shape except a cylinder described lying, whose axis `L` points up when it
+  stands on its end (`shape.up_axis()`, `Rotation.stands_on(up)`). A drum described lying that
+  must stay upright therefore stands on its end; one that may only lie cannot be placed.
+
 ### Consequences
 
 - Good, because the position of the centre of gravity, of handling and lashing points and the up
