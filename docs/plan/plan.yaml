@@ -589,7 +589,7 @@ steps:
       - A unit placed before its supports in the sequence is reported
     requirement_ids: [ST-01, ST-03, MA-04, MA-05]
     depends_on: [P1.05]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
