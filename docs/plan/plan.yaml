@@ -571,7 +571,7 @@ steps:
       - A unit larger than the door opening is reported
     requirement_ids: [FL-02, FL-07, LO-04]
     depends_on: [P1.05]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
