@@ -106,6 +106,7 @@ nav:
       - adr/0009-placement-rotations.md
       - adr/0010-rule-set-resolution-in-domain.md
       - adr/0011-shared-data-preparation.md
+      - adr/0012-content-handling-in-domain.md
   - Development:
       - development.md
       - testing.md

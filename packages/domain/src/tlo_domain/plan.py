@@ -304,6 +304,10 @@ class Provenance(DomainModel):
     engine_version: Annotated[str, Strict(), Field(pattern=r"^\d+\.\d+\.\d+([.+-][0-9A-Za-z.]+)?$")]
     rule_set_id: Identifier | None = None
     rule_set_version: Annotated[str, Strict(), Field(min_length=1, max_length=40)] | None = None
+    compatibility_id: Identifier | None = None
+    compatibility_version: Annotated[str, Strict(), Field(min_length=1, max_length=40)] | None = (
+        None
+    )
     seed: Annotated[int, Strict(), Field(ge=0, le=2**63 - 1)]
     objective: Identifier | None = None
     parameters: tuple[Parameter, ...] = Field(default=(), max_length=500)
@@ -312,6 +316,8 @@ class Provenance(DomainModel):
     def _consistent(self) -> Self:
         if (self.rule_set_id is None) != (self.rule_set_version is None):
             raise ValueError("rule_set_id and rule_set_version go together")
+        if (self.compatibility_id is None) != (self.compatibility_version is None):
+            raise ValueError("compatibility_id and compatibility_version go together")
         names = [p.name for p in self.parameters]
         if names != sorted(names) or len(set(names)) != len(names):
             raise ValueError("parameters must be sorted by name without repeats")

@@ -45,6 +45,24 @@ tests. The list follows the specification §6.2:
 | Dangerous-goods segregation (ADR) | §5.4 |
 | Temperature compatibility | §4.4 |
 
+## Shared geometric definitions
+
+The engine and the validator implement the rules independently (ADR-0004), so the words the
+rules use are defined once here:
+
+All comparisons use the geometric tolerance t = 0.0001 cm.
+
+- **a above b**: the bottom of a is at or above the top of b minus t, and their footprints
+  overlap in x/y with a positive area (more than t along both x and y; touching edges do not
+  count), at any height (a leak runs down), not only when a rests directly on b. Used by the
+  "never above" rules (CO-02) and by "dangerous goods never under heavy loads" (AD-04).
+- **a next to b**: their height ranges overlap and the horizontal gap between them is below a
+  threshold that is not defined yet; until it is, compatibility data with a "never next to"
+  rule are refused.
+- **separated by d**: the shortest horizontal distance between the two boxes is at least d − t,
+  or a partition at least as high as the goods stands between them when the rule allows it
+  (AD-02 wording).
+
 ## Physics and formulas
 
 Formulas are documented here with their source and requirement ID when they are implemented,

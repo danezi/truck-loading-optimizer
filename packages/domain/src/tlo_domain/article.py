@@ -62,6 +62,8 @@ __all__ = [
     "FluteType",
     "ForkEntry",
     "Fragility",
+    "Handling",
+    "HandlingOverrides",
     "IbcShape",
     "LoadUnitShape",
     "LongGoodsShape",
@@ -700,6 +702,64 @@ class DangerousGoods(DomainModel):
         return self
 
 
+class Handling(DomainModel):
+    """Handling rules from the contents (§4.3); every flag is a restriction, ``False`` none."""
+
+    this_side_up: Flag = False
+    nothing_on_top: Flag = False
+    limited_load_on_top: Flag = False
+    avoid_door_row: Flag = False
+    lateral_blocking: Flag = False
+    prefer_floor: Flag = False
+    prefer_top: Flag = False
+    prefer_centre: Flag = False
+    shock_sensitive: Flag = False
+    moisture_sensitive: Flag = False
+    temperature_controlled: Flag = False
+    accessible: Flag = False
+    protect_corners: Flag = False
+
+    def merged(self, other: Handling) -> Handling:
+        """Both sets of restrictions; preferences that conflict keep the safer one (floor)."""
+        values = {name: getattr(self, name) or getattr(other, name)
+                  for name in type(self).model_fields}  # fmt: skip
+        if values["prefer_floor"] and values["prefer_top"]:
+            values["prefer_top"] = False  # heavy or leaking goods low beats filling on top
+        return Handling.model_validate(values)
+
+
+class HandlingOverrides(DomainModel):
+    """Article-level changes to the category defaults (MA-02): ``None`` keeps the default.
+
+    An override can lift a default (e.g. a robust glass item without "nothing on top") or add
+    one; restrictions that follow from the article's declarations or from law still hold.
+    Lifting a default (setting a flag to ``False``) needs a ``source``: who decided it and on
+    what basis, shown on the plan.
+    """
+
+    this_side_up: Flag | None = None
+    nothing_on_top: Flag | None = None
+    limited_load_on_top: Flag | None = None
+    avoid_door_row: Flag | None = None
+    lateral_blocking: Flag | None = None
+    prefer_floor: Flag | None = None
+    prefer_top: Flag | None = None
+    prefer_centre: Flag | None = None
+    shock_sensitive: Flag | None = None
+    moisture_sensitive: Flag | None = None
+    temperature_controlled: Flag | None = None
+    accessible: Flag | None = None
+    protect_corners: Flag | None = None
+    source: Annotated[str, Strict(), Field(min_length=1, max_length=500)] | None = None
+
+    @model_validator(mode="after")
+    def _lifting_needs_a_source(self) -> Self:
+        lifted = [k for k, v in self.model_dump(exclude={"source"}).items() if v is False]
+        if lifted and self.source is None:
+            raise ValueError(f"setting {', '.join(lifted)} to false needs a source")
+        return self
+
+
 class DataSource(StrEnum):
     """Where a value comes from; estimated values are flagged on the plan (DM-01, DM-02)."""
 
@@ -758,6 +818,7 @@ class Article(DomainModel):
     handling_points: tuple[Point3, ...] = ()
     lashing_points: tuple[ArticleLashingPoint, ...] = ()
     dangerous_goods: DangerousGoods | None = None
+    handling_overrides: HandlingOverrides | None = None
 
     def bounding_box(self) -> Dimensions:
         """Bounding box of the load unit in its own frame (cm)."""
