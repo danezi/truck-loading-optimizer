@@ -608,7 +608,7 @@ steps:
       - Admissible load decreases monotonically with humidity factor (property test)
     requirement_ids: [EM-01, EM-02, EM-05]
     depends_on: [P1.06, P1.03]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
