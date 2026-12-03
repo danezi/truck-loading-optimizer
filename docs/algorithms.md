@@ -70,20 +70,31 @@ side).
 ## Validator: support, loading order, orientation and stacking (P1.10)
 
 `tlo_validator.check_stacking(plan, rules, compatibility)` derives supports from the geometry and
-ignores the engine's `supported_by` claims (ADR-0004).
+ignores the engine's `supported_by` claims (ADR-0004). The content handling data are required,
+so that category and legal restrictions can never be skipped.
 
 | Check | Rule | Violation |
 | --- | --- | --- |
-| Support (ST-01) | a unit not on the floor rests on the units whose top is at its bottom (within t) with an overlapping footprint; their overlap must cover at least `stowage.min_support_ratio` of its base; without that value every such unit is reported (blocking gap) | `support`, with the measured ratio |
-| Four corners (ST-01) | a rigid load (pallet, machine, IBC, roll cage, wooden crate, plastic container) not on the floor has all four bottom corners on a supporting top face | `support` |
-| Loading order (ST-03) | every supporting unit has a lower loading rank than the unit it carries | `support` |
-| Orientation (MA-04) | the placed permutation is admitted by the shape and allowed by the shipper; units that must stay upright (declared, by shape, or by content handling) are upright, never lying or upside down | `rotation` |
-| Nothing on top (MA-05) | no unit is above a unit that takes nothing on top (declared, high fragility, or content handling such as glass) | `nothing_on_top` |
-| Levels (MA-05) | the number of units above a unit does not exceed its level limit minus one (declared, or 2 levels for unknown fragility) | `stack_levels` |
-| Rest on others (MA-05) | a unit that may not rest on others is on the floor | `stack_levels` |
+| Support (ST-01) | a unit not on the floor rests on the units whose top is at its bottom (within t); the union of their **bearing faces** must cover at least `stowage.min_support_ratio` of its **bearing base** (100 % for bags); without that value every such unit is reported (blocking gap) | `support`, with the measured ratio |
+| Bearing faces | a lying cylinder bears nothing (line contact); a standing cylinder bears its inscribed square; a pallet bears its load only above its base | |
+| Bearing base | a pallet's base (EUR 120 × 80 etc., centred); a standing cylinder's disc (sampled on a grid) | |
+| Four corners (ST-01) | a rigid load (pallet, machine, IBC, roll cage, wooden crate, plastic container) has all four base corners on a bearing face | `support` |
+| Long goods (ST-01) | unless fully supported, at least `min_supports` supports (2 by default) | `support` |
+| Lying cylinder on other units | needs a cradle or chocks, not modelled yet | `support` |
+| Loading order (ST-03) | every unit is loaded after every unit below it (any unit it is above, not only those it touches) | `support` |
+| Orientation (MA-04) | the placed permutation is admitted by the shape and allowed by the shipper; an item that must stay upright (declared, by shape, or by content handling such as glass or liquids) stands on its up axis (`H`, or `L` for a cylinder described lying, ADR-0009) | `rotation` |
+| Nothing on top (MA-05) | a unit that takes nothing on top carries nothing: no unit above it by footprint and none resting on it through other units (the load path) | `nothing_on_top` |
+| Levels (MA-05) | the tiers it carries (longest chain of units stacked above one another in its load path) stay within its level limit minus one | `stack_levels` |
+| Rest on others (MA-05) | a unit that may not rest on others (roll cage, IBC unless declared) is on the floor | `stack_levels` |
 
-"Above" is the shared definition below: at any height, with an overlapping footprint. Content
-handling defaults are checked when the compatibility data are given.
+Stacking limits come from `conservative_stacking` (ADR-0011): roll cages are never stacked,
+machines take nothing on top and IBCs stay on the floor unless declared otherwise, and items
+without declared limits and without a packaging-strength model get two levels at most.
+
+Not covered yet: the mass carried on top (P1.12), tipping and chocks for cylinders on the floor
+(P1.15), nested stacking of cylinders and double-deck beams (both reported as unsupported, the
+conservative side), hollow coils standing eye to sky (the inscribed square may lie over the eye),
+long-goods overhang, fork entry direction.
 
 ## Shared geometric definitions
 

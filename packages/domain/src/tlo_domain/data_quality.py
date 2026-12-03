@@ -36,8 +36,15 @@ from tlo_domain.article import (
     BoxShape,
     ContentCategory,
     Contents,
+    CylinderAxis,
+    CylinderShape,
     DataSource,
     Fragility,
+    IbcShape,
+    MachineShape,
+    PackagingType,
+    PhysicalState,
+    RollCageShape,
 )
 from tlo_domain.base import MAX_KG, DomainModel, Flag, Label, NonNegativeKg, PositiveCm, PositiveKg
 from tlo_domain.geometry import Dimensions
@@ -71,6 +78,21 @@ _MAX_PLAUSIBLE_KG_PER_M3: Final = 12_000.0
 _DISMANTLED_TOLERANCE_KG: Final = 1.0
 _DISMANTLED_TOLERANCE_SHARE: Final = 0.02
 
+#: Cylinder axes that never stand on their end.
+_LYING_ONLY: Final = frozenset(
+    {CylinderAxis.HORIZONTAL, CylinderAxis.LONGITUDINAL, CylinderAxis.TRANSVERSE}
+)
+
+#: Packaging whose load on top the strength rule bounds (EM-01); unknown means weakest carton.
+_STRENGTH_MODELLED: Final = frozenset(
+    {
+        PackagingType.UNKNOWN,
+        PackagingType.SINGLE_WALL_CARTON,
+        PackagingType.DOUBLE_WALL_CARTON,
+        PackagingType.TRIPLE_WALL_CARTON,
+    }
+)
+
 #: With unknown fragility, at most this many levels counting the item itself (DM-03).
 _UNKNOWN_FRAGILITY_MAX_LEVELS: Final = 2
 
@@ -84,6 +106,7 @@ class FindingCode(StrEnum):
     ESTIMATED_DIMENSIONS = "estimated_dimensions"
     SUSPICIOUS_DENSITY = "suspicious_density"
     UNKNOWN_FRAGILITY = "unknown_fragility"
+    LYING_BUT_UPRIGHT = "lying_but_upright"
     DISMANTLED_PARTS_TOO_LIGHT = "dismantled_parts_too_light"
 
 
@@ -96,6 +119,7 @@ FINDING_REQUIREMENTS: Final = MappingProxyType(
         FindingCode.ESTIMATED_DIMENSIONS: ("DM-01", "DM-02"),
         FindingCode.SUSPICIOUS_DENSITY: ("SA-05",),
         FindingCode.UNKNOWN_FRAGILITY: ("DM-03",),
+        FindingCode.LYING_BUT_UPRIGHT: ("MA-04", "SA-05"),
         FindingCode.DISMANTLED_PARTS_TOO_LIGHT: ("SA-05", "LI-05"),
     }
 )
@@ -268,6 +292,14 @@ def check_load_list(load_list: LoadList) -> tuple[Finding, ...]:
             warn(FindingCode.ESTIMATED_MASS, line, f"{what}: weight is estimated")
         if article.dimensions_source is DataSource.ESTIMATED:
             warn(FindingCode.ESTIMATED_DIMENSIONS, line, f"{what}: dimensions are estimated")
+        shape = article.shape
+        goods = article.dangerous_goods
+        must_stand = article.orientation.this_side_up or (
+            goods is not None and goods.physical_state is PhysicalState.LIQUID
+        )
+        if isinstance(shape, CylinderShape) and shape.axis in _LYING_ONLY and must_stand:
+            warn(FindingCode.LYING_BUT_UPRIGHT, line,
+                 f"{what}: declared lying but must stay upright; it cannot be placed")  # fmt: skip
         if article.contents.fragility is None and not article.stacking.nothing_on_top:
             warn(FindingCode.UNKNOWN_FRAGILITY, line,
                  f"{what}: fragility unknown; stacking is limited as a precaution")  # fmt: skip
@@ -304,29 +336,64 @@ class StackingLimits(DomainModel):
     defaulted: Flag
 
 
-def conservative_stacking(article: Article) -> StackingLimits:
-    """The stacking limits to apply to an article (DM-03).
+def _has_strength_model(article: Article) -> bool:
+    """True if the packaging-strength rule (EM-01) bounds the load on top of the article."""
+    return article.packaging.type in _STRENGTH_MODELLED
 
-    - A declaration of ``nothing_on_top`` is kept.
-    - High fragility always means nothing on top, whatever else is declared.
-    - Known, lower fragility keeps the declaration as it is.
-    - Unknown fragility allows at most one item on top (two levels) carrying at most the
-      article's own **low** mass (an estimated mass is not allowed to raise the allowance), or
-      the declared values if they are stricter; never unlimited stacking.
+
+def conservative_stacking(article: Article) -> StackingLimits:
+    """The stacking limits to apply to an article (DM-03, MA-05, specification 4.1).
+
+    - A roll cage is never stacked: nothing on top and never on others.
+    - A machine takes nothing on top unless the shipper declares otherwise; an IBC stays on the
+      floor unless the shipper declares otherwise.
+    - A declaration of ``nothing_on_top``, of no load on top or of a single level is kept as
+      nothing on top; high fragility always means nothing on top.
+    - When neither a level limit nor a load limit is declared, and no packaging-strength model
+      bounds the load (cartons and unknown packaging have one, EM-01), at most one tier on top
+      (two levels) carrying at most the article's own **low** mass applies, whatever the known
+      fragility: knowing the fragility is not knowing the stacking capacity.
+    - Unknown fragility always limits stacking that way, or to the declared values if stricter.
+
+    ``max_levels`` counts tiers including the article itself; ``defaulted`` is true when a limit
+    was completed or tightened rather than declared.
     """
     declared = article.stacking
     fragility = article.contents.fragility
-    if declared.nothing_on_top or fragility is Fragility.HIGH:
-        return StackingLimits(nothing_on_top=True, may_rest_on_others=declared.may_rest_on_others,
-                              max_levels=1, max_load_on_top_kg=0.0,
-                              defaulted=not declared.nothing_on_top)  # fmt: skip
-    if fragility is not None:
+    shape = article.shape
+    if isinstance(shape, RollCageShape):
+        as_declared = declared.nothing_on_top is True and declared.may_rest_on_others is False
+        return StackingLimits(nothing_on_top=True, may_rest_on_others=False, max_levels=1,
+                              max_load_on_top_kg=0.0, defaulted=not as_declared)  # fmt: skip
+    rest_on_others = declared.may_rest_on_others
+    defaulted = False
+    if isinstance(shape, IbcShape) and rest_on_others is None:
+        rest_on_others, defaulted = False, True
+    nothing_on_top = (
+        bool(declared.nothing_on_top)
+        or declared.max_load_on_top_kg == 0
+        or (declared.max_levels == 1)
+    )
+    if isinstance(shape, MachineShape) and declared.nothing_on_top is None:
+        nothing_on_top, defaulted = True, True
+    if fragility is Fragility.HIGH and not nothing_on_top:
+        nothing_on_top, defaulted = True, True
+    if nothing_on_top:
+        return StackingLimits(
+            nothing_on_top=True,
+            may_rest_on_others=rest_on_others,
+            max_levels=1,
+            max_load_on_top_kg=0.0,
+            defaulted=defaulted,
+        )
+    undeclared = declared.max_levels is None and declared.max_load_on_top_kg is None
+    if fragility is not None and not (undeclared and not _has_strength_model(article)):
         return StackingLimits(
             nothing_on_top=False,
-            may_rest_on_others=declared.may_rest_on_others,
+            may_rest_on_others=rest_on_others,
             max_levels=declared.max_levels,
             max_load_on_top_kg=declared.max_load_on_top_kg,
-            defaulted=False,
+            defaulted=defaulted,
         )
     levels = min(declared.max_levels or _UNKNOWN_FRAGILITY_MAX_LEVELS,
                  _UNKNOWN_FRAGILITY_MAX_LEVELS)  # fmt: skip
@@ -334,15 +401,8 @@ def conservative_stacking(article: Article) -> StackingLimits:
     load = declared.max_load_on_top_kg
     if load is None or load > own_low_kg:
         load = own_low_kg
-    if levels == 1:
-        load = 0.0  # one level means nothing above (MA-05)
-    return StackingLimits(
-        nothing_on_top=levels == 1,
-        may_rest_on_others=declared.may_rest_on_others,
-        max_levels=levels,
-        max_load_on_top_kg=load,
-        defaulted=True,
-    )
+    return StackingLimits(nothing_on_top=False, may_rest_on_others=rest_on_others,
+                          max_levels=levels, max_load_on_top_kg=load, defaulted=True)  # fmt: skip
 
 
 def estimated_data_violations(units: tuple[ExpandedUnit, ...]) -> tuple[Violation, ...]:

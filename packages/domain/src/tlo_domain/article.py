@@ -103,6 +103,14 @@ class _Shape(DomainModel):
         """Orientations the geometry of the shape admits (before any declared restriction)."""
         return _ALL
 
+    def up_axis(self) -> str:
+        """The own-frame axis (``"L"``, ``"W"`` or ``"H"``) pointing up when "this way up".
+
+        ``H`` for every shape except a cylinder described lying, whose axis ``L`` points up
+        when it stands on its end (ADR-0009).
+        """
+        return "H"
+
 
 class BoxShape(_Shape):
     """A rectangular box: carton, package, crate, plastic container, furniture (bounding box)."""
@@ -244,6 +252,10 @@ class CylinderShape(_Shape):
         if self.axis is CylinderAxis.VERTICAL:
             return Dimensions(length_cm=d, width_cm=d, height_cm=length)
         return Dimensions(length_cm=length, width_cm=d, height_cm=d)
+
+    def up_axis(self) -> str:
+        """``H`` for a standing cylinder; ``L`` (its axis) for one described lying."""
+        return "H" if self.axis is CylinderAxis.VERTICAL else "L"
 
     def admissible_orientations(self) -> frozenset[Orientation]:
         """Orientations that keep the axis in its declared direction."""
@@ -549,7 +561,8 @@ class Stacking(DomainModel):
 
     ``may_rest_on_others``: the item may be placed on other items. ``nothing_on_top``: no item
     may be placed on it. "Non gerbable" from an import sets both to the restrictive value.
-    ``max_levels``: at most ``max_levels - 1`` load units of any kind above it.
+    ``max_levels``: at most ``max_levels - 1`` tiers of load units of any kind above it
+    (an ISO 780 stacking limit of n packages gives ``max_levels = n + 1``).
     ``max_load_on_top_kg``: the largest static mass that may rest on it; the dynamic factor of
     EM-05 still applies. ``None`` means not declared: the strength rule decides, conservatively.
     """

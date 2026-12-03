@@ -10,6 +10,12 @@ from __future__ import annotations
 import re
 
 import pytest
+from hypothesis import settings
+
+# Property tests must not depend on the speed of the machine: no per-example deadline, so that a
+# busy laptop or CI runner never turns a correct test red (OP-05, reproducible results).
+settings.register_profile("tlo", deadline=None)
+settings.load_profile("tlo")
 
 # pytester lets tests run pytest on generated files (used to test this conftest).
 pytest_plugins = ["pytester"]
