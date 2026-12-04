@@ -118,6 +118,44 @@ The fully loaded state is the worst case when the loading order holds. The area 
 only when the resultant lies above the centroid of the contacts; it under-loads one support of
 an eccentric load (ADR-0014).
 
+## Validator: payload, axle loads, load curve and centre of gravity (P1.13, ADR-0015)
+
+`tlo_validator.check_axles(plan, rules)` reports the breaches; `load_states(plan)` gives, for
+the full load and for the load left after each stop, the units on board, their mass, their
+centre of gravity and the nominal load on every support (RE-01, RE-02). Masses are in kg.
+
+**Lever model (spec §5.2, VDI 2700 sheet 4).** A body on two supports A (front) and B (rear)
+carries a mass m acting at x with
+
+```text
+F_B = m (x - x_A) / (x_B - x_A)        F_A = m - F_B
+```
+
+A mass behind B gives a negative share on A: it lifts the front axle. A semi-trailer rests on
+its kingpin and one axle group; the kingpin load rests on the tractor's fifth wheel, and the
+tractor's two axle groups carry it with the same formula. Each unit acts at its centre of
+gravity: the article's declared point turned with the placement, else the centre of its box.
+
+**Worst case.** Unit masses range from low to high (estimated masses, ADR-0011), operating
+masses (fuel, driver) from minimum to maximum. Every load and every limit is linear in these
+masses, so each check takes each mass at its high or low end by the sign of its coefficient:
+the exact worst case. For the load curve and the centre of gravity, the range of the centre of
+gravity is found by sorting the masses along the axis and trying every split.
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Payload (RG-01, FL-03) | full load ≤ payload; tare + operating masses + load ≤ gross vehicle weight; legal gross weight of a van or rigid truck above 3.5 t (2 or 3 axles) and of an articulated vehicle (4 axles with a semi-trailer tandem at least 1.3 m apart, 5 or 6 axles); gross combination weight; the tractor's gross weight with the kingpin load in every state | `payload` |
+| Axle overload (RE-01) | each support ≤ the lower of its technical limit, the fifth-wheel rating for a kingpin, and the legal band of Directive 96/53/EC for vehicles above 3.5 t; a tare shortfall of the support tares is added to each support (and through the kingpin to the tractor), an excess is taken off for the underload checks | `axle_overload` |
+| Axle underload (RE-01, FL-03) | each support ≥ 0 (no lift-off); ≥ its minimum load in kg and as a share; steering axles ≥ share of the motor vehicle's own mass (tractor: tare, operating masses, kingpin load); drive axles ≥ 25 % of the vehicle or combination above 3.5 t; a centre-axle trailer's coupling ≥ min(4 % of its mass, 25 kg) | `axle_underload` |
+| Load curve (RE-03) | heaviest payload ≤ lowest point of the curve over the range of the load's centre of gravity, linear between points; a centre of gravity outside the curve is an error | `load_curve` |
+| Centre of gravity (RE-02) | lateral offset ≤ 3 % of the width; height ≤ 50 % of the interior height; container or swap body: ≤ 60 % of the cargo mass in one half of the length | `centre_of_gravity` warning |
+| States (RE-01) | axle loads, curve and centre of gravity on the full load and after each stop | message starts with the state |
+| Gaps | missing tare split, legal limit or threshold; more than two supports (RE-04) | error "cannot be checked" (warning for the centre of gravity) |
+| Not modelled | semi-trailer without tractor (error); towing vehicle of a drawbar or centre-axle trailer, carrier of a container, lifted axles (warnings) | `combination_not_checked` |
+
+Legal limits and thresholds come from the rule sets (`EU-96-53`, `TLO-DEFAULTS`); all are
+secondary sources or project assumptions, flagged unverified (risk R1).
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the

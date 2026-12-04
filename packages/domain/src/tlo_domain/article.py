@@ -851,7 +851,8 @@ class Article(DomainModel):
 
         Rules use the high value for payload, axle overload, crushing of the items below and
         securing forces, and the low value for minimum axle loads and for any allowance that
-        grows with the item's own mass (ADR-0011).
+        grows with the item's own mass (ADR-0011). Axle loads take each end by the sign of its
+        effect, which also covers a unit that unloads an axle (ADR-0015).
         """
         low = self.mass_low_kg if self.mass_low_kg is not None else self.gross_mass_kg
         return (low, self.gross_mass_kg)

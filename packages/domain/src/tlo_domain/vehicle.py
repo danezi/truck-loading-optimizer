@@ -148,10 +148,11 @@ class Support(DomainModel):
 
     ``max_load_kg`` is the technically permissible load from the manufacturer's plate (FL-03);
     for a kingpin it is the trailer's own kingpin rating. The minimum load that keeps a steering
-    or drive axle effective is the larger of ``min_load_kg`` and ``min_load_fraction`` times the
-    actual total mass of the loaded vehicle, or of the whole combination for the axles of a
-    tractor, because the regulations express it as a share of that mass (96/53/EC, manufacturer
-    data; secondary sources).
+    or drive axle effective is the larger of ``min_load_kg`` and ``min_load_fraction`` times an
+    actual mass, because the regulations and manufacturers express it as a share: for a steering
+    axle, the motor vehicle's own actual mass (for a tractor: tare, operating masses and
+    fifth-wheel load; body builder guidelines); for any other support, the loaded vehicle, or the
+    whole combination for a tractor's other axles (96/53/EC; secondary sources, ADR-0015).
 
     Attributes:
         x_cm: Longitudinal position (centre of an axle group), negative in front of the

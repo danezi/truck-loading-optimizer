@@ -21,3 +21,4 @@ a safety rule needs a new ADR.
 | [0012](0012-content-handling-in-domain.md) | Content handling defaults and compatibility data in the domain | accepted |
 | [0013](0013-packaging-strength-rule.md) | Packaging strength rule | accepted |
 | [0014](0014-load-propagation-and-crush-check.md) | Load propagation and crush check | accepted |
+| [0015](0015-axle-load-model.md) | Axle-load model: worst case, states and limits | accepted |

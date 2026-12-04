@@ -10,6 +10,16 @@
       "value": 0.2,
       "source": "Project assumption after type-approval practice (Regulation (EU) 2021/535, formerly 1230/2012) and manufacturer data; the higher of this and the manufacturer value applies; vans may need more (secondary source; verify)",
       "verified": false
+    },
+    "min_coupling_load_share": {
+      "value": 0.04,
+      "source": "Project assumption after StVZO section 44(3): at least 4 % of the actual trailer mass on the coupling of a centre-axle trailer (secondary source; verify)",
+      "verified": false
+    },
+    "min_coupling_load_cap_kg": {
+      "value": 25,
+      "source": "Project assumption after StVZO section 44(3): no more than 25 kg is required (secondary source; verify)",
+      "verified": false
     }
   },
   "accelerations": {
@@ -100,6 +110,21 @@
     "max_headboard_gap_cm": {
       "value": 0,
       "source": "Project assumption: any gap at the front wall cancels its blocking effect (AR-02, domain-expert review; verify)",
+      "verified": false
+    },
+    "max_lateral_cog_offset_share": {
+      "value": 0.03,
+      "source": "Project assumption (domain-expert review): about 5 % wheel-load difference of body builder guidelines with a 204 cm track and a payload share of 0.65; verify",
+      "verified": false
+    },
+    "max_cog_height_share": {
+      "value": 0.5,
+      "source": "CTU Code (IMO/ILO/UNECE 2014): the cargo's centre of gravity below half the height of the unit; VDI 2700 heavy goods at the bottom (secondary sources; verify)",
+      "verified": false
+    },
+    "max_half_length_cargo_share": {
+      "value": 0.6,
+      "source": "CTU Code (IMO/ILO/UNECE 2014) practice: at most 60 % of the cargo mass in one half of the container length (secondary source; verify)",
       "verified": false
     }
   },
