@@ -20,3 +20,4 @@ a safety rule needs a new ADR.
 | [0011](0011-shared-data-preparation.md) | Shared data preparation and conservative defaults in the domain | accepted |
 | [0012](0012-content-handling-in-domain.md) | Content handling defaults and compatibility data in the domain | accepted |
 | [0013](0013-packaging-strength-rule.md) | Packaging strength rule | accepted |
+| [0014](0014-load-propagation-and-crush-check.md) | Load propagation and crush check | accepted |

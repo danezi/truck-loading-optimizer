@@ -626,9 +626,9 @@ steps:
       - A carton loaded above its admissible load is reported with its requirement ID
     requirement_ids: [EM-03, EM-04]
     depends_on: [P1.10, P1.11]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-04
+    pr: 33
 
   - id: P1.13
     phase: 1
