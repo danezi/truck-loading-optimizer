@@ -665,7 +665,7 @@ steps:
       - A unit outside the vehicle temperature range is rejected
     requirement_ids: [AD-01, AD-02, AD-04, TE-01, CO-01, CO-02, LI-04]
     depends_on: [P1.08, P1.09]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
