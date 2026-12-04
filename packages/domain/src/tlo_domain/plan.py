@@ -101,6 +101,7 @@ class ViolationCode(StrEnum):
     COMBINATION_NOT_CHECKED = "combination_not_checked"
     ESTIMATED_DATA = "estimated_data"
     MANDATORY_NOT_LOADED = "mandatory_not_loaded"
+    ADR_REVIEW_REQUIRED = "adr_review_required"
     DISMANTLING_NEEDED = "dismantling_needed"
 
 
@@ -152,6 +153,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.COMBINATION_NOT_CHECKED: ("RG-01", "RE-01", "FL-04"),
         ViolationCode.ESTIMATED_DATA: ("DM-02",),
         ViolationCode.MANDATORY_NOT_LOADED: ("SA-06", "CA-06"),
+        ViolationCode.ADR_REVIEW_REQUIRED: ("AD-01", "AD-05"),
         ViolationCode.DISMANTLING_NEEDED: ("LI-05",),
     }
 )

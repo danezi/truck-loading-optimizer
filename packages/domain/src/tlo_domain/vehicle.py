@@ -433,6 +433,12 @@ class Vehicle(DomainModel):
     One type serves both as a catalogue model and as a registered vehicle: a fleet vehicle is
     a copy of a model with its registration and deviations (FL-08, ADR-0008).
 
+    ``body_temperature_min_c`` and ``body_temperature_max_c`` give the band the body *keeps on
+    this trip* (set point and tolerance), not what the unit could reach; a temperature
+    compartment's range has the same meaning. ``atp_class`` is the ATP marking of the
+    equipment, e.g. ``FRC`` (mechanically refrigerated, reinforced insulation, class C) or
+    ``IN``; the rules check that it can hold the band (TE-01, ADR-0016).
+
     Example:
         >>> van = Vehicle(
         ...     name="Van 3.5 t",

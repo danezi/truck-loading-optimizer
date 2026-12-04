@@ -159,8 +159,8 @@ sensitivity, packaging type (`unknown`), stacking flags and the underside materi
   bounding box corner in the item's own frame and must lie inside the bounding box.
 - **Dangerous goods:** UN number (four digits) and class are required. Classes 1, 2 and 7 never
   carry a packing group; for the other classes it is optional here because some entries (e.g.
-  lithium batteries, UN 3480) have none. The per-UN check against ADR table A comes with the
-  ADR rules (P1.14); until then a missing packing group counts as the most severe case. Danger
+  lithium batteries, UN 3480) have none. The per-UN check against ADR table A comes with plan
+  step P2.08; until then a missing packing group counts as the most severe case. Danger
   labels (the primary label must belong to the class), classification code, tunnel code,
   physical state, quantities, limited and excepted quantities are recorded too.
 
@@ -374,9 +374,19 @@ goods separated 50 cm from food, feed, pharmaceuticals, odour-sensitive goods, t
 undeclared contents; soiling goods separated 50 cm from food, feed, pharmaceuticals and
 undeclared contents, and never above food, feed, pharmaceuticals, textiles, furniture or
 electronics;
-heavy metal never above fragile, soft, leaking, undeclared or dangerous goods. Nothing is
-`forbidden` by default: the ADR matrix (7.5.2) and food separation (7.5.4) come with P1.14,
-and until then a plan with dangerous goods is reported as "ADR rules not checked".
+heavy metal never above fragile, soft, leaking, undeclared or dangerous goods; dangerous goods
+of any class separated 80 cm from food, feed, pharmaceuticals and undeclared contents and never
+above them. Between chemicals or dangerous goods and food-like goods, a wall of other units
+may replace the distance (`separator_units_allowed`, as ADR 7.5.4 (b)); for odours and dirt
+only a partition does. Nothing is `forbidden` by default. A dangerous-goods unit without
+content categories is identified by its UN number and is not "undeclared contents".
+
+The ADR tables are separate versioned data (`tlo_domain.adr`, `data/adr_mixed_loading.json`):
+ADR 7.5.2.1 by label group, 7.5.2.2 by compatibility group of class 1, the exemptions of
+7.5.2.4 and the food precautions of 7.5.4, with their edition (ADR 2025) and source. A new ADR
+edition is a new data file, checked for symmetry and known notes when it is loaded (AD-01).
+A plan with dangerous goods always carries the `adr_review_required` warning: the safety
+adviser validates it (AD-05).
 
 ## Main entities
 

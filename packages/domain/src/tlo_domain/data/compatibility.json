@@ -150,7 +150,8 @@
       "relation": "separated",
       "min_distance_cm": 80,
       "never_above": true,
-      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)",
+      "separator_units_allowed": true
     },
     {
       "a": "chemical",
@@ -158,7 +159,8 @@
       "relation": "separated",
       "min_distance_cm": 80,
       "never_above": true,
-      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)",
+      "separator_units_allowed": true
     },
     {
       "a": "chemical",
@@ -166,7 +168,8 @@
       "relation": "separated",
       "min_distance_cm": 80,
       "never_above": true,
-      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)",
+      "separator_units_allowed": true
     },
     {
       "a": "chemical",
@@ -174,7 +177,8 @@
       "relation": "separated",
       "min_distance_cm": 80,
       "never_above": true,
-      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)"
+      "source": "Specification 4.3: food separated from chemical products; 80 cm after ADR 7.5.4 by analogy (project assumption, conservative; to be confirmed by the domain expert)",
+      "separator_units_allowed": true
     },
     {
       "a": "chemical",
@@ -376,6 +380,42 @@
       "b": "dangerous_goods",
       "never_above": true,
       "source": "AD-04: dangerous goods never under heavy loads (specification 5.4)"
+    },
+    {
+      "a": "dangerous_goods",
+      "b": "food",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "separator_units_allowed": true,
+      "never_above": true,
+      "source": "Specification 4.3 and ADR 7.5.4 by analogy: dangerous goods of any class kept 80 cm from food-like goods, never above them (project rule, domain-expert review P1.14; conservative)"
+    },
+    {
+      "a": "dangerous_goods",
+      "b": "animal_feed",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "separator_units_allowed": true,
+      "never_above": true,
+      "source": "Specification 4.3 and ADR 7.5.4 by analogy: dangerous goods of any class kept 80 cm from food-like goods, never above them (project rule, domain-expert review P1.14; conservative)"
+    },
+    {
+      "a": "dangerous_goods",
+      "b": "pharmaceutical",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "separator_units_allowed": true,
+      "never_above": true,
+      "source": "Specification 4.3 and ADR 7.5.4 by analogy: dangerous goods of any class kept 80 cm from food-like goods, never above them (project rule, domain-expert review P1.14; conservative)"
+    },
+    {
+      "a": "dangerous_goods",
+      "b": "unknown_contents",
+      "relation": "separated",
+      "min_distance_cm": 80,
+      "separator_units_allowed": true,
+      "never_above": true,
+      "source": "Specification 4.3 and ADR 7.5.4 by analogy: dangerous goods of any class kept 80 cm from food-like goods, never above them (project rule, domain-expert review P1.14; conservative)"
     }
   ]
 }

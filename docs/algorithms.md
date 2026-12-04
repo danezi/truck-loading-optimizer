@@ -156,6 +156,23 @@ gravity is found by sorting the masses along the axis and trying every split.
 Legal limits and thresholds come from the rule sets (`EU-96-53`, `TLO-DEFAULTS`); all are
 secondary sources or project assumptions, flagged unverified (risk R1).
 
+## Validator: delivery order, dangerous goods, food and temperature (P1.14, ADR-0016)
+
+`tlo_validator.check_cargo(plan, compatibility, adr)` uses the shared definitions below.
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Delivery order (LI-04) | no unit of a later stop above a unit or in every way out of it; units without a stop count as last | `delivery_order` |
+| Mixed loading (AD-01) | every pair of labelled units against ADR 7.5.2.1 by label group (4.1 or 5.2 with the subsidiary label 1 form 4.1+1 and 5.2+1) and, between class 1, ADR 7.5.2.2 by compatibility group; a note is accepted when its condition is in the data (1.4S, life-saving appliances, UN 0503 with UN 3268, the same UN for groups L and N), otherwise left to the safety adviser; limited quantities only against 7.5.2.4; excepted quantities exempt | `dangerous_goods` |
+| Accessible (AD-04) | dangerous goods and chemicals: nothing above and one way out empty | `dangerous_goods` |
+| Food (AD-02) | toxic goods at least 0.8 m from food-like goods, or a wall of packages that are neither toxic nor food-like, or a forbidden bulkhead, in between; never stacked; reported once per pair | `food_separation` |
+| Compatibility (CO-01, CO-02) | forbidden pairs anywhere; separated pairs at their distance or behind a wall the rule allows; "never above" pairs | `food_separation` |
+| Temperature (TE-01) | the band where the unit travels lies within its range; the ATP class can reach the band (F: A 0, B −10, C −20, D +2, E −10, F −20 °C; R: A +7, B −10, C −20, D 0 °C; heated C: at least +12 °C; insulated only: no band); without an ATP class the band is flagged as not verified | `temperature`, `estimated_data` warning |
+| Review (AD-05) | dangerous goods on board: validation by the safety adviser; table A, 7.5.5, 1.1.3.6 and tunnel codes are not checked | `adr_review_required` warning |
+
+The ADR tables come from ADR 2025 (UNECE ECE/TRANS/352), read in the official Czech
+publication of Part 7; a test compares them with an independent transcription.
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the
@@ -176,8 +193,29 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   threshold that is not defined yet; until it is, compatibility data with a "never next to"
   rule are refused.
 - **separated by d**: the shortest horizontal distance between the two boxes is at least d − t,
-  or a partition at least as high as the goods stands between them when the rule allows it
-  (AD-02 wording).
+  or a wall stands between them when the rule allows it (AD-02 wording). Two units whose
+  footprints overlap are never separated, whatever lies between them.
+- **horizontal distance**: the Euclidean distance between the two footprints (rectangles in
+  x/y), at any heights; 0 when they touch or overlap.
+- **wall**: the units are apart along x or y; boxes lying wholly inside the gap along that axis
+  (forbidden bulkhead zones, and other units when the rule allows them) must together cover
+  the union of both units' extents on the other horizontal axis, from the lower bottom to the
+  higher top, each box grown by t on every side (a wall short by at most t still counts).
+  Staggered boxes that leave a diagonal line of sight are accepted (known limit). For ADR
+  7.5.4 the wall units are packages not toxic for food and not food-like; for a compatibility
+  rule that allows separator units, they share no tag with either unit.
+- **way out (corridor)**: the box swept from a unit to an opening: to the rear wall across the
+  unit's own width and height; to a side wall when the unit lies within the opening's span
+  along x and between its sill and its top. A unit is **blocked** by the boxes that share a
+  volume with every way out, or by any box above it. A unit without any way out cannot be
+  verified and is reported when a later stop is on board.
+- **accessible** (AD-04, project rule): nothing is above the unit and at least one way out
+  holds no unit at all. Nothing above also means it is never under a heavy load.
+- **toxic for food** (ADR 7.5.4): class or any label 6.1 or 6.2, or class 9 with UN 2212, 2315,
+  2590, 3151, 3152 or 3245, also in limited or excepted quantities. **Food-like**: food, animal
+  feed, pharmaceuticals and undeclared contents, without dangerous-goods data.
+- **temperature band**: the band a body or compartment keeps on the trip lies within the
+  unit's range, bounds inclusive; with compartments, the unit lies wholly inside exactly one.
 
 ## Physics and formulas
 

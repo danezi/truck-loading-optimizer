@@ -415,3 +415,27 @@ def test_declared_and_legal_restrictions_survive_any_override(
     assert handling.temperature_controlled >= temperature
     assert handling.limited_load_on_top >= (fragility in (None, "high"))
     assert handling.accessible >= liquid_goods
+
+
+@pytest.mark.req("CO-01")
+def test_separator_units_apply_only_to_a_separated_relation() -> None:
+    with pytest.raises(ValueError, match="separator units"):
+        c.PairRule.model_validate({"a": "liquid", "b": "food", "never_above": True,
+                                   "separator_units_allowed": True, "source": "s"})  # fmt: skip
+
+
+@pytest.mark.req("CO-01")
+def test_a_wall_of_units_counts_only_if_every_separated_rule_allows_it() -> None:
+    data = c.load_default_compatibility()
+    food = article(contents={"categories": ["food"]})
+    chemical = article(contents={"categories": ["chemical"]})
+    smelly = article(contents={"categories": ["chemical"], "emits_odour": True})
+    assert data.between(chemical, food).separator_units_allowed
+    assert not data.between(smelly, food).separator_units_allowed
+
+
+@pytest.mark.req("AD-02")
+def test_dangerous_goods_without_categories_are_not_unknown_contents() -> None:
+    goods = article(dangerous_goods={"un_number": "1203", "adr_class": "3"})
+    assert c.Tag.UNKNOWN_CONTENTS not in c.tags_of(goods)
+    assert c.Tag.UNKNOWN_CONTENTS in c.tags_of(article())

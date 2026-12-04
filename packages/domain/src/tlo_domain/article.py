@@ -674,13 +674,13 @@ class DangerousGoods(DomainModel):
     The UN number and the class are required. Classes 1, 2 and 7 never carry a packing group;
     for the other classes it is required by most entries but not all (some class 9 entries such
     as lithium batteries have none), so it is optional here. The per-UN check against a
-    versioned copy of ADR table A comes with the ADR rules (P1.14); until then a missing packing
+    versioned copy of ADR table A comes with plan step P2.08; until then a missing packing
     group is treated as the most severe case. ``labels`` are the danger labels (primary first,
     e.g. ``3``, ``6.1``); mixed-loading rules work on labels, not classes.
 
     Quantities are per load unit: net mass for solids, volume for liquids, gross mass for
     articles; ``net_explosive_mass_kg`` for class 1. ``environmentally_hazardous`` defaults to
-    ``False`` because it is part of the shipper's declaration; the table A lookup (P1.14) will
+    ``False`` because it is part of the shipper's declaration; the table A lookup (P2.08) will
     flag entries where it is missing.
     """
 

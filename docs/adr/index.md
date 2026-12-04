@@ -22,3 +22,4 @@ a safety rule needs a new ADR.
 | [0013](0013-packaging-strength-rule.md) | Packaging strength rule | accepted |
 | [0014](0014-load-propagation-and-crush-check.md) | Load propagation and crush check | accepted |
 | [0015](0015-axle-load-model.md) | Axle-load model: worst case, states and limits | accepted |
+| [0016](0016-cargo-rules.md) | Delivery order, ADR, food and temperature rules | accepted |
