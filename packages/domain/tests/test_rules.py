@@ -128,8 +128,8 @@ def test_strictest_metadata() -> None:
 @pytest.mark.req("RG-02", "AR-01", "EM-02")
 def test_shipped_rule_sets_load_and_cite_their_sources() -> None:
     shipped = r.load_default_rule_sets()
-    assert set(shipped) == {"EU-96-53", "DE", "FR", "EN-12195-1", "VDI-2700", "FORWARD-1G",
-                            "TLO-DEFAULTS"}  # fmt: skip
+    assert set(shipped) == {"EU-96-53", "DE", "FR", "EN-12195-1", "EN-12642", "ISO-1496",
+                            "VDI-2700", "FORWARD-1G", "TLO-DEFAULTS"}  # fmt: skip
     for rule_set in shipped.values():
         assert rule_set.values(), rule_set.id
         for name, v in rule_set.values().items():
@@ -183,7 +183,7 @@ def test_shipped_files_are_valid_json_with_stable_ids() -> None:
 
     folder = resources.files("tlo_domain") / "data" / "rule_sets"
     names = sorted(e.name for e in folder.iterdir() if e.name.endswith(".json"))
-    assert len(names) == 7
+    assert len(names) == 9
     for name in names:
         data = json.loads((folder / name).read_text(encoding="utf-8"))
         assert data["version"].startswith("2026.")

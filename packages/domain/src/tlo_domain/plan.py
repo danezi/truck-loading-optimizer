@@ -35,6 +35,7 @@ from tlo_domain.rotation import Rotation
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind
 
 __all__ = [
+    "DECISION_SUPPORT_NOTICE",
     "HARD_CONSTRAINT_CODES",
     "REASON_REQUIREMENTS",
     "VIOLATION_REQUIREMENTS",
@@ -52,6 +53,14 @@ __all__ = [
 
 UnitId = Annotated[str, Strict(), Field(min_length=3, max_length=300)]
 Text = Annotated[str, Strict(), Field(min_length=1, max_length=1000)]
+
+
+#: The notice every plan carries (AR-07, CLAUDE.md section 2.8). Translations use the key
+#: ``plan.decision_support_notice``; the text itself never changes with the plan.
+DECISION_SUPPORT_NOTICE: Final = (
+    "Decision support only: a trained person must check and approve this load plan and its "
+    "load securing before loading. It is not a certification of load securing."
+)
 
 
 class UnplacedReason(StrEnum):
@@ -102,6 +111,8 @@ class ViolationCode(StrEnum):
     ESTIMATED_DATA = "estimated_data"
     MANDATORY_NOT_LOADED = "mandatory_not_loaded"
     ADR_REVIEW_REQUIRED = "adr_review_required"
+    VOID = "void"
+    BLOCKING_CAPACITY = "blocking_capacity"
     DISMANTLING_NEEDED = "dismantling_needed"
 
 
@@ -154,6 +165,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.ESTIMATED_DATA: ("DM-02",),
         ViolationCode.MANDATORY_NOT_LOADED: ("SA-06", "CA-06"),
         ViolationCode.ADR_REVIEW_REQUIRED: ("AD-01", "AD-05"),
+        ViolationCode.VOID: ("AR-03", "RP-04"),
+        ViolationCode.BLOCKING_CAPACITY: ("AR-01", "AR-02"),
         ViolationCode.DISMANTLING_NEEDED: ("LI-05",),
     }
 )
@@ -350,11 +363,14 @@ class LoadPlan(DomainModel):
     unplaced: tuple[UnplacedUnit, ...] = ()
     violations: tuple[Violation, ...] = ()
     provenance: Provenance
+    notice: Annotated[str, Strict(), Field(max_length=500)] = DECISION_SUPPORT_NOTICE
 
     _units: dict[str, ExpandedUnit] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
+        if self.notice != DECISION_SUPPORT_NOTICE:
+            raise ValueError("a plan carries the decision-support notice unchanged (AR-07)")
         if self.tractor is not None and self.vehicle.kind is not VehicleKind.SEMI_TRAILER:
             raise ValueError("a tractor goes only with a semi-trailer")
         if len(set(self.dismantled_lines)) != len(self.dismantled_lines):

@@ -1,0 +1,25 @@
+{
+  "id": "ISO-1496",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "standard",
+  "jurisdiction": "ANY",
+  "title": "ISO 1496-1 freight container wall strengths",
+  "securing": {
+    "iso1496_end_wall_share": {
+      "value": 0.4,
+      "source": "ISO 1496-1: end wall 0.4 x payload x g (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "iso1496_door_share": {
+      "value": 0.4,
+      "source": "ISO 1496-1: doors 0.4 x payload x g (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "iso1496_side_share": {
+      "value": 0.6,
+      "source": "ISO 1496-1: side walls 0.6 x payload x g (secondary source; verify, risk R1)",
+      "verified": false
+    }
+  }
+}

@@ -353,3 +353,12 @@ def test_json_is_identical_across_processes() -> None:
 def test_excluded_lines_are_consistent(change: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
         pl.LoadPlan.model_validate(plan_data(**change))
+
+
+@pytest.mark.req("AR-07")
+def test_every_plan_carries_the_decision_support_notice_unchanged() -> None:
+    plan = pl.LoadPlan.model_validate(plan_data())
+    assert plan.notice == pl.DECISION_SUPPORT_NOTICE
+    assert pl.DECISION_SUPPORT_NOTICE in plan.to_json()
+    with pytest.raises(ValidationError, match="decision-support notice"):
+        pl.LoadPlan.model_validate(plan_data(notice="Certified safe."))

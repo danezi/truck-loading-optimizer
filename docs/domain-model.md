@@ -219,6 +219,15 @@ identically (QL-03).
 
 `load_on_top` (P1.12) reports a mass on top above a declared or defaulted stacking limit
 (MA-05, DM-03); `crush` reports a carton above its admissible load (EM-01, EM-03 to EM-05).
+`tipping` (an error) reports a unit that can tip and is not blocked (AR-04); the warnings
+`blocking_capacity` (a wall that cannot hold the load pressing on it, AR-02) and `void` (a void
+or a row of voids that needs a securing measure, AR-03, RP-04) ask for securing, which is
+decision support (P1.15, ADR-0017).
+
+Every plan carries `notice`, the fixed text `DECISION_SUPPORT_NOTICE`: a trained person must
+check and approve the plan and its securing before loading; it is not a certification (AR-07,
+CLAUDE.md section 2.8). A plan with any other notice is refused, so every serialised plan, API
+response and document shows it.
 Every reason and every violation code maps to the requirement IDs it traces to
 (`REASON_REQUIREMENTS`, `VIOLATION_REQUIREMENTS`); a test checks that each one exists in the
 requirements index (OP-06). The placed size is derived from the article and the rotation, never

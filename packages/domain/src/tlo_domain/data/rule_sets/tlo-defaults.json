@@ -126,6 +126,21 @@
       "value": 0.6,
       "source": "CTU Code (IMO/ILO/UNECE 2014) practice: at most 60 % of the cargo mass in one half of the container length (secondary source; verify)",
       "verified": false
+    },
+    "max_total_gap_cm": {
+      "value": 15,
+      "source": "CTU Code practice: the sum of voids in one direction about 15 cm (domain-expert review P1.15; secondary source, verify)",
+      "verified": false
+    },
+    "void_dunnage_bag_max_cm": {
+      "value": 30,
+      "source": "Project assumption after dunnage bag makers' void ranges (secondary source, verify)",
+      "verified": false
+    },
+    "void_bracing_max_cm": {
+      "value": 60,
+      "source": "Project assumption: larger voids are repositioned or filled (domain-expert review P1.15)",
+      "verified": false
     }
   },
   "densities": {
