@@ -152,7 +152,7 @@ class Support(DomainModel):
     actual mass, because the regulations and manufacturers express it as a share: for a steering
     axle, the motor vehicle's own actual mass (for a tractor: tare, operating masses and
     fifth-wheel load; body builder guidelines); for any other support, the loaded vehicle, or the
-    whole combination for a tractor's driven axles (96/53/EC; secondary sources, ADR-0015).
+    whole combination for a tractor's other axles (96/53/EC; secondary sources, ADR-0015).
 
     Attributes:
         x_cm: Longitudinal position (centre of an axle group), negative in front of the

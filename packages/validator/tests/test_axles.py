@@ -274,6 +274,8 @@ def test_every_state_with_an_axle_violation_is_reported(units: list[dict[str, An
 # --- worst case over estimated masses -------------------------------------------------------
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("DM-02")
 def test_the_corner_is_never_beaten_by_a_point_inside_the_mass_ranges() -> None:
     rng = random.Random(7)  # noqa: S311 - reproducible test data, not cryptography
     for _ in range(50):
@@ -430,6 +432,8 @@ def _pair(front: float | None, rear: float | None) -> tuple[Support, Support]:
     return (one("a", 0, front), one("b", 300, rear))
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-03")
 def test_the_tare_split_is_never_optimistic() -> None:
     split = _tare_split(_pair(3000, 3400), 7000, "vehicle")
     assert (split.front, split.rear, split.slack, split.total) == (3000, 3400, 600, 7000)
@@ -448,6 +452,8 @@ def test_a_tare_shortfall_is_added_to_each_axle_for_overload() -> None:
     assert [v.measured for v in found] == [pytest.approx(2000)]
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-03")
 def test_a_vehicle_without_a_tare_split_cannot_be_checked() -> None:
     unknown = vehicle_with(VAN, supports=[axle("f", -150, 1850, None, steering=True,
                                                driven=True),
@@ -478,6 +484,8 @@ def test_an_estimated_tare_is_flagged() -> None:
 # --- supports and combinations --------------------------------------------------------------
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-04")
 def test_three_load_carrying_supports_cannot_be_computed() -> None:
     three = vehicle_with(RIGID, supports=[axle("front", -100, 7100, 3000, steering=True),
                                           axle("mid", 300, 9000, 2500, driven=True),
@@ -486,6 +494,8 @@ def test_three_load_carrying_supports_cannot_be_computed() -> None:
     assert any("statically indeterminate (RE-04" in v.message for v in found)
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-04")
 def test_a_liftable_axle_is_checked_lowered_and_flagged() -> None:
     lift = vehicle_with(
         TRAILER,
@@ -538,6 +548,8 @@ def test_the_articulated_gross_weight_is_checked() -> None:
     assert legal[0].limit == pytest.approx(40000)
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-04")
 def test_a_semi_trailer_without_its_tractor_is_an_error_but_its_kingpin_is_still_checked() -> None:
     found = check([unit(box(13000, (100, 100, 100)), 50, Y_TRUCK)], TRAILER)
     note = [v for v in found if v.code is ViolationCode.COMBINATION_NOT_CHECKED]
@@ -556,6 +568,8 @@ CENTRE_AXLE: dict[str, Any] = {
 }  # fmt: skip
 
 
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-03")
 def test_a_centre_axle_trailer_needs_a_minimum_coupling_load() -> None:
     # A unit at x = 350 cm takes (350 - 300) / 450 of its mass off the coupling.
     found = check([unit(box(900), 300, Y_TRUCK)], CENTRE_AXLE)
@@ -567,6 +581,7 @@ def test_a_centre_axle_trailer_needs_a_minimum_coupling_load() -> None:
     assert warning.severity is Severity.WARNING
 
 
+@pytest.mark.req("RE-02")
 def test_a_container_reports_what_is_not_checked_and_its_halves() -> None:
     container = {"name": "C", "kind": "container", "body_type": "container",
                  "interior": {"length_cm": 1200, "width_cm": 240, "height_cm": 260},
@@ -739,3 +754,190 @@ def test_a_stricter_rule_set_never_removes_a_violation(units: list[dict[str, Any
     strict = axle_errors(check(units, RIGID, stricter))
     states = {m.split(":")[0] for m in loose}
     assert states <= {v.message.split(":")[0] for v in strict}
+
+
+# --- review findings: tractor, tare, operating masses, labels -------------------------------
+
+
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-03")
+def test_the_tractor_gross_weight_is_checked_after_each_stop() -> None:
+    # The rear unit (stop S1) stands behind the tridem and lifts the kingpin; once it is
+    # unloaded the kingpin load grows from about 8 970 to 10 550 kg.
+    light = vehicle_with(TRACTOR, gross_vehicle_weight_kg=17000)
+    units = [unit(box(12500, (200, 100, 100)), 300, Y_TRUCK, stop=2),
+             unit(box(10000, (200, 100, 100)), 1100, Y_TRUCK, stop=1)]  # fmt: skip
+    found = [v for v in check(units, TRAILER, tractor=light) if "tractor weighs" in v.message]
+    assert [v.message.split(":")[0] for v in found] == ["after stop S1"]
+    assert found[0].limit == pytest.approx(17000)
+
+
+@pytest.mark.req("RE-01")
+def test_the_trailers_unassigned_tare_reaches_the_tractor_axles() -> None:
+    # Support tares 7000 kg against a 7350 kg tare: 350 kg may sit on the kingpin, and 82 % of
+    # it on the drive axle (11 299 + 287 kg against 11 500 kg).
+    loose = vehicle_with(TRAILER, weights={"gross_vehicle_weight_kg": 39000, "tare_kg": 7350,
+                                           "payload_kg": 31650})  # fmt: skip
+    found = axle_errors(check(_trailer_units(12600), loose, tractor=TRACTOR))
+    assert len(found) == 1
+    assert found[0].message.startswith("full load: tractor drive carries up to")
+    assert axle_errors(check(_trailer_units(12600), TRAILER, tractor=TRACTOR)) == []
+
+
+@pytest.mark.req("RE-01")
+def test_a_tare_excess_is_taken_off_each_axle_for_underload() -> None:
+    def van(rear_tare: float) -> dict[str, Any]:
+        return vehicle_with(VAN, supports=[axle("f", -150, 1850, 1300, steering=True,
+                                                driven=True, min_load_kg=1300),
+                                           axle("r", 250, 2300, rear_tare)])  # fmt: skip
+
+    on_rear_axle = [unit(box(500), 200, Y_VAN)]
+    assert axle_errors(check(on_rear_axle, van(1000))) == []
+    found = axle_errors(check(on_rear_axle, van(1040)))
+    assert [v.measured for v in found] == [pytest.approx(1260)]
+
+
+@pytest.mark.req("RG-01")
+def test_operating_masses_with_the_same_label_all_count() -> None:
+    drivers = vehicle_with(VAN, operating_masses=[
+        {"label": "driver", "mass_min_kg": 80, "mass_max_kg": 80, "x_cm": -100},
+        {"label": "driver", "mass_min_kg": 80, "mass_max_kg": 80, "x_cm": -100},
+    ])  # fmt: skip
+    result = loads([unit(box(500), 100, Y_VAN)], drivers)
+    assert sum(result.values()) == pytest.approx(2300 + 160 + 500)
+
+
+@pytest.mark.req("RE-01")
+def test_braces_in_a_support_label_never_break_a_message() -> None:
+    odd = vehicle_with(VAN, supports=[axle("f{0}", -150, 1850, 1300, steering=True,
+                                           driven=True),
+                                      axle("r{value}", 250, 1500, 1000)])  # fmt: skip
+    found = axle_errors(check([unit(box(1000), 200, Y_VAN)], odd))
+    assert found[0].message.startswith("full load: vehicle r{value} carries up to 2000 kg")
+
+
+@pytest.mark.req("RG-01")
+def test_a_van_above_3_5_t_needs_a_legal_gross_weight() -> None:
+    heavy = vehicle_with(VAN, weights={"gross_vehicle_weight_kg": 4100, "tare_kg": 2300,
+                                       "payload_kg": 1800})  # fmt: skip
+    found = check([unit(box(1000), 100, Y_VAN)], heavy, rules=ONLY_DEFAULTS)
+    assert any(v.message.startswith("the legal gross weight of the van cannot be checked")
+               for v in found)  # fmt: skip
+
+
+@pytest.mark.req("RE-02")
+def test_a_unit_straddling_the_middle_of_a_container_is_split_by_length() -> None:
+    container = {"name": "C", "kind": "container", "body_type": "container",
+                 "interior": {"length_cm": 1200, "width_cm": 240, "height_cm": 260},
+                 "openings": [{"wall": "rear", "width_cm": 230, "height_cm": 250}],
+                 "weights": {"gross_vehicle_weight_kg": 30000, "tare_kg": 3900,
+                             "payload_kg": 26100}}  # fmt: skip
+    found = check([unit(box(2000, (400, 100, 100)), 400, 70)], container)
+    assert [v.code for v in found] == [ViolationCode.COMBINATION_NOT_CHECKED]
+
+
+# --- review findings: properties with estimated masses and combinations ---------------------
+
+
+@st.composite
+def estimated_stop_sequences(draw: st.DrawFn) -> list[dict[str, Any]]:
+    """Like :func:`stop_sequences`, some units with an estimated mass band."""
+    units = draw(stop_sequences())
+    for u in units:
+        if draw(st.booleans()):
+            high = u["article"]["gross_mass_kg"]
+            low = draw(st.integers(1, high))
+            u["article"] = box(high, mass_source="estimated", mass_low_kg=low)
+    return units
+
+
+def _brute_force_bands(units: list[dict[str, Any]]) -> set[str]:
+    """Failing states over every corner of the mass bands (2^n fixed-mass cases)."""
+    failing: set[str] = set()
+    banded = [(u, u["article"].get("mass_low_kg", u["article"]["gross_mass_kg"]),
+               u["article"]["gross_mass_kg"]) for u in units]  # fmt: skip
+    for corner in range(2 ** len(units)):
+        fixed = []
+        for i, (u, low, high) in enumerate(banded):
+            mass = high if corner >> i & 1 else low
+            fixed.append({**u, "article": {"gross_mass_kg": mass}})
+        failing |= _brute_force(fixed)
+    return failing
+
+
+@pytest.mark.req("RE-01")
+@pytest.mark.req("DM-02")
+@given(units=estimated_stop_sequences())
+def test_every_state_failing_at_some_mass_in_the_bands_is_reported(
+    units: list[dict[str, Any]],
+) -> None:
+    found = axle_errors(check(units, RIGID))
+    assert {v.message.split(":")[0] for v in found} == _brute_force_bands(units)
+
+
+def _brute_force_combination(units: list[dict[str, Any]]) -> set[str]:
+    """Failing states of TRAILER + TRACTOR (gross weight 17 t), with fixed masses."""
+    failing = set()
+    stops = sorted({u["stop"] for u in units})
+    states = [("full load", units)] + [
+        (f"after stop S{s}", [u for u in units if u["stop"] > s]) for s in stops
+    ]
+    share = 295 / 360
+    for label, left in states:
+        if not left:
+            continue
+        masses = [(u["article"]["gross_mass_kg"], u["position"][0] + 50) for u in left]
+        kingpin = 2000 + sum(m * (1050 - x) / 950 for m, x in masses)
+        tridem = 5000 + sum(m * (x - 100) / 950 for m, x in masses)
+        front = 5000 + kingpin * (1 - share)
+        drive = 2400 + kingpin * share
+        tractor = 7400 + kingpin
+        combination = 7400 + 7000 + sum(m for m, _ in masses)
+        fails = (
+            kingpin > 12000 or tridem > 24000 or front > 7500 or drive > 11500
+            or min(kingpin, tridem, front, drive) < 0 or tractor > 17000
+            or front < 0.2 * tractor or drive < 0.25 * combination
+        )  # fmt: skip
+        if fails:
+            failing.add(label)
+    return failing
+
+
+@st.composite
+def trailer_sequences(draw: st.DrawFn) -> list[dict[str, Any]]:
+    """Up to six heavy units along the semi-trailer, each for one of up to four stops."""
+    count = draw(st.integers(min_value=1, max_value=6))
+    slots = draw(st.lists(st.integers(0, 12), min_size=count, max_size=count, unique=True))
+    return [unit(box(draw(st.integers(500, 9000))), slot * 100, Y_TRUCK,
+                 stop=draw(st.integers(1, 4))) for slot in slots]  # fmt: skip
+
+
+@pytest.mark.req("RE-01")
+@pytest.mark.req("FL-04")
+@given(units=trailer_sequences())
+def test_every_failing_state_of_a_semi_trailer_combination_is_reported(
+    units: list[dict[str, Any]],
+) -> None:
+    light = vehicle_with(TRACTOR, gross_vehicle_weight_kg=17000)
+    found = [v for v in check(units, TRAILER, tractor=light)
+             if v.code in CODES_AXLE or "tractor weighs" in v.message]  # fmt: skip
+    assert {v.message.split(":")[0] for v in found} == _brute_force_combination(units)
+
+
+@pytest.mark.req("RE-02")
+@pytest.mark.req("RE-03")
+@given(st.lists(st.tuples(st.integers(1, 50), st.integers(0, 50), st.integers(0, 400)),
+                min_size=1, max_size=6))  # fmt: skip
+def test_the_centre_of_gravity_range_is_exact(masses: list[tuple[int, int, int]]) -> None:
+    from tlo_validator.axles import _centroid_range, _Mass
+
+    items = tuple(_Mass(f"m{i}", low, low + extra, (x, 0.0, 0.0))
+                  for i, (low, extra, x) in enumerate(masses))  # fmt: skip
+    means = []
+    for corner in range(2 ** len(items)):
+        chosen = [m.high if corner >> i & 1 else m.low for i, m in enumerate(items)]
+        means.append(sum(c * m.position[0] for c, m in zip(chosen, items, strict=True))
+                     / sum(chosen))  # fmt: skip
+    low, high = _centroid_range(items, 0)
+    assert low == pytest.approx(min(means))
+    assert high == pytest.approx(max(means))

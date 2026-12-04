@@ -48,8 +48,15 @@ options and not more conservative than necessary.
 - **Statics.** Two load-carrying supports per body; the tractor carries the kingpin load at its
   fifth wheel. More than two supports are reported as not computable until RE-04.
 - **Tare split.** With both support tares known, a shortfall against `tare_kg` is added to each
-  support for the overload checks and totals use the larger tare; with one known, the other is
-  the rest; with none, the axle loads cannot be checked. An estimated tare is a warning.
+  support for the overload checks, an excess is taken off each support for the underload
+  checks, and totals use the larger tare; a semi-trailer's shortfall also reaches the tractor
+  through the kingpin (each tractor axle by its share of the fifth-wheel load, and the
+  tractor's gross weight in full). With one support tare known, the other is the rest; with
+  none, the axle loads cannot be checked. An estimated tare is a warning.
+- **Gross weights.** Payload, vehicle, combination and legal gross weights only fall at each
+  stop and are checked on the full load; the tractor's own gross weight carries the kingpin
+  load, which can grow when units behind the trailer axles leave, and is checked in every
+  state. The legal gross weight of a rigid motor vehicle applies to vans above 3.5 t too.
 - **Bases of the minimum shares** (amends ADR-0008). The steering share refers to the motor
   vehicle's own actual mass (a tractor's tare, operating masses and kingpin load), after body
   builder guidelines; the drive share (96/53/EC, 25 %) to the laden vehicle or the whole
@@ -71,7 +78,8 @@ options and not more conservative than necessary.
   for a rigid body the curve follows mostly from the axle limits, which are checked exactly.
 - **Centre of gravity (RE-02).** Warnings: lateral offset above 3 % of the width, height above
   50 % of the interior height, and for containers and swap bodies more than 60 % of the cargo
-  mass in one half of the length (CTU Code). Project assumptions and secondary sources, tunable.
+  mass in one half of the length (CTU Code; a unit straddling the middle is split by its
+  length, assuming uniform density). Project assumptions and secondary sources, tunable.
 
 ### Consequences
 

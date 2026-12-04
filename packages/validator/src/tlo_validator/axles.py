@@ -63,6 +63,9 @@ __all__ = [
 #: Tolerance on loads and masses in kg (rounding of the lever arithmetic).
 TOLERANCE_KG: Final = 1e-6
 
+#: Tolerance on shares (fractions), for rounding only.
+SHARE_TOLERANCE: Final = 1e-9
+
 #: Directive 96/53/EC covers motor vehicles and trailers above 3.5 t (categories N2, N3, O3,
 #: O4); vans and light trailers up to this mass are bound by their technical limits only.
 LEGAL_LIMITS_ABOVE_KG: Final = 3500.0
@@ -124,6 +127,7 @@ class _Mass:
     low: float
     high: float
     position: tuple[float, float, float]
+    extent_x: tuple[float, float] | None = None
 
 
 def unit_centre_of_gravity(plan: LoadPlan, placement: Placement) -> tuple[float, float, float]:
@@ -169,7 +173,11 @@ def _states(plan: LoadPlan) -> list[_State]:
     for placement in sorted(plan.placements, key=lambda p: p.loading_rank):
         unit = plan.unit(placement.unit_id)
         low, high = unit.article.mass_band_kg
-        mass = _Mass(unit.id, low, high, unit_centre_of_gravity(plan, placement))
+        dims = unit.article.bounding_box().as_tuple()
+        length = sum(abs(r) * d for r, d in zip(placement.rotation.matrix[0], dims, strict=True))
+        start = placement.position.x_cm
+        mass = _Mass(unit.id, low, high, unit_centre_of_gravity(plan, placement),
+                     (start, start + length))  # fmt: skip
         units.append((mass, unit.stop_sequence, unit.stop_id))
     states = [_State("full load", tuple(m for m, _, _ in units))]
     stops = sorted({(seq, stop) for _, seq, stop in units if seq is not None and stop is not None})
@@ -197,12 +205,17 @@ class _NotComputableError(Exception):
 
 @dataclass(frozen=True)
 class _Tare:
-    """Tare load on each support, the unassigned rest and the tare used for totals (kg)."""
+    """Tare load on each support, the unassigned shortfall and excess, and the tare for totals.
+
+    All in kg. ``slack`` is added to each support for the overload checks, ``excess`` taken off
+    each support for the underload checks.
+    """
 
     front: float
     rear: float
     slack: float
     total: float
+    excess: float = 0.0
 
 
 def _tare_split(supports: tuple[Support, Support], tare_kg: float, owner: str) -> _Tare:
@@ -210,13 +223,15 @@ def _tare_split(supports: tuple[Support, Support], tare_kg: float, owner: str) -
 
     Support tares from a weighbridge may differ from ``tare_kg`` by up to max(50 kg, 5 %)
     (ADR-0008). A shortfall is added in full to each support for the overload checks
-    (``slack``), and totals use the larger of the two tares. With one support tare unknown, the
+    (``slack``), an excess is taken off each support for the underload checks (``excess``), and
+    totals use the larger of the two tares. With one support tare unknown, the
     other is the rest of ``tare_kg``.
     """
     front, rear = supports[0].tare_load_kg, supports[1].tare_load_kg
     if front is not None and rear is not None:
         known = front + rear
-        return _Tare(front, rear, max(tare_kg - known, 0.0), max(tare_kg, known))
+        return _Tare(front, rear, max(tare_kg - known, 0.0), max(tare_kg, known),
+                     max(known - tare_kg, 0.0))  # fmt: skip
     if front is None and rear is None:
         raise _NotComputableError(f"the tare loads of the {owner}'s supports are unknown")
     one = front if front is not None else rear
@@ -256,8 +271,13 @@ def _two_supports(supports: tuple[Support, ...], owner: str) -> tuple[Support, S
 
 def _operating(masses: tuple[OperatingMass, ...], owner: str) -> tuple[_Mass, ...]:
     return tuple(
-        _Mass(f"{owner} {m.label}", m.mass_min_kg, m.mass_max_kg, (m.x_cm, 0.0, 0.0))
-        for m in masses
+        _Mass(
+            f"{owner} operating mass {i} {m.label}",
+            m.mass_min_kg,
+            m.mass_max_kg,
+            (m.x_cm, 0.0, 0.0),
+        )
+        for i, m in enumerate(masses)
     )
 
 
@@ -317,6 +337,8 @@ class _Support:
     load: Affine
     own_total: Affine
     total: Affine
+    over: float
+    under: float
 
 
 @dataclass(frozen=True)
@@ -337,23 +359,26 @@ def _state_loads(state: _State, carrier: _Body, tractor: Tractor | None,
     payload = _sum(state.units)
     vehicle_total = carrier.own_mass() + payload
     front, rear = carrier.loads([(_sum((m,)), m.position[0]) for m in state.units])
+    slack, excess = carrier.tare.slack, carrier.tare.excess
     supports = [
-        _Support(carrier, carrier.supports[0], front, vehicle_total, vehicle_total),
-        _Support(carrier, carrier.supports[1], rear, vehicle_total, vehicle_total),
+        _Support(carrier, carrier.supports[0], front, vehicle_total, vehicle_total, slack, excess),
+        _Support(carrier, carrier.supports[1], rear, vehicle_total, vehicle_total, slack, excess),
     ]
     if tractor is None or tractor_body is None:
         return _Loads(ranges, payload, vehicle_total, None, None, tuple(supports))
     ranges.update(_ranges(tractor_body.operating))
-    # The kingpin is the trailer's front support; its load rests on the fifth wheel.
+    # The kingpin is the trailer's front support; its load rests on the fifth wheel. The
+    # trailer's unassigned tare may sit on the kingpin, so it reaches the tractor too.
     t_front, t_rear = tractor_body.loads([(front, tractor.fifth_wheel_x_cm)])
-    tractor_total = tractor_body.own_mass() + front
+    tractor_total = tractor_body.own_mass() + front + Affine(slack)
     combination_total = vehicle_total + tractor_body.own_mass()
-    supports += [
-        _Support(tractor_body, tractor_body.supports[0], t_front, tractor_total,
-                 combination_total),
-        _Support(tractor_body, tractor_body.supports[1], t_rear, tractor_total,
-                 combination_total),
-    ]  # fmt: skip
+    first, last = tractor_body.supports
+    rear_share = (tractor.fifth_wheel_x_cm - first.x_cm) / (last.x_cm - first.x_cm)
+    for support, load, share in ((first, t_front, 1.0 - rear_share), (last, t_rear, rear_share)):
+        on = max(share, 0.0)
+        supports.append(_Support(tractor_body, support, load, tractor_total, combination_total,
+                                 tractor_body.tare.slack + slack * on,
+                                 tractor_body.tare.excess + excess * on))  # fmt: skip
     return _Loads(ranges, payload, vehicle_total, combination_total, tractor_total,
                   tuple(supports))  # fmt: skip
 
@@ -434,12 +459,22 @@ def _kg(value: float) -> str:
     return f"{value:.0f} kg"
 
 
+def _fill(message: str, value: float, limit: float) -> str:
+    """Put the values in a message template (labels in it are escaped with :func:`_esc`)."""
+    return message.format(value=_kg(value), limit=_kg(limit))
+
+
+def _esc(text: str) -> str:
+    """A free-text label made safe for a message template."""
+    return text.replace("{", "{{").replace("}", "}}")
+
+
 def _at_most(report: _Report, code: ViolationCode, what: Affine, limit: float, ranges: Ranges,
              message: str) -> None:  # fmt: skip
     """Report ``message`` (formatted with the worst value) if ``what`` can exceed ``limit``."""
     worst = what.at(_corner(what, ranges, highest=True))
     if worst > limit + TOLERANCE_KG:
-        text = message.format(value=_kg(worst), limit=_kg(limit))
+        text = _fill(message, worst, limit)
         report.add(code, text, measured=worst, limit=limit)
 
 
@@ -454,7 +489,7 @@ def _at_least(report: _Report, code: ViolationCode, what: Affine, required: Affi
     """Report ``message`` if ``what`` can fall below ``required`` (both linear in the masses)."""
     value, needed = _lowest(what, required, ranges)
     if value < needed - TOLERANCE_KG:
-        text = message.format(value=_kg(value), limit=_kg(needed))
+        text = _fill(message, value, needed)
         report.add(code, text, measured=value, limit=needed)
 
 
@@ -485,17 +520,17 @@ def _check_overload(report: _Report, loads: _Loads, state: str, rules: RuleSet,
                     tractor: Tractor | None) -> None:  # fmt: skip
     for item in loads.supports:
         limit, origin = _overload_limit(report, item, rules, tractor)
-        load = item.load + Affine(item.body.tare.slack)
+        load = item.load + Affine(item.over)
         _at_most(report, ViolationCode.AXLE_OVERLOAD, load, limit, loads.ranges,
-                 f"{state}: {item.body.owner} {item.support.label} carries up to {{value}}, "
-                 f"above its limit of {{limit}} ({origin})")  # fmt: skip
+                 f"{_esc(state)}: {item.body.owner} {_esc(item.support.label)} carries up to "
+                 f"{{value}}, above its limit of {{limit}} ({origin})")  # fmt: skip
 
 
 def _check_underload(report: _Report, loads: _Loads, state: str, rules: RuleSet) -> None:
     """Uplift, manufacturer minimum loads and the coupling minimum (RE-01, FL-03)."""
     for item in loads.supports:
-        support, load, ranges = item.support, item.load, loads.ranges
-        where = f"{state}: {item.body.owner} {support.label} carries only {{value}}"
+        support, load, ranges = item.support, item.load + Affine(-item.under), loads.ranges
+        where = f"{_esc(state)}: {item.body.owner} {_esc(support.label)} carries only {{value}}"
         _at_least(report, ViolationCode.AXLE_UNDERLOAD, load, Affine(0.0), ranges,
                   where + " and lifts off (load below {limit})")  # fmt: skip
         if support.min_load_kg > 0:
@@ -532,11 +567,12 @@ def _check_coupling(report: _Report, item: _Support, ranges: Ranges, rules: Rule
                    "be checked: the rule set defines no min_coupling_load_share or "
                    "min_coupling_load_cap_kg (DM-03)")  # fmt: skip
         return
-    lowest = item.load.at(_corner(item.load, ranges, highest=False))
+    load = item.load + Affine(-item.under)
+    lowest = load.at(_corner(load, ranges, highest=False))
     heaviest = item.total.at(_corner(item.total, ranges, highest=True))
     needed = min(share.value * heaviest, cap.value)
     if lowest < needed - TOLERANCE_KG:
-        text = where.format(value=_kg(lowest)) + f", below the minimum coupling load {_kg(needed)}"
+        text = _fill(where, lowest, needed) + f", below the minimum coupling load {_kg(needed)}"
         report.add(ViolationCode.AXLE_UNDERLOAD, text, measured=lowest, limit=needed)
 
 
@@ -563,12 +599,12 @@ def _check_shares(report: _Report, loads: _Loads, state: str, rules: RuleSet) ->
                            f"{owner}: the minimum {kind} axle load cannot be checked: the rule "
                            f"set defines no {name} (DM-03)")  # fmt: skip
                 continue
-            on = [i.load for i in items
+            on = [i.load + Affine(-i.under) for i in items
                   if (i.support.steering if kind == "steering" else i.support.driven)]  # fmt: skip
             load_on = sum(on[1:], on[0])
             _at_least(report, ViolationCode.AXLE_UNDERLOAD, load_on, base.scaled(value.value),
                       loads.ranges,
-                      f"{state}: the {kind} axles of the {owner} carry only {{value}}, below "
+                      f"{_esc(state)}: the {kind} axles of the {owner} carry only {{value}}, below "
                       f"{value.value:.0%} of the mass they refer to ({{limit}})")  # fmt: skip
 
 
@@ -600,7 +636,11 @@ def _articulated_gross_field(vehicle: Vehicle, tractor: Tractor) -> tuple[str | 
 
 
 def _check_weights(report: _Report, loads: _Loads, plan: LoadPlan, rules: RuleSet) -> None:
-    """Payload and gross weights of the full load (RG-01, FL-03)."""
+    """Payload and gross weights of the full load, which only fall at each stop (RG-01, FL-03).
+
+    The tractor's own gross weight carries the kingpin load, which can grow when units behind
+    the axles leave: it is checked in every state by :func:`_check_tractor_weight`.
+    """
     vehicle, tractor = plan.vehicle, plan.tractor
     weights, ranges = vehicle.weights, loads.ranges
     _at_most(report, ViolationCode.PAYLOAD, loads.payload, weights.payload_kg, ranges,
@@ -609,22 +649,32 @@ def _check_weights(report: _Report, loads: _Loads, plan: LoadPlan, rules: RuleSe
              ranges, "the loaded vehicle weighs up to {value}, above its gross vehicle weight "
              "of {limit}")  # fmt: skip
     legal = weights.gross_vehicle_weight_kg > LEGAL_LIMITS_ABOVE_KG
-    if vehicle.kind is VehicleKind.RIGID_TRUCK and legal:
+    if vehicle.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK) and legal:
         name = _rigid_gross_field(vehicle)
-        reason = "" if name else "no legal limit covers a rigid truck with this number of axles"
-        _gross(report, rules, name, reason, "the rigid truck", loads.vehicle_total, ranges)
+        reason = "" if name else "no legal limit covers a rigid vehicle with this number of axles"
+        _gross(report, rules, name, reason, f"the {vehicle.kind.value.replace('_', ' ')}",
+               loads.vehicle_total, ranges)  # fmt: skip
     if tractor is None or loads.tractor_total is None or loads.combination_total is None:
         return
-    _at_most(report, ViolationCode.PAYLOAD, loads.tractor_total, tractor.gross_vehicle_weight_kg,
-             ranges, "the tractor weighs up to {value} with the kingpin load, above its gross "
-             "vehicle weight of {limit}")  # fmt: skip
     _at_most(report, ViolationCode.PAYLOAD, loads.combination_total,
              tractor.gross_combination_weight_kg, ranges,
              "the combination weighs up to {value}, above the tractor's gross combination "
              "weight of {limit}")  # fmt: skip
+    if tractor.gross_vehicle_weight_kg <= LEGAL_LIMITS_ABOVE_KG:
+        return
     name, reason = _articulated_gross_field(vehicle, tractor)
     _gross(report, rules, name, reason, "the articulated vehicle", loads.combination_total,
            ranges)  # fmt: skip
+
+
+def _check_tractor_weight(report: _Report, loads: _Loads, state: str, tractor: Tractor | None
+                          ) -> None:  # fmt: skip
+    """The tractor with the kingpin load against its gross vehicle weight, in every state."""
+    if tractor is None or loads.tractor_total is None:
+        return
+    _at_most(report, ViolationCode.PAYLOAD, loads.tractor_total, tractor.gross_vehicle_weight_kg,
+             loads.ranges, f"{_esc(state)}: the tractor weighs up to {{value}} with the kingpin "
+             "load, above its gross vehicle weight of {limit}")  # fmt: skip
 
 
 def _gross(report: _Report, rules: RuleSet, name: str | None, reason: str, what: str,
@@ -750,17 +800,29 @@ def _check_centre(report: _Report, vehicle: Vehicle, state: _State, rules: RuleS
 
 
 def _check_halves(report: _Report, vehicle: Vehicle, state: _State, rules: RuleSet) -> None:
-    """Share of the cargo mass in one half of a container or swap body (CTU Code 60/40)."""
+    """Share of the cargo mass in one half of a container or swap body (CTU Code 60/40).
+
+    A unit straddling the middle is split by its length on each side (uniform density along
+    its length, an approximation); the share is taken at its worst case: the masses in the
+    half at their high value, the others at their low value.
+    """
     limit = rules.stowage.max_half_length_cargo_share
     if limit is None:
         _missing(report, "max_half_length_cargo_share")
         return
     middle = vehicle.interior.length_cm / 2
-    for half, front in (("front", True), ("rear", False)):
-        heavy = sum(m.high for m in state.units if (m.position[0] < middle) is front)
-        light = sum(m.low for m in state.units if (m.position[0] < middle) is not front)
-        share = heavy / (heavy + light)
-        if share > limit.value + 1e-9:
+    for half in ("front", "rear"):
+        inside = outside = 0.0
+        for m in state.units:
+            start, end = m.extent_x if m.extent_x is not None else (m.position[0],) * 2
+            length = end - start
+            front = min(max(middle - start, 0.0), length) / length if length > 0 else float(
+                m.position[0] < middle)  # fmt: skip
+            part = front if half == "front" else 1.0 - front
+            inside += part * m.high
+            outside += (1.0 - part) * m.low
+        share = inside / (inside + outside)
+        if share > limit.value + SHARE_TOLERANCE:
             report.add(ViolationCode.CENTRE_OF_GRAVITY,
                        f"{state.label}: up to {share:.0%} of the cargo mass lies in the {half} "
                        f"half, more than {limit.value:.0%}", severity=Severity.WARNING,
@@ -848,12 +910,15 @@ def check_axles(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
             loads = _state_loads(state, carrier, tractor, tractor_body)
             if index == 0:
                 _check_weights(report, loads, plan, rules)
+            _check_tractor_weight(report, loads, state.label, tractor)
             _check_overload(report, loads, state.label, rules, tractor)
             _check_underload(report, loads, state.label, rules)
             _check_shares(report, loads, state.label, rules)
         elif index == 0:
-            payload, total = _sum(state.units), _sum(state.units, vehicle.weights.tare_kg)
-            ranges = _ranges(state.units)
+            operating = _operating(vehicle.operating_masses, "vehicle")
+            payload = _sum(state.units)
+            total = _sum(state.units + operating, vehicle.weights.tare_kg)
+            ranges = _ranges(state.units + operating)
             _at_most(
                 report,
                 ViolationCode.PAYLOAD,
