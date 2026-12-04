@@ -86,6 +86,7 @@ class ViolationCode(StrEnum):
     NOTHING_ON_TOP = "nothing_on_top"
     STACK_LEVELS = "stack_levels"
     CRUSH = "crush"
+    LOAD_ON_TOP = "load_on_top"
     SUPPORT = "support"
     PAYLOAD = "payload"
     AXLE_OVERLOAD = "axle_overload"
@@ -135,7 +136,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.ROTATION: ("MA-04",),
         ViolationCode.NOTHING_ON_TOP: ("MA-05",),
         ViolationCode.STACK_LEVELS: ("MA-05",),
-        ViolationCode.CRUSH: ("EM-01", "EM-03"),
+        ViolationCode.CRUSH: ("EM-01", "EM-03", "EM-04", "EM-05"),
+        ViolationCode.LOAD_ON_TOP: ("MA-05", "DM-03", "EM-03", "EM-05"),
         ViolationCode.SUPPORT: ("ST-01", "ST-03"),
         ViolationCode.PAYLOAD: ("RG-01",),
         ViolationCode.AXLE_OVERLOAD: ("RE-01", "RG-01"),
@@ -173,6 +175,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.NOTHING_ON_TOP,
         ViolationCode.STACK_LEVELS,
         ViolationCode.CRUSH,
+        ViolationCode.LOAD_ON_TOP,
         ViolationCode.SUPPORT,
         ViolationCode.PAYLOAD,
         ViolationCode.AXLE_OVERLOAD,

@@ -25,8 +25,9 @@ the engine's ``supported_by`` claims.
   rest on others stays on the floor. Limits come from ``conservative_stacking`` (ADR-0011) and
   the content handling (ADR-0012).
 
-Not covered here: the mass carried on top (P1.12), stability against tipping and chocks for
-cylinders on the floor (P1.15), nested stacking of cylinders (reported as unsupported).
+Not covered here: the mass carried on top (:mod:`tlo_validator.loads`), stability against
+tipping and chocks for cylinders on the floor (P1.15), nested stacking of cylinders (reported
+as unsupported).
 """
 
 from __future__ import annotations

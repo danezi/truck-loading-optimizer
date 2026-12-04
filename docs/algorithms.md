@@ -91,10 +91,32 @@ Stacking limits come from `conservative_stacking` (ADR-0011): roll cages are nev
 machines take nothing on top and IBCs stay on the floor unless declared otherwise, and items
 without declared limits and without a packaging-strength model get two levels at most.
 
-Not covered yet: the mass carried on top (P1.12), tipping and chocks for cylinders on the floor
+Not covered here: the mass carried on top (see below, P1.12), tipping and chocks for cylinders on the floor
 (P1.15), nested stacking of cylinders and double-deck beams (both reported as unsupported, the
 conservative side), hollow coils standing eye to sky (the inscribed square may lie over the eye),
 long-goods overhang, fork entry direction.
+
+## Validator: load propagation and crush check (P1.12, ADR-0014)
+
+`tlo_validator.propagate_loads(plan)` gives the static load on top of each unit, every transfer
+between units, the load reaching the floor and the load of units without contact;
+`check_loads(plan, rules, compatibility)` reports the breaches. Loads are in N: high mass ×
+9.80665 m/s².
+
+| Step | Rule | Violation |
+| --- | --- | --- |
+| Propagation (EM-03) | top down, each unit passes its weight plus what it received to the units it rests on, in proportion to the contact (bearing base over their footprint; a standing cylinder's disc; a lying cylinder's bottom line); `floor + unsupported = total` | |
+| Crush (EM-01, EM-03, EM-05) | for a carton with a strength model, `L × f_dyn ≤ F_adm` (ADR-0013) | `crush`, measured and limit in N |
+| Mass on top (MA-05, DM-03) | `L × f_dyn ≤ max_load_on_top_kg × g`; with only a level limit and no strength model, `(max_levels − 1) × own low mass` | `load_on_top` |
+| Overhang (EM-04) | not on the floor and the base not fully on bearing faces: `k_overhang` | |
+| Misaligned (EM-04) | a cylinder, a pallet or a unit not covering exactly its top rests on it, or it rests on anything but the floor, one coincident carton or flush rigid tops: `k_stacking` | |
+| Humid (EM-02) | every body except a plain box body without temperature control, and every temperature-controlled unit: `k_humidity_reefer` | |
+| Gaps | a missing rule-set value | `crush` "cannot be checked" |
+| Range | a loaded McKee estimate outside its range | `estimated_data` warning |
+
+The fully loaded state is the worst case when the loading order holds. The area split is exact
+only when the resultant lies above the centroid of the contacts; it under-loads one support of
+an eccentric load (ADR-0014).
 
 ## Shared geometric definitions
 

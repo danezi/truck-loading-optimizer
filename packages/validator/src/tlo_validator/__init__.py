@@ -3,15 +3,16 @@
 Re-checks every plan with its own implementation of each hard constraint and never imports
 ``tlo_engine`` (N-version principle, spec OP-07 and QL-02). Checks: geometry, zones and doors
 (:mod:`tlo_validator.geometry`); support, loading order, orientation and stacking
-(:mod:`tlo_validator.stacking`).
+(:mod:`tlo_validator.stacking`); load propagation and crush (:mod:`tlo_validator.loads`).
 """
 
 from tlo_domain import describe
 
 from tlo_validator.geometry import check_geometry
+from tlo_validator.loads import check_loads, propagate_loads
 from tlo_validator.stacking import check_stacking
 
-__all__ = ["check_geometry", "check_stacking", "component_name"]
+__all__ = ["check_geometry", "check_loads", "check_stacking", "component_name", "propagate_loads"]
 __version__ = "0.1.0"
 
 

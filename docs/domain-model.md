@@ -217,6 +217,8 @@ identically (QL-03).
 | `Violation` | typed code, severity (`error`, `warning`), message, units concerned, measured value and limit with their unit of measure |
 | `Provenance` | engine version, rule set and version, seed, objective and parameters sorted by name (OP-05, QL-03) |
 
+`load_on_top` (P1.12) reports a mass on top above a declared or defaulted stacking limit
+(MA-05, DM-03); `crush` reports a carton above its admissible load (EM-01, EM-03 to EM-05).
 Every reason and every violation code maps to the requirement IDs it traces to
 (`REASON_REQUIREMENTS`, `VIOLATION_REQUIREMENTS`); a test checks that each one exists in the
 requirements index (OP-06). The placed size is derived from the article and the rotation, never
