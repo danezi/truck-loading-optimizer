@@ -90,7 +90,8 @@ def test_strictest_is_deterministic_idempotent_and_keeps_the_first_source_on_tie
 def test_conservative_directions() -> None:
     higher = {"min_drive_axle_share", "min_steering_axle_share", "forward_g", "rearward_g",
               "sideways_g", "sideways_tipping_g", "vertical_dynamic_factor", "safety_factor",
-              "min_support_ratio"}  # fmt: skip
+              "min_support_ratio", "min_coupling_load_share",
+              "min_coupling_load_cap_kg"}  # fmt: skip
     for section in SECTIONS.values():
         for name in section.model_fields:
             in_higher = name in higher or name.endswith("_high_kg_per_m3")

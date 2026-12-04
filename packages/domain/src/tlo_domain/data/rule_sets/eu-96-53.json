@@ -70,6 +70,31 @@
       "value": 0.25,
       "source": "Directive 96/53/EC, Annex I: driving axle(s) at least 25 % of the laden weight in international traffic (point to verify; secondary source)",
       "verified": false
+    },
+    "max_motor_tandem_spacing_under_100_kg": {
+      "value": 11500,
+      "source": "Directive 96/53/EC, Annex I point 3.5, tandem axle of motor vehicles (secondary source; verify)",
+      "verified": false
+    },
+    "max_motor_tandem_spacing_100_130_kg": {
+      "value": 16000,
+      "source": "Directive 96/53/EC, Annex I point 3.5, tandem axle of motor vehicles (secondary source; verify)",
+      "verified": false
+    },
+    "max_motor_tandem_spacing_130_180_kg": {
+      "value": 18000,
+      "source": "Directive 96/53/EC, Annex I point 3.5, tandem axle of motor vehicles (secondary source; verify)",
+      "verified": false
+    },
+    "max_motor_tandem_spacing_130_180_air_twin_kg": {
+      "value": 19000,
+      "source": "Directive 96/53/EC, Annex I point 3.5, tandem axle of motor vehicles, driving axle with twin tyres and air suspension (secondary source; verify)",
+      "verified": false
+    },
+    "max_rigid_3_axles_air_twin_kg": {
+      "value": 26000,
+      "source": "Directive 96/53/EC, Annex I point 2.2.2, driving axle with twin tyres and air suspension (secondary source; verify)",
+      "verified": false
     }
   }
 }

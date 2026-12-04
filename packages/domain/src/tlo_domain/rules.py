@@ -231,11 +231,33 @@ class LegalWeights(_Section):
     max_trailer_tridem_spacing_130_140_kg: SourcedValue | None = _field(
         _L, "Trailer tridem, axle spacing over 1.3 m up to 1.4 m"
     )
+    max_motor_tandem_spacing_under_100_kg: SourcedValue | None = _field(
+        _L, "Motor vehicle tandem, axle spacing under 1.0 m"
+    )
+    max_motor_tandem_spacing_100_130_kg: SourcedValue | None = _field(
+        _L, "Motor vehicle tandem, axle spacing 1.0 m to under 1.3 m"
+    )
+    max_motor_tandem_spacing_130_180_kg: SourcedValue | None = _field(
+        _L, "Motor vehicle tandem, axle spacing 1.3 m to under 1.8 m"
+    )
+    max_motor_tandem_spacing_130_180_air_twin_kg: SourcedValue | None = _field(
+        _L, "Motor vehicle tandem, 1.3 m to under 1.8 m, twin tyres and air suspension"
+    )
+    max_rigid_3_axles_air_twin_kg: SourcedValue | None = _field(
+        _L, "Rigid motor vehicle with 3 axles, driving tandem with twin tyres and air suspension"
+    )
     min_drive_axle_share: SourcedValue | None = _field(
-        _H, "Minimum share of the total weight on the drive axle(s)", high=1.0
+        _H, "Minimum share of the vehicle or combination weight on the drive axle(s)", high=1.0
     )
     min_steering_axle_share: SourcedValue | None = _field(
-        _H, "Minimum share of the total weight on the steering axle(s)", high=1.0
+        _H, "Minimum share of the motor vehicle's own weight on the steering axle(s)", high=1.0
+    )
+    min_coupling_load_share: SourcedValue | None = _field(
+        _H, "Minimum vertical load on a centre-axle trailer's coupling, share of its mass",
+        high=1.0,
+    )  # fmt: skip
+    min_coupling_load_cap_kg: SourcedValue | None = _field(
+        _H, "Coupling load above which the share-based minimum is not required", high=10_000.0
     )
 
 
@@ -345,6 +367,18 @@ class StowageParameters(_Section):
     max_headboard_gap_cm: SourcedValue | None = _field(
         _L, "Largest gap at the front wall that still counts as blocking (AR-02)", high=50.0
     )
+    max_lateral_cog_offset_share: SourcedValue | None = _field(
+        _L, "Largest lateral offset of the load's centre of gravity, share of the width (RE-02)",
+        high=0.5,
+    )  # fmt: skip
+    max_cog_height_share: SourcedValue | None = _field(
+        _L, "Highest centre of gravity of the load, share of the interior height (RE-02)",
+        high=1.0, low_open=True,
+    )  # fmt: skip
+    max_half_length_cargo_share: SourcedValue | None = _field(
+        _L, "Largest share of the cargo mass in one half of a container's length (RE-02)",
+        low=0.5, high=1.0,
+    )  # fmt: skip
 
 
 class SecuringFactors(_Section):
