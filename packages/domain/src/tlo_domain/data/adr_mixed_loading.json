@@ -1,0 +1,368 @@
+{
+  "id": "ADR-MIXED-LOADING",
+  "edition": "ADR 2025",
+  "version": "2025.1",
+  "valid_from": "2025-01-01",
+  "source": "ADR 2025, Part 7, 7.5.2.1, 7.5.2.2, 7.5.2.4 and 7.5.4; read in the official Czech publication of the Ministry of Transport (md.gov.cz, 13_ADR-2025_Cast_7.pdf, pages 1282-1285), tables are language-independent; English text at UNECE ECE/TRANS/352",
+  "verified": true,
+  "labels": [
+    "1",
+    "1.4",
+    "1.5",
+    "1.6",
+    "2",
+    "3",
+    "4.1",
+    "4.1+1",
+    "4.2",
+    "4.3",
+    "5.1",
+    "5.2",
+    "5.2+1",
+    "6.1",
+    "6.2",
+    "7",
+    "8",
+    "9"
+  ],
+  "class_1_labels": [
+    "1",
+    "1.4",
+    "1.5",
+    "1.6"
+  ],
+  "mixed_loading": {
+    "1": {
+      "5.1": "d",
+      "9": "b"
+    },
+    "1.4": {
+      "2": "a",
+      "3": "a",
+      "4.1": "a",
+      "4.2": "a",
+      "4.3": "a",
+      "5.1": "a",
+      "5.2": "a",
+      "6.1": "a",
+      "6.2": "a",
+      "7": "a",
+      "8": "a",
+      "9": "abc"
+    },
+    "1.5": {
+      "9": "b"
+    },
+    "1.6": {
+      "9": "b"
+    },
+    "2": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "3": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "4.1": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "4.1+1": {
+      "4.1+1": "X"
+    },
+    "4.2": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "4.3": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "5.1": {
+      "1": "d",
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "5.2": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "5.2+1": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "5.2+1": {
+      "5.2": "X",
+      "5.2+1": "X"
+    },
+    "6.1": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "6.2": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "7": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "8": {
+      "1.4": "a",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    },
+    "9": {
+      "1": "b",
+      "1.4": "abc",
+      "1.5": "b",
+      "1.6": "b",
+      "2": "X",
+      "3": "X",
+      "4.1": "X",
+      "4.2": "X",
+      "4.3": "X",
+      "5.1": "X",
+      "5.2": "X",
+      "6.1": "X",
+      "6.2": "X",
+      "7": "X",
+      "8": "X",
+      "9": "X"
+    }
+  },
+  "compatibility_groups": {
+    "A": {
+      "A": "X"
+    },
+    "B": {
+      "B": "X",
+      "D": "a",
+      "S": "X"
+    },
+    "C": {
+      "C": "X",
+      "D": "X",
+      "E": "X",
+      "G": "X",
+      "N": "bc",
+      "S": "X"
+    },
+    "D": {
+      "B": "a",
+      "C": "X",
+      "D": "X",
+      "E": "X",
+      "G": "X",
+      "N": "bc",
+      "S": "X"
+    },
+    "E": {
+      "C": "X",
+      "D": "X",
+      "E": "X",
+      "G": "X",
+      "N": "bc",
+      "S": "X"
+    },
+    "F": {
+      "F": "X",
+      "S": "X"
+    },
+    "G": {
+      "C": "X",
+      "D": "X",
+      "E": "X",
+      "G": "X",
+      "S": "X"
+    },
+    "H": {
+      "H": "X",
+      "S": "X"
+    },
+    "J": {
+      "J": "X",
+      "S": "X"
+    },
+    "L": {
+      "L": "d"
+    },
+    "N": {
+      "C": "bc",
+      "D": "bc",
+      "E": "bc",
+      "N": "b",
+      "S": "X"
+    },
+    "S": {
+      "B": "X",
+      "C": "X",
+      "D": "X",
+      "E": "X",
+      "F": "X",
+      "G": "X",
+      "H": "X",
+      "J": "X",
+      "N": "X",
+      "S": "X"
+    }
+  },
+  "notes": {
+    "mixed_loading": {
+      "a": "Mixed loading allowed with 1.4S substances and articles.",
+      "b": "Mixed loading allowed between goods of class 1 and life-saving appliances of class 9 (UN 2990, 3072 and 3268).",
+      "c": "Mixed loading allowed between safety devices, pyrotechnic, of division 1.4, compatibility group G (UN 0503) and safety devices, electrically initiated, of class 9 (UN 3268).",
+      "d": "Mixed loading allowed between blasting explosives (except UN 0083 Explosive, blasting, type C) and ammonium nitrate (UN 1942 and 2067), ammonium nitrate emulsion, suspension or gel (UN 3375) and alkali metal and alkaline earth metal nitrates, provided the whole load is treated as blasting explosives of class 1 for placarding, segregation, stowage and maximum permissible load."
+    },
+    "compatibility_groups": {
+      "a": "Packages with articles of group B and substances or articles of group D may be loaded together if they are effectively separated so that there is no danger of transmission of detonation; the separation must be approved by the competent authority.",
+      "b": "Different kinds of articles of division 1.6, group N, may be carried together as 1.6N only when proven by test or analogy that there is no additional risk of sympathetic detonation; otherwise they are treated as division 1.1.",
+      "c": "When articles of group N are carried with substances or articles of groups C, D or E, the articles of group N are treated as having the characteristics of group D.",
+      "d": "Packages with substances and articles of group L may be loaded together with packages containing the same type of substances or articles of that group."
+    }
+  },
+  "life_saving_appliances_un": [
+    "2990",
+    "3072",
+    "3268"
+  ],
+  "note_c_un": [
+    "0503",
+    "3268"
+  ],
+  "limited_quantity_explosives_allowed_un": [
+    "0161",
+    "0499"
+  ],
+  "food_toxic_labels": [
+    "6.1",
+    "6.2"
+  ],
+  "food_class_9_un": [
+    "2212",
+    "2315",
+    "2590",
+    "3151",
+    "3152",
+    "3245"
+  ],
+  "food_min_distance_cm": 80
+}

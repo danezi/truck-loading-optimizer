@@ -19,8 +19,9 @@ The words "above", "next to" and "separated" have one shared geometric definitio
 engine and the validator, in ``docs/algorithms.md`` ("Shared geometric definitions"). Rules
 "never next to" are refused until their distance threshold is defined there.
 
-Dangerous goods follow ADR table 7.5.2 and 7.5.4, which the ADR rules implement (P1.14). Until
-then, a plan with dangerous goods is reported as "ADR rules not checked" and never as valid. Whether
+Dangerous goods follow ADR 7.5.2 and 7.5.4, whose tables are versioned data in
+:mod:`tlo_domain.adr` (P1.14); a plan with dangerous goods always carries a reminder that the
+safety adviser validates it (AD-05). Whether
 a plan respects these rules is checked by the engine and, independently, by the validator
 (ADR-0004); this module only provides the data and the lookup.
 """
@@ -105,7 +106,8 @@ def tags_of(article: Article) -> tuple[Tag, ...]:
     """The tags of an article, derived from everything it declares.
 
     - its content categories, or ``unknown_contents`` when none is declared: undeclared contents
-      could be food, so they are kept apart like food (DM-03);
+      could be food, so they are kept apart like food (DM-03); a dangerous-goods unit without
+      categories is identified by its UN number instead and gets no ``unknown_contents``;
     - its content traits (odorous, odour-sensitive, soiling);
     - ``liquid`` for an IBC, a drum or liquid dangerous goods, whatever the declared category;
     - ``dangerous_goods`` when it carries ADR data (the ADR rules themselves come with P1.14).
@@ -113,14 +115,16 @@ def tags_of(article: Article) -> tuple[Tag, ...]:
     An extra tag can only add restrictions, so deriving tags is always on the safe side.
     """
     contents = article.contents
-    tags = [Tag(c.value) for c in contents.categories] or [Tag.UNKNOWN_CONTENTS]
+    goods = article.dangerous_goods
+    tags = [Tag(c.value) for c in contents.categories]
+    if not tags and goods is None:
+        tags = [Tag.UNKNOWN_CONTENTS]
     if contents.emits_odour:
         tags.append(Tag.ODOROUS)
     if contents.odour_sensitive:
         tags.append(Tag.ODOUR_SENSITIVE)
     if contents.soiling:
         tags.append(Tag.SOILING)
-    goods = article.dangerous_goods
     liquid = (
         isinstance(article.shape, IbcShape)
         or article.packaging.type is PackagingType.DRUM
@@ -140,6 +144,9 @@ class PairRule(DomainModel):
     ``never_above``, ``a`` must never be above ``b``; when both directions are forbidden, set
     ``never_below`` as well. There is at most one rule per unordered pair. ``min_distance_cm``
     is the distance that a ``separated`` relation requires when no partition is used.
+    ``separator_units_allowed`` lets a wall of other units stand in for the distance, as ADR
+    7.5.4 (b) allows for food; it is off by default because a row of boxes does not stop an
+    odour or a leak (ADR-0016).
     """
 
     a: Tag
@@ -147,6 +154,7 @@ class PairRule(DomainModel):
     relation: Relation = Relation.ALLOWED
     min_distance_cm: PositiveCm | None = None
     partition_allowed: Flag = True
+    separator_units_allowed: Flag = False
     never_above: Flag = False
     never_below: Flag = False
     never_next_to: Flag = False
@@ -157,6 +165,8 @@ class PairRule(DomainModel):
         if (self.relation is Relation.SEPARATED) != (self.min_distance_cm is not None):
             raise ValueError(f"{self.a}/{self.b}: a separated relation needs min_distance_cm, "
                              "and only it")  # fmt: skip
+        if self.separator_units_allowed and self.relation is not Relation.SEPARATED:
+            raise ValueError(f"{self.a}/{self.b}: separator units apply to a separated relation")
         if self.never_next_to:
             # The "next to" distance is not defined yet (docs/algorithms.md); refuse rather than
             # let the engine and the validator each pick their own.
@@ -173,13 +183,16 @@ class PairCheck(DomainModel):
 
     ``min_distance_cm`` is the largest distance among the separated tag pairs;
     ``partition_allowed`` is true only if every separated pair allows a partition instead of the
-    distance (a partition at least as high as the goods, AD-02 wording). ``rules`` lists the
-    pair rules that apply, with their sources, so that a rejection can be explained (OP-06).
+    distance (a partition at least as high as the goods, AD-02 wording), and
+    ``separator_units_allowed`` only if every separated pair allows a wall of units. ``rules``
+    lists the pair rules that apply, with their sources, so that a rejection can be explained
+    (OP-06).
     """
 
     relation: Relation
     min_distance_cm: Annotated[float, Strict(), Field(gt=0)] | None = None
     partition_allowed: Flag = True
+    separator_units_allowed: Flag = False
     never_above: Flag = False
     never_below: Flag = False
     never_next_to: Flag = False
@@ -251,7 +264,7 @@ class CompatibilityData(DomainModel):
         ``first`` must never be above ``second`` and ``never_below`` the reverse. The result does
         not depend on the order of the tags.
         """
-        worst, distance, partition = Relation.ALLOWED, None, True
+        worst, distance, partition, units = Relation.ALLOWED, None, True, True
         rules: list[PairRule] = []
         above = below = next_to = False
         first_tags, second_tags = tags_of(first), tags_of(second)
@@ -266,12 +279,14 @@ class CompatibilityData(DomainModel):
             if rule.relation is Relation.SEPARATED and rule.min_distance_cm is not None:
                 distance = max(distance or 0.0, rule.min_distance_cm)
                 partition = partition and rule.partition_allowed
+                units = units and rule.separator_units_allowed
             above = above or (forward and rule.never_above) or (backward and rule.never_below)
             below = below or (backward and rule.never_above) or (forward and rule.never_below)
             next_to = next_to or rule.never_next_to
         separated = worst is Relation.SEPARATED
         return PairCheck(relation=worst, min_distance_cm=distance if separated else None,
-                         partition_allowed=partition if separated else True, never_above=above,
+                         partition_allowed=partition if separated else True,
+                         separator_units_allowed=units if separated else False, never_above=above,
                          never_below=below, never_next_to=next_to, rules=tuple(rules))  # fmt: skip
 
     def article_never_above(self, upper: Article, lower: Article) -> bool:
