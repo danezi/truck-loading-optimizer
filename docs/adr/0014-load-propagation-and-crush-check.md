@@ -43,16 +43,18 @@ split is statically indeterminate with three or more supports.
   declared or defaulted mass limit; the dynamic factor applies too, because stacking marks do
   not say whether transport shocks are included. An item without a strength model that declares
   only levels may carry at most `(max_levels − 1) × its own low mass`.
-- **Penalties (EM-04).** Overhang: base not fully on bearing faces. Misaligned: a cylinder or a
-  pallet rests on it, or a unit not covering exactly its top; or it rests on anything other
-  than the floor, one coincident carton, or flush rigid tops (wooden crates, plastic
-  containers). A pallet, IBC or machine top is not a flat rigid surface.
+- **Penalties (EM-04).** Overhang: base not fully on bearing faces. Misaligned: a unit that is
+  not a box or a bag rests on it (pallets, cylinders, IBCs, machines and roll cages stand on
+  blocks, discs, lines, feet or castors), or a unit not covering exactly its top; or it rests
+  on anything other than the floor, one coincident carton, or flush rigid tops (wooden crates,
+  plastic containers). A pallet, IBC, bag or machine top is not a flat rigid surface.
 - **Humid (EM-02).** Every body except a plain box body without temperature control (reefers,
   temperature ranges or compartments, curtainsiders and flatbeds, containers), and every
   temperature-controlled unit. A client or season "dry" override is a later step.
 - **Reporting.** A new violation code `load_on_top` (MA-05, DM-03, EM-03, EM-05), a hard
   constraint; `crush` now traces to EM-01, EM-03, EM-04 and EM-05. A rule-set gap is a `crush`
-  error "cannot be checked". A loaded McKee estimate outside its range is an `estimated_data`
+  error "cannot be checked" (`load_on_top` for an item without a strength model). A defaulted
+  or derived mass limit is named as such in the message (DM-03). A loaded McKee estimate outside its range is an `estimated_data`
   warning. A unit that takes nothing on top is left to the `nothing_on_top` check.
 
 ### Consequences

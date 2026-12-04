@@ -6,6 +6,7 @@ test); a carton loaded above its admissible load is reported with its requiremen
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import pytest
@@ -20,7 +21,9 @@ from tlo_validator.strength import admissible_load, mckee_bct_n
 
 RULES = load_default_rule_sets()["TLO-DEFAULTS"]
 COMPAT = load_default_compatibility()
-F_DYN = 1.3
+_DYNAMIC = RULES.accelerations.vertical_dynamic_factor
+assert _DYNAMIC is not None
+F_DYN = _DYNAMIC.value
 
 CONTAINER = {"name": "C", "kind": "container", "body_type": "container",
              "interior": {"length_cm": 1200, "width_cm": 240, "height_cm": 260},
@@ -92,6 +95,20 @@ def codes(found: Any) -> list[ViolationCode]:
     return [v.code for v in found]
 
 
+def crush_message(found: Any, unit: str = "L0/1") -> str:
+    """The message of the crush error of one unit, whatever the order of the results."""
+    return str(next(v.message for v in found
+                    if v.code is ViolationCode.CRUSH and v.unit_ids == (unit,)))  # fmt: skip
+
+
+def shaped(kind: str, size: tuple[float, float, float], mass: float) -> dict[str, Any]:
+    length, width, height = size
+    return {"reference": kind, "designation": kind, "gross_mass_kg": mass,
+            "shape": {"kind": kind, "size": {"length_cm": length, "width_cm": width,
+                                             "height_cm": height}},
+            "contents": {"fragility": "low", "categories": ["general"]}}  # fmt: skip
+
+
 # --- EM-03: propagation ---------------------------------------------------------------------
 
 
@@ -135,6 +152,48 @@ def test_the_load_reaching_the_floor_equals_the_total_weight(units: Any, seed: A
     assert propagate_loads(other) == distribution
 
 
+@st.composite
+def mixed(draw: st.DrawFn) -> list[dict[str, Any]]:
+    """Boxes, standing and lying drums dropped on a 10 cm grid onto what lies below; some float."""
+    units: list[dict[str, Any]] = []
+    tops: list[tuple[float, float, float, float, float]] = []  # x0, x1, y0, y1, top z
+    for _ in range(draw(st.integers(min_value=1, max_value=12))):
+        kind = draw(st.sampled_from(["box", "standing", "lying"]))
+        x, y = draw(st.integers(0, 30)) * 10, draw(st.integers(0, 15)) * 10
+        mass = draw(st.integers(1, 300))
+        if kind == "box":
+            size = (draw(st.integers(2, 12)) * 10, draw(st.integers(2, 8)) * 10, 40)
+            article = box(size, mass)
+        else:
+            diameter = draw(st.integers(3, 6)) * 10
+            size = (diameter, diameter, 60) if kind == "standing" else (60, diameter, diameter)
+            article = {"reference": "D", "designation": "Drum", "gross_mass_kg": mass,
+                       "shape": {"kind": "cylinder", "diameter_cm": diameter, "length_cm": 60,
+                                 "axis": "vertical" if kind == "standing" else "longitudinal"},
+                       "contents": {"fragility": "low", "categories": ["general"]}}  # fmt: skip
+        x1, y1 = x + size[0], y + size[1]
+        z = max((t[4] for t in tops if t[0] < x1 and x < t[1] and t[2] < y1 and y < t[3]),
+                default=0.0)  # fmt: skip
+        if draw(st.booleans()) and draw(st.booleans()):
+            z += 30  # floating
+        units.append({"position": (x, y, z), "article": article})
+        tops.append((x, x1, y, y1, z + size[2]))
+    return units
+
+
+@pytest.mark.req("EM-03")
+@given(units=mixed())
+def test_no_load_is_lost_with_mixed_shapes_and_floating_units(units: Any) -> None:
+    distribution = propagate_loads(plan(units))
+    total = sum(u["article"]["gross_mass_kg"] for u in units) * G
+    assert distribution.floor_n + distribution.unsupported_n == pytest.approx(total, rel=1e-9)
+    assert all(load >= 0 for load in distribution.on_top_n.values())
+    for upper in {s[0] for s in distribution.shares}:
+        sent = sum(s[2] for s in distribution.shares if s[0] == upper)
+        own = units[int(upper[1:].split("/")[0])]["article"]["gross_mass_kg"] * G
+        assert sent == pytest.approx(distribution.on_top_n[upper] + own, rel=1e-9)
+
+
 @pytest.mark.req("EM-03")
 def test_a_column_passes_the_weight_of_everything_above() -> None:
     units = [{"position": (0, 0, 40 * k), "article": carton(mass=7)} for k in range(5)]
@@ -156,14 +215,15 @@ def test_a_straddling_unit_splits_by_contact_area(split: int, expected: float) -
 
 @pytest.mark.req("EM-03")
 def test_a_pallet_passes_its_load_through_its_base() -> None:
-    # The pallet goods overhang the 120 x 80 base: only the base touches the box below.
-    units = [{"position": (0, 0, 0), "article": box((60, 80, 50))},
-             {"position": (60, 0, 0), "article": box((60, 80, 50))},
-             {"position": (-10, 0, 50), "article": pallet((140, 80, 100), 200)}]  # fmt: skip
-    on_top = propagate_loads(plan([{**u, "position": (u["position"][0] + 10, *u["position"][1:])}
-                                   for u in units])).on_top_n  # fmt: skip
-    assert on_top["L0/1"] == pytest.approx(on_top["L1/1"])
-    assert on_top["L0/1"] + on_top["L1/1"] == pytest.approx(200 * G)
+    # Goods 140 cm long over x 0-140 on a 120 cm base centred at x 10-130. Boxes below at
+    # x 0-40 and 40-140: the base gives 30/90 cm of contact (25/75 %); the footprint would
+    # give 40/100 (about 29/71 %).
+    units = [{"position": (0, 0, 0), "article": box((40, 80, 50))},
+             {"position": (40, 0, 0), "article": box((100, 80, 50))},
+             {"position": (0, 0, 50), "article": pallet((140, 80, 100), 200)}]  # fmt: skip
+    on_top = propagate_loads(plan(units)).on_top_n
+    assert on_top["L0/1"] == pytest.approx(200 * G * 0.25)
+    assert on_top["L1/1"] == pytest.approx(200 * G * 0.75)
 
 
 @pytest.mark.req("EM-03")
@@ -266,7 +326,7 @@ def test_humid_bodies_use_the_reefer_factor(body: str) -> None:
     found = check([{"position": (0, 0, 0), "article": carton(bct_n=2000)},
                    {"position": (0, 0, 40), "article": crate((40, 40, 40), 500)}],
                   vehicle=vehicle)  # fmt: skip
-    assert "k_humidity 0.45" in found[0].message
+    assert "k_humidity 0.45," in crush_message(found)
 
 
 @pytest.mark.req("EM-02")
@@ -274,7 +334,7 @@ def test_a_dry_box_body_uses_the_dry_factor() -> None:
     found = check([{"position": (0, 0, 0), "article": carton(bct_n=2000)},
                    {"position": (0, 0, 40), "article": crate((40, 40, 40), 500)}],
                   vehicle=VAN)  # fmt: skip
-    assert "k_humidity 0.8" in found[0].message
+    assert "k_humidity 0.8," in crush_message(found)
 
 
 @pytest.mark.req("EM-04")
@@ -295,8 +355,7 @@ def test_a_misaligned_load_applies_the_stacking_factor(
     found = check(
         [{"position": (0, 0, 0), "article": carton(size, bct_n=2000)}, *upper], vehicle=VAN
     )
-    crush = [v for v in found if v.code is ViolationCode.CRUSH]
-    assert ("k_stacking" in crush[0].message) is penalised
+    assert ("k_stacking" in crush_message(found)) is penalised
 
 
 @pytest.mark.req("EM-04")
@@ -320,8 +379,7 @@ def test_an_overhanging_carton_applies_the_overhang_factor() -> None:
                    {"position": (0.1, 0, 40), "article": carton(bct_n=2000)},
                    {"position": (0.1, 0, 80), "article": crate((40, 40, 40), 500)}],
                   vehicle=VAN)  # fmt: skip
-    crush = next(v for v in found if v.code is ViolationCode.CRUSH)
-    assert "k_overhang" in crush.message
+    assert "k_overhang" in crush_message(found, "L1/1")
 
 
 @pytest.mark.req("EM-01")
@@ -331,7 +389,7 @@ def test_an_upside_down_carton_is_as_strong_as_upright() -> None:
                         "rotation": rotation},
                        {"position": (0, 0, 40), "article": crate((40, 40, 40), 500)}],
                       vehicle=VAN)  # fmt: skip
-        return found[0].message
+        return crush_message(found)
 
     assert message("+L+W+H") == message("-L+W-H")
 
@@ -404,4 +462,58 @@ def test_the_message_names_the_estimate() -> None:
                    {"position": (0, 0, 40), "article": crate((40, 40, 40), 500)}],
                   vehicle=VAN)  # fmt: skip
     expected = mckee_bct_n(40, 160, 0.3)
-    assert f"BCT {expected:.0f} N estimated" in found[0].message
+    assert f"BCT {expected:.0f} N estimated" in crush_message(found)
+
+
+@pytest.mark.req("EM-04")
+@pytest.mark.parametrize("kind", ["bag", "ibc"])
+def test_a_carton_on_a_coincident_bag_or_ibc_is_misaligned(kind: str) -> None:
+    found = check([{"position": (0, 0, 0), "article": shaped(kind, (100, 100, 100), 50)},
+                   {"position": (0, 0, 100), "article": carton((100, 100, 40), bct_n=2000)},
+                   {"position": (0, 0, 140), "article": crate((100, 100, 40), 800)}],
+                  vehicle=VAN)  # fmt: skip
+    assert "k_stacking" in crush_message(found, "L1/1")
+
+
+@pytest.mark.req("EM-04")
+@pytest.mark.parametrize(("kind", "penalised"), [("ibc", True), ("machine", True), ("bag", False)])
+def test_feet_and_castors_on_a_carton_are_a_concentrated_load(kind: str, penalised: bool) -> None:
+    found = check([{"position": (0, 0, 0), "article": carton((100, 100, 40), bct_n=2000)},
+                   {"position": (0, 0, 40), "article": shaped(kind, (100, 100, 100), 800)}],
+                  vehicle=VAN)  # fmt: skip
+    assert ("k_stacking" in crush_message(found)) is penalised
+
+
+@pytest.mark.req("DM-03")
+def test_a_defaulted_or_derived_mass_limit_says_so() -> None:
+    heavy = crate((120, 80, 100), 1000)
+    derived = check([{"position": (0, 0, 0), "article": pallet((120, 80, 100), 300)},
+                     {"position": (0, 0, 100), "article": heavy}])  # fmt: skip
+    assert "from max_levels 3" in derived[0].message
+    defaulted = check([{"position": (0, 0, 0), "article": crate((40, 40, 40), 10)},
+                       {"position": (0, 0, 40), "article": crate((40, 40, 40), 50)}])  # fmt: skip
+    assert codes(defaulted) == [ViolationCode.LOAD_ON_TOP]
+    assert "default for undeclared limits" in defaulted[0].message
+
+
+@pytest.mark.req("DM-03")
+def test_a_missing_dynamic_factor_uses_the_code_of_the_check() -> None:
+    no_dynamic = RULES.model_copy(update={"accelerations": RULES.accelerations.model_copy(
+        update={"vertical_dynamic_factor": None})})  # fmt: skip
+    found = check([{"position": (0, 0, 0), "article": pallet((120, 80, 100), 300)},
+                   {"position": (0, 0, 100), "article": crate((120, 80, 100), 10)}],
+                  no_dynamic)  # fmt: skip
+    assert codes(found) == [ViolationCode.LOAD_ON_TOP]
+    assert "cannot be checked" in found[0].message
+
+
+@pytest.mark.req("EM-03")
+def test_five_hundred_units_are_checked_quickly() -> None:
+    units = [{"position": (x * 40, y * 40, z * 40), "article": carton(mass=1)}
+             for x in range(10) for y in range(5) for z in range(10)]  # fmt: skip
+    started = time.perf_counter()
+    found = check(units, vehicle={**CONTAINER, "interior": {"length_cm": 1200, "width_cm": 240,
+                                                            "height_cm": 400}})  # fmt: skip
+    assert time.perf_counter() - started < 30  # coarse bound: one O(N²) contact pass
+    assert propagate_loads(plan(units)).floor_n == pytest.approx(500 * G)
+    assert all(v.code is not ViolationCode.CRUSH or "carries" in v.message for v in found)

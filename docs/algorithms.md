@@ -106,12 +106,12 @@ between units, the load reaching the floor and the load of units without contact
 | Step | Rule | Violation |
 | --- | --- | --- |
 | Propagation (EM-03) | top down, each unit passes its weight plus what it received to the units it rests on, in proportion to the contact (bearing base over their footprint; a standing cylinder's disc; a lying cylinder's bottom line); `floor + unsupported = total` | |
-| Crush (EM-01, EM-03, EM-05) | for a carton with a strength model, `L × f_dyn ≤ F_adm` (ADR-0013) | `crush`, measured and limit in N |
-| Mass on top (MA-05, DM-03) | `L × f_dyn ≤ max_load_on_top_kg × g`; with only a level limit and no strength model, `(max_levels − 1) × own low mass` | `load_on_top` |
+| Crush (EM-01, EM-03 to EM-05) | for a carton with a strength model, `L × f_dyn ≤ F_adm` (ADR-0013) | `crush`, measured and limit in N |
+| Mass on top (MA-05, DM-03) | `L × f_dyn ≤ max_load_on_top_kg × g`; with only a level limit and no strength model, `(max_levels − 1) × own low mass`; the message says when the limit is a default or derived | `load_on_top` |
 | Overhang (EM-04) | not on the floor and the base not fully on bearing faces: `k_overhang` | |
-| Misaligned (EM-04) | a cylinder, a pallet or a unit not covering exactly its top rests on it, or it rests on anything but the floor, one coincident carton or flush rigid tops: `k_stacking` | |
+| Misaligned (EM-04) | a unit that is not a box or a bag (pallet, cylinder, IBC, machine, roll cage: blocks, discs, lines, feet or castors) or that does not cover exactly its top rests on it, or it rests on anything but the floor, one coincident carton or flush rigid tops: `k_stacking` | |
 | Humid (EM-02) | every body except a plain box body without temperature control, and every temperature-controlled unit: `k_humidity_reefer` | |
-| Gaps | a missing rule-set value | `crush` "cannot be checked" |
+| Gaps | a missing rule-set value | `crush` (`load_on_top` for items without a strength model) "cannot be checked" |
 | Range | a loaded McKee estimate outside its range | `estimated_data` warning |
 
 The fully loaded state is the worst case when the loading order holds. The area split is exact

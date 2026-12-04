@@ -25,9 +25,10 @@ The validator derives the loads from the geometry of the plan alone (ADR-0004, A
 
 - **Penalties (EM-04).** *Overhang*: the unit is not on the floor and its bearing base is not
   fully on the bearing faces below. *Misaligned* (straddling, cross stacking, concentrated
-  load): a unit resting on it is a cylinder or a pallet, or does not cover exactly its top; or
-  it rests on something other than the floor, one coincident carton below, or flush rigid
-  tops (wooden crates, plastic containers).
+  load): a unit resting on it is not a box or a bag (pallets, cylinders, IBCs, machines and
+  roll cages stand on blocks, discs, lines, feet or castors), or does not cover exactly its
+  top; or it rests on something other than the floor, one coincident carton below, or flush
+  rigid tops (wooden crates, plastic containers).
 - **Humidity (EM-02).** Humid unless the body is a plain ``box`` without temperature control
   and the unit itself is not temperature-controlled: a reefer, any body or compartment with a
   temperature range, curtainsiders and flatbeds (rain, outside air) and containers (container
@@ -39,7 +40,10 @@ adds load on top and unloading at a stop only removes it.
 Limits (ADR-0014): the split follows the contact areas as the specification asks; it is exact
 only when the resultant lies above the centroid of the contacts, and under-loads a support of
 an eccentric load (e.g. a machine with an off-centre centre of gravity). A lying cylinder on
-two units is split by line length; it is a support error in any case.
+two units is split by line length; it is a support error in any case. A unit touching units
+below without measurable contact (a lying cylinder over a gap, a sliver smaller than a disc
+sample) counts as unsupported, so the units below are not crush-checked for it; such a plan
+already fails the support check (ST-01).
 """
 
 from __future__ import annotations
@@ -49,7 +53,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
-from tlo_domain.article import Article, BoxShape, CylinderShape, PackagingType, PalletShape
+from tlo_domain.article import Article, BagShape, BoxShape, CylinderShape, PackagingType
 from tlo_domain.compatibility import CompatibilityData, effective_handling
 from tlo_domain.data_quality import conservative_stacking, has_strength_model
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
@@ -129,7 +133,8 @@ def _disc_contacts(unit: _Unit, below: list[_Unit]) -> list[float]:
 def _line_contacts(unit: _Unit, below: list[_Unit]) -> list[float]:
     """Length of the bottom line of a lying cylinder over each unit below (line contact)."""
     base = unit.footprint()
-    along_x = unit.placement.rotation.value[1] == "L"
+    # The cylinder's axis letter in its own frame: H if described standing, else L.
+    along_x = unit.placement.rotation.value[1] == unit.article.shape.up_axis()
     if along_x:
         start, end, line = base[0], base[1], (base[2] + base[3]) / 2
     else:
@@ -158,7 +163,24 @@ def _contacts(unit: _Unit, below: list[_Unit]) -> list[float]:
     return areas
 
 
-def _propagate(units: list[_Unit]) -> LoadDistribution:
+@dataclass(frozen=True)
+class _Contacts:
+    """Which units touch which, computed once per plan (O(N²))."""
+
+    below: Mapping[str, list[_Unit]]
+    above: Mapping[str, list[_Unit]]
+
+
+def _adjacency(units: list[_Unit]) -> _Contacts:
+    below = {u.label: ([] if u.on_floor else _touching_below(u, units)) for u in units}
+    above: dict[str, list[_Unit]] = {u.label: [] for u in units}
+    for unit in units:
+        for other in below[unit.label]:
+            above[other.label].append(unit)
+    return _Contacts(below=below, above=above)
+
+
+def _propagate(units: list[_Unit], contacts_of: _Contacts) -> LoadDistribution:
     received = {u.label: 0.0 for u in units}
     shares: list[tuple[str, str, float]] = []
     floor = unsupported = 0.0
@@ -167,7 +189,7 @@ def _propagate(units: list[_Unit]) -> LoadDistribution:
         if unit.on_floor:
             floor += load
             continue
-        below = _touching_below(unit, units)
+        below = contacts_of.below[unit.label]
         contacts = _contacts(unit, below)
         total = sum(contacts)
         if total <= 0:
@@ -200,40 +222,40 @@ def propagate_loads(plan: LoadPlan) -> LoadDistribution:
         Two 10 kg boxes stacked squarely: ``on_top_n`` of the lower one is 98.0665 N and
         ``floor_n`` is 196.133 N.
     """
-    return _propagate(_units(plan))
+    units = _units(plan)
+    return _propagate(units, _adjacency(units))
 
 
 def _coincident(a: Rect, b: Rect) -> bool:
     return all(abs(x - y) <= TOLERANCE_CM for x, y in zip(a, b, strict=True))
 
 
-def _resting_on(unit: _Unit, units: list[_Unit]) -> list[_Unit]:
-    return [o for o in units if o is not unit and any(t is unit for t in _touching_below(o, units))]
-
-
-def _misaligned(unit: _Unit, units: list[_Unit]) -> bool:
+def _misaligned(unit: _Unit, contacts_of: _Contacts) -> bool:
+    """Straddling, cross stacking or a concentrated load (EM-04, ADR-0014)."""
     top = unit.footprint()
-    for upper in _resting_on(unit, units):
-        if isinstance(upper.article.shape, CylinderShape | PalletShape):
+    for upper in contacts_of.above[unit.label]:
+        # Only a flat box or bag bottom spreads its load on the walls; pallets, cylinders,
+        # IBCs, machines and roll cages stand on blocks, discs, lines, feet or castors.
+        if not isinstance(upper.article.shape, BoxShape | BagShape):
             return True
         if not _coincident(upper.bearing_base(), top):
             return True
     if unit.on_floor:
         return False
-    below = _touching_below(unit, units)
+    below = contacts_of.below[unit.label]
     if all(isinstance(o.article.shape, BoxShape) and o.article.packaging.type in _FLAT_RIGID_TOPS
            for o in below):  # fmt: skip
         return False
-    if len(below) != 1 or isinstance(below[0].article.shape, CylinderShape | PalletShape):
-        return True
+    if len(below) != 1 or not has_strength_model(below[0].article):
+        return True  # only one coincident carton below keeps the walls on the walls
     return not _coincident(below[0].footprint(), unit.footprint())
 
 
-def _overhang(unit: _Unit, units: list[_Unit]) -> bool:
+def _overhang(unit: _Unit, contacts_of: _Contacts) -> bool:
     if unit.on_floor:
         return False
     base = unit.bearing_base()
-    faces = [r for o in _touching_below(unit, units) if (f := o.bearing_face()) is not None
+    faces = [r for o in contacts_of.below[unit.label] if (f := o.bearing_face()) is not None
              if (r := _intersection(base, f)) is not None]  # fmt: skip
     area = (base[1] - base[0]) * (base[3] - base[2])
     return (_union_area(faces) if faces else 0.0) < area * (1 - 1e-9)
@@ -254,19 +276,23 @@ def _humid(unit: _Unit, vehicle_humid: bool, data: CompatibilityData) -> bool:
             or effective_handling(unit.article, data).handling.temperature_controlled)  # fmt: skip
 
 
-def _mass_limit_kg(article: Article) -> float | None:
+def _mass_limit_kg(article: Article) -> tuple[float, str] | None:
+    """The mass limit on top and where it comes from (flagged when not declared, DM-03)."""
     limits = conservative_stacking(article)
     if limits.max_load_on_top_kg is not None:
-        return limits.max_load_on_top_kg
+        origin = "default for undeclared limits, DM-03" if limits.defaulted else "declared"
+        return (limits.max_load_on_top_kg, origin)
     if limits.max_levels is not None and not has_strength_model(article):
-        return (limits.max_levels - 1) * article.mass_band_kg[0]
+        low_kg = article.mass_band_kg[0]
+        origin = f"from max_levels {limits.max_levels} x own low mass {low_kg:g} kg, ADR-0014"
+        return ((limits.max_levels - 1) * low_kg, origin)
     return None
 
 
 def _check_unit(
     unit: _Unit,
     load_n: float,
-    units: list[_Unit],
+    contacts_of: _Contacts,
     rules: RuleSet,
     data: CompatibilityData,
     vehicle_humid: bool,
@@ -275,17 +301,19 @@ def _check_unit(
     article, label = unit.article, unit.label
     dynamic = rules.accelerations.vertical_dynamic_factor
     if dynamic is None:
-        return [_error(ViolationCode.CRUSH, f"the load on {label} cannot be checked: the rule set "
-                       "has no vertical_dynamic_factor", (label,))]  # fmt: skip
+        code = ViolationCode.CRUSH if has_strength_model(article) else ViolationCode.LOAD_ON_TOP
+        return [_error(code, f"the load on {label} cannot be checked: the rule set has no "
+                       "vertical_dynamic_factor", (label,))]  # fmt: skip
     f_dyn = dynamic.value
     design_n = load_n * f_dyn
-    limit_kg = _mass_limit_kg(article)
-    if limit_kg is not None and design_n > limit_kg * STANDARD_GRAVITY_M_S2:
+    mass_limit = _mass_limit_kg(article)
+    if mass_limit is not None and design_n > mass_limit[0] * STANDARD_GRAVITY_M_S2:
+        limit_kg, origin = mass_limit
         limit_n = limit_kg * STANDARD_GRAVITY_M_S2
         found.append(_error(
             ViolationCode.LOAD_ON_TOP,
             f"{label} carries {load_n:.0f} N x f_dyn {f_dyn:g} = {design_n:.0f} N, above its "
-            f"stacking limit of {limit_kg:g} kg ({limit_n:.0f} N)",
+            f"stacking limit of {limit_kg:g} kg ({limit_n:.0f} N; {origin})",
             (label,), measured=round(design_n, 6), limit=round(limit_n, 6), unit_of_measure="N",
         ))  # fmt: skip
     if not has_strength_model(article):
@@ -296,7 +324,7 @@ def _check_unit(
             article, rules, placed_base_cm=size,
             upright=unit.placement.rotation.value[5] == "H",
             humid=_humid(unit, vehicle_humid, data),
-            overhang=_overhang(unit, units), misaligned=_misaligned(unit, units),
+            overhang=_overhang(unit, contacts_of), misaligned=_misaligned(unit, contacts_of),
         )  # fmt: skip
     except StrengthError as error:
         return [*found, _error(ViolationCode.CRUSH,
@@ -346,7 +374,8 @@ def check_loads(
         body, gives ``()``; a 300 kg crate on it gives a ``crush`` error.
     """
     units = _units(plan)
-    distribution = _propagate(units)
+    contacts_of = _adjacency(units)
+    distribution = _propagate(units, contacts_of)
     vehicle_humid = _humid_vehicle(plan.vehicle)
     found: list[Violation] = []
     for unit in sorted(units, key=lambda u: (u.placement.loading_rank, u.label)):
@@ -357,5 +386,5 @@ def check_loads(
         handling = effective_handling(unit.article, compatibility).handling
         if limits.nothing_on_top or handling.nothing_on_top:
             continue  # reported as nothing_on_top by the stacking check
-        found.extend(_check_unit(unit, load, units, rules, compatibility, vehicle_humid))
+        found.extend(_check_unit(unit, load, contacts_of, rules, compatibility, vehicle_humid))
     return tuple(found)

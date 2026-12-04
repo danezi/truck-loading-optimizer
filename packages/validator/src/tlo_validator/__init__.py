@@ -9,10 +9,17 @@ Re-checks every plan with its own implementation of each hard constraint and nev
 from tlo_domain import describe
 
 from tlo_validator.geometry import check_geometry
-from tlo_validator.loads import check_loads, propagate_loads
+from tlo_validator.loads import LoadDistribution, check_loads, propagate_loads
 from tlo_validator.stacking import check_stacking
 
-__all__ = ["check_geometry", "check_loads", "check_stacking", "component_name", "propagate_loads"]
+__all__ = [
+    "LoadDistribution",
+    "check_geometry",
+    "check_loads",
+    "check_stacking",
+    "component_name",
+    "propagate_loads",
+]
 __version__ = "0.1.0"
 
 
