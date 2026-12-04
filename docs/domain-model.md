@@ -151,7 +151,8 @@ sensitivity, packaging type (`unknown`), stacking flags and the underside materi
   outside the plausible range of its flute), and the flute must match the wall type.
 - **Orientation:** `this_side_up` and an optional list of allowed orientations, which must not
   contradict each other. An undeclared carton may be laid on its side; its measured BCT then no
-  longer applies and the strength rule uses the conservative default.
+  longer applies and the strength rule uses `k_lying` × the smaller of the class-default
+  estimate on the placed base and the upright BCT (ADR-0013).
 - **Stacking:** `may_rest_on_others`, `nothing_on_top`, `max_levels` (load units of any kind
   above it, plus one) and `max_load_on_top_kg`. "Non gerbable" sets both restrictions.
 - **Points:** the centre of gravity and the handling and lashing points are measured from the
@@ -258,7 +259,7 @@ sources or are project assumptions, so all are flagged unverified (Phase 0 gate,
 | `EN-12195-1` | standard | 0.8 / 0.5 / 0.5 g, 0.6 g for tipping, fμ 0.75, anti-slip mat 0.6, cz 1.0 |
 | `VDI-2700` | practice | 0.8 / 0.5 / 0.5 g (no tipping value) |
 | `FORWARD-1G` | practice | 1.0 g forward |
-| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.0 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands |
+| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.2 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands |
 
 **Combining.** `strictest(sets, on=date)` takes, value by value, the most conservative one: the
 lowest maximum, the highest minimum, the highest acceleration, the highest safety factor, the
@@ -318,7 +319,11 @@ that grow with the item's own mass (`Article.mass_band_kg`).
 `conservative_stacking(article)` returns the limits to apply with a `defaulted` flag. A
 declared limit is kept, stricter ones are never relaxed, unknown fragility never allows
 unlimited stacking, and a defaulted load limit is combined with the packaging strength limit by
-taking the smaller value. The density bands per category are project assumptions in the
+taking the smaller value. `has_strength_model(article)` tells whether that strength limit
+exists: only a box in a corrugated carton or of unknown packaging has one (ADR-0013). A pallet,
+bag, cylinder, crate or drum gets its limits from its stacking declarations or the
+conservative default; board data declared on it are kept but not used until a unit-load model
+exists. The density bands per category are project assumptions in the
 `TLO-DEFAULTS` rule set, flagged unverified, to be calibrated on the pilot's data.
 
 ## Content categories and compatibility (`tlo_domain.compatibility`, CO-01, CO-02, MA-02)

@@ -76,8 +76,8 @@
       "verified": false
     },
     "default_board_triple_wall_cm": {
-      "value": 1.0,
-      "source": "Light triple-wall boards; weak end of common grades (domain-expert review; secondary sources; verify)",
+      "value": 1.2,
+      "source": "Lower bound of the AAA flute plausibility range (1.2 to 1.9 cm); weak end of common grades (domain-expert review; secondary sources; verify)",
       "verified": false
     },
     "k_lying": {

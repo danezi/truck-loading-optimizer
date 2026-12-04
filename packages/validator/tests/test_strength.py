@@ -43,9 +43,10 @@ def load(article: Article, rules: Any = RULES, **options: Any) -> Any:
 
 
 @pytest.mark.req("EM-01")
-def test_mckee_regression_value_within_one_percent() -> None:
-    # 32 lb/in ECT, 12 x 10 in base, 0.16 in board: 498.4 lbf, about 2217 N (McKee 1963
-    # formula, as commonly quoted; secondary source).
+def test_mckee_matches_a_quoted_example_within_one_percent() -> None:
+    # Consistency with a worked example as commonly quoted (secondary source): 32 lb/in ECT,
+    # 12 x 10 in base, 0.16 in board give 498.4 lbf, about 2217 N. Validation against measured
+    # reference boxes is deferred to the verification of the sources (risk R1).
     bct_n = mckee_bct_n(32 * LBF_N / IN_CM, 44 * IN_CM, 0.16 * IN_CM)
     assert bct_n / LBF_N == pytest.approx(498.4, rel=0.01)
 
@@ -90,6 +91,19 @@ def test_missing_inputs_are_replaced_one_by_one() -> None:
     e_flute = load(carton(type="single_wall_carton", flute="E", ect_n_per_cm=25))
     assert e_flute.bct_n == pytest.approx(mckee_bct_n(25, PERIMETER, 0.10))  # E lower bound
     assert e_flute.source is BctSource.ESTIMATED
+    assert e_flute.defaulted_inputs == ("thickness:flute_low",)
+
+
+@pytest.mark.req("EM-01")
+def test_estimated_needs_a_known_edge_crush_value() -> None:
+    flute_only = load(carton(type="single_wall_carton", flute="B"))
+    assert flute_only.source is BctSource.DEFAULT
+    assert flute_only.defaulted_inputs == ("ect:default", "thickness:flute_low")
+    thickness_only = load(carton(type="single_wall_carton", board_thickness_cm=0.3))
+    assert thickness_only.source is BctSource.DEFAULT
+    assert thickness_only.defaulted_inputs == ("ect:default",)
+    assert load(carton(type="single_wall_carton")).defaulted_inputs == (
+        "ect:default", "thickness:default")  # fmt: skip
 
 
 @pytest.mark.req("EM-01")
@@ -116,6 +130,33 @@ def test_a_lying_carton_never_carries_more_than_standing(bct: float, side: float
     lying = load(article, upright=False, placed_base_cm=(30.48, side))
     assert lying.admissible_n <= upright.admissible_n
     assert lying.source is BctSource.DEFAULT
+    assert ("k_lying", 0.5) in lying.factors
+
+
+@pytest.mark.req("EM-01", "DM-03")
+def test_a_lying_carton_keeps_the_articles_weaker_data() -> None:
+    # 60 x 40 x 20 cm, ECT 25 N/cm declared, laid on its 60 x 20 face: the placed perimeter
+    # (160 cm) is smaller than the base perimeter, so the article's ECT must be used there.
+    shape = {"kind": "box", "size": {"length_cm": 60, "width_cm": 40, "height_cm": 20}}
+    article = carton(shape, type="single_wall_carton", ect_n_per_cm=25)
+    lying = load(article, upright=False, placed_base_cm=(60, 20))
+    assert lying.bct_n == pytest.approx(mckee_bct_n(25, 160, 0.15))
+
+
+@pytest.mark.req("EM-01")
+def test_the_range_flag_follows_the_placed_pose() -> None:
+    shape = {"kind": "box", "size": {"length_cm": 60, "width_cm": 40, "height_cm": 15}}
+    article = carton(shape, type="single_wall_carton", bct_n=900)
+    assert not load(article, placed_base_cm=(60, 40)).outside_mckee_range
+    # Lying on its 60 x 15 face, the height as placed (40 cm) exceeds twice the 15 cm side.
+    assert load(article, upright=False, placed_base_cm=(60, 15)).outside_mckee_range
+
+
+@pytest.mark.req("EM-01")
+@pytest.mark.parametrize("base", [(0.0, 10.0), (-1.0, 10.0), (float("nan"), 10.0)])
+def test_an_invalid_placed_base_is_an_error(base: tuple[float, float]) -> None:
+    with pytest.raises(StrengthError, match="placed base"):
+        load(carton(type="single_wall_carton"), placed_base_cm=base)
 
 
 @pytest.mark.req("EM-01")
@@ -125,6 +166,8 @@ def test_mckee_outside_its_range_is_flagged() -> None:
     assert load(big).outside_mckee_range
     assert load(tall).outside_mckee_range
     assert not load(carton()).outside_mckee_range
+    narrow = carton({"kind": "box", "size": {"length_cm": 30, "width_cm": 10, "height_cm": 50}})
+    assert load(narrow).outside_mckee_range  # height above twice the smaller side
     assert not load(carton(type="single_wall_carton", bct_n=900)).outside_mckee_range
 
 
@@ -159,7 +202,7 @@ def test_every_item_is_bounded_by_strength_or_by_the_stacking_default(
 # --- EM-02, EM-05: factors -----------------------------------------------------------------
 
 
-@pytest.mark.req("EM-02", "EM-04")
+@pytest.mark.req("EM-02", "EM-04", "EM-05")
 def test_admissible_load_formula() -> None:
     result = load(carton(type="single_wall_carton", bct_n=2000), overhang=True, misaligned=True)
     # 2000 x 0.8 x 0.6 x 0.6 x 0.4 / 2.0; the dynamic factor is returned for the load side.
@@ -167,6 +210,17 @@ def test_admissible_load_formula() -> None:
     assert [name for name, _ in result.factors] == ["k_humidity", "k_duration", "k_overhang",
                                                     "k_stacking", "safety_factor"]  # fmt: skip
     assert result.dynamic_factor == 1.3
+
+
+@pytest.mark.req("EM-05")
+def test_a_stricter_dynamic_factor_reaches_the_load_side() -> None:
+    article = carton(type="single_wall_carton", bct_n=2000)
+    rules = with_overrides(
+        RULES, {"accelerations.vertical_dynamic_factor": SourcedValue(value=1.5, source="c")}
+    )
+    strict, base = load(article, rules), load(article)
+    assert strict.dynamic_factor == 1.5
+    assert strict.admissible_n == base.admissible_n  # f_dyn multiplies the load, not F_adm
 
 
 @pytest.mark.req("EM-02")
@@ -178,14 +232,20 @@ def test_humid_conditions_use_the_reefer_factor() -> None:
 
 
 @pytest.mark.req("EM-02")
-@given(low=st.floats(min_value=0.05, max_value=1), high=st.floats(min_value=0.05, max_value=1))
-def test_admissible_load_decreases_with_the_humidity_factor(low: float, high: float) -> None:
+@given(
+    low=st.floats(min_value=0.05, max_value=1),
+    high=st.floats(min_value=0.05, max_value=1),
+    humid=st.booleans(),
+)
+def test_admissible_load_decreases_with_the_humidity_factor(
+    low: float, high: float, humid: bool
+) -> None:
     low, high = sorted((low, high))
     article = carton(type="single_wall_carton", bct_n=3000)
 
     def with_humidity(k: float) -> float:
         rules = with_overrides(RULES, {"packaging.k_humidity": SourcedValue(value=k, source="t")})
-        return float(load(article, rules).admissible_n)
+        return float(load(article, rules, humid=humid).admissible_n)
 
     assert with_humidity(low) <= with_humidity(high)
 

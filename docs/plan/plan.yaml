@@ -604,7 +604,8 @@ steps:
       - Packaging strength module with documented formula, unit conversion and tests
     acceptance_criteria:
       - Data priority measured > estimated > default is respected (tests)
-      - McKee estimate matches reference values within 1 % (tests with cited examples)
+      - McKee estimate matches a quoted worked example within 1 % and is unit-invariant (tests);
+        validation against measured reference boxes is deferred to the source verification (R1)
       - Admissible load decreases monotonically with humidity factor (property test)
     requirement_ids: [EM-01, EM-02, EM-05]
     depends_on: [P1.06, P1.03]

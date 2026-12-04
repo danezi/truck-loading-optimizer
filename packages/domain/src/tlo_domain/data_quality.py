@@ -357,9 +357,9 @@ def conservative_stacking(article: Article) -> StackingLimits:
     - A declaration of ``nothing_on_top``, of no load on top or of a single level is kept as
       nothing on top; high fragility always means nothing on top.
     - When neither a level limit nor a load limit is declared, and no packaging-strength model
-      bounds the load (cartons and unknown packaging have one, EM-01), at most one tier on top
-      (two levels) carrying at most the article's own **low** mass applies, whatever the known
-      fragility: knowing the fragility is not knowing the stacking capacity.
+      bounds the load (boxes in cartons or of unknown packaging have one, EM-01), at most one
+      tier on top (two levels) carrying at most the article's own **low** mass applies,
+      whatever the known fragility: knowing the fragility is not knowing the stacking capacity.
     - Unknown fragility always limits stacking that way, or to the declared values if stricter.
 
     ``max_levels`` counts tiers including the article itself; ``defaulted`` is true when a limit
