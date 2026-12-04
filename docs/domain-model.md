@@ -159,8 +159,8 @@ sensitivity, packaging type (`unknown`), stacking flags and the underside materi
   bounding box corner in the item's own frame and must lie inside the bounding box.
 - **Dangerous goods:** UN number (four digits) and class are required. Classes 1, 2 and 7 never
   carry a packing group; for the other classes it is optional here because some entries (e.g.
-  lithium batteries, UN 3480) have none. The per-UN check against ADR table A comes with the
-  ADR rules (P1.14); until then a missing packing group counts as the most severe case. Danger
+  lithium batteries, UN 3480) have none. The per-UN check against ADR table A comes with plan
+  step P2.08; until then a missing packing group counts as the most severe case. Danger
   labels (the primary label must belong to the class), classification code, tunnel code,
   physical state, quantities, limited and excepted quantities are recorded too.
 

@@ -460,7 +460,7 @@ steps:
     acceptance_criteria:
       - Each shape type yields a bounding box and admissible orientations (tests per shape)
       - An offset centre of gravity outside the bounding box is rejected
-      - ADR data requires UN number and class, and no packing group for classes 1, 2 and 7; the per-UN packing group check against ADR table A follows in P1.14
+      - ADR data requires UN number and class, and no packing group for classes 1, 2 and 7; the per-UN packing group check against ADR table A follows in P2.08
     requirement_ids: [MA-01, MA-02, MA-03, MA-04, MA-05, MA-06, MA-07]
     depends_on: [P1.01]
     status: done
@@ -1379,9 +1379,10 @@ steps:
     level: epic
     title: Extended physics and rules
     description: >-
-      Strap count estimation (EN 12195-1), anti-slip recommendations, ADR points, floor loads,
-      ergonomics, side and top loading, multi-temperature, refrigerated air flow, multi-support
-      vehicles, real tare.
+      Strap count estimation (EN 12195-1), anti-slip recommendations, ADR points, ADR table A per
+      UN number (packing group, special provisions such as CV28, quantity limits of 7.5.5, tunnel
+      codes), floor loads, ergonomics, side and top loading, multi-temperature, refrigerated air
+      flow, multi-support vehicles, real tare.
     deliverables: [Additional rule modules with domain-expert review]
     acceptance_criteria: [Each rule has property tests and a validator counterpart]
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]

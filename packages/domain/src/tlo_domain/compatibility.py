@@ -110,7 +110,7 @@ def tags_of(article: Article) -> tuple[Tag, ...]:
       categories is identified by its UN number instead and gets no ``unknown_contents``;
     - its content traits (odorous, odour-sensitive, soiling);
     - ``liquid`` for an IBC, a drum or liquid dangerous goods, whatever the declared category;
-    - ``dangerous_goods`` when it carries ADR data (the ADR rules themselves come with P1.14).
+    - ``dangerous_goods`` when it carries ADR data (the ADR tables are in :mod:`tlo_domain.adr`).
 
     An extra tag can only add restrictions, so deriving tags is always on the safe side.
     """

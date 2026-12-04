@@ -9,6 +9,7 @@ rejected.
 from __future__ import annotations
 
 import copy
+import time
 from typing import Any
 
 import pytest
@@ -546,7 +547,8 @@ def test_compartments_hold_their_own_band() -> None:
     [("FRC", (-25, -20), (-30, -18), True), ("FRC", (-20, -18), (-30, -18), False),
      ("FRA", (2, 8), (2, 8), False), ("FRA", (-5, 0), (-10, 5), True),
      ("IN", (2, 8), (2, 8), True), ("XYZ", (2, 8), (2, 8), True),
-     ("CNA", (15, 20), (10, 25), False)],
+     ("CNA", (15, 20), (10, 25), False), ("CNA", (2, 8), (2, 8), True),
+     ("RRB", (-10, -5), (-20, 0), False), ("RRA", (2, 6), (0, 8), True)],
 )  # fmt: skip
 def test_the_atp_class_must_hold_the_band(atp: str, body: tuple[float, float],
                                           item: tuple[float, float], rejected: bool
@@ -558,6 +560,7 @@ def test_the_atp_class_must_hold_the_band(atp: str, body: tuple[float, float],
 # --- AD-05 reminder and global properties ---------------------------------------------------
 
 
+@pytest.mark.req("AD-05")
 def test_dangerous_goods_always_bring_the_safety_adviser_reminder() -> None:
     found = check([unit(FLAMMABLE, 0)])
     reminders = of(found, ViolationCode.ADR_REVIEW_REQUIRED)
@@ -576,8 +579,114 @@ def test_an_empty_plan_has_no_violations() -> None:
     assert check_cargo(empty, COMPAT, ADR) == ()
 
 
+@st.composite
+def mixed_plans(draw: st.DrawFn) -> list[dict[str, Any]]:
+    """Grid plans with dangerous goods, food, chemicals and general goods on three stops."""
+    kinds = [box(), FOOD, box(categories=("chemical",)), TOXIC, FLAMMABLE]
+    cells = draw(st.lists(st.tuples(st.integers(0, 11), st.integers(0, 3), st.integers(0, 1)),
+                          min_size=1, max_size=10, unique=True))  # fmt: skip
+    return [unit(draw(st.sampled_from(kinds)), i * 50, j * 50, k * 50,
+                 stop=draw(st.integers(1, 3))) for i, j, k in cells]  # fmt: skip
+
+
 @pytest.mark.req("AD-01")
-@given(units=grid_plans())
-def test_the_result_is_deterministic(units: list[dict[str, Any]]) -> None:
-    first = [v.model_dump_json() for v in check(units, BOX_VAN)]
-    assert first == [v.model_dump_json() for v in check(units, BOX_VAN)]
+@pytest.mark.req("CO-01")
+@given(units=mixed_plans(), seed=st.randoms(use_true_random=False))
+def test_the_result_is_deterministic_and_independent_of_the_unit_order(
+    units: list[dict[str, Any]], seed: Any
+) -> None:
+    first = check(units, BOX_VAN)
+    assert [v.model_dump_json() for v in first] == [v.model_dump_json()
+                                                     for v in check(units, BOX_VAN)]  # fmt: skip
+    shuffled = list(units)
+    seed.shuffle(shuffled)
+
+    def described(found: Any, order: list[dict[str, Any]]) -> set[tuple[str, frozenset[int]]]:
+        index = {f"L{n}/1": id(u) for n, u in enumerate(order)}
+        return {(v.code.value, frozenset(index[u] for u in v.unit_ids)) for v in found
+                if v.code is not ViolationCode.ADR_REVIEW_REQUIRED}  # fmt: skip
+
+    assert described(first, units) == described(check(shuffled, BOX_VAN), shuffled)
+
+
+# --- review findings ------------------------------------------------------------------------
+
+
+@pytest.mark.req("LI-04")
+def test_a_unit_without_any_way_out_cannot_be_verified() -> None:
+    side_only = copy.deepcopy(CURTAIN)
+    side_only["openings"] = [{"wall": "left", "offset_cm": 300, "width_cm": 300,
+                              "height_cm": 240}]  # fmt: skip
+    found = of(check([unit(box(), 0, 0, stop=1), unit(box(), 400, 0, stop=2)], side_only),
+               ViolationCode.DELIVERY_ORDER)  # fmt: skip
+    assert ["cannot be verified" in v.message for v in found] == [True]
+
+
+@pytest.mark.req("AD-02")
+def test_staggered_walls_and_the_length_tolerance_are_accepted() -> None:
+    # Toxic at y 0-50, food at y 50-100: the wall must cover y 0-100 between x 50 and 100.
+    staggered = [unit(TOXIC, 0, 0), unit(box((20, 50, 50)), 55, 0),
+                 unit(box((20, 50, 50)), 75, 50), unit(FOOD, 100, 50)]  # fmt: skip
+    assert _food(check(staggered)) == []
+    short = [unit(TOXIC, 0), unit(box((30, 50, 50 - T / 2)), 60), unit(FOOD, 100)]
+    assert _food(check(short)) == []
+
+
+@pytest.mark.req("AD-02")
+@pytest.mark.req("CO-01")
+def test_a_toxic_unit_next_to_food_is_reported_once() -> None:
+    found = of(check([unit(TOXIC, 0), unit(FOOD, 60)]), ViolationCode.FOOD_SEPARATION)
+    assert len(found) == 1
+
+
+@pytest.mark.req("TE-01")
+def test_a_band_without_atp_class_is_flagged() -> None:
+    found = check([unit(chilled(2, 8), 0)], reefer(3, 6))
+    assert [v.code for v in found] == [ViolationCode.ESTIMATED_DATA]
+    assert check([unit(chilled(2, 8), 0)], reefer(3, 6, atp="FRA")) == ()
+
+
+def _food_oracle(toxic: tuple[int, int], food: tuple[int, int],
+                 walls: set[tuple[int, int]]) -> bool:  # fmt: skip
+    """Violation of ADR 7.5.4 on a one-layer grid of 50 cm cubes, by cell reasoning."""
+    (i1, j1), (i2, j2) = toxic, food
+    dx = max(0, abs(i1 - i2) - 1) * 50
+    dy = max(0, abs(j1 - j2) - 1) * 50
+    if (dx * dx + dy * dy) ** 0.5 >= 80:
+        return False
+
+    def wall(a1: int, a2: int, b1: int, b2: int, cell: Any) -> bool:
+        if abs(a1 - a2) < 2:
+            return False
+        between = range(min(a1, a2) + 1, max(a1, a2))
+        return all(any(cell(a, b) in walls for a in between)
+                   for b in range(min(b1, b2), max(b1, b2) + 1))  # fmt: skip
+
+    along_x = wall(i1, i2, j1, j2, lambda a, b: (a, b))
+    along_y = wall(j1, j2, i1, i2, lambda a, b: (b, a))
+    return not (along_x or along_y)
+
+
+@pytest.mark.req("AD-02")
+@pytest.mark.req("CO-01")
+@given(cells=st.lists(st.tuples(st.integers(0, 7), st.integers(0, 4)), min_size=2, max_size=12,
+                      unique=True))  # fmt: skip
+def test_food_separation_matches_a_cell_oracle(cells: list[tuple[int, int]]) -> None:
+    toxic, food, *walls = cells
+    units = [unit(TOXIC, toxic[0] * 50, toxic[1] * 50), unit(FOOD, food[0] * 50, food[1] * 50)]
+    units += [unit(box(), i * 50, j * 50) for i, j in walls]
+    assert bool(_food(check(units))) is _food_oracle(toxic, food, set(walls))
+
+
+@pytest.mark.req("AD-01")
+def test_five_hundred_units_are_checked_in_time() -> None:
+    big = copy.deepcopy(BOX_VAN)
+    big["interior"] = {"length_cm": 1360, "width_cm": 245, "height_cm": 270}
+    big["openings"] = [{"wall": "rear", "width_cm": 245, "height_cm": 270}]
+    kinds = [box(), FOOD, box(categories=("chemical",)), box(categories=("textile",))]
+    units = [unit(kinds[n % 4], n % 27 * 50, (n // 27) % 4 * 50 + 20, n // 108 * 50,
+                  stop=1 + n % 5) for n in range(500)]  # fmt: skip
+    p = plan(units, big)
+    start = time.perf_counter()
+    check_cargo(p, COMPAT, ADR)
+    assert time.perf_counter() - start < 5.0

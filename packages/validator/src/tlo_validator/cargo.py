@@ -5,32 +5,36 @@ Requirements: LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016).
 The validator re-checks the plan with its own code (ADR-0004):
 
 - **Delivery order (LI-04).** Stop 1 is unloaded first. A unit is blocked when a unit of a
-  later stop is above it, or when every way out is closed by units of later stops: towards
-  the rear opening, everything behind it that overlaps its cross-section; towards a side
-  opening (when the unit lies within the opening's span), everything between it and that wall
-  that overlaps it along x and in height.
+  later stop is above it, or lies in every way out (corridor) to an opening; a unit without
+  any way out cannot be verified and is reported when a later stop is on board.
 - **Mixed loading (AD-01).** Every pair of labelled dangerous-goods units against the tables of
   ADR 7.5.2.1 (by label) and 7.5.2.2 (class 1 by compatibility group), read from the
   versioned data of :mod:`tlo_domain.adr`. A cell allowed only under a note is accepted when
   the note's condition can be read from the data (1.4S; life-saving appliances; UN 0503 with
-  UN 3268; the same UN number for group L), otherwise reported for the safety adviser.
+  UN 3268; the same UN number for groups L and N), otherwise reported for the safety adviser.
   Limited quantities only follow 7.5.2.4; excepted quantities are exempt.
-- **Food (AD-02, ADR 7.5.4).** Units labelled 6.1 or 6.2, and class 9 units with the UN numbers
-  of 7.5.4, are kept at least 0.8 m (horizontal distance) from food, animal feed and units of
-  unknown contents, unless a wall of unlabelled units or a bulkhead fills the gap between them
-  across both units' width and up to the top of the higher one. Stacking on food is always
-  reported. Since ADR table A (special provision CV28) is not in the data yet, every 6.1 and
-  6.2 unit is treated as CV28: conservative.
+- **Accessible (AD-04).** Dangerous goods and chemicals have nothing above them and one empty
+  way out.
+- **Food (AD-02, ADR 7.5.4).** Goods of class or label 6.1 or 6.2, and class 9 goods with the
+  UN numbers of 7.5.4, are kept at least 0.8 m (horizontal distance) from food-like goods
+  (food, animal feed, pharmaceuticals, unknown contents), unless a wall of packages that are
+  neither toxic nor food-like, or a forbidden bulkhead, fills the gap between them. Stacking is
+  always reported. Since ADR table A (special provision CV28) is not in the data yet, every
+  6.1 and 6.2 entry is treated as CV28: conservative.
 - **Compatibility (CO-01, CO-02).** Content tags forbidden together, separated tags closer than
-  their distance without the same kind of wall, and "never above" pairs (shared definition of
-  "a above b").
-- **Temperature (TE-01).** A unit with a temperature range needs the range of its compartment
-  (a temperature compartment it lies in) or of the body to lie within its own range.
+  their distance without a wall the rule allows, and "never above" pairs (shared definition of
+  "a above b"); a pair already reported under ADR 7.5.4 is not reported twice.
+- **Temperature (TE-01).** The band kept where a unit travels (its compartment, or the body)
+  lies within the unit's range, and the vehicle's ATP class can reach it.
+
+The shared definitions (corridor, wall, accessible, toxic, food-like, band) are in
+``docs/algorithms.md``.
 """
 
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Iterable
 from dataclasses import dataclass
 from math import hypot
@@ -40,6 +44,7 @@ from tlo_domain.adr import AdrTables
 from tlo_domain.article import AdrClass, Article, DangerousGoods
 from tlo_domain.compatibility import (
     CompatibilityData,
+    PairCheck,
     Relation,
     Tag,
     effective_handling,
@@ -147,8 +152,8 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit]) -> list[Violation]
     """No unit of a later stop above or in every way out of a unit (LI-04).
 
     Units without a stop stay on board to the end: they can block others, never be blocked.
-    A unit without any way out (no rear opening and not within a side opening) is left to the
-    door check.
+    A unit without any way out (no rear opening and not within a side opening) cannot be
+    verified and is reported when a later stop is on board (conservative).
     """
     found = []
     for unit in units:
@@ -162,8 +167,15 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit]) -> list[Violation]
                                 "of later stops", (unit.id, *on_top)))  # fmt: skip
             continue
         corridors = _corridors(unit.box, plan.vehicle)
+        if not corridors:
+            if later:
+                found.append(_error(ViolationCode.DELIVERY_ORDER,
+                                    f"{unit.id} (stop {unit.stop_id}) has no way out to an "
+                                    "opening: the delivery order cannot be verified",
+                                    (unit.id,)))  # fmt: skip
+            continue
         blocked = [_in(c, later) for _, c in corridors]
-        if corridors and all(blocked):
+        if all(blocked):
             closed = sorted({b for group in blocked for b in group})
             found.append(
                 _error(
@@ -201,6 +213,10 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
                     (unit.id, *on_top),
                 )
             )
+        elif not corridors:
+            found.append(_error(ViolationCode.DANGEROUS_GOODS,
+                                f"{unit.id} must stay accessible but has no way out to any "
+                                "opening (AD-04)", (unit.id,)))  # fmt: skip
         elif not free:
             found.append(_error(ViolationCode.DANGEROUS_GOODS,
                                 f"{unit.id} must stay accessible: every way out to an opening "
@@ -216,7 +232,7 @@ def _label_keys(goods: DangerousGoods) -> tuple[str, ...]:
     labels = set(goods.labels)
     keys: list[str] = []
     for combined in ("4.1", "5.2"):
-        if combined in labels and "1" in labels:
+        if goods.labels[0] == combined and "1" in labels:
             keys.append(f"{combined}+1")
             labels -= {combined, "1"}
     for label in sorted(labels):
@@ -385,23 +401,39 @@ def _wall_covers(first: Extent, second: Extent, walls: list[Extent]) -> bool:
                     max(w.low[2], bottom), min(w.high[2], top))  # fmt: skip
             if rect[1] > rect[0] and rect[3] > rect[2]:
                 rects.append(rect)
-        target = (high - low) * (top - bottom)
-        if rects and _union_area(rects) >= target - TOLERANCE_CM:
+        if rects and _covers(rects, (low, high, bottom, top)):
             return True
     return False
 
 
-def _union_area(rects: list[tuple[float, float, float, float]]) -> float:
-    """Area of the union of rectangles (x0, x1, y0, y1), by coordinate compression."""
-    xs = sorted({v for r in rects for v in r[:2]})
-    ys = sorted({v for r in rects for v in r[2:]})
-    area = 0.0
-    for i in range(len(xs) - 1):
-        for j in range(len(ys) - 1):
-            mx, my = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
-            if any(r[0] <= mx <= r[1] and r[2] <= my <= r[3] for r in rects):
-                area += (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j])
-    return area
+def _covers(rects: list[tuple[float, float, float, float]],
+            target: tuple[float, float, float, float]) -> bool:  # fmt: skip
+    """True if rectangles (x0, x1, y0, y1), each grown by the tolerance, cover ``target``.
+
+    Growing by t on every side makes the rule "short by at most t" per length, as everywhere
+    else (docs/algorithms.md). The compressed grid is painted once per rectangle and the first
+    uncovered cell stops the search.
+    """
+    t = TOLERANCE_CM
+    grown = [(r[0] - t, r[1] + t, r[2] - t, r[3] + t) for r in rects]
+    xs = sorted({target[0], target[1], *(v for r in grown for v in r[:2]
+                                         if target[0] < v < target[1])})  # fmt: skip
+    ys = sorted({target[2], target[3], *(v for r in grown for v in r[2:]
+                                         if target[2] < v < target[3])})  # fmt: skip
+    covered = [[False] * (len(ys) - 1) for _ in range(len(xs) - 1)]
+    for x0, x1, y0, y1 in grown:
+        for i in range(bisect_left(xs, x0), len(xs) - 1):
+            if xs[i] >= x1:
+                break
+            if xs[i + 1] <= x0:
+                continue
+            row = covered[i]
+            for j in range(bisect_left(ys, y0), len(ys) - 1):
+                if ys[j] >= y1:
+                    break
+                if ys[j + 1] > y0:
+                    row[j] = True
+    return all(all(row) for row in covered)
 
 
 def _partitions(zones: Iterable[Zone]) -> list[Extent]:
@@ -457,22 +489,32 @@ def _check_food(plan: LoadPlan, units: list[_Unit], tables: AdrTables) -> list[V
     return found
 
 
-def _check_compatibility(plan: LoadPlan, units: list[_Unit], data: CompatibilityData
-                         ) -> list[Violation]:  # fmt: skip
+def _check_compatibility(plan: LoadPlan, units: list[_Unit], data: CompatibilityData,
+                         reported: set[frozenset[str]]) -> list[Violation]:  # fmt: skip
     """Forbidden, separated and "never above" pairs of content tags (CO-01, CO-02).
 
     A wall of units counts for a separated pair only when its rules allow it; the wall units
-    then share no tag with either unit.
+    then share no tag with either unit (stricter than ADR 7.5.4 (b), which accepts any package
+    not labelled 6.1, 6.2 or a listed class 9). Pairs already reported by the ADR 7.5.4 check
+    are not reported twice.
     """
     found = []
     partitions = _partitions(plan.vehicle.zones)
-    tags = {u.id: set(tags_of(u.article)) for u in units}
+    ordered = {u.id: tags_of(u.article) for u in units}
+    tags = {name: set(value) for name, value in ordered.items()}
+    # The rules depend only on the tags, so each pair of tag sets is looked up once.
+    cache: dict[tuple[tuple[Tag, ...], tuple[Tag, ...]], PairCheck] = {}
     for i, first in enumerate(units):
         for second in units[i + 1 :]:
-            pair = data.between(first.article, second.article)
+            key = (ordered[first.id], ordered[second.id])
+            pair = cache.get(key)
+            if pair is None:
+                pair = cache[key] = data.between(first.article, second.article)
             if not pair.rules:
                 continue
             ids = (first.id, second.id)
+            if frozenset(ids) in reported:
+                continue
             sources = "; ".join(dict.fromkeys(r.source for r in pair.rules))
             if pair.relation is Relation.FORBIDDEN:
                 found.append(_error(ViolationCode.FOOD_SEPARATION,
@@ -510,6 +552,7 @@ _ATP_LOWEST: Final = {
     "F": {"A": 0.0, "B": -10.0, "C": -20.0, "D": 2.0, "E": -10.0, "F": -20.0},
     "R": {"A": 7.0, "B": -10.0, "C": -20.0, "D": 0.0},
 }
+_HEATED_MIN_C: Final = 12.0
 _ATP_MARKING: Final = re.compile(r"^(?:([FRC])([NR])([A-F])|I[NR])$")
 
 
@@ -525,6 +568,8 @@ def _atp_problem(vehicle: Vehicle, band_low: float) -> str | None:
     if kind is None:
         return f"the ATP class {marking} is insulated only and cannot hold a temperature band"
     if kind == "C":
+        if band_low < _HEATED_MIN_C:
+            return f"the ATP class {marking} is heated only and keeps at least {_HEATED_MIN_C:g} °C"
         return None
     lowest = _ATP_LOWEST[kind].get(klass)
     if lowest is None:
@@ -560,8 +605,20 @@ def _bound(value: float | None, infinite: str) -> str:
 
 
 def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
-    """The band where a unit travels lies within the unit's range (TE-01, inclusive)."""
+    """The band where a unit travels lies within the unit's range (TE-01, inclusive).
+
+    Without an ATP marking the declared band is trusted but flagged (CLAUDE.md section 2.5).
+    """
     found = []
+    ranged = [u.id for u in units if u.article.contents.temperature_min_c is not None
+              or u.article.contents.temperature_max_c is not None]  # fmt: skip
+    if ranged and plan.vehicle.atp_class is None:
+        found.append(Violation.model_validate({
+            "code": ViolationCode.ESTIMATED_DATA, "severity": Severity.WARNING,
+            "message": "the vehicle has no ATP class: the temperature band it declares is not "
+                       "verified against its equipment (TE-01)",
+            "unit_ids": tuple(ranged),
+        }))  # fmt: skip
     for unit in units:
         contents = unit.article.contents
         need_low, need_high = contents.temperature_min_c, contents.temperature_max_c
@@ -635,12 +692,14 @@ def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables
         board (AD-05).
     """
     units = _units(plan)
+    food = _check_food(plan, units, adr)
+    reported = {frozenset(v.unit_ids) for v in food}
     return tuple(
         _check_delivery_order(plan, units)
         + _check_mixed_loading(units, adr)
         + _check_accessible(plan, units, compatibility)
-        + _check_food(plan, units, adr)
-        + _check_compatibility(plan, units, compatibility)
+        + food
+        + _check_compatibility(plan, units, compatibility, reported)
         + _check_temperature(plan, units)
         + _review_reminder(units)
     )

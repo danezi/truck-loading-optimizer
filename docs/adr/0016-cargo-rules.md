@@ -49,8 +49,8 @@ Chosen option: "shared definitions with conservative project rules, ADR tables a
   be allowed (conservative). A class 1 unit needs a classification code matching its label.
 - **Notes.** A note is accepted only when its condition can be read from the data (1.4S;
   life-saving appliances UN 2990, 3072, 3268; UN 0503 with UN 3268; the same UN number for
-  groups L and N). Note d of 7.5.2.1 and notes a and b of 7.5.2.2 need decisions outside the
-  data: reported as errors for the safety adviser.
+  groups L and N). Note d of 7.5.2.1, note a of 7.5.2.2 and note b for different UN numbers
+  need decisions outside the data: reported as errors for the safety adviser.
 - **Food** (AD-02): toxic = class or any label 6.1 or 6.2, or class 9 with the listed UN
   numbers, also in limited and excepted quantities, and every 6.1 and 6.2 entry is treated as
   CV28 until table A is in the data. Food-like = food, animal feed, pharmaceuticals and
@@ -69,8 +69,13 @@ Chosen option: "shared definitions with conservative project rules, ADR tables a
   matter).
 - **Temperature** (TE-01): the body and compartment ranges are the band kept on this trip,
   and that band must lie within the unit's range; with compartments a unit lies wholly inside
-  exactly one. The ATP class must reach the band (ATP Annex 1 classes; insulated-only bodies
-  hold no band; an unknown marking is an error).
+  exactly one. The ATP class must reach the band (ATP Annex 1 classes; heated equipment keeps
+  at least +12 °C; insulated-only bodies hold no band; an unknown marking is an error); a band
+  without an ATP class is flagged as not verified.
+- **No way out.** A unit that reaches no opening cannot be verified for the delivery order or
+  for accessibility; it is reported, never passed.
+- **ADR table A** (per UN number: packing group, special provisions such as CV28, quantity
+  limits, tunnel codes) is planned in step P2.08.
 - **Safety adviser** (AD-05): a plan with dangerous goods always carries the new warning
   `adr_review_required`, which also names what is not checked: table A per UN number, the
   quantity limits of 7.5.5, the exemption of 1.1.3.6, tunnel codes and vehicle approvals.

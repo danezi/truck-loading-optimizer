@@ -112,6 +112,8 @@ class AdrTables(DomainModel):
                       self.notes["mixed_loading"])  # fmt: skip
         _check_matrix("compatibility_groups", self.compatibility_groups, GROUP_KEYS,
                       self.notes["compatibility_groups"])  # fmt: skip
+        if not set(self.food_toxic_labels) <= set(LABEL_KEYS):
+            raise ValueError("food_toxic_labels must be label groups of the table")
         class_1 = set(self.class_1_labels)
         for row in class_1:
             if class_1 & set(self.mixed_loading[row]):
