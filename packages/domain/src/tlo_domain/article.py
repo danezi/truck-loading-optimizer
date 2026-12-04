@@ -79,6 +79,7 @@ __all__ = [
     "Stacking",
     "TunnelCode",
     "UndersideMaterial",
+    "flute_thickness_range_cm",
 ]
 
 _ALL = frozenset(Orientation)
@@ -482,6 +483,11 @@ _FLUTE_THICKNESS_CM = {
 }
 
 
+def flute_thickness_range_cm(flute: FluteType) -> tuple[float, float]:
+    """Plausible board thickness of a flute, ``(low, high)`` in cm (secondary sources; verify)."""
+    return _FLUTE_THICKNESS_CM[flute]
+
+
 class Packaging(DomainModel):
     """Packaging and its compression strength (MA-03, EM-01).
 
@@ -490,7 +496,9 @@ class Packaging(DomainModel):
     loses it. Without it, the strength rule (P1.11) estimates the BCT with the McKee formula
     from ``ect_n_per_cm`` and ``board_thickness_cm``, or falls back to a conservative default
     for the wall type, and flags the estimate. ``ect_n_per_cm`` is the edge crush resistance in
-    N/cm (1 kN/m = 10 N/cm). On a pallet, the values describe one carton of the unit load.
+    N/cm (1 kN/m = 10 N/cm). Only a box shape has a strength model (ADR-0013); on a pallet or
+    other shape the values describe one carton of the unit load and are kept, but not used
+    until a unit-load model exists.
 
     Upper bounds are deliberately tight: a value typed in the wrong unit (ECT in N/m, thickness
     in mm) would overestimate the strength and is rejected instead.

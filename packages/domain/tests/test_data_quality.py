@@ -392,3 +392,33 @@ def test_a_lying_cylinder_that_must_stay_upright_is_reported() -> None:
                    orientation={"this_side_up": True}, contents={"fragility": "low"})  # fmt: skip
     findings = dq.check_load_list(LoadList(name="x", lines=(LoadLine(id="d", article=drum),)))
     assert [f.code for f in findings] == [dq.FindingCode.LYING_BUT_UPRIGHT]
+
+
+@pytest.mark.req("EM-01", "DM-03")
+@pytest.mark.parametrize(
+    ("shape", "packaging", "expected"),
+    [
+        ({"kind": "box", "size": {"length_cm": 60, "width_cm": 40, "height_cm": 40}},
+         "single_wall_carton", True),
+        ({"kind": "box", "size": {"length_cm": 60, "width_cm": 40, "height_cm": 40}},
+         "unknown", True),
+        ({"kind": "box", "size": {"length_cm": 60, "width_cm": 40, "height_cm": 40}},
+         "wooden_crate", False),
+        ({"kind": "pallet", "pallet_type": "eur",
+          "size": {"length_cm": 120, "width_cm": 80, "height_cm": 100}},
+         "double_wall_carton", False),
+        ({"kind": "bag", "size": {"length_cm": 60, "width_cm": 40, "height_cm": 20}},
+         "unknown", False),
+    ],
+)  # fmt: skip
+def test_only_boxes_in_cartons_have_a_strength_model(
+    shape: dict[str, Any], packaging: str, expected: bool
+) -> None:
+    article = Article.model_validate(
+        {"reference": "A", "designation": "A", "gross_mass_kg": 10, "shape": shape,
+         "packaging": {"type": packaging}}
+    )  # fmt: skip
+    assert dq.has_strength_model(article) is expected
+    if not expected:
+        limits = dq.conservative_stacking(article)
+        assert limits.nothing_on_top or limits.max_levels is not None

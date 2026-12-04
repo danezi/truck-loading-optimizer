@@ -31,8 +31,8 @@
       "verified": false
     },
     "k_humidity_reefer": {
-      "value": 0.5,
-      "source": "A carton loses half or more of its strength from 50 to 90 % relative humidity (secondary source: specification 4.2, University of Pretoria study; verify)",
+      "value": 0.45,
+      "source": "A carton loses half or more of its strength from 50 to 90 % relative humidity (specification 4.2); condensation in multi-drop reefers can be worse (domain-expert review; verify)",
       "verified": false
     },
     "k_duration": {
@@ -41,13 +41,48 @@
       "verified": false
     },
     "k_overhang": {
-      "value": 0.7,
-      "source": "Project assumption: an overhang of about 25 mm costs 20 to 40 % (domain-expert review; verify, EM-04)",
+      "value": 0.6,
+      "source": "Weak end of the 20 to 40 % loss for overhang (Kellicut multiplier table as usually reproduced; secondary source; verify, EM-04)",
       "verified": false
     },
     "k_stacking": {
-      "value": 0.6,
-      "source": "Project assumption for cross or misaligned stacking (specification 4.2; verify)",
+      "value": 0.4,
+      "source": "Weak end of the 40 to 60 % loss for interlocked or cross stacking (Kellicut multiplier table as usually reproduced; secondary source; verify)",
+      "verified": false
+    },
+    "default_ect_single_wall_n_per_cm": {
+      "value": 30,
+      "source": "About 3 kN/m, the weak end of common grades (domain-expert review; secondary sources; verify)",
+      "verified": false
+    },
+    "default_board_single_wall_cm": {
+      "value": 0.15,
+      "source": "E flute, common in shipper boxes; weak end of common grades (domain-expert review; secondary sources; verify)",
+      "verified": false
+    },
+    "default_ect_double_wall_n_per_cm": {
+      "value": 70,
+      "source": "About 40 lb/in, below the US Rule 41 minimum of 42 lb/in; weak end of common grades (domain-expert review; secondary sources; verify)",
+      "verified": false
+    },
+    "default_board_double_wall_cm": {
+      "value": 0.45,
+      "source": "EB flute; weak end of common grades (domain-expert review; secondary sources; verify)",
+      "verified": false
+    },
+    "default_ect_triple_wall_n_per_cm": {
+      "value": 110,
+      "source": "About 63 lb/in, below the 67 lb/in grade; weak end of common grades (domain-expert review; secondary sources; verify)",
+      "verified": false
+    },
+    "default_board_triple_wall_cm": {
+      "value": 1.2,
+      "source": "Lower bound of the AAA flute plausibility range (1.2 to 1.9 cm); weak end of common grades (domain-expert review; secondary sources; verify)",
+      "verified": false
+    },
+    "k_lying": {
+      "value": 0.5,
+      "source": "Horizontal flutes keep about 40 to 60 % of the vertical-flute strength (secondary sources, domain-expert review; verify)",
       "verified": false
     }
   },

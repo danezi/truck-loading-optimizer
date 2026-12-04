@@ -65,6 +65,7 @@ __all__ = [
     "conservative_stacking",
     "estimated_data_violations",
     "excluded_line_violations",
+    "has_strength_model",
 ]
 
 _CM3_PER_M3 = 1_000_000.0
@@ -336,9 +337,15 @@ class StackingLimits(DomainModel):
     defaulted: Flag
 
 
-def _has_strength_model(article: Article) -> bool:
-    """True if the packaging-strength rule (EM-01) bounds the load on top of the article."""
-    return article.packaging.type in _STRENGTH_MODELLED
+def has_strength_model(article: Article) -> bool:
+    """True if the packaging-strength rule (EM-01) bounds the load on top of the article.
+
+    Only a box in a corrugated carton, or of unknown packaging (taken as the weakest carton),
+    has one. A pallet, bag or cylinder of cartons has none yet: a unit-load model must not apply
+    McKee to its outer perimeter. The engine and the validator both use this one definition
+    (ADR-0013), so that an item without a strength model always gets the stacking default.
+    """
+    return isinstance(article.shape, BoxShape) and article.packaging.type in _STRENGTH_MODELLED
 
 
 def conservative_stacking(article: Article) -> StackingLimits:
@@ -350,9 +357,9 @@ def conservative_stacking(article: Article) -> StackingLimits:
     - A declaration of ``nothing_on_top``, of no load on top or of a single level is kept as
       nothing on top; high fragility always means nothing on top.
     - When neither a level limit nor a load limit is declared, and no packaging-strength model
-      bounds the load (cartons and unknown packaging have one, EM-01), at most one tier on top
-      (two levels) carrying at most the article's own **low** mass applies, whatever the known
-      fragility: knowing the fragility is not knowing the stacking capacity.
+      bounds the load (boxes in cartons or of unknown packaging have one, EM-01), at most one
+      tier on top (two levels) carrying at most the article's own **low** mass applies,
+      whatever the known fragility: knowing the fragility is not knowing the stacking capacity.
     - Unknown fragility always limits stacking that way, or to the declared values if stricter.
 
     ``max_levels`` counts tiers including the article itself; ``defaulted`` is true when a limit
@@ -387,7 +394,7 @@ def conservative_stacking(article: Article) -> StackingLimits:
             defaulted=defaulted,
         )
     undeclared = declared.max_levels is None and declared.max_load_on_top_kg is None
-    if fragility is not None and not (undeclared and not _has_strength_model(article)):
+    if fragility is not None and not (undeclared and not has_strength_model(article)):
         return StackingLimits(
             nothing_on_top=False,
             may_rest_on_others=rest_on_others,

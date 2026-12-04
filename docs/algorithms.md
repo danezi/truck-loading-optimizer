@@ -125,3 +125,21 @@ Formulas are documented here with their source and requirement ID when they are 
 for example the simplified McKee formula for the box compression strength of corrugated
 cardboard (§4.2) and the securing forces of EN 12195-1 (§5.3). The cited standards are paid
 documents: values taken from secondary sources are checked against the official texts first.
+
+### Packaging strength (P1.11, ADR-0013)
+
+`tlo_validator.strength.admissible_load(...)` gives the admissible static load on top of a
+carton, `F_adm = BCT × k_humidity × k_duration [× k_overhang] [× k_stacking] / S`; the static
+load on top multiplied once by the vertical dynamic factor must not exceed it (EM-05).
+
+- BCT: measured; else McKee `5.87 × ECT × √(Z × t)` (McKee, Gander and Wachuta 1963, secondary
+  source) with the article's edge crush value, each other missing input replaced on its own
+  (estimated); else McKee with the wall-class defaults (default) (EM-01). Every defaulted input
+  is listed in the result. The constant is the same in N, N/cm and cm as in lbf, lbf/in and in.
+- A carton lying on its side: `k_lying × min(McKee on the placed perimeter, upright BCT)`, each
+  McKee input the smaller of the article's value and the class default.
+- An estimate is flagged outside McKee's range when the base perimeter exceeds 400 cm or the
+  height as placed exceeds twice the smaller side of the placed base.
+- Humid (reefer, or temperature unknown): the smaller of the dry and the reefer humidity factor.
+- Only boxes in corrugated cartons or of unknown packaging have a strength model; other items
+  are limited by their stacking declarations or the conservative default.
