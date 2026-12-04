@@ -39,6 +39,7 @@ from tlo_domain.article import (
     Stacking,
     TunnelCode,
     UndersideMaterial,
+    flute_thickness_range_cm,
 )
 from tlo_domain.base import DomainModel
 from tlo_domain.compatibility import (
@@ -68,6 +69,7 @@ from tlo_domain.data_quality import (
     conservative_stacking,
     estimated_data_violations,
     excluded_line_violations,
+    has_strength_model,
 )
 from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.load_list import (
@@ -287,9 +289,11 @@ __all__ = [
     "effective_handling",
     "estimated_data_violations",
     "excluded_line_violations",
+    "flute_thickness_range_cm",
     "from_cm",
     "from_kg",
     "from_newton",
+    "has_strength_model",
     "load_default_compatibility",
     "load_default_rule_sets",
     "parse_compatibility",

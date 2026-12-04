@@ -19,3 +19,4 @@ a safety rule needs a new ADR.
 | [0010](0010-rule-set-resolution-in-domain.md) | Rule-set resolution lives in the shared domain package | accepted |
 | [0011](0011-shared-data-preparation.md) | Shared data preparation and conservative defaults in the domain | accepted |
 | [0012](0012-content-handling-in-domain.md) | Content handling defaults and compatibility data in the domain | accepted |
+| [0013](0013-packaging-strength-rule.md) | Packaging strength rule | accepted |

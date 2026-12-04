@@ -261,9 +261,12 @@ class AccelerationCoefficients(_Section):
 class PackagingFactors(_Section):
     """Reduction factors and safety factor for packaging strength (EM-02, §4.2).
 
-    The permissible load is BCT x k_humidity x k_duration x k_overhang x k_stacking / S. In a
+    The permissible static load is BCT x k_humidity x k_duration x k_overhang x k_stacking / S
+    (specification §4.2); the vertical dynamic factor of EM-05 multiplies the load, once. In a
     reefer, or when the vehicle or the article temperature is unknown, the humidity factor is
-    ``min(k_humidity, k_humidity_reefer)`` (DM-03).
+    ``min(k_humidity, k_humidity_reefer)`` (DM-03). Without measured or estimated BCT, the
+    default edge crush value and board thickness of the carton's wall class give a prudent
+    McKee estimate (EM-01); an unknown packaging counts as single wall, the weakest.
     """
 
     safety_factor: SourcedValue | None = _field(
@@ -283,6 +286,49 @@ class PackagingFactors(_Section):
     )
     k_stacking: SourcedValue | None = _field(
         _L, "Cross-stacking factor", high=1.0, low_open=True, policy=Policy.TUNABLE
+    )
+    k_lying: SourcedValue | None = _field(
+        _L,
+        "Factor for a carton placed lying (flutes horizontal)",
+        high=1.0,
+        low_open=True,
+        policy=Policy.TUNABLE,
+    )
+    default_ect_single_wall_n_per_cm: SourcedValue | None = _field(
+        _L,
+        "Edge crush value assumed for a single-wall carton without data (EM-01)",
+        high=500.0,
+        low_open=True,
+    )
+    default_board_single_wall_cm: SourcedValue | None = _field(
+        _L,
+        "Board thickness assumed for a single-wall carton without data (EM-01)",
+        high=2.0,
+        low_open=True,
+    )
+    default_ect_double_wall_n_per_cm: SourcedValue | None = _field(
+        _L,
+        "Edge crush value assumed for a double-wall carton without data (EM-01)",
+        high=500.0,
+        low_open=True,
+    )
+    default_board_double_wall_cm: SourcedValue | None = _field(
+        _L,
+        "Board thickness assumed for a double-wall carton without data (EM-01)",
+        high=2.0,
+        low_open=True,
+    )
+    default_ect_triple_wall_n_per_cm: SourcedValue | None = _field(
+        _L,
+        "Edge crush value assumed for a triple-wall carton without data (EM-01)",
+        high=500.0,
+        low_open=True,
+    )
+    default_board_triple_wall_cm: SourcedValue | None = _field(
+        _L,
+        "Board thickness assumed for a triple-wall carton without data (EM-01)",
+        high=2.0,
+        low_open=True,
     )
 
 

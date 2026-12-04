@@ -258,7 +258,7 @@ sources or are project assumptions, so all are flagged unverified (Phase 0 gate,
 | `EN-12195-1` | standard | 0.8 / 0.5 / 0.5 g, 0.6 g for tipping, fμ 0.75, anti-slip mat 0.6, cz 1.0 |
 | `VDI-2700` | practice | 0.8 / 0.5 / 0.5 g (no tipping value) |
 | `FORWARD-1G` | practice | 1.0 g forward |
-| `TLO-DEFAULTS` | project | S 2.0, k 0.8 / 0.5 / 0.6 / 0.7 / 0.6, minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 % |
+| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.0 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands |
 
 **Combining.** `strictest(sets, on=date)` takes, value by value, the most conservative one: the
 lowest maximum, the highest minimum, the highest acceleration, the highest safety factor, the

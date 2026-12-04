@@ -121,6 +121,21 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
 
 ## Physics and formulas
 
+### Packaging strength (P1.11, ADR-0013)
+
+`tlo_validator.strength.admissible_load(...)` gives the admissible static load on top of a
+carton, `F_adm = BCT × k_humidity × k_duration [× k_overhang] [× k_stacking] / S`; the static
+load on top multiplied once by the vertical dynamic factor must not exceed it (EM-05).
+
+- BCT: measured; else McKee `5.87 × ECT × √(Z × t)` with the article's board data, each missing
+  input replaced on its own; else McKee with the wall-class defaults (EM-01). The constant is
+  the same in N, N/cm and cm as in lbf, lbf/in and in.
+- A carton lying on its side: `k_lying × min(class default on the placed perimeter, upright BCT)`.
+- Humid (reefer, or temperature unknown): the smaller of the dry and the reefer humidity factor.
+- Only boxes in corrugated cartons or of unknown packaging have a strength model; other items
+  are limited by their stacking declarations or the conservative default.
+
+
 Formulas are documented here with their source and requirement ID when they are implemented,
 for example the simplified McKee formula for the box compression strength of corrugated
 cardboard (§4.2) and the securing forces of EN 12195-1 (§5.3). The cited standards are paid

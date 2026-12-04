@@ -79,6 +79,7 @@ __all__ = [
     "Stacking",
     "TunnelCode",
     "UndersideMaterial",
+    "flute_thickness_range_cm",
 ]
 
 _ALL = frozenset(Orientation)
@@ -480,6 +481,11 @@ _FLUTE_THICKNESS_CM = {
     FluteType.BC: (0.55, 0.85),
     FluteType.AAA: (1.20, 1.90),
 }
+
+
+def flute_thickness_range_cm(flute: FluteType) -> tuple[float, float]:
+    """Plausible board thickness of a flute, ``(low, high)`` in cm (secondary sources; verify)."""
+    return _FLUTE_THICKNESS_CM[flute]
 
 
 class Packaging(DomainModel):
