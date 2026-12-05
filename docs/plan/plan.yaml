@@ -684,9 +684,9 @@ steps:
       - Every result carries the decision-support notice
     requirement_ids: [AR-01, AR-02, AR-03, AR-04, AR-07, RP-04]
     depends_on: [P1.13]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-05
+    pr: 36
 
   # Engine ----------------------------------------------------------------------------------------
   - id: P1.16

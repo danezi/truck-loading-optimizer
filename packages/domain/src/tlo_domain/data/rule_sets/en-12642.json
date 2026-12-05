@@ -1,0 +1,50 @@
+{
+  "id": "EN-12642",
+  "version": "2026.1",
+  "valid_from": "2026-01-01",
+  "kind": "standard",
+  "jurisdiction": "ANY",
+  "title": "EN 12642 body strength classes L and XL",
+  "securing": {
+    "en12642_l_front_share": {
+      "value": 0.4,
+      "source": "EN 12642 code L: headboard 40 % of the payload (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_l_front_cap_n": {
+      "value": 50000,
+      "source": "EN 12642 code L: headboard at most 5000 daN (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_l_rear_share": {
+      "value": 0.25,
+      "source": "EN 12642 code L: rear wall 25 % of the payload (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_l_rear_cap_n": {
+      "value": 31000,
+      "source": "EN 12642 code L: rear wall at most 3100 daN (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_l_side_share": {
+      "value": 0.3,
+      "source": "EN 12642 code L: rigid side walls 30 % of the payload; curtains give none (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_xl_front_share": {
+      "value": 0.5,
+      "source": "EN 12642 code XL: headboard 50 % of the payload (specification 5.3, TUV Nord) (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_xl_rear_share": {
+      "value": 0.3,
+      "source": "EN 12642 code XL: rear wall 30 % of the payload (specification 5.3, TUV Nord) (secondary source; verify, risk R1)",
+      "verified": false
+    },
+    "en12642_xl_side_share": {
+      "value": 0.4,
+      "source": "EN 12642 code XL: side walls 40 % of the payload (specification 5.3, TUV Nord) (secondary source; verify, risk R1)",
+      "verified": false
+    }
+  }
+}

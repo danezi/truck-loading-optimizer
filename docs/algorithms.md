@@ -173,6 +173,40 @@ secondary sources or project assumptions, flagged unverified (risk R1).
 The ADR tables come from ADR 2025 (UNECE ECE/TRANS/352), read in the official Czech
 publication of Part 7; a test compares them with an independent transcription.
 
+## Validator: tipping, wall blocking and voids (P1.15, ADR-0017)
+
+`tlo_validator.check_securing(plan, rules)` returns a `SecuringReport`: violations, securing
+hints and the decision-support notice (AR-07), which every report carries.
+
+**Tipping criterion (spec §5.3, AR-04).** A unit is stable without securing in a direction
+when
+
+```text
+b >= c x h        (with a centred centre of gravity: b_width / (2 h_G) >= c)
+```
+
+with `b` the horizontal distance from its centre of gravity to the edge of its support in that
+direction, `h` the height of the centre of gravity above its bottom and `c` the coefficient:
+`forward_g`, `rearward_g`, and sideways the larger of `sideways_g` and `sideways_tipping_g`
+(EN 12195-1 road: 0.8, 0.5, 0.6; secondary source). Reference cases (VDI and EN 12195-1):
+a 100 x 100 x 125 cm box is just stable forward (50 / 62.5 = 0.8), 126 cm high it tips; a
+75 cm wide one is just stable sideways (37.5 / 62.5 = 0.6).
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Tipping (AR-04) | `b >= c x h` in each direction, or the unit is blocked there; a lying cylinder has `b = 0` across its axis | `tipping` error |
+| Coefficients (AR-01) | a missing `forward_g`, `rearward_g` or `sideways_tipping_g` | `tipping` error "cannot be checked" |
+| Wall force (AR-02) | `g x sum(m_high) x max(0, c - mu x f_mu x c_z)` of the units held by a wall and everything resting on them, against its capacity: declared strength, else EN 12642 L (front 0.4 P up to 5000 daN, rear 0.25 P up to 3100 daN, rigid sides 0.3 P), XL (0.5, 0.3, 0.4 P), ISO 1496 (0.4, 0.4, 0.6 P); friction only when the floor's coefficient, `f_mu` and `c_z` are known | `blocking_capacity` warning |
+| Voids (AR-03, RP-04) | each void above `max_gap_cm` (10 cm); each row whose small voids (none above `max_gap_cm`) add up to more than `max_total_gap_cm` (15 cm) | `void` warning with a hint |
+
+Hints: towards a curtain or an open side, direct lashing (there is nothing to brace against);
+up to 30 cm a dunnage bag or wedges,
+up to 60 cm bracing, empty pallets or fill material (blankets or soft bags for a private move),
+beyond that repositioning; at the rear doors a locking bar when the body has rails or bars,
+else a timber bracing; next to a lying cylinder wedges or chocks. Certified wall strengths
+assume a load spread over the wall; a concentrated load is weaker (known limit). A stack is
+checked unit by unit; tipping of a whole column as one block is a known limit (ADR-0017).
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the
@@ -209,6 +243,19 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   along x and between its sill and its top. A unit is **blocked** by the boxes that share a
   volume with every way out, or by any box above it. A unit without any way out cannot be
   verified and is reported when a later stop is on board.
+- **support (tipping)**: the bearing base on the floor (a pallet's blocks); on other units the
+  bounding rectangle of the bearing base over the bearing faces below.
+- **blocked in a direction**: the unit touches (gap at most t; at the headboard
+  `max_headboard_gap_cm` + t) a rigid wall, or a unit that is itself held: a chain of touching
+  units, each overlapping the next across and in height by more than t, ends at a rigid wall.
+  Against tipping, the first contact also covers the unit's centre of gravity across and
+  reaches its height. A void up to `max_gap_cm` is reported, but it never blocks.
+- **rigid wall**: headboard of a box, reefer or container body, or certified L, XL or ISO 1496,
+  or with a declared strength; side walls of a box, reefer or container, or certified XL, or
+  with a declared strength (a curtain is no wall); rear doors of a box, reefer, container or
+  curtainsider, or with a declared strength.
+- **void**: the free distance from a unit to the nearest unit or wall whose face overlaps it
+  across and in height, in each horizontal direction; reported once per pair.
 - **accessible** (AD-04, project rule): nothing is above the unit and at least one way out
   holds no unit at all. Nothing above also means it is never under a heavy load.
 - **toxic for food** (ADR 7.5.4): class or any label 6.1 or 6.2, or class 9 with UN 2212, 2315,

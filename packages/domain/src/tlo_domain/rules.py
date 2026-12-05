@@ -264,9 +264,10 @@ class LegalWeights(_Section):
 class AccelerationCoefficients(_Section):
     """Acceleration coefficients for load securing, in g (AR-01, EN 12195-1, VDI 2700, CTU).
 
-    A set is chosen as a whole (AR-01); a client may only make a value stricter. When
-    ``sideways_tipping_g`` is missing, the tipping rule uses the larger of the sideways values
-    or reports a blocking gap.
+    A set is chosen as a whole (AR-01); a client may only make a value stricter. The tipping
+    rule uses the larger of ``sideways_g`` and ``sideways_tipping_g`` sideways and reports a
+    blocking gap when ``sideways_tipping_g`` is missing (ADR-0017): falling back to the sliding
+    value would be less conservative.
     """
 
     forward_g: SourcedValue | None = _field(_H, "Forward (braking)", high=2.0, low_open=True)
@@ -367,6 +368,17 @@ class StowageParameters(_Section):
     max_headboard_gap_cm: SourcedValue | None = _field(
         _L, "Largest gap at the front wall that still counts as blocking (AR-02)", high=50.0
     )
+    max_total_gap_cm: SourcedValue | None = _field(
+        _L, "Largest sum of voids along one row in one direction (AR-03)", high=500.0
+    )
+    void_dunnage_bag_max_cm: SourcedValue | None = _field(
+        _L, "Largest void for which a dunnage bag or wedges are proposed (AR-03)", high=200.0,
+        policy=Policy.TUNABLE,
+    )  # fmt: skip
+    void_bracing_max_cm: SourcedValue | None = _field(
+        _L, "Largest void for which bracing or fill material is proposed (AR-03)", high=500.0,
+        policy=Policy.TUNABLE,
+    )  # fmt: skip
     max_lateral_cog_offset_share: SourcedValue | None = _field(
         _L, "Largest lateral offset of the load's centre of gravity, share of the width (RE-02)",
         high=0.5,
@@ -392,6 +404,39 @@ class SecuringFactors(_Section):
     )
     vertical_acceleration_g: SourcedValue | None = _field(
         _L, "Vertical acceleration cz reducing friction", low=0.5, high=1.0
+    )
+    en12642_l_front_share: SourcedValue | None = _field(
+        _L, "EN 12642 L headboard strength, share of the payload", high=1.0
+    )
+    en12642_l_front_cap_n: SourcedValue | None = _field(
+        _L, "EN 12642 L headboard strength, upper limit in N"
+    )
+    en12642_l_rear_share: SourcedValue | None = _field(
+        _L, "EN 12642 L rear wall strength, share of the payload", high=1.0
+    )
+    en12642_l_rear_cap_n: SourcedValue | None = _field(
+        _L, "EN 12642 L rear wall strength, upper limit in N"
+    )
+    en12642_l_side_share: SourcedValue | None = _field(
+        _L, "EN 12642 L rigid side wall strength, share of the payload", high=1.0
+    )
+    en12642_xl_front_share: SourcedValue | None = _field(
+        _L, "EN 12642 XL headboard strength, share of the payload", high=1.0
+    )
+    en12642_xl_rear_share: SourcedValue | None = _field(
+        _L, "EN 12642 XL rear wall strength, share of the payload", high=1.0
+    )
+    en12642_xl_side_share: SourcedValue | None = _field(
+        _L, "EN 12642 XL side wall strength, share of the payload", high=1.0
+    )
+    iso1496_end_wall_share: SourcedValue | None = _field(
+        _L, "ISO 1496-1 container end wall strength, share of the payload", high=1.0
+    )
+    iso1496_door_share: SourcedValue | None = _field(
+        _L, "ISO 1496-1 container door strength, share of the payload", high=1.0
+    )
+    iso1496_side_share: SourcedValue | None = _field(
+        _L, "ISO 1496-1 container side wall strength, share of the payload", high=1.0
     )
 
 
