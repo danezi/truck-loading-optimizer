@@ -1,0 +1,203 @@
+"""Placed boxes, rotations and centres of gravity for the engine (CA-01, MA-04, MA-06).
+
+The engine has its own geometry, independent of the validator (ADR-0004, ADR-0018). Shared
+words ("inside", "overlap", "above") follow ``docs/algorithms.md`` with the tolerance
+``TOLERANCE_CM``; where the engine needs a margin it is stricter, never looser.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final
+
+from tlo_domain.article import Article, BoxShape, CylinderAxis, CylinderShape, PalletShape
+from tlo_domain.compatibility import CompatibilityData, effective_handling
+from tlo_domain.rotation import Rotation
+
+__all__ = [
+    "TOLERANCE_CM",
+    "Placed",
+    "Rect",
+    "allowed_rotations",
+    "covered",
+    "footprints_overlap",
+    "intersection",
+    "is_above",
+    "overlaps",
+    "placed_size",
+]
+
+#: Geometric tolerance in cm, as in the shared definitions.
+TOLERANCE_CM: Final = 1e-4
+
+Rect = tuple[float, float, float, float]  # x0, x1, y0, y1
+
+
+def placed_size(article: Article, rotation: Rotation) -> tuple[float, float, float]:
+    """Size along x, y and z of an article in a rotation (cm, ADR-0009)."""
+    dims = article.bounding_box().as_tuple()
+    letters = {"L": 0, "W": 1, "H": 2}
+    value = rotation.value
+    return (dims[letters[value[1]]], dims[letters[value[3]]], dims[letters[value[5]]])
+
+
+def _must_stay_upright(article: Article, data: CompatibilityData) -> bool:
+    """Upright by declaration, by shape (only stands on its base) or by content handling."""
+    if article.orientation.this_side_up:
+        return True
+    shape = article.shape
+    up = shape.up_axis()
+    admissible = shape.admissible_orientations()
+    if admissible and all(o.value[2] == up for o in admissible):
+        return True
+    return effective_handling(article, data).handling.this_side_up
+
+
+def allowed_rotations(article: Article, data: CompatibilityData) -> tuple[Rotation, ...]:
+    """The rotations the engine may use for an article (MA-04), one per placed size.
+
+    A rotation is allowed when its permutation is admitted by the shape and by the shipper, and
+    when an item that must stay upright stands on its up axis. Of the rotations giving the same
+    placed size, the first in canonical order is kept.
+    """
+    admissible = article.shape.admissible_orientations()
+    shipper = article.orientation.allowed
+    upright = _must_stay_upright(article, data)
+    up = article.shape.up_axis()
+    result: list[Rotation] = []
+    sizes: set[tuple[float, float, float]] = set()
+    for rotation in Rotation:
+        if rotation.orientation not in admissible:
+            continue
+        if shipper is not None and rotation.orientation not in shipper:
+            continue
+        if upright and not rotation.stands_on(up):
+            continue
+        size = placed_size(article, rotation)
+        if size in sizes:
+            continue
+        sizes.add(size)
+        result.append(rotation)
+    return tuple(result)
+
+
+@dataclass(frozen=True)
+class Placed:
+    """A unit placed by the engine: its box, rotation, article and masses."""
+
+    unit_id: str
+    article: Article
+    rotation: Rotation
+    low: tuple[float, float, float]
+    size: tuple[float, float, float]
+    stop: int | None
+    rank: int
+
+    @property
+    def high(self) -> tuple[float, float, float]:
+        """The maximum corner (cm)."""
+        return (self.low[0] + self.size[0], self.low[1] + self.size[1],
+                self.low[2] + self.size[2])  # fmt: skip
+
+    @property
+    def mass_low_kg(self) -> float:
+        """Low end of the mass band (kg, ADR-0011)."""
+        return self.article.mass_band_kg[0]
+
+    @property
+    def mass_high_kg(self) -> float:
+        """High end of the mass band (kg, ADR-0011)."""
+        return self.article.mass_band_kg[1]
+
+    def footprint(self) -> Rect:
+        """The rectangle covered on the floor plan."""
+        high = self.high
+        return (self.low[0], high[0], self.low[1], high[1])
+
+    def _centred(self, size_x: float, size_y: float) -> Rect:
+        cx = self.low[0] + self.size[0] / 2
+        cy = self.low[1] + self.size[1] / 2
+        return (cx - size_x / 2, cx + size_x / 2, cy - size_y / 2, cy + size_y / 2)
+
+    def bearing_base(self) -> Rect:
+        """The part of the bottom that stands: a pallet's base, else the footprint."""
+        shape = self.article.shape
+        if isinstance(shape, PalletShape):
+            length, width = shape.base_cm
+            letters = {"L": length, "W": width}
+            value = self.rotation.value
+            return self._centred(letters.get(value[1], self.size[0]),
+                                 letters.get(value[3], self.size[1]))  # fmt: skip
+        return self.footprint()
+
+    def carries_load(self) -> bool:
+        """True if the engine lets another unit rest on this one (boxes only, ADR-0018)."""
+        return isinstance(self.article.shape, BoxShape)
+
+    def rolling_axis(self) -> int | None:
+        """The horizontal axis a lying cylinder rolls along (0: x, 1: y), or ``None``."""
+        shape = self.article.shape
+        if not isinstance(shape, CylinderShape):
+            return None
+        own = "H" if shape.axis is CylinderAxis.VERTICAL else "L"
+        value = self.rotation.value
+        placed = {value[1]: 0, value[3]: 1, value[5]: 2}[own]
+        return None if placed == 2 else 1 - placed
+
+    def centre_of_gravity(self) -> tuple[float, float, float]:
+        """Centre of gravity in the vehicle frame (cm): declared and turned, else the centre."""
+        dims = self.article.bounding_box().as_tuple()
+        declared = self.article.center_of_gravity
+        point = declared.as_tuple() if declared is not None else (dims[0] / 2, dims[1] / 2,
+                                                                  dims[2] / 2)  # fmt: skip
+        letters = {"L": 0, "W": 1, "H": 2}
+        value = self.rotation.value
+        result = []
+        for axis in range(3):
+            sign, source = value[2 * axis], letters[value[2 * axis + 1]]
+            offset = point[source] if sign == "+" else dims[source] - point[source]
+            result.append(self.low[axis] + offset)
+        return (result[0], result[1], result[2])
+
+
+def overlaps(a: Placed, low: tuple[float, float, float], high: tuple[float, float, float]
+             ) -> bool:  # fmt: skip
+    """True if a placed unit shares more than the tolerance with a box on every axis."""
+    a_high = a.high
+    return all(min(a_high[i], high[i]) - max(a.low[i], low[i]) > TOLERANCE_CM for i in range(3))
+
+
+def footprints_overlap(a: Rect, b: Rect) -> bool:
+    """True if two rectangles share more than the tolerance along x and y."""
+    return (min(a[1], b[1]) - max(a[0], b[0]) > TOLERANCE_CM
+            and min(a[3], b[3]) - max(a[2], b[2]) > TOLERANCE_CM)  # fmt: skip
+
+
+def intersection(a: Rect, b: Rect) -> Rect | None:
+    """The common rectangle of two rectangles, or ``None``."""
+    x0, x1 = max(a[0], b[0]), min(a[1], b[1])
+    y0, y1 = max(a[2], b[2]), min(a[3], b[3])
+    if x1 - x0 <= TOLERANCE_CM or y1 - y0 <= TOLERANCE_CM:
+        return None
+    return (x0, x1, y0, y1)
+
+
+def is_above(upper: Placed, lower: Placed) -> bool:
+    """Shared definition "a above b": bottom at or above the top, footprints overlap."""
+    return upper.low[2] >= lower.high[2] - TOLERANCE_CM and footprints_overlap(
+        upper.footprint(), lower.footprint()
+    )
+
+
+def covered(target: Rect, rects: list[Rect]) -> bool:
+    """True if the union of ``rects`` covers ``target`` entirely (exact, compressed grid)."""
+    xs = sorted({target[0], target[1], *(v for r in rects for v in r[:2]
+                                         if target[0] < v < target[1])})  # fmt: skip
+    ys = sorted({target[2], target[3], *(v for r in rects for v in r[2:]
+                                         if target[2] < v < target[3])})  # fmt: skip
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            mx, my = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+            if not any(r[0] <= mx <= r[1] and r[2] <= my <= r[3] for r in rects):
+                return False
+    return True

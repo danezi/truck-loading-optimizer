@@ -1,0 +1,245 @@
+"""Extreme-point constructive heuristic (CA-01, OP-05, OP-07; ADR-0018).
+
+Units are taken one by one and put at the best feasible extreme point (Crainic, Perboli and
+Tadei, 2008): the corners a placed unit creates in front of, beside and above itself, each also
+dropped onto the surface below. A pluggable scoring function orders the candidate positions;
+the default fills from the headboard, low first, then from the left. Every candidate passes the
+engine's own check of every hard constraint (:class:`tlo_engine.hold.Hold`); a unit with no
+feasible candidate is left out with the reason that blocked most candidates.
+
+Same inputs, parameters and seed give the same plan, byte for byte (ADR-0005): randomness only
+comes from the injected, seeded generator, and every order is fully determined.
+"""
+
+from __future__ import annotations
+
+import random
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Final
+
+from tlo_domain.adr import AdrTables
+from tlo_domain.compatibility import CompatibilityData
+from tlo_domain.data_quality import estimated_data_violations
+from tlo_domain.load_list import ExpandedUnit, LoadList, Priority
+from tlo_domain.plan import (
+    LoadPlan,
+    Parameter,
+    Provenance,
+    Severity,
+    UnplacedReason,
+    UnplacedUnit,
+    Violation,
+    ViolationCode,
+)
+from tlo_domain.rules import RuleSet
+from tlo_domain.vehicle import Tractor, Vehicle, ZoneKind
+
+from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
+from tlo_engine.hold import Hold
+
+__all__ = ["ENGINE_VERSION", "EngineParameters", "Scoring", "build_plan", "default_scoring"]
+
+#: Version recorded in every plan's provenance (OP-05).
+ENGINE_VERSION: Final = "0.1.0"
+
+Point = tuple[float, float, float]
+Size = tuple[float, float, float]
+
+#: Orders candidate positions: lower is better. Gets the point and the placed size.
+Scoring = Callable[[Point, Size], tuple[float, ...]]
+
+_PRIORITY_RANK: Final = {Priority.MANDATORY: 0, Priority.DESIRED: 1, Priority.OPTIONAL: 2}
+
+
+def default_scoring(point: Point, size: Size) -> tuple[float, ...]:
+    """Fill from the headboard, then low, then from the left (x, z, y)."""
+    del size
+    return (point[0], point[2], point[1])
+
+
+@dataclass(frozen=True)
+class EngineParameters:
+    """Settings of a run, recorded in the plan's provenance (OP-05, CA-04).
+
+    Attributes:
+        shuffle_ties: Break ties between equal units with the seeded generator instead of
+            their identifiers.
+    """
+
+    shuffle_ties: bool = False
+
+    def as_parameters(self) -> tuple[Parameter, ...]:
+        """The settings as plan parameters, sorted by name."""
+        return (Parameter(name="shuffle_ties", value=str(self.shuffle_ties).lower()),)
+
+
+def _order(units: tuple[ExpandedUnit, ...], rng: random.Random, shuffle: bool
+           ) -> list[ExpandedUnit]:  # fmt: skip
+    """Later stops first (deep in the body), mandatory first, larger first (LI-04, SA-06)."""
+    ties = {u.id: rng.random() if shuffle else 0.0 for u in units}
+    return sorted(units, key=lambda u: (-(u.stop_sequence or 0), _PRIORITY_RANK[u.priority],
+                                        -u.article.bounding_box().volume_cm3, ties[u.id],
+                                        u.id))  # fmt: skip
+
+
+class _Points:
+    """The extreme points: corners where the next unit may go."""
+
+    def __init__(self, vehicle: Vehicle) -> None:
+        """Start at the headboard corner and at the corners zones create on the floor.
+
+        A temperature compartment starts at its own corner; a forbidden zone on the floor adds
+        the corners beyond it, so that the cargo space behind it is reachable before any unit
+        is placed there.
+        """
+        self.points: set[Point] = {(0.0, 0.0, 0.0)}
+        for zone in vehicle.zones:
+            (x0, y0, z0), (x1, y1, _) = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+            if zone.kind is ZoneKind.TEMPERATURE_COMPARTMENT:
+                self.points.add((x0, y0, z0))
+            elif zone.forbidden and z0 <= TOLERANCE_CM:
+                self.points |= {(x1, y0, 0.0), (x0, y1, 0.0), (x1, 0.0, 0.0), (0.0, y1, 0.0)}
+
+    def _drop(self, point: Point, placed: list[Placed]) -> Point:
+        """The point lowered onto the highest surface under it (or the floor)."""
+        x, y, z = point
+        tops = [p.high[2] for p in placed
+                if p.low[0] - TOLERANCE_CM <= x < p.high[0] - TOLERANCE_CM
+                and p.low[1] - TOLERANCE_CM <= y < p.high[1] - TOLERANCE_CM
+                and p.high[2] <= z + TOLERANCE_CM]  # fmt: skip
+        return (x, y, max(tops, default=0.0))
+
+    def add(self, unit: Placed, placed: list[Placed]) -> None:
+        """Add the corners a newly placed unit creates and drop the points it now fills."""
+        (x, y, z), (xh, yh, zh) = unit.low, unit.high
+        for corner in ((xh, y, z), (x, yh, z), (x, y, zh)):
+            self.points.add(corner)
+            self.points.add(self._drop(corner, placed))
+        self.points = {
+            q for q in self.points
+            if not any(all(p.low[i] - TOLERANCE_CM < q[i] < p.high[i] - TOLERANCE_CM
+                           for i in range(3)) for p in placed)
+        }  # fmt: skip
+
+
+def _reason(counts: Counter[UnplacedReason]) -> UnplacedReason:
+    """The reason that blocked most candidates, preferring any rule over plain lack of space."""
+    rules = [(n, r.value, r) for r, n in counts.items() if r is not UnplacedReason.NO_SPACE]
+    if rules:
+        return max(rules)[2]
+    return UnplacedReason.NO_SPACE
+
+
+def build_plan(
+    load_list: LoadList,
+    vehicle: Vehicle,
+    rules: RuleSet,
+    compatibility: CompatibilityData,
+    adr: AdrTables,
+    *,
+    seed: int,
+    tractor: Tractor | None = None,
+    scoring: Scoring = default_scoring,
+    parameters: EngineParameters = EngineParameters(),
+    name: str = "plan",
+) -> LoadPlan:
+    """Build a load plan with the extreme-point heuristic (CA-01, OP-05, OP-07).
+
+    Args:
+        load_list: The units to load.
+        vehicle: The load carrier.
+        rules: The resolved rule set.
+        compatibility: Content compatibility data.
+        adr: ADR tables of the edition in force.
+        seed: Seed of the random generator (recorded in the provenance).
+        tractor: The tractor of a semi-trailer.
+        scoring: Orders candidate positions; lower is better.
+        parameters: Run settings, recorded in the provenance.
+        name: Name of the plan.
+
+    Returns:
+        The plan: placements in loading order, every other unit unplaced with a typed reason,
+        and the violations the plan itself must carry (estimated data, mandatory units left
+        out). Every placement passes the engine's own checks; the validator re-checks them.
+
+    Example:
+        >>> # see packages/engine/tests/test_construct.py
+    """
+    rng = random.Random(seed)  # noqa: S311 - reproducible heuristic, not cryptography
+    units = load_list.expand()
+    ordered = _order(units, rng, parameters.shuffle_ties)
+    placements, unplaced = [], []
+    blocked: str | None = None
+    try:
+        axles = AxleModel(vehicle, tractor, rules)
+    except NotComputableError as error:
+        blocked, axles = f"axle loads cannot be checked: {error}", None
+    stops = sorted({u.stop_sequence for u in units if u.stop_sequence is not None})
+    later = {s: any(t > s for t in stops) for s in stops}
+    hold = Hold(vehicle, tractor, rules, compatibility, adr, axles, later) if axles else None
+    if hold is not None and None in hold.coefficients:
+        blocked = "tipping cannot be checked: acceleration coefficients missing"
+    points = _Points(vehicle)
+    interior = vehicle.interior.as_tuple()
+    for unit in ordered:
+        if hold is None or blocked is not None:
+            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.MISSING_DATA,
+                                         detail=blocked))  # fmt: skip
+            continue
+        rotations = allowed_rotations(unit.article, compatibility)
+        sized = [(r, placed_size(unit.article, r)) for r in rotations]
+        if not rotations:
+            unplaced.append(
+                UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.NO_ALLOWED_ROTATION)
+            )
+            continue
+        inside = [(r, s) for r, s in sized
+                  if all(s[i] <= interior[i] + TOLERANCE_CM for i in range(3))]  # fmt: skip
+        if not inside:
+            unplaced.append(
+                UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.DOES_NOT_FIT_VEHICLE)
+            )
+            continue
+        if not any(hold.fits_a_door(s) for _, s in inside):
+            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.DOES_NOT_FIT_DOOR))
+            continue
+        candidates = sorted(((scoring(p, s), p, r.value, r, s) for p in points.points
+                             for r, s in inside), key=lambda c: (c[0], c[1], c[2]))  # fmt: skip
+        counts: Counter[UnplacedReason] = Counter()
+        for _, point, _, rotation, size in candidates:
+            problem = hold.reason(unit, rotation, point)
+            if problem is None:
+                placed = Placed(unit.id, unit.article, rotation, point, size,
+                                unit.stop_sequence, len(hold.placed) + 1)  # fmt: skip
+                hold.place(placed)
+                points.add(placed, hold.placed)
+                placements.append({"unit_id": unit.id, "loading_rank": placed.rank,
+                                   "rotation": rotation.value,
+                                   "position": {"x_cm": point[0], "y_cm": point[1],
+                                                "z_cm": point[2]}})  # fmt: skip
+                break
+            counts[problem] += 1
+        else:
+            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=_reason(counts)))
+    violations = list(estimated_data_violations(units))
+    by_id = {u.id: u for u in units}
+    missing = sorted(u.unit_id for u in unplaced
+                     if by_id[u.unit_id].priority is Priority.MANDATORY)  # fmt: skip
+    if missing:
+        violations.append(Violation(code=ViolationCode.MANDATORY_NOT_LOADED,
+                                    severity=Severity.ERROR,
+                                    message=f"{len(missing)} mandatory unit(s) not loaded",
+                                    unit_ids=tuple(missing)))  # fmt: skip
+    provenance = Provenance(
+        engine_version=ENGINE_VERSION, rule_set_id=rules.id, rule_set_version=rules.version,
+        compatibility_id=compatibility.id, compatibility_version=compatibility.version,
+        seed=seed, objective="count", parameters=parameters.as_parameters(),
+    )  # fmt: skip
+    return LoadPlan.model_validate({
+        "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,
+        "placements": placements, "unplaced": unplaced, "violations": violations,
+        "provenance": provenance,
+    })  # fmt: skip
