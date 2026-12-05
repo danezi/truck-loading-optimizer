@@ -71,6 +71,7 @@ from tlo_domain.data_quality import (
     excluded_line_violations,
     has_strength_model,
 )
+from tlo_domain.free_space import FreeSpace, FreeSpaceReport, SpaceFloor
 from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.load_list import (
     MAX_UNITS,
@@ -208,6 +209,8 @@ __all__ = [
     "ForceUnit",
     "ForkEntry",
     "Fragility",
+    "FreeSpace",
+    "FreeSpaceReport",
     "Handling",
     "HandlingOverrides",
     "HeightAxis",
@@ -255,6 +258,7 @@ __all__ = [
     "SecuringFactors",
     "Severity",
     "SourcedValue",
+    "SpaceFloor",
     "Stacking",
     "StackingLimits",
     "Stop",

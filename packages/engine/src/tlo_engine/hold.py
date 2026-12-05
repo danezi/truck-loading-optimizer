@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from math import fsum, hypot
+from math import fsum, hypot, inf
 from typing import Final
 
 from tlo_domain.adr import AdrTables
@@ -385,6 +385,48 @@ class Hold:
                 if not upright or strength is None or load_n > strength * (1 - _CAPACITY_MARGIN):
                     return UnplacedReason.PACKAGING_STRENGTH
         return None
+
+    def capacity_on_top_kg(self, c: Placed) -> float:
+        """Most mass an item with the bottom and footprint of ``c`` may add to the units below.
+
+        The stacking part of :meth:`reason` solved for the item's mass (kg; CF-04, MA-05, EM-03,
+        EM-05): 0 when ``c`` would not rest fully on boxes, or when a unit of its load path
+        takes nothing on top, must stay accessible or would exceed its levels; otherwise the
+        smallest remaining mass limit or carton strength along the load path, every unit of it
+        counting the full mass above it (the engine's conservative reading, ADR-0018). On the
+        floor there is no such limit (``inf``). The units on board must have their information
+        cached (:meth:`info`).
+        """
+        if c.low[2] <= TOLERANCE_CM:
+            return inf
+        if self._min_support is None or self._f_dyn is None:
+            return 0.0
+        below = self._below(c)
+        if not below or not all(p.carries_load() for p in below):
+            return 0.0
+        if not covered(c.footprint(), [p.footprint() for p in below]):
+            return 0.0
+        capacity = inf
+        for lower in self._possible_carriers(c):
+            carried = self._carried_by(lower, c)
+            if not any(p is c for p in carried):
+                continue
+            info = self._info[lower.unit_id]
+            if info.nothing_on_top or info.accessible:
+                return 0.0
+            if info.max_levels is not None and self._tiers(carried) > info.max_levels - 1:
+                return 0.0
+            existing = fsum(p.mass_high_kg for p in carried if p is not c)
+            # load_n = (existing + m) x g x f_dyn must stay within each limit (EM-05).
+            if info.mass_limit_kg is not None:
+                limit_kg = info.mass_limit_kg * (1 - _CAPACITY_MARGIN) / self._f_dyn
+                capacity = min(capacity, limit_kg - existing)
+            if has_strength_model(lower.article):
+                if lower.rotation.value[5] != "H" or info.strength_n is None:
+                    return 0.0
+                capacity = min(capacity, info.strength_n * (1 - _CAPACITY_MARGIN)
+                               / (G * self._f_dyn) - existing)  # fmt: skip
+        return max(0.0, capacity)
 
     # --- tipping (AR-04) --------------------------------------------------------------------
 

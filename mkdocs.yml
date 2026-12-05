@@ -116,6 +116,7 @@ nav:
       - adr/0019-objectives-and-priorities.md
       - adr/0020-wall-and-layer-builder.md
       - adr/0021-multi-start-alns.md
+      - adr/0022-free-space-analysis.md
   - Development:
       - development.md
       - testing.md

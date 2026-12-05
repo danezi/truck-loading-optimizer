@@ -788,9 +788,9 @@ steps:
       - Remaining volume equals body volume minus loaded volume minus unusable volume (test)
     requirement_ids: [CF-04, CF-05, CF-06]
     depends_on: [P1.16]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-05
+    pr: 42
 
   - id: P1.22
     phase: 1

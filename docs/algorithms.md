@@ -165,6 +165,29 @@ miss; the decision on the next steps (more algorithmic work such as fewer candid
 or the native kernel the ADR describes) will be taken in a new ADR before the Phase 1 gate
 (P1.49).
 
+### Free spaces and final indicators (P1.21, ADR-0022)
+
+`tlo_engine.free_space.analyse_free_space(plan, rules, compatibility, adr)` returns a
+`FreeSpaceReport` (CF-04 to CF-06); `tlo_validator.free_space.check_free_spaces` checks it
+independently.
+
+- **Maximal empty boxes.** Placed units and forbidden zones are obstacles. Each obstacle splits
+  every free box it cuts into the up to six boxes around it; boxes inside another are dropped
+  (difference process, Lai and Chan 1997, secondary source). The result is every box that is
+  empty and cannot grow; together they cover the empty space.
+- **Usable.** Large enough (every size at least `min_usable_cm`, a project parameter, default
+  10 cm) and reachable: touching an opening's wall with at least the minimum size inside the
+  door frame, or sharing at least the minimum size on every axis with a reachable box. `hops`
+  counts the boxes an item passes; ranking is reachable first, fewest hops, largest volume.
+- **Admissible load.** Remaining payload, reduced zones, the stacking limits and carton
+  strength along the load path (`Hold.capacity_on_top_kg`: the engine's stacking check solved
+  for the mass; 0 unless the floor rests fully on boxes), and the axle loads in every state
+  after each stop with the item centred in the box, found by bisection (each limit is linear in
+  the mass). On top of units the figure is for the best unit top face, the `load_area`.
+- **Indicators.** `remaining = body - loaded - unusable`, where
+  `unusable = too_small + inaccessible + forbidden`. The remaining volume is the union of usable
+  boxes, an upper bound, since filling one box may block another. Union volumes are exact.
+
 ## Hard constraints
 
 Each hard constraint is implemented twice (engine and validator) and covered by property-based

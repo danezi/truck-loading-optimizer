@@ -246,6 +246,26 @@ plan for the validator to judge. Whether a placement is legal is
 decided by the engine and, independently, by the validator. `LoadPlan.to_json()` gives the same
 bytes for the same plan every time: no timestamps and no unordered collections.
 
+## Free spaces (`tlo_domain.free_space`, CF-04, CF-05, CF-06)
+
+A `FreeSpaceReport` lists the free spaces of a plan, ranked, and its final indicators
+(ADR-0022). Each `FreeSpace` is a maximal empty box with:
+
+| Field | Meaning |
+| --- | --- |
+| `box` | the empty box (cm) |
+| `large_enough` | every size reaches `min_usable_cm` |
+| `hops` | boxes passed from an opening; `None` when it cannot be reached |
+| `floor` | `floor` or `on_top` of units |
+| `supported_fraction` | share of the base on the floor or on load-bearing top faces |
+| `admissible_load_kg`, `load_area` | largest mass an item may have, and where it may go (0 and `None` for an unusable space) |
+| `rank` | 1 = best: reachable, fewest hops, largest |
+
+The report states the body, loaded, forbidden, free, remaining, unusable, too-small and
+inaccessible volumes (cm³), the remaining weight (kg) and whether axle loads were checked. The
+model checks ranks, that only large-enough spaces are reachable, and that a load area lies in
+its space and goes with a positive load.
+
 ## Rule sets (`tlo_domain.rules`, RG-02, AR-01, EM-02)
 
 The numbers the rules use are data, so that they can change without redeployment. A `RuleSet`
