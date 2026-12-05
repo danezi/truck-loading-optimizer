@@ -9,7 +9,7 @@ from tlo_domain.compatibility import load_default_compatibility
 from tlo_domain.load_list import LoadList
 from tlo_domain.plan import LoadPlan, Severity, UnplacedReason
 from tlo_domain.rules import load_default_rule_sets, strictest
-from tlo_domain.vehicle import Vehicle
+from tlo_domain.vehicle import Tractor, Vehicle
 from tlo_engine import build_plan
 from tlo_validator import (
     check_axles,
@@ -53,8 +53,6 @@ TRUCK: dict[str, Any] = {
     "equipment": {"body_certification": "EN12642_XL"},
 }  # fmt: skip
 
-VEHICLES = (VAN, TRUCK)
-
 
 def box(size: tuple[float, float, float], mass: float = 20, categories: tuple[str, ...] = (
         "general",), **extra: Any) -> dict[str, Any]:  # fmt: skip
@@ -82,9 +80,10 @@ def load_list(lines: list[dict[str, Any]], stops: int = 0) -> LoadList:
 
 
 def build(lines: list[dict[str, Any]], vehicle: dict[str, Any] = TRUCK, stops: int = 0,
-          seed: int = 7) -> LoadPlan:  # fmt: skip
+          seed: int = 7, tractor: dict[str, Any] | None = None) -> LoadPlan:  # fmt: skip
     return build_plan(load_list(lines, stops), Vehicle.model_validate(vehicle), RULES, COMPAT,
-                      ADR, seed=seed)  # fmt: skip
+                      ADR, seed=seed,
+                      tractor=Tractor.model_validate(tractor) if tractor else None)  # fmt: skip
 
 
 def errors(plan: LoadPlan) -> list[str]:
@@ -102,3 +101,52 @@ def errors(plan: LoadPlan) -> list[str]:
 
 def reasons(plan: LoadPlan) -> dict[str, UnplacedReason]:
     return {u.unit_id: u.reason for u in plan.unplaced}
+
+
+SIDE_DOOR_VAN: dict[str, Any] = {
+    **VAN, "name": "Side door van",
+    "openings": [{"wall": "right", "offset_cm": 100, "width_cm": 150, "height_cm": 180}],
+}  # fmt: skip
+
+ZONED: dict[str, Any] = {
+    **TRUCK, "name": "Zoned truck",
+    "zones": [{"label": "arch", "kind": "wheel_arch", "forbidden": True,
+               "region": {"origin": {"x_cm": 400, "y_cm": 0, "z_cm": 0},
+                          "size": {"length_cm": 100, "width_cm": 30, "height_cm": 30}}},
+              {"label": "soft", "kind": "other", "forbidden": False, "max_load_kg": 300,
+               "region": {"origin": {"x_cm": 600, "y_cm": 0, "z_cm": 0},
+                          "size": {"length_cm": 120, "width_cm": 245, "height_cm": 260}}}],
+}  # fmt: skip
+
+REEFER: dict[str, Any] = {
+    **TRUCK, "name": "Reefer", "body_type": "reefer", "atp_class": "FRC",
+    "openings": [{"wall": "rear", "width_cm": 245, "height_cm": 260}],
+    "body_temperature_min_c": -25, "body_temperature_max_c": 8,
+    "zones": [{"label": "frozen", "kind": "temperature_compartment", "forbidden": False,
+               "temperature_min_c": -22, "temperature_max_c": -18,
+               "region": {"origin": {"x_cm": 0, "y_cm": 0, "z_cm": 0},
+                          "size": {"length_cm": 360, "width_cm": 245, "height_cm": 260}}},
+              {"label": "chilled", "kind": "temperature_compartment", "forbidden": False,
+               "temperature_min_c": 3, "temperature_max_c": 6,
+               "region": {"origin": {"x_cm": 360, "y_cm": 0, "z_cm": 0},
+                          "size": {"length_cm": 360, "width_cm": 245, "height_cm": 260}}}],
+}  # fmt: skip
+
+TRAILER: dict[str, Any] = {
+    "name": "Trailer", "kind": "semi_trailer", "body_type": "box",
+    "interior": {"length_cm": 1360, "width_cm": 245, "height_cm": 270},
+    "openings": [{"wall": "rear", "width_cm": 245, "height_cm": 270}],
+    "weights": {"gross_vehicle_weight_kg": 39000, "tare_kg": 7000, "payload_kg": 32000},
+    "supports": [{"label": "kingpin", "kind": "kingpin", "x_cm": 100, "max_load_kg": 12000,
+                  "tare_load_kg": 2000},
+                 axle("tridem", 1050, 27000, 5000, axle_count=3, axle_spacing_cm=131)],
+    "equipment": {"body_certification": "EN12642_XL"},
+}  # fmt: skip
+
+TRACTOR: dict[str, Any] = {
+    "name": "Tractor", "tare_kg": 7400, "gross_vehicle_weight_kg": 19000,
+    "gross_combination_weight_kg": 44000, "fifth_wheel_x_cm": 295,
+    "fifth_wheel_max_load_kg": 12000,
+    "supports": [axle("front", 0, 7500, 5000, steering=True),
+                 axle("drive", 360, 11500, 2400, driven=True)],
+}  # fmt: skip

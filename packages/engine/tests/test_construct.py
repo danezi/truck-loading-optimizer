@@ -14,9 +14,14 @@ import pytest
 from engine_scenarios import (
     ADR,
     COMPAT,
+    REEFER,
     RULES,
+    SIDE_DOOR_VAN,
+    TRACTOR,
+    TRAILER,
     TRUCK,
-    VEHICLES,
+    VAN,
+    ZONED,
     box,
     build,
     errors,
@@ -95,7 +100,7 @@ def test_units_that_do_not_fit_get_their_reason() -> None:
     plan = build([{"article": box((800, 300, 300))}, {"article": box((50, 50, 50), 20000)}])
     found = reasons(plan)
     assert found["L0/1"] is UnplacedReason.DOES_NOT_FIT_VEHICLE
-    assert found["L1/1"] in (UnplacedReason.PAYLOAD, UnplacedReason.AXLE_LOAD)
+    assert found["L1/1"] is UnplacedReason.PAYLOAD
 
 
 @pytest.mark.req("OP-07")
@@ -140,41 +145,167 @@ def test_mandatory_units_left_out_are_reported() -> None:
     assert plan.has_errors
 
 
+@pytest.mark.req("LI-04")
+def test_a_unit_without_a_way_out_is_refused_when_later_stops_exist() -> None:
+    lines = [
+        {"article": box((60, 40, 40)), "stop_id": "S1"},
+        {"article": box((60, 40, 40)), "stop_id": "S2"},
+    ]
+    plan = build(lines, SIDE_DOOR_VAN, stops=2)
+    assert errors(plan) == []
+    # The last stop may sit without a way out; stop 1 must lie within the side door's span.
+    first_stop = [p for p in plan.placements if p.unit_id.startswith("L0")]
+    assert all(p.position.x_cm >= 100 for p in first_stop)
+
+
+@pytest.mark.req("RE-01")
+def test_a_semi_trailer_is_loaded_with_its_tractor() -> None:
+    plan = build(
+        [
+            {
+                "article": box((120, 100, 100), 500, packaging={"type": "wooden_crate"}),
+                "quantity": 10,
+            }
+        ],
+        TRAILER,
+        tractor=TRACTOR,
+    )
+    assert len(plan.placements) == 10
+    assert errors(plan) == []
+    with pytest.raises(ValueError, match="semi-trailer"):
+        build([{"article": box((60, 40, 40))}], TRUCK, tractor=TRACTOR)
+
+
 # --- OP-07: every plan passes the validator -------------------------------------------------
+
+
+DANGEROUS = (
+    {"un_number": "1203", "adr_class": "3", "labels": ["3"]},
+    {"un_number": "1830", "adr_class": "8", "labels": ["8"]},
+    {"un_number": "2810", "adr_class": "6.1", "labels": ["6.1"]},
+    {"un_number": "3480", "adr_class": "9", "labels": ["9A"]},
+    {"un_number": "1263", "adr_class": "3", "labels": [], "limited_quantity": True},
+    {"un_number": "0081", "adr_class": "1", "labels": ["1"], "classification_code": "1.1D"},
+    {"un_number": "0012", "adr_class": "1", "labels": ["1.4"], "classification_code": "1.4S"},
+)
 
 
 @st.composite
 def articles(draw: st.DrawFn) -> dict[str, Any]:
     size = (draw(st.integers(20, 160)), draw(st.integers(20, 120)), draw(st.integers(10, 120)))
     mass = draw(st.integers(1, 400))
-    category = draw(st.sampled_from(["general", "food", "chemical", "textile", "glass",
-                                     "furniture", "liquid"]))  # fmt: skip
+    category = draw(
+        st.sampled_from(
+            [
+                "general",
+                "food",
+                "chemical",
+                "textile",
+                "glass",
+                "furniture",
+                "liquid",
+                "pharmaceutical",
+            ]
+        )
+    )
     extra: dict[str, Any] = {}
-    packaging = draw(st.sampled_from(["none", "single_wall_carton", "double_wall_carton",
-                                      "wooden_crate", "unknown"]))  # fmt: skip
+    packaging = draw(
+        st.sampled_from(
+            ["none", "single_wall_carton", "double_wall_carton", "wooden_crate", "unknown"]
+        )
+    )
     extra["packaging"] = {"type": packaging}
     if draw(st.booleans()):
         extra["stacking"] = {"max_levels": draw(st.integers(1, 4))}
-    kind = draw(st.sampled_from(["box", "box", "box", "pallet", "cylinder"]))
+        if extra["stacking"]["max_levels"] > 1 and draw(st.booleans()):
+            extra["stacking"]["max_load_on_top_kg"] = draw(st.integers(1, 800))
+    if draw(st.integers(0, 4)) == 0:
+        extra["mass_source"] = "estimated"
+        extra["mass_low_kg"] = max(1, mass // 2)
     article = box(size, mass, (category,), **extra)
+    if draw(st.integers(0, 4)) == 0:
+        article["center_of_gravity"] = {
+            "x_cm": size[0] * draw(st.floats(0.2, 0.8)),
+            "y_cm": size[1] / 2,
+            "z_cm": size[2] / 2,
+        }
+    if draw(st.integers(0, 5)) == 0:
+        low, high = draw(st.sampled_from([(-25, -15), (0, 8), (2, 8), (2, 25), (-25, 8)]))
+        article["contents"] = {
+            "fragility": "low",
+            "categories": ["food"],
+            "temperature_min_c": low,
+            "temperature_max_c": high,
+        }
+    if draw(st.integers(0, 5)) == 0:
+        article["dangerous_goods"] = dict(draw(st.sampled_from(DANGEROUS)))
+        article["contents"] = {"fragility": "low", "categories": []}
+    kind = draw(
+        st.sampled_from(
+            [
+                "box",
+                "box",
+                "box",
+                "pallet",
+                "cylinder",
+                "lying",
+                "bag",
+                "ibc",
+                "machine",
+                "roll_cage",
+                "long_goods",
+            ]
+        )
+    )
+    dims = {"length_cm": size[0], "width_cm": size[1], "height_cm": size[2]}
     if kind == "pallet":
-        article["shape"] = {"kind": "pallet", "pallet_type": "eur",
-                            "size": {"length_cm": 120, "width_cm": 80,
-                                     "height_cm": draw(st.integers(20, 100))}}  # fmt: skip
+        article["shape"] = {
+            "kind": "pallet",
+            "pallet_type": "eur",
+            "size": {"length_cm": 120, "width_cm": 80, "height_cm": draw(st.integers(20, 100))},
+        }
         article["packaging"] = {"type": "none"}
-    elif kind == "cylinder":
+        article.pop("center_of_gravity", None)
+    elif kind in ("cylinder", "lying"):
         article["shape"] = {
             "kind": "cylinder",
             "diameter_cm": draw(st.integers(30, 80)),
             "length_cm": draw(st.integers(30, 100)),
-            "axis": "vertical",
+            "axis": "vertical" if kind == "cylinder" else "longitudinal",
         }
         article["packaging"] = {"type": "drum"}
+        article.pop("center_of_gravity", None)
+    elif kind in ("bag", "ibc", "machine", "roll_cage"):
+        article["shape"] = {"kind": kind, "size": dims}
+        article["packaging"] = {"type": "none"}
+    elif kind == "long_goods":
+        article["shape"] = {
+            "kind": "long_goods",
+            "size": {
+                "length_cm": max(size) + 100,
+                "width_cm": min(size[:2]),
+                "height_cm": min(size[2], min(size[:2])),
+            },
+        }
+        article["packaging"] = {"type": "none"}
+        article.pop("center_of_gravity", None)
     return article
 
 
+VARIANTS = (
+    (VAN, None),
+    (TRUCK, None),
+    (SIDE_DOOR_VAN, None),
+    (ZONED, None),
+    (REEFER, None),
+    (TRAILER, TRACTOR),
+)
+
+
 @st.composite
-def instances(draw: st.DrawFn) -> tuple[list[dict[str, Any]], dict[str, Any], int]:
+def instances(
+    draw: st.DrawFn,
+) -> tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None]:
     stops = draw(st.integers(0, 3))
     lines = []
     for _ in range(draw(st.integers(1, 8))):
@@ -182,17 +313,25 @@ def instances(draw: st.DrawFn) -> tuple[list[dict[str, Any]], dict[str, Any], in
         if stops:
             line["stop_id"] = f"S{draw(st.integers(1, stops))}"
         lines.append(line)
-    return lines, draw(st.sampled_from(VEHICLES)), stops
+    vehicle, tractor = draw(st.sampled_from(VARIANTS))
+    return lines, vehicle, stops, tractor
 
 
 @pytest.mark.req("OP-07")
 @pytest.mark.req("CA-01")
-@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@pytest.mark.req("LI-04")
+@pytest.mark.req("AR-04")
+@pytest.mark.req("ST-01")
+@pytest.mark.req("MA-04")
+@pytest.mark.req("MA-05")
+@pytest.mark.req("EM-03")
+@pytest.mark.req("LO-04")
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(instance=instances(), seed=st.integers(0, 2**31))
 def test_every_plan_passes_the_validator_without_errors(
-    instance: tuple[list[dict[str, Any]], dict[str, Any], int], seed: int
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
 ) -> None:
-    lines, vehicle, stops = instance
-    plan = build(lines, vehicle, stops, seed)
+    lines, vehicle, stops, tractor = instance
+    plan = build(lines, vehicle, stops, seed, tractor)
     assert errors(plan) == []
     assert len(plan.placements) + len(plan.unplaced) == len(plan.units())

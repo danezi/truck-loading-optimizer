@@ -47,6 +47,9 @@ G: Final = 9.80665
 #: The engine keeps this relative margin inside the tipping criterion (rounding only).
 _TIP_MARGIN: Final = 1e-6
 
+#: Relative margin inside mass limits and carton strength (rounding of the other computation).
+_CAPACITY_MARGIN: Final = 1e-9
+
 _FOOD_TAGS: Final = frozenset({Tag.FOOD, Tag.ANIMAL_FEED, Tag.PHARMACEUTICAL,
                                Tag.UNKNOWN_CONTENTS})  # fmt: skip
 _ATP: Final = re.compile(r"^(?:([FRC])([NR])([A-F])|I[NR])$")
@@ -163,8 +166,10 @@ class Hold:
             problem = check(candidate, info)
             if problem is not None:
                 return problem
-        if self.axles.check([*self.placed, candidate]) is not None:
-            return UnplacedReason.AXLE_LOAD
+        weight_problem = self.axles.check([*self.placed, candidate])
+        if weight_problem is not None:
+            weight = weight_problem in ("payload", "gross weight", "gross vehicle weight")
+            return UnplacedReason.PAYLOAD if weight else UnplacedReason.AXLE_LOAD
         return None
 
     def fits_a_door(self, size: tuple[float, float, float]) -> bool:
@@ -284,11 +289,13 @@ class Hold:
                 return UnplacedReason.STACKING
             # Every unit carried counts in full on this one: never below the real share.
             load_n = sum(p.mass_high_kg for p in carried) * G * self._f_dyn
-            if lower_info.mass_limit_kg is not None and load_n > lower_info.mass_limit_kg * G:
+            limit_n = lower_info.mass_limit_kg * G if lower_info.mass_limit_kg is not None else None
+            if limit_n is not None and load_n > limit_n * (1 - _CAPACITY_MARGIN):
                 return UnplacedReason.STACKING
             if has_strength_model(lower.article):
                 upright = lower.rotation.value[5] == "H"
-                if not upright or lower_info.strength_n is None or load_n > lower_info.strength_n:
+                strength = lower_info.strength_n
+                if not upright or strength is None or load_n > strength * (1 - _CAPACITY_MARGIN):
                     return UnplacedReason.PACKAGING_STRENGTH
         return None
 
@@ -367,7 +374,8 @@ class Hold:
             ]
             corridors = self._corridors(target)
             if not corridors:
-                if self._later_stops.get(target.stop, False):
+                # Stricter than the validator: any later unit on board, or still to come.
+                if later or self._later_stops.get(target.stop, False):
                     return UnplacedReason.DELIVERY_ORDER
                 continue
             if later and self._blocked(target, later):

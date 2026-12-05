@@ -70,8 +70,7 @@ def _tare(supports: tuple[Support, Support], tare_kg: float) -> tuple[float, flo
     if a is None and b is None:
         raise NotComputableError("support tares unknown")
     known = a if a is not None else b
-    assert known is not None  # noqa: S101 - one of the two is known
-    if tare_kg - known < 0:
+    if known is None or tare_kg - known < 0:
         raise NotComputableError("support tare above tare")
     return (a, tare_kg - known, 0.0, 0.0) if a is not None else (tare_kg - known, known, 0.0, 0.0)
 
@@ -243,7 +242,12 @@ class AxleModel:
         if full and _worst(payload, low, high, highest=True) > vehicle.weights.payload_kg - _SLACK:
             return "payload"
         if carrier is None:
-            total = payload.plus(_Lin(vehicle.weights.tare_kg, unit_vec(range(0))))
+            # A container or swap body: its own operating masses count in the gross mass.
+            ops = vehicle.operating_masses
+            low = low + [m.mass_min_kg for m in ops]
+            high = high + [m.mass_max_kg for m in ops]
+            coef = tuple(1.0 if i < n_u or i >= size else 0.0 for i in range(len(low)))
+            total = _Lin(vehicle.weights.tare_kg, coef)
             if full and _worst(total, low, high, highest=True) > (
                     vehicle.weights.gross_vehicle_weight_kg - _SLACK):  # fmt: skip
                 return "gross vehicle weight"
@@ -294,7 +298,8 @@ class AxleModel:
 
     def _tractor_loads(self, body: _Body, kingpin: _Lin, start: int, size: int, slack: float
                        ) -> tuple[_Lin, _Lin, _Lin, float]:  # fmt: skip
-        assert self.tractor is not None  # noqa: S101 - called with a tractor only
+        if self.tractor is None:  # pragma: no cover - called with a tractor only
+            raise NotComputableError("no tractor")
         xa, xb = body.supports[0].x_cm, body.supports[1].x_cm
         share = (self.tractor.fifth_wheel_x_cm - xa) / (xb - xa)
         own = [0.0] * size

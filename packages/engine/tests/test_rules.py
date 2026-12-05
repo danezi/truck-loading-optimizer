@@ -259,6 +259,7 @@ def test_a_forbidden_pair_is_never_loaded_together() -> None:
         {"id": "B", "article": box((60, 40, 40), 20, ("glass",))}]})  # fmt: skip
     plan = build_plan(lines, Vehicle.model_validate(TRUCK), RULES, strict, ADR, seed=1)
     assert len(plan.placements) == 1
+    assert errors(plan) == []
 
 
 @pytest.mark.req("AD-04")
@@ -293,7 +294,7 @@ def test_the_engine_strength_is_never_above_the_validator() -> None:
             misaligned=True,
         ).admissible_n
         assert mine is not None
-        assert mine <= theirs + 1e-9
+        assert mine <= theirs
 
 
 @pytest.mark.req("EM-01")

@@ -13,6 +13,7 @@ comes from the injected, seeded generator, and every order is fully determined.
 
 from __future__ import annotations
 
+import math
 import random
 from collections import Counter
 from collections.abc import Callable
@@ -34,7 +35,7 @@ from tlo_domain.plan import (
     ViolationCode,
 )
 from tlo_domain.rules import RuleSet
-from tlo_domain.vehicle import Tractor, Vehicle, ZoneKind
+from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, ZoneKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
@@ -78,9 +79,13 @@ class EngineParameters:
 
 def _order(units: tuple[ExpandedUnit, ...], rng: random.Random, shuffle: bool
            ) -> list[ExpandedUnit]:  # fmt: skip
-    """Later stops first (deep in the body), mandatory first, larger first (LI-04, SA-06)."""
+    """Later stops first (deep in the body), mandatory first, larger first (LI-04, SA-06).
+
+    A unit without a stop stays on board to the end, so it goes deepest of all.
+    """
     ties = {u.id: rng.random() if shuffle else 0.0 for u in units}
-    return sorted(units, key=lambda u: (-(u.stop_sequence or 0), _PRIORITY_RANK[u.priority],
+    return sorted(units, key=lambda u: (-(u.stop_sequence if u.stop_sequence is not None
+                                          else math.inf), _PRIORITY_RANK[u.priority],
                                         -u.article.bounding_box().volume_cm3, ties[u.id],
                                         u.id))  # fmt: skip
 
@@ -168,6 +173,8 @@ def build_plan(
     Example:
         >>> # see packages/engine/tests/test_construct.py
     """
+    if tractor is not None and vehicle.kind is not VehicleKind.SEMI_TRAILER:
+        raise ValueError("a tractor goes only with a semi-trailer")
     rng = random.Random(seed)  # noqa: S311 - reproducible heuristic, not cryptography
     units = load_list.expand()
     ordered = _order(units, rng, parameters.shuffle_ties)
@@ -178,7 +185,8 @@ def build_plan(
     except NotComputableError as error:
         blocked, axles = f"axle loads cannot be checked: {error}", None
     stops = sorted({u.stop_sequence for u in units if u.stop_sequence is not None})
-    later = {s: any(t > s for t in stops) for s in stops}
+    unstopped = any(u.stop_sequence is None for u in units)
+    later = {s: unstopped or any(t > s for t in stops) for s in stops}
     hold = Hold(vehicle, tractor, rules, compatibility, adr, axles, later) if axles else None
     if hold is not None and None in hold.coefficients:
         blocked = "tipping cannot be checked: acceleration coefficients missing"
@@ -203,7 +211,8 @@ def build_plan(
                 UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.DOES_NOT_FIT_VEHICLE)
             )
             continue
-        if not any(hold.fits_a_door(s) for _, s in inside):
+        inside = [(r, s) for r, s in inside if hold.fits_a_door(s)]
+        if not inside:
             unplaced.append(UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.DOES_NOT_FIT_DOOR))
             continue
         candidates = sorted(((scoring(p, s), p, r.value, r, s) for p in points.points
