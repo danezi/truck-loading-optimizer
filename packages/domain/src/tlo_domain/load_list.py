@@ -110,6 +110,10 @@ class DismantledPart(DomainModel):
     quantity: Annotated[int, Strict(), Field(ge=1, le=1000)] = 1
 
 
+#: The value of one unit in the client's own currency (CA-04), never negative.
+UnitValue = Annotated[float, Strict(), Field(ge=0, le=1e12, allow_inf_nan=False)]
+
+
 class LineVariant(StrEnum):
     """Which form of a line is loaded (LI-05)."""
 
@@ -123,7 +127,8 @@ class LoadLine(DomainModel):
     ``group`` is a free grouping such as a customer or a room (LI-04). ``dismantled_parts``
     describe the object taken apart; the engine decides whether dismantling is needed and says
     so (LI-05). The default priority is ``mandatory``: a line nobody marked as optional must be
-    loaded or reported.
+    loaded or reported. ``value`` is the worth of one unit in the client's own currency, used
+    only by the value objective (CA-04); it never affects a safety rule.
     """
 
     id: Identifier
@@ -132,6 +137,7 @@ class LoadLine(DomainModel):
     stop_id: Identifier | None = None
     group: Label | None = None
     priority: Priority = Priority.MANDATORY
+    value: UnitValue | None = None
     position_wishes: tuple[PositionWish, ...] = ()
     remarks: Annotated[str, Strict(), Field(max_length=1000)] | None = None
     dismantled_parts: tuple[DismantledPart, ...] | None = Field(default=None, max_length=100)
@@ -161,7 +167,9 @@ class ExpandedUnit(DomainModel):
 
     ``id`` is stable: ``<line>/<n>`` for the n-th unit of a line (1-based) and
     ``<line>/<n>/<part>/<m>`` for the m-th copy of part ``part`` of the n-th dismantled object.
-    ``remarks`` carries the handling notes of the line to the step card.
+    ``remarks`` carries the handling notes of the line to the step card. ``value`` is the line's
+    value of one unit for an assembled unit; a dismantled part has none (the object is worth its
+    value only when all its parts travel).
     """
 
     id: Annotated[str, Strict(), Field(min_length=3, max_length=300)]
@@ -172,6 +180,7 @@ class ExpandedUnit(DomainModel):
     group: Label | None
     priority: Priority
     position_wishes: tuple[PositionWish, ...]
+    value: UnitValue | None = None
     remarks: Annotated[str, Strict(), Field(max_length=1000)] | None
     variant: LineVariant
 
@@ -281,6 +290,7 @@ class LoadList(DomainModel):
                 position_wishes=line.position_wishes,
                 remarks=line.remarks,
                 variant=variant,
+                value=line.value if variant is LineVariant.ASSEMBLED else None,
             )
 
         units: list[ExpandedUnit] = []

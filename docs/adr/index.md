@@ -25,3 +25,4 @@ a safety rule needs a new ADR.
 | [0016](0016-cargo-rules.md) | Delivery order, ADR, food and temperature rules | accepted |
 | [0017](0017-tipping-blocking-voids.md) | Tipping, wall blocking, voids and the decision-support notice | accepted |
 | [0018](0018-conservative-constructive-engine.md) | A conservative constructive engine | accepted |
+| [0019](0019-objectives-and-priorities.md) | Objectives, priority classes and unit value | accepted |

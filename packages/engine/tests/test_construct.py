@@ -309,7 +309,11 @@ def instances(
     stops = draw(st.integers(0, 3))
     lines = []
     for _ in range(draw(st.integers(1, 8))):
-        line: dict[str, Any] = {"article": draw(articles()), "quantity": draw(st.integers(1, 6))}
+        line: dict[str, Any] = {
+            "article": draw(articles()),
+            "quantity": draw(st.integers(1, 6)),
+            "priority": draw(st.sampled_from(["mandatory", "desired", "optional"])),
+        }
         if stops:
             line["stop_id"] = f"S{draw(st.integers(1, stops))}"
         lines.append(line)
@@ -335,3 +339,43 @@ def test_every_plan_passes_the_validator_without_errors(
     plan = build(lines, vehicle, stops, seed, tractor)
     assert errors(plan) == []
     assert len(plan.placements) + len(plan.unplaced) == len(plan.units())
+
+
+@pytest.mark.req("CA-06")
+@pytest.mark.req("OP-06")
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(instance=instances(), seed=st.integers(0, 2**31))
+def test_every_unplaced_unit_has_a_typed_reason_and_its_detail(
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
+) -> None:
+    lines, vehicle, stops, tractor = instance
+    plan = build(lines, vehicle, stops, seed, tractor)
+    for item in plan.unplaced:
+        assert isinstance(item.reason, UnplacedReason)
+        assert item.detail
+        assert item.requirement_ids
+
+
+@pytest.mark.req("SA-06")
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(instance=instances(), seed=st.integers(0, 2**31))
+def test_optional_units_never_take_the_place_of_mandatory_ones(
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
+) -> None:
+    lines, vehicle, stops, tractor = instance
+    mandatory_only = [ln for ln in lines if ln["priority"] == "mandatory"]
+    if not mandatory_only:
+        return
+    with_all = build(lines, vehicle, stops, seed, tractor)
+    alone = build(mandatory_only, vehicle, stops, seed, tractor)
+
+    # Lines keep their identifiers only by position, so compare by line content.
+    def loaded(plan: Any, source: list[dict[str, Any]]) -> list[tuple[str, int]]:
+        index = {f"L{i}": source[i] for i in range(len(source))}
+        return sorted(
+            (repr(index[p.unit_id.split("/")[0]]), int(p.unit_id.split("/")[1]))
+            for p in plan.placements
+            if index[p.unit_id.split("/")[0]]["priority"] == "mandatory"
+        )
+
+    assert loaded(with_all, lines) == loaded(alone, mandatory_only)

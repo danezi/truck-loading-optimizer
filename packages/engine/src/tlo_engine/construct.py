@@ -18,6 +18,7 @@ import random
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Final
 
 from tlo_domain.adr import AdrTables
@@ -41,7 +42,14 @@ from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
 from tlo_engine.hold import Hold
 
-__all__ = ["ENGINE_VERSION", "EngineParameters", "Scoring", "build_plan", "default_scoring"]
+__all__ = [
+    "ENGINE_VERSION",
+    "EngineParameters",
+    "Objective",
+    "Scoring",
+    "build_plan",
+    "default_scoring",
+]
 
 #: Version recorded in every plan's provenance (OP-05).
 ENGINE_VERSION: Final = "0.1.0"
@@ -55,6 +63,21 @@ Scoring = Callable[[Point, Size], tuple[float, ...]]
 _PRIORITY_RANK: Final = {Priority.MANDATORY: 0, Priority.DESIRED: 1, Priority.OPTIONAL: 2}
 
 
+class Objective(StrEnum):
+    """What the engine maximises among the units it may leave out (CA-04).
+
+    Mandatory units always come first, then desired, then optional ones (SA-06); the objective
+    orders the units within each priority class. When the payload cannot carry all the units of
+    a class, the objective is weighed per kilogram instead (payload-aware pre-selection).
+    """
+
+    COUNT = "count"
+    VOLUME = "volume"
+    WEIGHT = "weight"
+    VALUE = "value"
+    PRIORITY = "priority"
+
+
 def default_scoring(point: Point, size: Size) -> tuple[float, ...]:
     """Fill from the headboard, then low, then from the left (x, z, y)."""
     del size
@@ -66,28 +89,48 @@ class EngineParameters:
     """Settings of a run, recorded in the plan's provenance (OP-05, CA-04).
 
     Attributes:
+        objective: What to maximise within each priority class.
         shuffle_ties: Break ties between equal units with the seeded generator instead of
             their identifiers.
     """
 
+    objective: Objective = Objective.VOLUME
     shuffle_ties: bool = False
 
     def as_parameters(self) -> tuple[Parameter, ...]:
         """The settings as plan parameters, sorted by name."""
-        return (Parameter(name="shuffle_ties", value=str(self.shuffle_ties).lower()),)
+        return (Parameter(name="objective", value=self.objective.value),
+                Parameter(name="shuffle_ties", value=str(self.shuffle_ties).lower()))  # fmt: skip
 
 
-def _order(units: tuple[ExpandedUnit, ...], rng: random.Random, shuffle: bool
-           ) -> list[ExpandedUnit]:  # fmt: skip
-    """Later stops first (deep in the body), mandatory first, larger first (LI-04, SA-06).
+def _gain(unit: ExpandedUnit, objective: Objective, per_kg: bool) -> float:
+    """What loading the unit brings for the objective (higher is better)."""
+    article = unit.article
+    volume = article.bounding_box().volume_cm3
+    mass = article.mass_band_kg[1]
+    if objective is Objective.COUNT:
+        gain = 1.0 / volume if not per_kg else 1.0 / mass
+        return gain
+    if objective is Objective.WEIGHT:
+        return mass
+    if objective is Objective.VALUE:
+        value = unit.value or 0.0
+        return value / mass if per_kg else value
+    return volume / mass if per_kg else volume  # volume, and priority within its class
+
+
+def _order(units: list[ExpandedUnit], objective: Objective, per_kg: bool,
+           ties: random.Random | None) -> list[ExpandedUnit]:  # fmt: skip
+    """Later stops first (deep in the body), then the objective, then ties (LI-04, CA-04).
 
     A unit without a stop stays on board to the end, so it goes deepest of all.
     """
-    ties = {u.id: rng.random() if shuffle else 0.0 for u in units}
+    draws = {
+        u.id: ties.random() if ties is not None else 0.0 for u in sorted(units, key=lambda u: u.id)
+    }
     return sorted(units, key=lambda u: (-(u.stop_sequence if u.stop_sequence is not None
-                                          else math.inf), _PRIORITY_RANK[u.priority],
-                                        -u.article.bounding_box().volume_cm3, ties[u.id],
-                                        u.id))  # fmt: skip
+                                          else math.inf), -_gain(u, objective, per_kg),
+                                        draws[u.id], u.id))  # fmt: skip
 
 
 class _Points:
@@ -130,12 +173,63 @@ class _Points:
         }  # fmt: skip
 
 
-def _reason(counts: Counter[UnplacedReason]) -> UnplacedReason:
-    """The reason that blocked most candidates, preferring any rule over plain lack of space."""
+def _reason(counts: Counter[UnplacedReason]) -> tuple[UnplacedReason, str]:
+    """The reason that blocked most candidates (any rule before lack of space), with counts."""
+    detail = "candidate positions refused: " + ", ".join(
+        f"{r.value} {n}" for r, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].value))
+    )
     rules = [(n, r.value, r) for r, n in counts.items() if r is not UnplacedReason.NO_SPACE]
     if rules:
-        return max(rules)[2]
-    return UnplacedReason.NO_SPACE
+        return max(rules)[2], detail
+    return UnplacedReason.NO_SPACE, detail if counts else "no candidate position"
+
+
+def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: CompatibilityData,
+           scoring: Scoring) -> dict[str, object] | UnplacedUnit:  # fmt: skip
+    """Put one unit at its best feasible candidate, or say why it cannot go anywhere."""
+    interior = hold.vehicle.interior.as_tuple()
+    rotations = allowed_rotations(unit.article, compatibility)
+    if not rotations:
+        return UnplacedUnit(
+            unit_id=unit.id,
+            reason=UnplacedReason.NO_ALLOWED_ROTATION,
+            detail="no orientation is allowed by the shape and the shipper",
+        )
+    sized = [(r, placed_size(unit.article, r)) for r in rotations]
+    inside = [(r, s) for r, s in sized
+              if all(s[i] <= interior[i] + TOLERANCE_CM for i in range(3))]  # fmt: skip
+    if not inside:
+        return UnplacedUnit(
+            unit_id=unit.id,
+            reason=UnplacedReason.DOES_NOT_FIT_VEHICLE,
+            detail="larger than the cargo space in every allowed orientation",
+        )
+    inside = [(r, s) for r, s in inside if hold.fits_a_door(s)]
+    if not inside:
+        return UnplacedUnit(
+            unit_id=unit.id,
+            reason=UnplacedReason.DOES_NOT_FIT_DOOR,
+            detail="passes no opening in any allowed orientation",
+        )
+    candidates = sorted(((scoring(p, s), p, r.value, r, s) for p in points.points
+                         for r, s in inside), key=lambda c: (c[0], c[1], c[2]))  # fmt: skip
+    counts: Counter[UnplacedReason] = Counter()
+    for _, point, _, rotation, size in candidates:
+        problem = hold.reason(unit, rotation, point)
+        if problem is None:
+            placed = Placed(unit.id, unit.article, rotation, point, size, unit.stop_sequence,
+                            len(hold.placed) + 1)  # fmt: skip
+            hold.place(placed)
+            points.add(placed, hold.placed)
+            return {
+                "unit_id": unit.id,
+                "loading_rank": placed.rank,
+                "rotation": rotation.value,
+                "position": {"x_cm": point[0], "y_cm": point[1], "z_cm": point[2]},
+            }
+        counts[problem] += 1
+    reason, detail = _reason(counts)
+    return UnplacedUnit(unit_id=unit.id, reason=reason, detail=detail)
 
 
 def build_plan(
@@ -175,10 +269,9 @@ def build_plan(
     """
     if tractor is not None and vehicle.kind is not VehicleKind.SEMI_TRAILER:
         raise ValueError("a tractor goes only with a semi-trailer")
-    rng = random.Random(seed)  # noqa: S311 - reproducible heuristic, not cryptography
     units = load_list.expand()
-    ordered = _order(units, rng, parameters.shuffle_ties)
-    placements, unplaced = [], []
+    placements: list[dict[str, object]] = []
+    unplaced: list[UnplacedUnit] = []
     blocked: str | None = None
     try:
         axles = AxleModel(vehicle, tractor, rules)
@@ -190,49 +283,38 @@ def build_plan(
     hold = Hold(vehicle, tractor, rules, compatibility, adr, axles, later) if axles else None
     if hold is not None and None in hold.coefficients:
         blocked = "tipping cannot be checked: acceleration coefficients missing"
-    points = _Points(vehicle)
-    interior = vehicle.interior.as_tuple()
-    for unit in ordered:
-        if hold is None or blocked is not None:
-            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.MISSING_DATA,
-                                         detail=blocked))  # fmt: skip
-            continue
-        rotations = allowed_rotations(unit.article, compatibility)
-        sized = [(r, placed_size(unit.article, r)) for r in rotations]
-        if not rotations:
-            unplaced.append(
-                UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.NO_ALLOWED_ROTATION)
-            )
-            continue
-        inside = [(r, s) for r, s in sized
-                  if all(s[i] <= interior[i] + TOLERANCE_CM for i in range(3))]  # fmt: skip
-        if not inside:
-            unplaced.append(
-                UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.DOES_NOT_FIT_VEHICLE)
-            )
-            continue
-        inside = [(r, s) for r, s in inside if hold.fits_a_door(s)]
-        if not inside:
-            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=UnplacedReason.DOES_NOT_FIT_DOOR))
-            continue
-        candidates = sorted(((scoring(p, s), p, r.value, r, s) for p in points.points
-                             for r, s in inside), key=lambda c: (c[0], c[1], c[2]))  # fmt: skip
-        counts: Counter[UnplacedReason] = Counter()
-        for _, point, _, rotation, size in candidates:
-            problem = hold.reason(unit, rotation, point)
-            if problem is None:
-                placed = Placed(unit.id, unit.article, rotation, point, size,
-                                unit.stop_sequence, len(hold.placed) + 1)  # fmt: skip
-                hold.place(placed)
-                points.add(placed, hold.placed)
-                placements.append({"unit_id": unit.id, "loading_rank": placed.rank,
-                                   "rotation": rotation.value,
-                                   "position": {"x_cm": point[0], "y_cm": point[1],
-                                                "z_cm": point[2]}})  # fmt: skip
-                break
-            counts[problem] += 1
-        else:
-            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=_reason(counts)))
+    if hold is None or blocked is not None:
+        unplaced = [UnplacedUnit(unit_id=u.id, reason=UnplacedReason.MISSING_DATA, detail=blocked)
+                    for u in units]  # fmt: skip
+    else:
+        points = _Points(vehicle)
+        for priority in (Priority.MANDATORY, Priority.DESIRED, Priority.OPTIONAL):
+            group = [u for u in units if u.priority is priority]
+            if not group:
+                continue
+            # Each class draws its own ties, so earlier classes never depend on later ones.
+            ties = (random.Random(f"{seed}:{priority.value}")  # noqa: S311 - reproducible
+                    if parameters.shuffle_ties else None)  # fmt: skip
+            left_kg = vehicle.weights.payload_kg - sum(p.mass_high_kg for p in hold.placed)
+            tight = sum(u.article.mass_band_kg[1] for u in group) > left_kg
+            ordered = _order(group, parameters.objective, tight, ties)
+            for unit in ordered:
+                mass = unit.article.mass_band_kg[1]
+                if tight and priority is not Priority.MANDATORY and mass > left_kg:
+                    unplaced.append(
+                        UnplacedUnit(
+                            unit_id=unit.id,
+                            reason=UnplacedReason.PAYLOAD,
+                            detail=f"needs {mass:g} kg, {max(left_kg, 0):g} kg of payload left",
+                        )
+                    )
+                    continue
+                outcome = _place(unit, hold, points, compatibility, scoring)
+                if isinstance(outcome, UnplacedUnit):
+                    unplaced.append(outcome)
+                else:
+                    placements.append(outcome)
+                    left_kg -= mass
     violations = list(estimated_data_violations(units))
     by_id = {u.id: u for u in units}
     missing = sorted(u.unit_id for u in unplaced
@@ -245,10 +327,11 @@ def build_plan(
     provenance = Provenance(
         engine_version=ENGINE_VERSION, rule_set_id=rules.id, rule_set_version=rules.version,
         compatibility_id=compatibility.id, compatibility_version=compatibility.version,
-        seed=seed, objective="count", parameters=parameters.as_parameters(),
+        seed=seed, objective=parameters.objective.value, parameters=parameters.as_parameters(),
     )  # fmt: skip
     return LoadPlan.model_validate({
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,
-        "placements": placements, "unplaced": unplaced, "violations": violations,
+        "placements": placements, "unplaced": sorted(unplaced, key=lambda u: u.unit_id),
+        "violations": violations,
         "provenance": provenance,
     })  # fmt: skip

@@ -7,9 +7,22 @@ every hard constraint (:mod:`tlo_engine.hold`); the validator re-checks every pl
 
 from tlo_domain import describe
 
-from tlo_engine.construct import EngineParameters, Scoring, build_plan, default_scoring
+from tlo_engine.construct import (
+    EngineParameters,
+    Objective,
+    Scoring,
+    build_plan,
+    default_scoring,
+)
 
-__all__ = ["EngineParameters", "Scoring", "build_plan", "component_name", "default_scoring"]
+__all__ = [
+    "EngineParameters",
+    "Objective",
+    "Scoring",
+    "build_plan",
+    "component_name",
+    "default_scoring",
+]
 __version__ = "0.1.0"
 
 
