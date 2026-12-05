@@ -48,6 +48,7 @@ from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, ZoneKind
 from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
 from tlo_engine.hold import Hold
+from tlo_engine.search import Candidate, Score, SearchSpace, search
 from tlo_engine.walls import WallLayout, choose_layout
 
 __all__ = [
@@ -61,7 +62,7 @@ __all__ = [
 ]
 
 #: Version recorded in every plan's provenance (OP-05).
-ENGINE_VERSION: Final = "0.3.0"
+ENGINE_VERSION: Final = "0.4.0"
 
 Point = tuple[float, float, float]
 Size = tuple[float, float, float]
@@ -101,6 +102,10 @@ class Builder(StrEnum):
 #: Shortest run of identical units built as a wall.
 MIN_WALL_RUN: Final = 2
 
+#: Bounds of the search settings, so that a request cannot ask for unbounded work.
+MAX_STARTS: Final = 100
+MAX_ITERATIONS: Final = 100_000
+
 
 def default_scoring(point: Point, size: Size) -> tuple[float, ...]:
     """Fill from the headboard, then low, then from the left (x, z, y)."""
@@ -117,22 +122,51 @@ class EngineParameters:
         shuffle_ties: Break ties between equal units with the seeded generator instead of
             their identifiers.
         builder: How each priority class is built.
+        starts: Starts of the improvement search, the constructive one included (ADR-0021).
+        iterations: Iterations of the adaptive large neighbourhood search; 0 keeps the
+            constructive plan.
+        time_budget_s: Optional wall-clock budget of the search (s); needs a clock passed to
+            :func:`build_plan`. The clock is read between rebuilds, so the run can exceed the
+            budget by the rebuild in progress and the final rebuild of the best candidate.
+            The plan records the starts and iterations actually run, so that its placements
+            can be recomputed without the clock.
     """
 
     objective: Objective = Objective.VOLUME
     shuffle_ties: bool = False
     builder: Builder = Builder.BEST
+    starts: int = 1
+    iterations: int = 0
+    time_budget_s: float | None = None
 
     def __post_init__(self) -> None:
-        """Accept an objective or builder given as text and refuse an unknown one at once."""
+        """Accept an objective or builder given as text and refuse unknown or bad values."""
         object.__setattr__(self, "objective", Objective(self.objective))
         object.__setattr__(self, "builder", Builder(self.builder))
+        if not 1 <= self.starts <= MAX_STARTS:
+            raise ValueError(f"starts must be between 1 and {MAX_STARTS}")
+        if not 0 <= self.iterations <= MAX_ITERATIONS:
+            raise ValueError(f"iterations must be between 0 and {MAX_ITERATIONS}")
+        budget = self.time_budget_s
+        if budget is not None and not (math.isfinite(budget) and budget > 0):
+            raise ValueError("the time budget must be a positive number of seconds")
+
+    @property
+    def searches(self) -> bool:
+        """True when the improvement search runs (more than one start or any iteration)."""
+        return self.starts > 1 or self.iterations > 0
 
     def as_parameters(self) -> tuple[Parameter, ...]:
         """The settings as plan parameters, sorted by name."""
-        return (Parameter(name="builder", value=self.builder.value),
-                Parameter(name="objective", value=self.objective.value),
-                Parameter(name="shuffle_ties", value=str(self.shuffle_ties).lower()))  # fmt: skip
+        result = [Parameter(name="builder", value=self.builder.value),
+                  Parameter(name="objective", value=self.objective.value),
+                  Parameter(name="shuffle_ties", value=str(self.shuffle_ties).lower())]  # fmt: skip
+        if self.searches:
+            result += [Parameter(name="iterations", value=str(self.iterations)),
+                       Parameter(name="starts", value=str(self.starts))]  # fmt: skip
+            if self.time_budget_s is not None:
+                result.append(Parameter(name="time_budget_s", value=repr(self.time_budget_s)))
+        return tuple(sorted(result, key=lambda p: p.name))
 
 
 def _gain(unit: ExpandedUnit, objective: Objective, per_kg: bool) -> float:
@@ -282,15 +316,20 @@ def _record(unit: ExpandedUnit, rotation: Rotation, point: Point, size: Size, ho
 
 
 def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: CompatibilityData,
-           scoring: Scoring) -> dict[str, object] | UnplacedUnit:  # fmt: skip
-    """Put one unit at its best feasible candidate, or say why it cannot go anywhere."""
+           scoring: Scoring, preferred: Rotation | None = None
+           ) -> dict[str, object] | UnplacedUnit:  # fmt: skip
+    """Put one unit at its best feasible candidate, or say why it cannot go anywhere.
+
+    ``preferred`` (set by the improvement search) wins ties between rotations at one point.
+    """
     inside = _options(unit, hold, compatibility)
     if isinstance(inside, UnplacedUnit):
         return inside
-    candidates = sorted(((scoring(p, s), p, r.value, r, s) for p in points.points
-                         for r, s in inside), key=lambda c: (c[0], c[1], c[2]))  # fmt: skip
+    candidates = sorted(((scoring(p, s), p, r is not preferred, r.value, r, s)
+                         for p in points.points for r, s in inside),
+                        key=lambda c: (c[0], c[1], c[2], c[3]))  # fmt: skip
     counts: Counter[UnplacedReason] = Counter()
-    for _, point, _, rotation, size in candidates:
+    for _, point, _, _, rotation, size in candidates:
         problem = hold.reason(unit, rotation, point)
         if problem is None:
             return _record(unit, rotation, point, size, hold, points)
@@ -336,7 +375,8 @@ class _Outcome:
 
 def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, hold: Hold,
                  points: _Points, compatibility: CompatibilityData, scoring: Scoring,
-                 tight: bool, left_kg: float) -> _Outcome:  # fmt: skip
+                 tight: bool, left_kg: float, preferred: dict[str, Rotation]
+                 ) -> _Outcome:  # fmt: skip
     """Load one priority class in order, with walls for runs of identical units if asked."""
     placements: list[dict[str, object]] = []
     unplaced: list[UnplacedUnit] = []
@@ -370,7 +410,7 @@ def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, h
                 outcome = _record(unit, layout.rotation, point, layout.size, hold, points)
                 break
         if outcome is None:
-            outcome = _place(unit, hold, points, compatibility, scoring)
+            outcome = _place(unit, hold, points, compatibility, scoring, preferred.get(unit.id))
         if isinstance(outcome, UnplacedUnit):
             unplaced.append(outcome)
         else:
@@ -402,8 +442,8 @@ def _score(outcome: _Outcome, priority: Priority, objective: Objective,
 
 def _choose(ordered: list[ExpandedUnit], priority: Priority, parameters: EngineParameters,
             hold: Hold, points: _Points, compatibility: CompatibilityData, scoring: Scoring,
-            tight: bool, left_kg: float, by_id: dict[str, ExpandedUnit]
-            ) -> tuple[Builder, _Outcome]:  # fmt: skip
+            tight: bool, left_kg: float, by_id: dict[str, ExpandedUnit],
+            preferred: dict[str, Rotation]) -> tuple[Builder, _Outcome]:  # fmt: skip
     """Build a class with the requested builder; with ``best``, both ways, keep the better.
 
     Both attempts start from the same state (the units on board and the extreme points); the
@@ -413,7 +453,7 @@ def _choose(ordered: list[ExpandedUnit], priority: Priority, parameters: EngineP
 
     def run(builder: Builder) -> _Outcome:
         return _build_class(ordered, priority, builder is Builder.WALLS, hold, points,
-                            compatibility, scoring, tight, left_kg)  # fmt: skip
+                            compatibility, scoring, tight, left_kg, preferred)  # fmt: skip
 
     if parameters.builder is not Builder.BEST:
         return parameters.builder, run(parameters.builder)
@@ -430,6 +470,155 @@ def _choose(ordered: list[ExpandedUnit], priority: Priority, parameters: EngineP
     return Builder.EXTREME_POINTS, first
 
 
+_CLASSES: Final = (Priority.MANDATORY, Priority.DESIRED, Priority.OPTIONAL)
+
+
+@dataclass
+class _Built:
+    """One constructive run: what it placed and left out, and the orders it used."""
+
+    placements: list[dict[str, object]]
+    unplaced: list[UnplacedUnit]
+    used: dict[Priority, Builder]
+    orders: tuple[tuple[str, ...], ...]
+    placed: list[Placed]
+
+
+@dataclass(frozen=True)
+class _Setup:
+    """The inputs of a run that do not change between constructive runs."""
+
+    units: tuple[ExpandedUnit, ...]
+    vehicle: Vehicle
+    tractor: Tractor | None
+    rules: RuleSet
+    compatibility: CompatibilityData
+    adr: AdrTables
+    axles: AxleModel
+    seed: int
+    scoring: Scoring
+    parameters: EngineParameters
+
+
+def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
+    """Build every class in turn; ``candidate`` overrides the orders and prefers rotations."""
+    units, vehicle, parameters = setup.units, setup.vehicle, setup.parameters
+    hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
+                {})  # fmt: skip
+    points = _Points(vehicle)
+    by_id = {u.id: u for u in units}
+    preferred = candidate.preferred_map() if candidate is not None else {}
+    built = _Built([], [], {}, (), [])
+    orders: list[tuple[str, ...]] = []
+    for index, priority in enumerate(_CLASSES):
+        group = [u for u in units if u.priority is priority]
+        hold.set_later_stops(_later_stops([u for u in units if u.priority in
+                                           _CLASSES[: index + 1]]))  # fmt: skip
+        # Each class draws its own ties, so earlier classes never depend on later ones.
+        ties = (random.Random(f"{setup.seed}:{priority.value}")  # noqa: S311 - reproducible
+                if parameters.shuffle_ties else None)  # fmt: skip
+        left_kg = vehicle.weights.payload_kg - sum(p.mass_high_kg for p in hold.placed)
+        tight = sum(u.article.mass_band_kg[1] for u in group) > left_kg
+        if candidate is not None:
+            ordered = [by_id[i] for i in candidate.orders[index]]
+        else:
+            ordered = _order(group, parameters.objective, tight, ties)
+        orders.append(tuple(u.id for u in ordered))
+        if not ordered:
+            continue
+        choice, outcome = _choose(ordered, priority, parameters, hold, points,
+                                  setup.compatibility, setup.scoring, tight, left_kg, by_id,
+                                  preferred)  # fmt: skip
+        built.used[priority] = choice
+        built.placements += outcome.placements
+        built.unplaced += outcome.unplaced
+    built.orders = tuple(orders)
+    built.placed = list(hold.placed)
+    return built
+
+
+def _plan_score(built: _Built, setup: _Setup, by_id: dict[str, ExpandedUnit]) -> Score:
+    """Score of a whole plan for the search: higher is better (CA-04, ADR-0021).
+
+    In order: mandatory units loaded, then the objective over the mandatory, desired and
+    optional units in turn (SA-06), then the secondary criteria: a low and laterally centred
+    centre of gravity, a short loading length (few gaps), and compact groups. Secondary figures
+    are rounded to the millimetre, so that rounding noise is never taken for an improvement.
+    """
+    objective = setup.parameters.objective
+    loaded = {p.unit_id: p for p in built.placed}
+
+    def gain(priority: Priority) -> float:
+        units = [by_id[i] for i in loaded if by_id[i].priority is priority]
+        if objective is Objective.COUNT:
+            return float(len(units))
+        if objective is Objective.WEIGHT:
+            return math.fsum(u.article.mass_band_kg[1] for u in units)
+        if objective is Objective.VALUE:
+            return math.fsum(u.value or 0.0 for u in units)
+        return math.fsum(u.article.bounding_box().volume_cm3 for u in units)
+
+    placed = built.placed
+    mass = math.fsum(p.mass_high_kg for p in placed)
+    if mass > 0:
+        cog_z = math.fsum(p.mass_high_kg * (p.low[2] + p.size[2] / 2) for p in placed) / mass
+        cog_y = math.fsum(p.mass_high_kg * (p.low[1] + p.size[1] / 2) for p in placed) / mass
+    else:
+        cog_z, cog_y = 0.0, setup.vehicle.interior.width_cm / 2
+    offset = abs(cog_y - setup.vehicle.interior.width_cm / 2)
+    length = max((p.high[0] for p in placed), default=0.0)
+    spans: dict[str, tuple[float, float]] = {}
+    for p in placed:
+        group = by_id[p.unit_id].group
+        if group is not None:
+            low, high = spans.get(group, (math.inf, -math.inf))
+            spans[group] = (min(low, p.low[0]), max(high, p.high[0]))
+    spread = math.fsum(high - low for low, high in spans.values())
+    mandatory = sum(1 for i in loaded if by_id[i].priority is Priority.MANDATORY)
+    return (float(mandatory), gain(Priority.MANDATORY), gain(Priority.DESIRED),
+            gain(Priority.OPTIONAL), -round(cog_z, 1), -round(offset, 1), -round(length, 1),
+            -round(spread, 1))  # fmt: skip
+
+
+def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
+             ) -> tuple[_Built, list[Parameter]]:  # fmt: skip
+    """Run the multi-start ALNS from the constructive run and return the best run (ADR-0021)."""
+    parameters = setup.parameters
+    by_id = {u.id: u for u in setup.units}
+    hold = Hold(setup.vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr,
+                setup.axles, {})  # fmt: skip
+    rotations: dict[str, tuple[Rotation, ...]] = {}
+    for unit in setup.units:
+        options = _options(unit, hold, setup.compatibility)
+        # Only rotations that fit the cargo space and a door are worth a rebuild.
+        rotations[unit.id] = () if isinstance(options, UnplacedUnit) else tuple(
+            r for r, _ in options)  # fmt: skip
+    space = SearchSpace(stop_of={u.id: u.stop_sequence for u in setup.units},
+                        rotations=rotations)  # fmt: skip
+    initial = Candidate(orders=first.orders)
+
+    def evaluate(candidate: Candidate) -> tuple[Score, list[str]]:
+        # Runs are not kept: the best candidate is rebuilt at the end, identically, so that
+        # memory does not grow with the number of iterations.
+        built = first if candidate == initial else _construct(setup, candidate)
+        return _plan_score(built, setup, by_id), [u.unit_id for u in built.unplaced]
+
+    budget, started = parameters.time_budget_s, clock() if clock is not None else 0.0
+
+    def out_of_time() -> bool:
+        if budget is None or clock is None:
+            return False
+        return clock() - started >= budget
+
+    rng = random.Random(f"{setup.seed}:search")  # noqa: S311 - reproducible by design
+    outcome = search(initial, evaluate, space, rng, starts=parameters.starts,
+                     iterations=parameters.iterations, out_of_time=out_of_time)  # fmt: skip
+    extra = [Parameter(name="starts_run", value=str(outcome.starts_run)),
+             Parameter(name="iterations_run", value=str(outcome.iterations_run))]  # fmt: skip
+    best = first if outcome.candidate == initial else _construct(setup, outcome.candidate)
+    return best, extra
+
+
 def build_plan(
     load_list: LoadList,
     vehicle: Vehicle,
@@ -442,8 +631,9 @@ def build_plan(
     scoring: Scoring = default_scoring,
     parameters: EngineParameters = EngineParameters(),
     name: str = "plan",
+    clock: Callable[[], float] | None = None,
 ) -> LoadPlan:
-    """Build a load plan with extreme points and walls (CA-01, OP-05, OP-07).
+    """Build a load plan: constructive heuristics, then the optional search (CA-01, OP-05).
 
     Args:
         load_list: The units to load.
@@ -456,53 +646,52 @@ def build_plan(
         scoring: Orders candidate positions; lower is better.
         parameters: Run settings, recorded in the provenance.
         name: Name of the plan.
+        clock: Seconds from any fixed origin (e.g. ``time.monotonic``); needed only with a
+            time budget, and injected so that the engine does no hidden I/O.
 
     Returns:
         The plan: placements in loading order, every other unit unplaced with a typed reason,
         and the violations the plan itself must carry (estimated data, mandatory units left
         out). Every placement passes the engine's own checks; the validator re-checks them.
 
+    Raises:
+        ValueError: For a tractor with a vehicle that is not a semi-trailer, or a time budget
+            without a clock.
+
     Example:
-        >>> # see packages/engine/tests/test_construct.py
+        >>> # see packages/engine/tests/test_construct.py and test_search.py
     """
     if tractor is not None and vehicle.kind is not VehicleKind.SEMI_TRAILER:
         raise ValueError("a tractor goes only with a semi-trailer")
+    if parameters.time_budget_s is not None and clock is None:
+        raise ValueError("a time budget needs a clock")
     units = load_list.expand()
+    by_id = {u.id: u for u in units}
     placements: list[dict[str, object]] = []
     unplaced: list[UnplacedUnit] = []
     used: dict[Priority, Builder] = {}
-    by_id = {u.id: u for u in units}
+    extra: list[Parameter] = []
     blocked: str | None = None
     try:
         axles = AxleModel(vehicle, tractor, rules)
     except NotComputableError as error:
         blocked, axles = f"axle loads cannot be checked: {error}", None
-    hold = Hold(vehicle, tractor, rules, compatibility, adr, axles, {}) if axles else None
-    if hold is not None and None in hold.coefficients:
+    if axles is not None and None in Hold(vehicle, tractor, rules, compatibility, adr, axles,
+                                          {}).coefficients:  # fmt: skip
         blocked = "tipping cannot be checked: acceleration coefficients missing"
-    if hold is None or blocked is not None:
+    if axles is None or blocked is not None:
         unplaced = [UnplacedUnit(unit_id=u.id, reason=UnplacedReason.MISSING_DATA, detail=blocked)
                     for u in units]  # fmt: skip
+        if parameters.searches:
+            extra = [Parameter(name="starts_run", value="0"),
+                     Parameter(name="iterations_run", value="0")]  # fmt: skip
     else:
-        points = _Points(vehicle)
-        classes = (Priority.MANDATORY, Priority.DESIRED, Priority.OPTIONAL)
-        for index, priority in enumerate(classes):
-            group = [u for u in units if u.priority is priority]
-            if not group:
-                continue
-            hold.set_later_stops(_later_stops([u for u in units if u.priority in
-                                               classes[: index + 1]]))  # fmt: skip
-            # Each class draws its own ties, so earlier classes never depend on later ones.
-            ties = (random.Random(f"{seed}:{priority.value}")  # noqa: S311 - reproducible
-                    if parameters.shuffle_ties else None)  # fmt: skip
-            left_kg = vehicle.weights.payload_kg - sum(p.mass_high_kg for p in hold.placed)
-            tight = sum(u.article.mass_band_kg[1] for u in group) > left_kg
-            ordered = _order(group, parameters.objective, tight, ties)
-            choice, outcome = _choose(ordered, priority, parameters, hold, points, compatibility,
-                                      scoring, tight, left_kg, by_id)  # fmt: skip
-            used[priority] = choice
-            placements += outcome.placements
-            unplaced += outcome.unplaced
+        setup = _Setup(units, vehicle, tractor, rules, compatibility, adr, axles, seed, scoring,
+                       parameters)  # fmt: skip
+        built = _construct(setup, None)
+        if parameters.searches:
+            built, extra = _improve(setup, built, clock)
+        placements, unplaced, used = built.placements, built.unplaced, built.used
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
     missing = sorted(u.unit_id for u in unplaced
@@ -512,11 +701,12 @@ def build_plan(
                                     severity=Severity.ERROR,
                                     message=f"{len(missing)} mandatory unit(s) not loaded",
                                     unit_ids=tuple(missing)))  # fmt: skip
+    recorded = tuple(sorted((*_parameters(parameters, units, used), *extra),
+                            key=lambda p: p.name))  # fmt: skip
     provenance = Provenance(
         engine_version=ENGINE_VERSION, rule_set_id=rules.id, rule_set_version=rules.version,
         compatibility_id=compatibility.id, compatibility_version=compatibility.version,
-        seed=seed, objective=parameters.objective.value,
-        parameters=_parameters(parameters, units, used),
+        seed=seed, objective=parameters.objective.value, parameters=recorded,
     )  # fmt: skip
     return LoadPlan.model_validate({
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,

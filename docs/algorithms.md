@@ -20,7 +20,8 @@ flowchart LR
 - **Construction:** extreme-point heuristics (Crainic, Perboli and Tadei, 2008) place items one
   by one at candidate positions generated from the corners of items already placed; runs of
   identical items can be built as walls and layers instead.
-- **Improvement:** adaptive large neighbourhood search (ALNS) under a time budget.
+- **Improvement:** multi-start adaptive large neighbourhood search (ALNS) over the loading
+  order and rotations, under an iteration budget and an optional time budget.
 - **Determinism** ([ADR-0005](adr/0005-determinism-policy.md)): all randomness comes from an
   injected, seeded random number generator; the same input, parameters and seed give a
   byte-identical plan.
@@ -103,6 +104,42 @@ weight or value), the volume loaded, the shorter loading length; extreme points 
 The provenance records the builder asked for (`builder`) and the one kept for each class
 (`builders_used`). Example: 34 instead of 33 euro pallets (120 × 80 cm) in a 13.6 m
 semi-trailer, because the grid turns them across.
+
+### Improvement search (P1.19, ADR-0021)
+
+The constructive builders are deterministic functions of the loading order of each class and
+of a preferred rotation per unit. With `EngineParameters(starts=..., iterations=...)` the
+engine searches that space (`tlo_engine.search`): `starts - 1` diversified starts (each block
+of units of the same class and stop shuffled), then `iterations` iterations of an adaptive
+large neighbourhood search (Ropke and Pisinger, 2006) from the best start. The operators move
+units only inside their block, so later stops stay deeper:
+
+| Operator | Change |
+| --- | --- |
+| `swap` | two units of a block exchange places |
+| `relocate` | one unit moves elsewhere in its block |
+| `reverse` | a segment of a block is reversed |
+| `promote` | a unit left out moves to the front of its block |
+| `turn` | a unit gets another preferred rotation (wins ties at one point) |
+
+An operator is picked by roulette on adaptive weights (reaction 0.2; reward 3 for a new best,
+2 for an improvement, 1 for an equal neighbour, 0 otherwise; never below 0.1). A neighbour is
+accepted when it scores at least as well as the current candidate; the best is replaced only
+by a strictly better one, and the constructive plan is the first best, so the result is never
+worse. Every neighbour is rebuilt by the constructive builder, so it passes every hard check.
+
+The score compares, in order: mandatory units loaded; the objective over the mandatory,
+desired and optional units in turn; then the secondary criteria, rounded to the millimetre: a low centre of
+gravity, a laterally centred one, a short loading length (few gaps) and compact groups (the
+sum of the length each group spans).
+
+Randomness comes from a generator seeded with the run's seed. A time budget
+(`time_budget_s`) needs a clock passed to `build_plan` (no hidden I/O); the plan records the
+starts and iterations actually run (`starts_run`, `iterations_run`), and a run with those
+budgets and no clock rebuilds the same placements and unplaced units (its provenance then
+records those budgets instead of the time budget). The clock is read between rebuilds, so a
+run can exceed its budget by one rebuild and the final rebuild of the best candidate. Without a search budget (the default) the plan
+is the constructive one and records no search settings.
 
 ## Hard constraints
 
