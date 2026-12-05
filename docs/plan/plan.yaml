@@ -770,7 +770,7 @@ steps:
       - Benchmarks report times for 300 and 1000 units and a minor recalculation
     requirement_ids: [OP-01, OP-02, OP-03, OP-04, QL-01]
     depends_on: [P1.19, P1.18]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
