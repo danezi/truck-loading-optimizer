@@ -819,7 +819,7 @@ steps:
     deliverables:
       - Catalog data with source per value, loader and tests
     acceptance_criteria:
-      - Every catalog value has a source reference or an "unverified" flag shown in the UI
+      - Every catalog value has a source reference or an "unverified" flag in the catalog data (UI display moved to P1.38, which builds the vehicle screens)
       - Models are copyable and adjustable
     requirement_ids: [FL-08, LO-01, LO-09]
     depends_on: [P1.02]
@@ -1079,7 +1079,8 @@ steps:
     acceptance_criteria:
       - A user creates a load list and imports a CSV without errors in an e2e test
       - Suspicious data is shown before calculation with a fix action
-    requirement_ids: [FL-01, MA-01, LI-01, LI-02, LI-06, SA-02, SA-05]
+      - Every vehicle catalog value is shown with its source or its "unverified" flag (split from P1.23)
+    requirement_ids: [FL-01, FL-08, LO-09, MA-01, LI-01, LI-02, LI-06, SA-02, SA-05]
     depends_on: [P1.37, P1.29]
     status: todo
     completed_on: null

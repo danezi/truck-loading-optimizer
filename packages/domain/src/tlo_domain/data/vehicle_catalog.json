@@ -1,0 +1,716 @@
+{
+  "version": "2026.12.06",
+  "entries": [
+    {
+      "id": "container-20-gp",
+      "kind": "standard_model",
+      "name": "20' general purpose container",
+      "vehicle_kind": "container",
+      "body_type": "container",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 589.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 5.90 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 235.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 2.35 m"
+        },
+        {
+          "field": "interior_height_cm",
+          "value": 236.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.39 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "value": 224.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints 2.33 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "value": 226.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.28 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "value": 23930.0,
+          "status": "derived",
+          "source": "tare_kg + payload_kg of this entry",
+          "note": "the CSC plate of the actual container gives the real maximum gross mass"
+        },
+        {
+          "field": "tare_kg",
+          "value": 2230.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints no tare; tare varies by container"
+        },
+        {
+          "field": "payload_kg",
+          "value": 21700.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 21,700 kg; the CSC plate of the actual container may allow more"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 33.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 33.2 m3"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing"
+        }
+      ],
+      "licence": {
+        "status": "missing",
+        "note": "a container is carried by another vehicle; the licence depends on that vehicle"
+      }
+    },
+    {
+      "id": "container-40-gp",
+      "kind": "standard_model",
+      "name": "40' general purpose container",
+      "vehicle_kind": "container",
+      "body_type": "container",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 1205.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro's 40' length repeats its 20' figure (5.90 m), taken as a page error"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 235.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 2.35 m"
+        },
+        {
+          "field": "interior_height_cm",
+          "value": 236.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.39 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "value": 233.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.34 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "value": 226.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.28 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "value": 30200.0,
+          "status": "derived",
+          "source": "tare_kg + payload_kg of this entry",
+          "note": "the CSC plate of the actual container gives the real maximum gross mass"
+        },
+        {
+          "field": "tare_kg",
+          "value": 3700.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints no tare; tare varies by container"
+        },
+        {
+          "field": "payload_kg",
+          "value": 26500.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 26,780 kg; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 66.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 67.7 m3"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing"
+        }
+      ],
+      "licence": {
+        "status": "missing",
+        "note": "a container is carried by another vehicle; the licence depends on that vehicle"
+      }
+    },
+    {
+      "id": "container-40-hc",
+      "kind": "standard_model",
+      "name": "40' high cube container",
+      "vehicle_kind": "container",
+      "body_type": "container",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 1204.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints 12.05 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 235.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 2.35 m"
+        },
+        {
+          "field": "interior_height_cm",
+          "value": 269.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.70 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "value": 233.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.34 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "value": 259.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 2.59 m"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "value": 30470.0,
+          "status": "derived",
+          "source": "tare_kg + payload_kg of this entry",
+          "note": "the CSC plate of the actual container gives the real maximum gross mass"
+        },
+        {
+          "field": "tare_kg",
+          "value": 3970.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints no tare; tare varies by container"
+        },
+        {
+          "field": "payload_kg",
+          "value": 26500.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 26,510 kg; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 76.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 76.3 m3"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing"
+        }
+      ],
+      "licence": {
+        "status": "missing",
+        "note": "a container is carried by another vehicle; the licence depends on that vehicle"
+      }
+    },
+    {
+      "id": "semi-trailer-standard",
+      "kind": "standard_model",
+      "name": "Curtainsider semi-trailer, standard",
+      "vehicle_kind": "semi_trailer",
+      "body_type": "curtainsider",
+      "example_models": "Schmitz Cargobull S.CS UNIVERSAL or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 1362.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS UNIVERSAL SMART technical data, https://cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-universal (read 2026-12-06)",
+          "note": "13.62 m is the shortest of the printed lengths (13.62 / 15 m)"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 248.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS UNIVERSAL SMART technical data, https://cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-universal (read 2026-12-06)"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "the page prints only 'up to 3,050 mm', depending on coupling height and legal conditions: enter the actual height"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "load_volume_m3",
+          "status": "missing"
+        },
+        {
+          "field": "pallet_spaces",
+          "value": 34.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS UNIVERSAL SMART technical data, https://cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-universal (read 2026-12-06)",
+          "note": "34 Euro pallets for the 13.62 m body"
+        }
+      ],
+      "licence": {
+        "category": "CE",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "a semi-trailer is drawn by a category C tractor with a trailer above 750 kg"
+      }
+    },
+    {
+      "id": "semi-trailer-mega",
+      "kind": "standard_model",
+      "name": "Curtainsider semi-trailer, mega",
+      "vehicle_kind": "semi_trailer",
+      "body_type": "curtainsider",
+      "example_models": "Schmitz Cargobull S.CS MEGA or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 1362.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS MEGA SMART technical data, https://www.cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-mega (read 2026-12-06)",
+          "note": "13.62 m is the shortest of the printed lengths (13.62 / 14.92 / 16.37 m)"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 248.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS MEGA SMART technical data, https://www.cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-mega (read 2026-12-06)"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "the page prints only 'up to 3,200 mm', depending on coupling height and legal conditions: enter the actual height"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "load_volume_m3",
+          "status": "missing"
+        },
+        {
+          "field": "pallet_spaces",
+          "value": 34.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS MEGA SMART technical data, https://www.cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-mega (read 2026-12-06)",
+          "note": "34 Euro pallets for the 13.62 m body"
+        }
+      ],
+      "licence": {
+        "category": "CE",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "a semi-trailer is drawn by a category C tractor with a trailer above 750 kg"
+      }
+    },
+    {
+      "id": "rigid-7t5",
+      "kind": "standard_model",
+      "name": "Rigid truck 7.5 t with box body",
+      "vehicle_kind": "rigid_truck",
+      "body_type": "box",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "interior_width_cm",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "load_volume_m3",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing",
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        }
+      ],
+      "licence": {
+        "category": "C1",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "category C1 covers a maximum authorised mass above 3,500 kg and up to 7,500 kg"
+      }
+    },
+    {
+      "id": "van-3t5",
+      "kind": "standard_model",
+      "name": "Panel van 3.5 t, long, high roof",
+      "vehicle_kind": "van",
+      "body_type": "box",
+      "example_models": "Mercedes-Benz Sprinter or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "status": "missing",
+          "note": "the source page prints 4410 mm but does not label which length and roof it belongs to: enter the actual value"
+        },
+        {
+          "field": "interior_width_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "the source page prints 2243 mm but does not label which length and roof it belongs to: enter the actual value"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "load_volume_m3",
+          "status": "missing"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing"
+        }
+      ],
+      "licence": {
+        "category": "B",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "category B covers a maximum authorised mass up to 3,500 kg; this entry is the 3.5 t class"
+      }
+    },
+    {
+      "id": "rental-small-van",
+      "kind": "rental_category",
+      "name": "Small van (rental)",
+      "vehicle_kind": "van",
+      "body_type": "box",
+      "example_models": "Renault Kangoo or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "interior_width_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 3.2,
+          "status": "unverified",
+          "source": "Enterprise UK, Small Van 3 m3 Hire, https://www.enterprise.co.uk/en/vehicle-hire/gb/vans/small-van-3-m-ikmn.html (read 2026-12-06)",
+          "note": "the category page prints 3.2 m3; the van-hire overview page prints 2.3 - 3.3 m3"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        }
+      ],
+      "licence": {
+        "status": "missing",
+        "note": "not printed by the rental company"
+      }
+    },
+    {
+      "id": "rental-large-van",
+      "kind": "rental_category",
+      "name": "Large van (rental)",
+      "vehicle_kind": "van",
+      "body_type": "box",
+      "example_models": "Renault Master or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "interior_width_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "printed only as 'around 1,500 kg', which may be above the real payload: enter the actual value"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 11.0,
+          "status": "unverified",
+          "source": "Enterprise UK, Large Van Commercial, https://www.enterprise.co.uk/en/vehicle-hire/gb/vans/large-van-commercial-fkmn.html (read 2026-12-06)",
+          "note": "printed as approximately 11 m3; the overview page prints up to 11.3 m3"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        }
+      ],
+      "licence": {
+        "status": "missing",
+        "note": "not printed by the rental company"
+      }
+    },
+    {
+      "id": "rental-luton-tail-lift",
+      "kind": "rental_category",
+      "name": "Luton box van with tail lift (rental)",
+      "vehicle_kind": "van",
+      "body_type": "box",
+      "example_models": "Ford Luton with tail lift or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "status": "missing",
+          "note": "printed only as an approximate measurement (4.0 m), which may be above the real one: enter the actual value"
+        },
+        {
+          "field": "interior_width_cm",
+          "status": "missing",
+          "note": "printed only as an approximate measurement (2.2 m), which may be above the real one: enter the actual value"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "missing",
+          "note": "printed only as an approximate measurement (2.2 m), which may be above the real one: enter the actual value"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        },
+        {
+          "field": "payload_kg",
+          "value": 800.0,
+          "status": "unverified",
+          "source": "Enterprise UK, Luton Van with Tail-Lift, https://www.enterprise.co.uk/en/vehicle-hire/gb/vans/luton-van-with-tail-lift-lkmd.html (read 2026-12-06)",
+          "note": "printed as 800-1,200 kg and as 'a minimum haulage capacity of 800 kg'; the lower end is kept (conservative)"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 18.0,
+          "status": "unverified",
+          "source": "Enterprise UK, Luton Van with Tail-Lift, https://www.enterprise.co.uk/en/vehicle-hire/gb/vans/luton-van-with-tail-lift-lkmd.html (read 2026-12-06)",
+          "note": "the page prints both about 18 and about 19 m3; the smaller is kept"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing",
+          "note": "not printed by the rental company"
+        }
+      ],
+      "licence": {
+        "category": "B",
+        "status": "unverified",
+        "source": "Enterprise UK, Luton Van with Tail-Lift, https://www.enterprise.co.uk/en/vehicle-hire/gb/vans/luton-van-with-tail-lift-lkmd.html (read 2026-12-06)",
+        "note": "printed as 'can be driven on a standard UK driving licence'"
+      }
+    }
+  ]
+}

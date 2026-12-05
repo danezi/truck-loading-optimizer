@@ -42,6 +42,18 @@ from tlo_domain.article import (
     flute_thickness_range_cm,
 )
 from tlo_domain.base import DomainModel
+from tlo_domain.catalog import (
+    Catalog,
+    CatalogEntry,
+    CatalogField,
+    CatalogValue,
+    IncompleteEntryError,
+    LicenceCategory,
+    ValueStatus,
+    adjust,
+    load_default_catalog,
+    to_vehicle,
+)
 from tlo_domain.compatibility import (
     CategoryDefaults,
     CompatibilityData,
@@ -181,6 +193,10 @@ __all__ = [
     "BodyType",
     "Box",
     "BoxShape",
+    "Catalog",
+    "CatalogEntry",
+    "CatalogField",
+    "CatalogValue",
     "CategoryDefaults",
     "CompatibilityData",
     "CompatibilityError",
@@ -215,9 +231,11 @@ __all__ = [
     "HandlingOverrides",
     "HeightAxis",
     "IbcShape",
+    "IncompleteEntryError",
     "LashingPoint",
     "LegalWeights",
     "LengthUnit",
+    "LicenceCategory",
     "LineVariant",
     "LoadCurvePoint",
     "LoadLine",
@@ -274,6 +292,7 @@ __all__ = [
     "UnitConversionError",
     "UnplacedReason",
     "UnplacedUnit",
+    "ValueStatus",
     "Vehicle",
     "VehicleKind",
     "VehicleWeights",
@@ -282,6 +301,7 @@ __all__ = [
     "Wall",
     "Zone",
     "ZoneKind",
+    "adjust",
     "check_load_list",
     "complete_drafts",
     "conservative_stacking",
@@ -298,6 +318,7 @@ __all__ = [
     "from_kg",
     "from_newton",
     "has_strength_model",
+    "load_default_catalog",
     "load_default_compatibility",
     "load_default_rule_sets",
     "parse_compatibility",
@@ -309,6 +330,7 @@ __all__ = [
     "to_cm",
     "to_kg",
     "to_newton",
+    "to_vehicle",
     "with_overrides",
 ]
 __version__ = "0.1.0"

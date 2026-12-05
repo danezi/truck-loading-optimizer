@@ -118,6 +118,7 @@ nav:
       - adr/0021-multi-start-alns.md
       - adr/0022-free-space-analysis.md
       - adr/0023-fill-suggestions.md
+      - adr/0024-vehicle-catalogue.md
   - Development:
       - development.md
       - testing.md

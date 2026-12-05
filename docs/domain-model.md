@@ -246,6 +246,26 @@ plan for the validator to judge. Whether a placement is legal is
 decided by the engine and, independently, by the validator. `LoadPlan.to_json()` gives the same
 bytes for the same plan every time: no timestamps and no unordered collections.
 
+## Vehicle catalogue (`tlo_domain.catalog`, FL-08, LO-01, LO-09)
+
+`load_default_catalog()` reads the shipped catalogue (ADR-0024): standard models (standard and
+mega semi-trailer, 7.5 t rigid truck, 3.5 t van, 20', 40' and 40' high cube containers) and
+rental categories. Each `CatalogEntry` lists every `CatalogField` once as a `CatalogValue`, and
+the licence category:
+
+| Status | Meaning |
+| --- | --- |
+| `verified` | confirmed by the manufacturer or a partner |
+| `unverified` | cited secondary source with URL and reading date, shown flagged |
+| `derived` | computed from other values or a cited rule (the source says how) |
+| `user` | entered by the user in an adjusted copy |
+| `missing` | no source: no value, never an estimate |
+
+`adjust(entry, changes, new_id=..., name=...)` copies a model with the user's values.
+`to_vehicle(entry, accept_unverified=..., supports=...)` builds a vehicle once every required
+value is present and the unverified ones are confirmed; axle data come from the actual
+vehicle. Today only the containers are complete; the other entries need the user's values.
+
 ## Free spaces (`tlo_domain.free_space`, CF-04, CF-05, CF-06)
 
 A `FreeSpaceReport` lists the free spaces of a plan, ranked, and its final indicators
