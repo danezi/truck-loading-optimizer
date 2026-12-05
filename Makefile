@@ -11,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan step requirements traceability trace-check docker-build docs docs-serve release release-dry release-prepare
+        lint-imports plan step requirements traceability trace-check golden bench docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -137,6 +137,16 @@ traceability:
 ## trace-check: fail if a due must-have requirement has no test or docs/traceability.md is outdated
 trace-check:
 	uv run python tools/traceability/traceability.py --check
+
+## golden: replay the golden scenarios of tests/scenarios and accept their current metrics
+# The replay itself runs in `make test-py`; this target is for accepting an improvement, so that
+# the change of tests/scenarios/expected.json is reviewed with the code that caused it.
+golden:
+	uv run python tools/scenarios/golden.py --update
+
+## bench: time the engine on 300 and 1000 units and a minor change (OP-01, OP-02, OP-03)
+bench:
+	uv run python tools/bench/benchmark.py --json bench.json
 
 ## docker-build: build the API container image
 docker-build:

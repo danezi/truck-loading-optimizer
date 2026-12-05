@@ -1,0 +1,144 @@
+{
+  "name": "semi-trailer-pallets",
+  "description": "Full truck load of euro and industrial pallets on a semi-trailer.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "Trailer",
+    "kind": "semi_trailer",
+    "body_type": "box",
+    "interior": {
+      "length_cm": 1360,
+      "width_cm": 245,
+      "height_cm": 270
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "width_cm": 245,
+        "height_cm": 270
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 39000,
+      "tare_kg": 7000,
+      "payload_kg": 32000
+    },
+    "supports": [
+      {
+        "label": "kingpin",
+        "kind": "kingpin",
+        "x_cm": 100,
+        "max_load_kg": 12000,
+        "tare_load_kg": 2000
+      },
+      {
+        "label": "tridem",
+        "kind": "axle_group",
+        "x_cm": 1050,
+        "max_load_kg": 27000,
+        "tare_load_kg": 5000,
+        "axle_count": 3,
+        "axle_spacing_cm": 131
+      }
+    ],
+    "equipment": {
+      "body_certification": "EN12642_XL"
+    }
+  },
+  "tractor": {
+    "name": "Tractor",
+    "tare_kg": 7400,
+    "gross_vehicle_weight_kg": 19000,
+    "gross_combination_weight_kg": 44000,
+    "fifth_wheel_x_cm": 295,
+    "fifth_wheel_max_load_kg": 12000,
+    "supports": [
+      {
+        "label": "front",
+        "kind": "axle_group",
+        "x_cm": 0,
+        "max_load_kg": 7500,
+        "tare_load_kg": 5000,
+        "steering": true
+      },
+      {
+        "label": "drive",
+        "kind": "axle_group",
+        "x_cm": 360,
+        "max_load_kg": 11500,
+        "tare_load_kg": 2400,
+        "driven": true
+      }
+    ]
+  },
+  "load_list": {
+    "name": "semi-trailer-pallets",
+    "stops": [],
+    "lines": [
+      {
+        "id": "E1",
+        "article": {
+          "reference": "EUR-120",
+          "designation": "Euro pallet of goods",
+          "gross_mass_kg": 450,
+          "shape": {
+            "kind": "pallet",
+            "pallet_type": "eur",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 80,
+              "height_cm": 120
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "quantity": 30
+      },
+      {
+        "id": "I1",
+        "article": {
+          "reference": "IND-120",
+          "designation": "Industrial pallet",
+          "gross_mass_kg": 520,
+          "shape": {
+            "kind": "pallet",
+            "pallet_type": "industrial",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 100,
+              "height_cm": 120
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "quantity": 6,
+        "priority": "desired"
+      }
+    ]
+  }
+}

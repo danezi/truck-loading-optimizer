@@ -37,7 +37,7 @@ revisited on measurements, not on assumptions.
 
 - The engine is a pure function: `optimise(request, seed) -> Plan`, with no I/O. This interface
   stays the same if its internals become native code.
-- Benchmarks of the golden scenarios run in CI from plan step P1.20 and become blocking at the
+- Benchmarks (synthetic loads on a golden scenario's vehicle) run in CI from plan step P1.20 and become blocking at the
   Phase 1 gate (P1.49).
 - **Triggers to revisit this ADR:** the 95th percentile of a benchmark misses OP-01, OP-02 or
   OP-03 on the reference CI runner after algorithmic optimisation; or profiling shows that more
@@ -62,6 +62,15 @@ revisited on measurements, not on assumptions.
 
 The import-linter contract keeps the engine pure. The benchmarks of P1.20 and the Phase 1 gate
 report show the measured times against OP-01 to OP-03; a miss opens a new ADR.
+
+**Measured in P1.20 (2026-12-05, local machine, pure Python after the first algorithmic
+speed-ups):** 300 units in about 125 s (OP-01: 10 s), a minor change in about 133 s (full
+rebuild; OP-03: 3 s), 1000 units in about 1350 s (OP-02: 60 s), with zero validator errors. All
+three targets are missed by one to two orders of magnitude. The trigger of this ADR is reached;
+the follow-up decision (more algorithmic work, such as fewer candidate positions and incremental
+recalculation, and/or the native kernel above) is a new ADR due before the Phase 1 gate (P1.49).
+The benchmark load lists are synthetic crate mixes on the vehicle of the golden scenario
+`semi-trailer-pallets`.
 
 ## More Information
 

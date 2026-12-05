@@ -60,6 +60,8 @@ testpaths = [
     "packages/validator/tests",
     "services/api/tests",
     "tools",
+    # Golden scenarios (plan step P1.20): reference cases replayed on every build.
+    "tests",
 ]
 # importlib mode lets several packages have test files with the same name.
 addopts = ["--import-mode=importlib", "--strict-markers", "-ra"]
@@ -141,6 +143,8 @@ mypy_path = [
     "tools/requirements",
     "tools/traceability",
     "tools/agent_hooks",
+    "tools/scenarios",
+    "tools/bench",
 ]
 explicit_package_bases = true
 files = [

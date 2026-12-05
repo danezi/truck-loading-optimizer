@@ -53,6 +53,14 @@ def test_ci_has_the_required_jobs() -> None:
     assert ci["permissions"] == {"contents": "read"}
 
 
+@pytest.mark.req("OP-01", "OP-02", "OP-03")
+def test_ci_runs_the_benchmarks_without_blocking_until_the_phase_1_gate() -> None:
+    # P1.20: informative at first; P1.49 makes the job blocking with --strict.
+    job = _load(WORKFLOWS[0].parent / "ci.yml")["jobs"]["benchmark"]
+    assert job["continue-on-error"] is True
+    assert any(step.get("run") == "make bench" for step in job["steps"])
+
+
 def test_no_bot_opens_dependency_update_pull_requests() -> None:
     # CLAUDE.md section 6.0: Dependabot is used for security alerts only. A dependabot.yml with
     # "updates" would let a bot open pull requests, so the file must not exist.

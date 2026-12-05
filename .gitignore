@@ -20,6 +20,7 @@ dist/
 .coverage
 .coverage.*
 coverage.xml
+bench.json
 htmlcov/
 
 # --- Node / web -------------------------------------------------------------------------------

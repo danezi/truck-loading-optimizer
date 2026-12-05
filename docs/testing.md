@@ -31,6 +31,56 @@ make check      # everything CI runs
 
 Run a single Python test with `uv run pytest path/to/test_file.py -k name`.
 
+## Golden scenarios
+
+Reference loads live in `tests/scenarios/<name>.json`: vehicle (and tractor), load list, rule
+sets, seed and engine parameters, validated at the boundary like any input. `make test-py`
+replays every case (`tests/scenarios/test_golden.py`, QL-01) and compares it with the metrics
+accepted in `tests/scenarios/expected.json`. The build fails when:
+
+- the independent validator finds an error in the plan;
+- a violation code appears that the accepted run did not have (a validator warning, or a
+  violation the plan carries itself, such as a mandatory unit left out);
+- the fill rate drops, or fewer units or fewer mandatory units are loaded.
+
+| Scenario | What it exercises |
+| --- | --- |
+| `van-parcels` | Cartons of four sizes in a 3.5 t van; carton strength (EM-01) |
+| `truck-7t5-mixed` | Euro pallets, crates and cartons in a 7.5 t truck; axle loads |
+| `semi-trailer-pallets` | A full load of euro pallets and desired industrial pallets on a semi-trailer with tractor |
+| `mixed-adr` | Dangerous goods of classes 3, 8 and 6.1 with food (AD-01, AD-02) |
+| `multi-stop` | Three stops on a rigid truck: later stops load deeper (LI-04) |
+| `removal` | A household removal: appliances, furniture, moving cartons, glassware |
+
+An improvement is reported but does not fail. Accept it with `make golden`, which rewrites
+`expected.json`, and commit that file with the change that caused it, so that the review shows
+the new metrics. A golden case never uses a time budget, so a replay does not depend on the
+machine (OP-05).
+
+The accepted metrics also record known limits of the engine, which the cases make visible on
+purpose: tall units (a fridge, a washing machine, pallets over about 1.4 m) are refused for
+tipping because the engine does not plan securing yet, and cartons stack little because the
+strength factors of the specification are conservative (about 3 % of the BCT; ADR-0013).
+
+## Benchmarks
+
+`make bench` (`tools/bench/benchmark.py`) times the engine on a semi-trailer:
+
+| Case | Requirement | Target |
+| --- | --- | --- |
+| 300 units | OP-01 | under 10 s |
+| 1000 units | OP-02 | under 60 s |
+| Minor change: the 300-unit list with one unit less, planned again | OP-03 | under 3 s |
+
+The load lists come from a fixed recipe (five crate sizes with declared stacking limits). Each
+result shows the fill rate and the validator errors next to the time, so that a faster but worse
+engine shows. The CI job `benchmark` writes the table to the job summary and uploads
+`bench.json`. The job is informative until the Phase 1 gate (P1.49), which makes it blocking
+with `--strict` (ADR-0006): a missed target, and also a validator error in a benchmark plan,
+turn the job red without blocking the merge. Validator errors on large loads are blocking at
+the gate (zero violations on 1 000 random instances). The engine has no incremental
+recalculation yet, so a minor change is a full rebuild.
+
 ## Requirement traceability
 
 A test that covers a requirement of the specification carries its ID:

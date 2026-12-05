@@ -1,0 +1,144 @@
+{
+  "name": "truck-7t5-mixed",
+  "description": "Euro pallets and crates in a 7.5 t box truck.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "7.5 t box truck",
+    "kind": "rigid_truck",
+    "body_type": "box",
+    "interior": {
+      "length_cm": 610,
+      "width_cm": 245,
+      "height_cm": 240
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "width_cm": 245,
+        "height_cm": 240
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 7490,
+      "tare_kg": 4800,
+      "payload_kg": 2690
+    },
+    "supports": [
+      {
+        "label": "front",
+        "kind": "axle_group",
+        "x_cm": -120,
+        "max_load_kg": 3300,
+        "tare_load_kg": 2900,
+        "steering": true
+      },
+      {
+        "label": "rear",
+        "kind": "axle_group",
+        "x_cm": 360,
+        "max_load_kg": 5500,
+        "tare_load_kg": 1900,
+        "driven": true
+      }
+    ],
+    "equipment": {
+      "body_certification": "EN12642_XL"
+    }
+  },
+  "tractor": null,
+  "load_list": {
+    "name": "truck-7t5-mixed",
+    "stops": [],
+    "lines": [
+      {
+        "id": "E1",
+        "article": {
+          "reference": "EUR-120",
+          "designation": "Euro pallet of drinks",
+          "gross_mass_kg": 380,
+          "shape": {
+            "kind": "pallet",
+            "pallet_type": "eur",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 80,
+              "height_cm": 120
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "quantity": 8
+      },
+      {
+        "id": "C1",
+        "article": {
+          "reference": "CR-60",
+          "designation": "Tool crate",
+          "gross_mass_kg": 45,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 80,
+              "width_cm": 60,
+              "height_cm": 60
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          }
+        },
+        "quantity": 10
+      },
+      {
+        "id": "K1",
+        "article": {
+          "reference": "K-60",
+          "designation": "Carton 60x40x40",
+          "gross_mass_kg": 10,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 40
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 20
+      }
+    ]
+  }
+}
