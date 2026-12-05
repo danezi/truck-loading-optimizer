@@ -702,9 +702,9 @@ steps:
       - Every plan produced on random instances passes the validator with zero violations (property test)
     requirement_ids: [CA-01, OP-05, OP-07]
     depends_on: [P1.12, P1.13, P1.14]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-05
+    pr: 37
 
   - id: P1.17
     phase: 1
