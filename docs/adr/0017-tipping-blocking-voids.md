@@ -49,15 +49,19 @@ plan", because it keeps the hard constraint hard and never counts unproven secur
 - **Blocked.** Contact within the tolerance only (a void up to `max_gap_cm` is reported but
   does not block); a chain of touching units ending at a rigid wall; against tipping the first
   contact covers the centre of gravity across and reaches its height (CTU Code and VDI practice,
-  project rule). Curtains and open sides are no walls.
+  project rule). Curtains and open sides are no walls. A box, reefer or container wall counts
+  as rigid and as high as the body even without a certificate; its capacity is then unknown
+  and reported (`blocking_capacity`).
 - **Wall capacity.** Declared strength, else EN 12642 L and XL or ISO 1496 shares of the rated
   payload, as rule-set data (`EN-12642`, `ISO-1496`); unknown for ISO 27956 without a declared
   value, none or unknown certification. Friction counts only when the floor's coefficient,
-  `f_mu` and `c_z` are known. A breach or an unknown capacity is the new warning
-  `blocking_capacity`.
+  `f_mu` and `c_z` are known. The units resting on a held unit push on the wall through it. A
+  breach or an unknown capacity is the new warning `blocking_capacity`, with the floor friction
+  that would suffice (`(c - capacity / (g m)) / (f_mu x c_z)`) when friction can count.
 - **Voids.** The new warning `void` for each void above `max_gap_cm` and each row whose voids
-  add up to more than `max_total_gap_cm` (15 cm, CTU Code practice), with a hint whose bands are
-  tunable rule-set values (30 and 60 cm).
+  add up to more than `max_total_gap_cm` (15 cm, CTU Code practice) without a single void above
+  `max_gap_cm`, with a hint whose bands are tunable rule-set values (30 and 60 cm); towards a
+  curtain or an open side the hint is direct lashing.
 - **Notice.** `DECISION_SUPPORT_NOTICE` is a fixed field of every `LoadPlan` (a plan with any
   other text is refused) and of every `SecuringReport`.
 

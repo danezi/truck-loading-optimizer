@@ -196,10 +196,11 @@ a 100 x 100 x 125 cm box is just stable forward (50 / 62.5 = 0.8), 126 cm high i
 | --- | --- | --- |
 | Tipping (AR-04) | `b >= c x h` in each direction, or the unit is blocked there; a lying cylinder has `b = 0` across its axis | `tipping` error |
 | Coefficients (AR-01) | a missing `forward_g`, `rearward_g` or `sideways_tipping_g` | `tipping` error "cannot be checked" |
-| Wall force (AR-02) | `g x sum(m_high) x max(0, c - mu x f_mu x c_z)` of the units held by a wall, against its capacity: declared strength, else EN 12642 L (front 0.4 P up to 5000 daN, rear 0.25 P up to 3100 daN, rigid sides 0.3 P), XL (0.5, 0.3, 0.4 P), ISO 1496 (0.4, 0.4, 0.6 P); friction only when the floor's coefficient, `f_mu` and `c_z` are known | `blocking_capacity` warning |
-| Voids (AR-03, RP-04) | each void above `max_gap_cm` (10 cm), each row whose voids add up to more than `max_total_gap_cm` (15 cm) | `void` warning with a hint |
+| Wall force (AR-02) | `g x sum(m_high) x max(0, c - mu x f_mu x c_z)` of the units held by a wall and everything resting on them, against its capacity: declared strength, else EN 12642 L (front 0.4 P up to 5000 daN, rear 0.25 P up to 3100 daN, rigid sides 0.3 P), XL (0.5, 0.3, 0.4 P), ISO 1496 (0.4, 0.4, 0.6 P); friction only when the floor's coefficient, `f_mu` and `c_z` are known | `blocking_capacity` warning |
+| Voids (AR-03, RP-04) | each void above `max_gap_cm` (10 cm); each row whose small voids (none above `max_gap_cm`) add up to more than `max_total_gap_cm` (15 cm) | `void` warning with a hint |
 
-Hints: up to 30 cm a dunnage bag or wedges (never a dunnage bag against doors or curtains),
+Hints: towards a curtain or an open side, direct lashing (there is nothing to brace against);
+up to 30 cm a dunnage bag or wedges,
 up to 60 cm bracing, empty pallets or fill material (blankets or soft bags for a private move),
 beyond that repositioning; at the rear doors a locking bar when the body has rails or bars,
 else a timber bracing; next to a lying cylinder wedges or chocks. Certified wall strengths

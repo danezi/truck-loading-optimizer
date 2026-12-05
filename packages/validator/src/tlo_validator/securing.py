@@ -94,22 +94,21 @@ class HintKind(StrEnum):
     """Securing measures proposed for a void (AR-03, RP-04); translated by key in the UI."""
 
     DUNNAGE_BAG_OR_WEDGES = "dunnage_bag_or_wedges"
-    WEDGES_OR_BRACING = "wedges_or_bracing"
     BRACING_OR_FILL = "bracing_or_fill"
     REPOSITION_OR_FILL = "reposition_or_fill"
     LOCKING_BAR = "locking_bar"
+    LASH_DIRECTLY = "lash_directly"
     TIMBER_BRACING = "timber_bracing"
     CHOCKS = "chocks"
 
 
 _HINT_TEXT: Final = {
     HintKind.DUNNAGE_BAG_OR_WEDGES: "a dunnage bag or wooden wedges",
-    HintKind.WEDGES_OR_BRACING: "wooden wedges or bracing (no dunnage bag against doors or "
-                                "curtains)",
     HintKind.BRACING_OR_FILL: "wooden bracing, empty pallets or fill material (for a private "
                               "move: blankets or soft bags)",
     HintKind.REPOSITION_OR_FILL: "repositioning the units, or fill material and bracing",
     HintKind.LOCKING_BAR: "a locking bar in the rails",
+    HintKind.LASH_DIRECTLY: "direct lashing: there is no wall to brace against (AR-05)",
     HintKind.TIMBER_BRACING: "a timber beam bracing across the body",
     HintKind.CHOCKS: "wedges or chocks (a lying cylinder rolls)",
 }  # fmt: skip
@@ -120,13 +119,14 @@ class Gap:
     """A horizontal void next to a unit (AR-03): its size and what bounds it.
 
     ``towards`` is the unit or wall on the other side (``headboard``, ``rear wall``, ``left
-    wall``, ``right wall``).
+    wall``, ``right wall``); ``wall`` is the wall's direction, ``None`` for a unit.
     """
 
     unit_id: str
     direction: Direction
     size_cm: float
     towards: str
+    wall: Direction | None = None
 
 
 @dataclass(frozen=True)
@@ -261,6 +261,7 @@ class _Chains:
         self._limits = vehicle.interior.as_tuple()
         self._headboard = headboard_gap_cm
         self._held: dict[tuple[str, Direction], bool] = {}
+        self._contacts: dict[tuple[str, Direction], list[_Placed]] = {}
 
     def at_wall(self, unit: _Placed, direction: Direction) -> bool:
         """True if the unit touches a rigid wall in ``direction``."""
@@ -270,27 +271,33 @@ class _Chains:
 
     def contacts(self, unit: _Placed, direction: Direction) -> list[_Placed]:
         """Units touching ``unit`` in ``direction``, overlapping it across and in height."""
-        across = 1 - _AXIS[direction][0]
-        return [
-            o
-            for o in self._units
-            if o is not unit
-            and _touching(unit.box, o.box, direction)
-            and _overlap(unit.box, o.box, across)
-            and _overlap(unit.box, o.box, 2)
-        ]
+        key = (unit.label, direction)
+        if key not in self._contacts:
+            across = 1 - _AXIS[direction][0]
+            self._contacts[key] = [
+                o for o in self._units
+                if o is not unit and _touching(unit.box, o.box, direction)
+                and _overlap(unit.box, o.box, across) and _overlap(unit.box, o.box, 2)
+            ]  # fmt: skip
+        return self._contacts[key]
 
     def held(self, unit: _Placed, direction: Direction) -> bool:
-        """True if a chain of contacts from ``unit`` ends at a rigid wall (sliding)."""
+        """True if a chain of contacts from ``unit`` ends at a rigid wall (sliding).
+
+        Contacts always lie further towards the wall, so the units are processed from the wall
+        back, without recursion: every contact is decided before the unit that touches it.
+        """
         key = (unit.label, direction)
-        if key in self._held:
-            return self._held[key]
-        self._held[key] = False  # guards against cycles
-        result = self.at_wall(unit, direction) or any(
-            self.held(o, direction) for o in self.contacts(unit, direction)
-        )
-        self._held[key] = result
-        return result
+        if key not in self._held:
+            axis, sign = _AXIS[direction]
+            ordered = sorted(self._units, key=lambda u: -u.box.high[axis] if sign > 0
+                             else u.box.low[axis])  # fmt: skip
+            for item in ordered:
+                self._held[(item.label, direction)] = self.at_wall(item, direction) or any(
+                    self._held.get((o.label, direction), False)
+                    for o in self.contacts(item, direction)
+                )
+        return self._held[key]
 
     def blocks_tipping(self, unit: _Placed, direction: Direction) -> bool:
         """True if the unit is held in ``direction`` at the height of its centre of gravity."""
@@ -417,9 +424,23 @@ def _check_walls(plan: LoadPlan, placed: list[_Placed], chains: _Chains, rules: 
                Direction.LEFT: _value(accelerations.sideways_g),
                Direction.RIGHT: _value(accelerations.sideways_g)}  # fmt: skip
     credit = _friction(plan, rules)
+    factor = _value(rules.securing.friction_safety_factor)
+    vertical = _value(rules.securing.vertical_acceleration_g)
+    units = [p.unit for p in placed]
+    by_label = {p.label: p for p in placed}
+    carried: dict[str, list[str]] = {p.label: [] for p in placed}
+    for upper in units:
+        for lower in _touching_below(upper, units):
+            carried[lower.label].append(upper.label)
     found = []
     for direction, c in sliding.items():
-        blocked = [p for p in placed if chains.held(p, direction)]
+        # The units resting on a held unit push through it by friction (AR-02).
+        names = [p.label for p in placed if chains.held(p, direction)]
+        index = 0
+        while index < len(names):
+            names += [n for n in carried[names[index]] if n not in names]
+            index += 1
+        blocked = [by_label[n] for n in sorted(names)]
         if not blocked:
             continue
         wall = _WALLS[direction]
@@ -440,15 +461,17 @@ def _check_walls(plan: LoadPlan, placed: list[_Placed], chains: _Chains, rules: 
                                     " secure the load otherwise (AR-02)", ids,
                                     severity=Severity.WARNING, measured=force,
                                     unit_of_measure="N"))  # fmt: skip
-        elif force > capacity + TOLERANCE_CM:
-            mu_needed = (c - capacity / (STANDARD_GRAVITY_M_S2 * mass)) / max(
-                _value(rules.securing.vertical_acceleration_g) or 1.0, 1e-9
-            )
+        elif force > capacity * (1 + _RATIO_SLACK):
+            # Friction would have to bring c - mu x f_mu x c_z down to capacity / (g m).
+            friction = ""
+            if factor is not None and vertical is not None:
+                mu_needed = (c - capacity / (STANDARD_GRAVITY_M_S2 * mass)) / (factor * vertical)
+                friction = f" (or a floor friction coefficient of at least {mu_needed:.2f})"
             found.append(_violation(ViolationCode.BLOCKING_CAPACITY,
                                     f"the {wall} holds {capacity / 10:.0f} daN but the load "
                                     f"against it needs {force / 10:.0f} daN: not safe without "
-                                    f"additional securing of {(force - capacity) / 10:.0f} daN "
-                                    f"(or a friction coefficient of {mu_needed:.2f}) (AR-02)",
+                                    f"additional securing of {(force - capacity) / 10:.0f} daN"
+                                    f"{friction} (AR-02)",
                                     ids, severity=Severity.WARNING, measured=force,
                                     limit=capacity, unit_of_measure="N"))  # fmt: skip
     return found
@@ -464,6 +487,13 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     and in height bounds the void; without one, the wall does. A void between two units that
     see each other across it is reported once, from the unit nearer the headboard or the left
     wall.
+
+    Args:
+        plan: The plan.
+        min_gap_cm: Voids up to this size are ignored (``max_gap_cm`` of the rule set).
+
+    Returns:
+        The voids, in a deterministic order.
     """
     boxes = extents(plan)
     limits = plan.vehicle.interior.as_tuple()
@@ -483,12 +513,13 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
                          if o.high[axis] <= box.low[axis] + TOLERANCE_CM]  # fmt: skip
             wall = _gap_to_wall(box, direction, limits)
             size, towards = min(ahead, default=(wall, _WALLS[direction]))
+            at_wall = None if ahead else direction  # units always lie nearer than the wall
             if size <= min_gap_cm + TOLERANCE_CM:
                 continue
             if (towards, box.label, axis) in seen:
                 continue  # already reported from the other unit, looking the other way
             seen.add((box.label, towards, axis))
-            gaps.append(Gap(box.label, direction, max(size, 0.0), towards))
+            gaps.append(Gap(box.label, direction, max(size, 0.0), towards, at_wall))
     return tuple(gaps)
 
 
@@ -498,21 +529,28 @@ def _hint(gap: Gap, plan: LoadPlan, rules: RuleSet, rolling: dict[str, int | Non
     if rolling.get(gap.unit_id) == axis:
         return HintKind.CHOCKS
     vehicle = plan.vehicle
-    if gap.towards == "rear wall":
+    if gap.wall is not None and not _rigid(vehicle, gap.wall):
+        return HintKind.LASH_DIRECTLY  # a curtain or an open side: nothing to brace against
+    if gap.wall is Direction.REARWARD:
         bars = vehicle.equipment.has_rails or vehicle.equipment.locking_bar_count > 0
         return HintKind.LOCKING_BAR if bars else HintKind.TIMBER_BRACING
+    # A missing band counts as 0 cm: every void then gets the most cautious hint.
     small = _value(rules.stowage.void_dunnage_bag_max_cm) or 0.0
     medium = _value(rules.stowage.void_bracing_max_cm) or 0.0
-    curtain = gap.towards in ("left wall", "right wall") and not _rigid(vehicle, gap.direction)
     if gap.size_cm <= small + TOLERANCE_CM:
-        return HintKind.WEDGES_OR_BRACING if curtain else HintKind.DUNNAGE_BAG_OR_WEDGES
+        return HintKind.DUNNAGE_BAG_OR_WEDGES
     if gap.size_cm <= medium + TOLERANCE_CM:
         return HintKind.BRACING_OR_FILL
     return HintKind.REPOSITION_OR_FILL
 
 
-def _row_voids(plan: LoadPlan, boxes: tuple[Extent, ...], limit_cm: float) -> list[Violation]:
-    """Rows whose voids add up to more than ``limit_cm`` (CTU Code practice, AR-03)."""
+def _row_voids(plan: LoadPlan, boxes: tuple[Extent, ...], limit_cm: float, single_cm: float
+               ) -> list[Violation]:  # fmt: skip
+    """Rows whose small voids add up to more than ``limit_cm`` (CTU Code practice, AR-03).
+
+    A row is the set of boxes crossed by a line through a box's middle along one axis. A row
+    with a single void above ``single_cm`` is left out: that void is already reported.
+    """
     limits = plan.vehicle.interior.as_tuple()
     found = []
     reported: set[tuple[int, frozenset[str]]] = set()
@@ -528,14 +566,16 @@ def _row_voids(plan: LoadPlan, boxes: tuple[Extent, ...], limit_cm: float) -> li
             if (axis, members) in reported:
                 continue
             reported.add((axis, members))
-            occupied, end = 0.0, 0.0
+            occupied, end, largest = 0.0, 0.0, 0.0
             for o in row:
+                largest = max(largest, o.low[axis] - end)
                 start = max(o.low[axis], end)
                 if o.high[axis] > start:
                     occupied += o.high[axis] - start
                 end = max(end, o.high[axis])
+            largest = max(largest, limits[axis] - end)
             free = limits[axis] - occupied
-            if free > limit_cm + TOLERANCE_CM:
+            if free > limit_cm + TOLERANCE_CM and largest <= single_cm + TOLERANCE_CM:
                 along = "length" if axis == 0 else "width"
                 found.append(
                     _violation(
@@ -567,7 +607,7 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
     for gap in find_gaps(plan, single):
         kind = _hint(gap, plan, rules, rolling)
         hints.append(Hint(gap, kind))
-        ids = (gap.unit_id,) if gap.towards in _WALLS.values() else (gap.unit_id, gap.towards)
+        ids = (gap.unit_id,) if gap.wall is not None else (gap.unit_id, gap.towards)
         found.append(
             _violation(
                 ViolationCode.VOID,
@@ -581,7 +621,7 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
                 unit_of_measure="cm",
             )
         )
-    found += _row_voids(plan, extents(plan), total)
+    found += _row_voids(plan, extents(plan), total, single)
     return found, hints
 
 
@@ -601,6 +641,13 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
         The report: ``tipping`` errors, ``blocking_capacity`` and ``void`` warnings in a
         deterministic order, the securing hints, and the decision-support notice (AR-07), which
         every report carries, even for an empty plan.
+
+    It complements :func:`tlo_validator.check_stacking`: a unit with no support at all is
+    left to that check (ST-01) and not checked for tipping.
+
+    Example:
+        ``check_securing(plan, strictest([en_12195_1, en_12642, tlo_defaults]))`` reports a
+        126 cm high 100 x 100 cm box standing free as ``tipping`` forward (50 / 63 < 0.8).
     """
     by_label = {p.unit_id: p for p in plan.placements}
     units = [_Unit(box, by_label[box.label], plan.unit(box.label).article)

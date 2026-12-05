@@ -17,7 +17,7 @@ from tlo_domain.load_list import LoadList
 from tlo_domain.plan import DECISION_SUPPORT_NOTICE, LoadPlan, Severity, ViolationCode
 from tlo_domain.rules import SourcedValue, load_default_rule_sets, strictest, with_overrides
 from tlo_validator.securing import STANDARD_GRAVITY_M_S2 as G
-from tlo_validator.securing import HintKind, check_securing, find_gaps
+from tlo_validator.securing import HintKind, check_securing
 
 SETS = load_default_rule_sets()
 RULES = strictest([SETS[k] for k in ("EN-12195-1", "VDI-2700", "TLO-DEFAULTS", "EN-12642",
@@ -307,10 +307,12 @@ def test_small_voids_that_add_up_are_reported() -> None:
 
 
 @pytest.mark.req("RP-04")
-def test_a_void_next_to_a_curtain_never_gets_a_dunnage_bag() -> None:
+def test_a_void_next_to_a_curtain_or_an_open_side_asks_for_lashing() -> None:
     curtain = vehicle("curtainsider", "EN12642_L")
     hints = check([unit(box((600, 220, 100)), 0, 0)], curtain).hints
-    assert [h.kind for h in hints if h.gap.towards == "right wall"] == [HintKind.WEDGES_OR_BRACING]
+    assert [h.kind for h in hints if h.gap.towards == "right wall"] == [HintKind.LASH_DIRECTLY]
+    open_body = check([unit(box((100, 100, 100)), MIDDLE, 70)], vehicle("flatbed", "none"))
+    assert {h.kind for h in open_body.hints} == {HintKind.LASH_DIRECTLY}
 
 
 def _gap_oracle(cells: list[tuple[int, int]]) -> set[tuple[str, str]]:
@@ -325,7 +327,7 @@ def _gap_oracle(cells: list[tuple[int, int]]) -> set[tuple[str, str]]:
             (0, -1, "left wall", 0),
         ):
             step, other = 1, None
-            while 0 <= i + di * step < 12 and 0 <= j + dj * step < 5:
+            while 0 <= i + di * step < 12 and 0 <= j + dj * step < 4:
                 if (i + di * step, j + dj * step) in labels:
                     other = labels[(i + di * step, j + dj * step)]
                     break
@@ -355,7 +357,6 @@ def test_every_void_above_the_threshold_gets_exactly_one_hint(cells: list[tuple[
             for h in report.hints]  # fmt: skip
     assert len(keys) == len(set(keys))
     assert set(keys) == _gap_oracle(cells)
-    assert len(report.hints) == len(find_gaps(p, 10))
 
 
 # --- AR-07 and global properties ------------------------------------------------------------
@@ -418,3 +419,99 @@ def test_tipping_is_an_error_and_the_rest_are_warnings(units: list[dict[str, Any
     assert [v.model_dump_json() for v in report.violations] == [
         v.model_dump_json() for v in check(units, BOX).violations
     ]
+
+
+# --- review findings ------------------------------------------------------------------------
+
+
+@pytest.mark.req("AR-02")
+def test_the_friction_needed_includes_the_safety_factor() -> None:
+    message = _walls(check([unit(HEAVY, 0, 20)], BOX))[0].message
+    # c - cap / (g m) = 0.8 - 0.5 = 0.3; divided by f_mu x c_z = 0.75: 0.40.
+    assert "friction coefficient of at least 0.40" in message
+    no_factor = strictest([SETS["VDI-2700"], SETS["TLO-DEFAULTS"], SETS["EN-12642"]])
+    found = _walls(check([unit(HEAVY, 0, 20)], BOX, no_factor))
+    assert found
+    assert "friction" not in found[0].message
+
+
+@pytest.mark.req("AR-02")
+def test_units_resting_on_a_held_unit_push_on_the_wall() -> None:
+    base = box((100, 200, 50), 4000)
+    top = box((80, 200, 50), 4000)
+    found = _walls(check([unit(base, 0, 20), unit(top, 20, 20, 50)], BOX))
+    assert found[0].unit_ids == ("L0/1", "L1/1")
+    assert found[0].measured == pytest.approx(8000 * G * 0.8)
+
+
+@pytest.mark.req("AR-02")
+@pytest.mark.parametrize(
+    ("certification", "body", "where", "expected"),
+    [
+        ("EN12642_L", "box", "rear", 0.25 * 10000 * G),
+        ("EN12642_L", "box", "side", 0.3 * 10000 * G),
+        ("EN12642_XL", "curtainsider", "front", 0.5 * 10000 * G),
+        ("EN12642_XL", "curtainsider", "rear", 0.3 * 10000 * G),
+        ("EN12642_XL", "curtainsider", "side", 0.4 * 10000 * G),
+        ("ISO_1496", "box", "front", 0.4 * 10000 * G),
+        ("ISO_1496", "box", "side", 0.6 * 10000 * G),
+    ],
+)  # fmt: skip
+def test_wall_capacities_by_certification(certification: str, body: str, where: str,
+                                          expected: float) -> None:  # fmt: skip
+    placement = {"front": unit(box((100, 200, 50), 9000), 0, 20),
+                 "rear": unit(box((100, 200, 50), 9000), 500, 20),
+                 "side": unit(box((100, 100, 50), 13000), MIDDLE, 0)}[where]  # fmt: skip
+    found = _walls(check([placement], vehicle(body, certification)))
+    assert [v.limit for v in found] == [pytest.approx(expected)]
+
+
+def _without(**fields: str) -> Any:
+    data = RULES.model_dump()
+    for name, section in fields.items():
+        data[section][name] = None
+    return type(RULES).model_validate(data)
+
+
+@pytest.mark.req("AR-01")
+def test_missing_coefficients_and_void_thresholds_are_reported() -> None:
+    rules = _without(sideways_g="accelerations", max_total_gap_cm="stowage")
+    report = check([unit(box((100, 100, 50), 9000), MIDDLE, 0)], BOX, rules)
+    messages = [v.message for v in report.violations]
+    assert any("left wall cannot be checked" in m for m in messages)
+    assert any("voids cannot be checked" in m for m in messages)
+
+
+@pytest.mark.req("AR-04")
+def test_a_transverse_lying_cylinder_rolls_forwards_and_backwards() -> None:
+    drum = {"reference": "D", "designation": "Drum", "gross_mass_kg": 200,
+            "shape": {"kind": "cylinder", "diameter_cm": 60, "length_cm": 100,
+                      "axis": "transverse"},
+            "contents": {"fragility": "low", "categories": ["general"]}}  # fmt: skip
+    assert tipping([unit(drum, MIDDLE, 70, rotation="-W+L+H")]) == ["forward", "rearward"]
+
+
+@pytest.mark.req("AR-02")
+def test_a_headboard_gap_allowance_counts_as_contact() -> None:
+    assert "forward" in tipping([unit(TALL, 1, 80)], BOX)
+    data = RULES.model_dump()
+    data["stowage"]["max_headboard_gap_cm"] = {"value": 2, "source": "test", "verified": False}
+    two_cm = type(RULES).model_validate(data)
+    assert "forward" not in tipping([unit(TALL, 1, 80)], BOX, two_cm)
+
+
+@pytest.mark.req("AR-03")
+def test_small_voids_across_the_width_add_up_too() -> None:
+    units = [unit(box((100, 74, 100)), MIDDLE, 0), unit(box((100, 74, 100)), MIDDLE, 80),
+             unit(box((100, 74, 100)), MIDDLE, 160)]  # fmt: skip
+    found = [v for v in _voids(check(units, BOX)) if "along the width" in v.message]
+    assert [v.measured for v in found] == [pytest.approx(18)]
+
+
+@pytest.mark.req("AR-02")
+def test_the_l_rear_wall_is_capped_at_3100_dan() -> None:
+    big = copy.deepcopy(BOX)
+    big["weights"] = {"gross_vehicle_weight_kg": 26000, "tare_kg": 11000, "payload_kg": 15000}
+    big["supports"][0]["tare_load_kg"], big["supports"][1]["tare_load_kg"] = 6500, 4500
+    found = _walls(check([unit(box((100, 200, 50), 9000), 500, 20)], big))
+    assert [v.limit for v in found] == [pytest.approx(31000)]

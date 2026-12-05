@@ -156,7 +156,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.AXLE_UNDERLOAD: ("RE-01", "FL-03"),
         ViolationCode.CENTRE_OF_GRAVITY: ("RE-02",),
         ViolationCode.LOAD_CURVE: ("RE-03",),
-        ViolationCode.TIPPING: ("AR-04",),
+        ViolationCode.TIPPING: ("AR-01", "AR-04"),
         ViolationCode.DELIVERY_ORDER: ("LI-04",),
         ViolationCode.DANGEROUS_GOODS: ("AD-01", "AD-04"),
         ViolationCode.FOOD_SEPARATION: ("CO-01", "CO-02", "AD-02"),
