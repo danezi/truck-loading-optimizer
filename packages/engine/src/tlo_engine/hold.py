@@ -1,0 +1,490 @@
+"""The engine's state while it loads, and its own check of every hard constraint (ADR-0018).
+
+``Hold.reason(...)`` says why a unit may not go to a position, or ``None``. It implements the
+rules of the shared definitions (``docs/algorithms.md``) on its own code (ADR-0004), and where
+a rule is costly or subtle it applies a stricter, simpler version, so that every plan it builds
+passes the validator: units rest only fully on boxes, every carton reduction factor applies,
+each supporting unit counts the full weight of everything above it, every unit must be stable
+against tipping by itself, separations ignore walls of other units.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from math import hypot
+from typing import Final
+
+from tlo_domain.adr import AdrTables
+from tlo_domain.article import AdrClass, BoxShape, DangerousGoods
+from tlo_domain.compatibility import CompatibilityData, Relation, Tag, effective_handling, tags_of
+from tlo_domain.data_quality import conservative_stacking, has_strength_model
+from tlo_domain.load_list import ExpandedUnit
+from tlo_domain.plan import UnplacedReason
+from tlo_domain.rotation import Rotation
+from tlo_domain.rules import RuleSet, SourcedValue
+from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
+
+from tlo_engine.axles import AxleModel
+from tlo_engine.geometry import (
+    TOLERANCE_CM,
+    Placed,
+    Rect,
+    covered,
+    footprints_overlap,
+    intersection,
+    is_above,
+    overlaps,
+    placed_size,
+)
+from tlo_engine.strength import admissible_n
+
+__all__ = ["G", "Hold"]
+
+#: Standard gravity (m/s², 3rd CGPM 1901), kg to N.
+G: Final = 9.80665
+
+#: The engine keeps this relative margin inside the tipping criterion (rounding only).
+_TIP_MARGIN: Final = 1e-6
+
+#: Relative margin inside mass limits and carton strength (rounding of the other computation).
+_CAPACITY_MARGIN: Final = 1e-9
+
+_FOOD_TAGS: Final = frozenset({Tag.FOOD, Tag.ANIMAL_FEED, Tag.PHARMACEUTICAL,
+                               Tag.UNKNOWN_CONTENTS})  # fmt: skip
+_ATP: Final = re.compile(r"^(?:([FRC])([NR])([A-F])|I[NR])$")
+_ATP_LOWEST: Final = {"F": {"A": 0.0, "B": -10.0, "C": -20.0, "D": 2.0, "E": -10.0, "F": -20.0},
+                      "R": {"A": 7.0, "B": -10.0, "C": -20.0, "D": 0.0}}  # fmt: skip
+_CLASS_1_CODE: Final = re.compile(r"^1\.([1-6])([A-HJKLNS])$")
+
+
+def _v(value: SourcedValue | None) -> float | None:
+    return value.value if value is not None else None
+
+
+@dataclass(frozen=True)
+class _Info:
+    """What the checks need to know about a unit, computed once."""
+
+    unit: ExpandedUnit
+    tags: frozenset[Tag]
+    accessible: bool
+    nothing_on_top: bool
+    may_rest_on_others: bool
+    max_levels: int | None
+    mass_limit_kg: float | None
+    strength_n: float | None
+    toxic: bool
+    food_like: bool
+
+
+class Hold:
+    """The units loaded so far and the checks a new unit must pass (ADR-0018)."""
+
+    def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet,
+                 compatibility: CompatibilityData, adr: AdrTables, axles: AxleModel,
+                 later_stops: dict[int, bool]) -> None:  # fmt: skip
+        """Start with an empty vehicle.
+
+        ``later_stops`` tells, for each stop sequence, whether a later stop exists in the load
+        list (a unit without a way out may then not be loaded).
+        """
+        self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
+        self.compatibility, self.adr, self.axles = compatibility, adr, axles
+        self.placed: list[Placed] = []
+        self._info: dict[str, _Info] = {}
+        self._later_stops = later_stops
+        self._limits = vehicle.interior.as_tuple()
+        accelerations = rules.accelerations
+        side = _v(accelerations.sideways_tipping_g)
+        sliding = _v(accelerations.sideways_g)
+        if side is not None and sliding is not None:
+            side = max(side, sliding)
+        self.coefficients = (_v(accelerations.forward_g), _v(accelerations.rearward_g), side)
+        self._f_dyn = _v(accelerations.vertical_dynamic_factor)
+        self._min_support = _v(rules.stowage.min_support_ratio)
+
+    # --- unit information -------------------------------------------------------------------
+
+    def info(self, unit: ExpandedUnit) -> _Info:
+        """The engine's view of a unit's rules (cached)."""
+        cached = self._info.get(unit.id)
+        if cached is not None:
+            return cached
+        article = unit.article
+        limits = conservative_stacking(article)
+        handling = effective_handling(article, self.compatibility).handling
+        mass_limit = limits.max_load_on_top_kg
+        if mass_limit is None and limits.max_levels is not None and not has_strength_model(article):
+            mass_limit = (limits.max_levels - 1) * article.mass_band_kg[0]
+        strength = None
+        if has_strength_model(article):
+            strength = admissible_n(article, self.rules.packaging)
+        tags = frozenset(tags_of(article))
+        goods = article.dangerous_goods
+        info = _Info(
+            unit=unit, tags=tags, accessible=handling.accessible,
+            nothing_on_top=limits.nothing_on_top or handling.nothing_on_top,
+            may_rest_on_others=limits.may_rest_on_others is not False,
+            max_levels=limits.max_levels, mass_limit_kg=mass_limit, strength_n=strength,
+            toxic=self._toxic(goods), food_like=goods is None and bool(_FOOD_TAGS & tags),
+        )  # fmt: skip
+        self._info[unit.id] = info
+        return info
+
+    def _toxic(self, goods: DangerousGoods | None) -> bool:
+        if goods is None:
+            return False
+        labels = set(self.adr.food_toxic_labels)
+        if goods.adr_class.value in labels or labels & set(goods.labels):
+            return True
+        return goods.adr_class is AdrClass.CLASS_9 and goods.un_number in self.adr.food_class_9_un
+
+    # --- the checks -------------------------------------------------------------------------
+
+    def reason(self, unit: ExpandedUnit, rotation: Rotation, low: tuple[float, float, float]
+               ) -> UnplacedReason | None:  # fmt: skip
+        """Why ``unit`` may not go to ``low`` in ``rotation``, or ``None`` if it may."""
+        article = unit.article
+        size = placed_size(article, rotation)
+        high = (low[0] + size[0], low[1] + size[1], low[2] + size[2])
+        if any(low[i] < -TOLERANCE_CM or high[i] > self._limits[i] + TOLERANCE_CM
+               for i in range(3)):  # fmt: skip
+            return UnplacedReason.NO_SPACE
+        if not self.fits_a_door(size):
+            return UnplacedReason.DOES_NOT_FIT_DOOR
+        if any(overlaps(p, low, high) for p in self.placed):
+            return UnplacedReason.NO_SPACE
+        candidate = Placed(unit.id, article, rotation, low, size, unit.stop_sequence,
+                           len(self.placed) + 1)  # fmt: skip
+        info = self.info(unit)
+        checks = (
+            self._zones, self._temperature, self._support_and_stacking, self._tipping,
+            self._delivery_order, self._dangerous_goods, self._accessible, self._separation,
+        )  # fmt: skip
+        for check in checks:
+            problem = check(candidate, info)
+            if problem is not None:
+                return problem
+        weight_problem = self.axles.check([*self.placed, candidate])
+        if weight_problem is not None:
+            weight = weight_problem in ("payload", "gross weight", "gross vehicle weight")
+            return UnplacedReason.PAYLOAD if weight else UnplacedReason.AXLE_LOAD
+        return None
+
+    def fits_a_door(self, size: tuple[float, float, float]) -> bool:
+        """True if a placed size passes an opening, turned only about the vertical axis."""
+        return any(size[2] <= o.height_cm + TOLERANCE_CM
+                   and min(size[0], size[1]) <= o.width_cm + TOLERANCE_CM
+                   for o in self.vehicle.openings)  # fmt: skip
+
+    def place(self, placed: Placed) -> None:
+        """Record a unit as loaded."""
+        self.placed.append(placed)
+
+    def _zones(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        for zone in self.vehicle.zones:
+            low, high = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+            if zone.forbidden and overlaps(c, low, high):
+                return UnplacedReason.ZONE
+            if zone.max_load_kg is not None:
+                rect = (low[0], high[0], low[1], high[1])
+                pressing = [p for p in [*self.placed, c] if footprints_overlap(p.footprint(), rect)]
+                if sum(p.mass_high_kg for p in pressing) > zone.max_load_kg:
+                    return UnplacedReason.ZONE
+        return None
+
+    def _temperature(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        contents = c.article.contents
+        need_low, need_high = contents.temperature_min_c, contents.temperature_max_c
+        if need_low is None and need_high is None:
+            return None
+        compartments = [z for z in self.vehicle.zones
+                        if z.kind is ZoneKind.TEMPERATURE_COMPARTMENT]  # fmt: skip
+        band: tuple[float | None, float | None]
+        if compartments:
+            inside = [z for z in compartments if self._inside_zone(c, z)]
+            if len(inside) != 1:
+                return UnplacedReason.TEMPERATURE
+            band = (inside[0].temperature_min_c, inside[0].temperature_max_c)
+        else:
+            band = (self.vehicle.body_temperature_min_c, self.vehicle.body_temperature_max_c)
+        low, high = band
+        if low is None or high is None:
+            return UnplacedReason.TEMPERATURE
+        if (need_low is not None and low < need_low) or (
+            need_high is not None and high > need_high
+        ):
+            return UnplacedReason.TEMPERATURE
+        marking = self.vehicle.atp_class
+        if marking is not None:
+            match = _ATP.match(marking.replace(" ", "").upper())
+            if match is None or match.group(1) is None:
+                return UnplacedReason.TEMPERATURE
+            kind, _, klass = match.groups()
+            lowest = 12.0 if kind == "C" else _ATP_LOWEST[kind].get(klass)
+            if lowest is None or low < lowest:
+                return UnplacedReason.TEMPERATURE
+        return None
+
+    @staticmethod
+    def _inside_zone(c: Placed, zone: Zone) -> bool:
+        low, high = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+        return all(low[i] - TOLERANCE_CM <= c.low[i] and c.high[i] <= high[i] + TOLERANCE_CM
+                   for i in range(3))  # fmt: skip
+
+    # --- support, stacking and loads --------------------------------------------------------
+
+    def _below(self, c: Placed) -> list[Placed]:
+        """Units touching the candidate's bottom with an overlapping footprint."""
+        return [p for p in self.placed if abs(p.high[2] - c.low[2]) <= TOLERANCE_CM
+                and footprints_overlap(p.footprint(), c.footprint())]  # fmt: skip
+
+    def _carried_by(self, lower: Placed, units: list[Placed]) -> list[Placed]:
+        """Units above ``lower`` by footprint or resting on it through others (load path)."""
+        found = {p.unit_id: p for p in units if p is not lower and is_above(p, lower)}
+        frontier = list(found.values())
+        while frontier:
+            current = frontier.pop()
+            for other in units:
+                if other.unit_id in found or other is lower:
+                    continue
+                touching = abs(current.high[2] - other.low[2]) <= TOLERANCE_CM
+                if touching and footprints_overlap(current.footprint(), other.footprint()):
+                    found[other.unit_id] = other
+                    frontier.append(other)
+        return list(found.values())
+
+    @staticmethod
+    def _tiers(carried: list[Placed]) -> int:
+        ordered = sorted(carried, key=lambda u: (u.low[2], u.unit_id))
+        depth: dict[str, int] = {}
+        for i, unit in enumerate(ordered):
+            below = [depth[o.unit_id] for o in ordered[:i] if is_above(unit, o)]
+            depth[unit.unit_id] = 1 + max(below, default=0)
+        return max(depth.values(), default=0)
+
+    def _support_and_stacking(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        if c.low[2] <= TOLERANCE_CM:
+            return None
+        if not info.may_rest_on_others or not isinstance(c.article.shape, BoxShape):
+            return UnplacedReason.STACKING
+        if self._min_support is None or self._f_dyn is None:
+            return UnplacedReason.SUPPORT
+        below = self._below(c)
+        if not below or not all(p.carries_load() for p in below):
+            return UnplacedReason.SUPPORT
+        if not covered(c.footprint(), [p.footprint() for p in below]):
+            return UnplacedReason.SUPPORT
+        units = [*self.placed, c]
+        for lower in self.placed:
+            carried = self._carried_by(lower, units)
+            if not any(p is c for p in carried):
+                continue
+            lower_info = self._info[lower.unit_id]
+            if lower_info.nothing_on_top:
+                return UnplacedReason.STACKING
+            if lower_info.max_levels is not None and self._tiers(carried) > (
+                    lower_info.max_levels - 1):  # fmt: skip
+                return UnplacedReason.STACKING
+            # Every unit carried counts in full on this one: never below the real share.
+            load_n = sum(p.mass_high_kg for p in carried) * G * self._f_dyn
+            limit_n = lower_info.mass_limit_kg * G if lower_info.mass_limit_kg is not None else None
+            if limit_n is not None and load_n > limit_n * (1 - _CAPACITY_MARGIN):
+                return UnplacedReason.STACKING
+            if has_strength_model(lower.article):
+                upright = lower.rotation.value[5] == "H"
+                strength = lower_info.strength_n
+                if not upright or strength is None or load_n > strength * (1 - _CAPACITY_MARGIN):
+                    return UnplacedReason.PACKAGING_STRENGTH
+        return None
+
+    # --- tipping (AR-04) --------------------------------------------------------------------
+
+    def _support_rect(self, c: Placed) -> Rect | None:
+        base = c.bearing_base()
+        if c.low[2] <= TOLERANCE_CM:
+            return base
+        parts = [r for p in self._below(c) if (r := intersection(base, p.footprint())) is not None]
+        if not parts:
+            return None
+        return (min(p[0] for p in parts), max(p[1] for p in parts),
+                min(p[2] for p in parts), max(p[3] for p in parts))  # fmt: skip
+
+    def _tipping(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        forward, rearward, side = self.coefficients
+        if forward is None or rearward is None or side is None:
+            return UnplacedReason.MISSING_DATA
+        rect = self._support_rect(c)
+        if rect is None:
+            return UnplacedReason.SUPPORT
+        if c.rolling_axis() is not None:
+            return UnplacedReason.TIPPING  # a lying cylinder rolls; chocks are not planned yet
+        gx, gy, gz = c.centre_of_gravity()
+        h = gz - c.low[2]
+        arms = ((gx - rect[0], forward), (rect[1] - gx, rearward), (gy - rect[2], side),
+                (rect[3] - gy, side))  # fmt: skip
+        for arm, coefficient in arms:
+            if h > 0 and (arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN)):
+                return UnplacedReason.TIPPING
+        return None
+
+    # --- delivery order (LI-04) and accessibility (AD-04) -----------------------------------
+
+    def _corridors(
+        self, p: Placed
+    ) -> list[tuple[tuple[float, float, float], tuple[float, float, float]]]:
+        """The ways out of a unit to the openings (shared definition)."""
+        length, width, _ = self._limits
+        (x0, y0, z0), (x1, y1, z1) = p.low, p.high
+        result = []
+        if any(o.wall is Wall.REAR for o in self.vehicle.openings):
+            result.append(((x1, y0, z0), (max(length, x1), y1, z1)))
+        for wall, lo, hi in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
+                             (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
+            if any(o.wall is wall and x0 >= o.offset_cm - TOLERANCE_CM
+                   and x1 <= o.offset_cm + o.width_cm + TOLERANCE_CM
+                   and z0 >= o.sill_cm - TOLERANCE_CM
+                   and z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM
+                   for o in self.vehicle.openings):  # fmt: skip
+                result.append((lo, hi))
+        return result
+
+    @staticmethod
+    def _in(corridor: tuple[tuple[float, float, float], tuple[float, float, float]],
+            units: list[Placed]) -> bool:  # fmt: skip
+        lo, hi = corridor
+        return any(overlaps(u, lo, hi) for u in units)
+
+    def _blocked(self, target: Placed, blockers: list[Placed]) -> bool:
+        if any(is_above(b, target) for b in blockers):
+            return True
+        corridors = self._corridors(target)
+        return not corridors or all(self._in(k, blockers) for k in corridors)
+
+    def _delivery_order(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        if c.stop is None and not any(p.stop is not None for p in self.placed):
+            return None
+        units = [*self.placed, c]
+        for target in units:
+            if target.stop is None:
+                continue
+            later = [
+                u for u in units if u is not target and (u.stop is None or u.stop > target.stop)
+            ]
+            corridors = self._corridors(target)
+            if not corridors:
+                # Stricter than the validator: any later unit on board, or still to come.
+                if later or self._later_stops.get(target.stop, False):
+                    return UnplacedReason.DELIVERY_ORDER
+                continue
+            if later and self._blocked(target, later):
+                return UnplacedReason.DELIVERY_ORDER
+        return None
+
+    def _accessible(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        units = [*self.placed, c]
+        for target in units:
+            if not self.info_of(target).accessible:
+                continue
+            others = [u for u in units if u is not target]
+            if any(is_above(o, target) for o in others):
+                return UnplacedReason.INCOMPATIBLE_GOODS
+            corridors = self._corridors(target)
+            if not corridors or all(self._in(k, others) for k in corridors):
+                return UnplacedReason.INCOMPATIBLE_GOODS
+        return None
+
+    def info_of(self, p: Placed) -> _Info:
+        """The cached information of a placed unit (or the candidate)."""
+        return self._info[p.unit_id]
+
+    # --- dangerous goods (AD-01) ------------------------------------------------------------
+
+    @staticmethod
+    def _keys(goods: DangerousGoods) -> set[str]:
+        labels = set(goods.labels)
+        keys: set[str] = set()
+        for combined in ("4.1", "5.2"):
+            if goods.labels and goods.labels[0] == combined and "1" in labels:
+                keys.add(f"{combined}+1")
+                labels -= {combined, "1"}
+        for label in labels:
+            keys.add("2" if label.startswith("2.") else "7" if label.startswith("7")
+                     else "9" if label in ("9", "9A") else label)  # fmt: skip
+        return keys
+
+    def _dangerous_goods(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        goods = c.article.dangerous_goods
+        if goods is None or goods.excepted_quantity:
+            return None
+        others = [p.article.dangerous_goods for p in self.placed]
+        others_dg = [g for g in others if g is not None and not g.excepted_quantity]
+        if goods.limited_quantity:
+            # Stricter than 7.5.2.4: limited quantities never travel with any explosive.
+            return (
+                UnplacedReason.INCOMPATIBLE_GOODS
+                if any(g.adr_class is AdrClass.CLASS_1 for g in others_dg)
+                else None
+            )
+        if not goods.labels:
+            return UnplacedReason.MISSING_DATA
+        if goods.adr_class is AdrClass.CLASS_1 and not self._class_1_ok(goods):
+            return UnplacedReason.MISSING_DATA
+        for other in others_dg:
+            if other.limited_quantity:
+                if goods.adr_class is AdrClass.CLASS_1:
+                    return UnplacedReason.INCOMPATIBLE_GOODS
+                continue
+            if not self._mixable(goods, other):
+                return UnplacedReason.INCOMPATIBLE_GOODS
+        return None
+
+    @staticmethod
+    def _class_1_ok(goods: DangerousGoods) -> bool:
+        code = goods.classification_code
+        match = _CLASS_1_CODE.match(code) if code is not None else None
+        if match is None:
+            return False
+        division = match.group(1)
+        return goods.labels[0] == ("1" if division in "123" else f"1.{division}")
+
+    def _mixable(self, first: DangerousGoods, second: DangerousGoods) -> bool:
+        """Stricter than ADR 7.5.2: only cells marked X; class 1 only with the same group."""
+        class_1 = {"1", "1.4", "1.5", "1.6"}
+        for a in self._keys(first):
+            for b in self._keys(second):
+                if a in class_1 and b in class_1:
+                    ga = (first.classification_code or "?")[-1]
+                    gb = (second.classification_code or "?")[-1]
+                    if ga != gb or self.adr.group_cell(ga, gb) != "X":
+                        return False
+                elif self.adr.cell(a, b) != "X":
+                    return False
+        return True
+
+    # --- separation (AD-02, CO-01, CO-02) ---------------------------------------------------
+
+    @staticmethod
+    def _distance(a: Placed, b: Placed) -> float:
+        dx = max(0.0, a.low[0] - b.high[0], b.low[0] - a.high[0])
+        dy = max(0.0, a.low[1] - b.high[1], b.low[1] - a.high[1])
+        return hypot(dx, dy)
+
+    def _separation(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        minimum = self.adr.food_min_distance_cm
+        for p in self.placed:
+            other = self._info[p.unit_id]
+            distance = self._distance(c, p)
+            toxic_food = (info.toxic and other.food_like) or (info.food_like and other.toxic)
+            if toxic_food and distance < minimum + TOLERANCE_CM:
+                return UnplacedReason.INCOMPATIBLE_GOODS
+            pair = self.compatibility.between(c.article, p.article)
+            if pair.relation is Relation.FORBIDDEN:
+                return UnplacedReason.INCOMPATIBLE_GOODS
+            if pair.relation is Relation.SEPARATED and pair.min_distance_cm is not None and (
+                    distance < pair.min_distance_cm + TOLERANCE_CM):  # fmt: skip
+                return UnplacedReason.INCOMPATIBLE_GOODS
+            if (pair.never_above and is_above(c, p)) or (pair.never_below and is_above(p, c)):
+                return UnplacedReason.INCOMPATIBLE_GOODS
+        return None

@@ -25,8 +25,41 @@ flowchart LR
   byte-identical plan.
 - **Language** ([ADR-0006](adr/0006-pure-python-engine.md)): pure Python first; measured hot
   spots move to native code only if the time targets OP-01 to OP-03 are missed.
-- **Explainability:** an item that cannot be placed gets the precise reason (the constraint that
-  blocked every candidate position).
+- **Explainability:** an item that cannot be placed gets the precise reason (the rule that
+  blocked most of its candidate positions).
+
+### Constructive heuristic (P1.16, ADR-0018)
+
+`tlo_engine.build_plan(load_list, vehicle, rules, compatibility, adr, seed=...)` takes the units
+in a fixed order (later stops first, so they go deep in the body, and units without a stop
+deepest; mandatory before desired
+before optional; larger first; ties by identifier, or by the seeded generator when
+`shuffle_ties` is set) and puts each at the best feasible extreme point. Extreme points start
+at the headboard corner and at the corners of temperature compartments and forbidden floor
+zones; each placed unit adds the corners in front of, beside and above itself, each also
+dropped onto the surface below. A pluggable scoring function orders the candidates (default:
+from the headboard, low first, then from the left).
+
+Every candidate passes the engine's own check of every hard constraint (`tlo_engine.hold`), in
+its own code and, where a rule is costly or subtle, in a stricter form:
+
+| Rule | Engine version |
+| --- | --- |
+| Geometry, doors, zones, orientation | as the shared definitions; every unit pressing on a reduced zone counted at any height |
+| Support and stacking | a unit rests only on boxes, fully covered; limits from `conservative_stacking` and the content handling |
+| Loads and crush | each carrying unit counts the full weight of everything above it (× `f_dyn`); cartons with every reduction factor and the smaller of the article's and the default inputs; nothing on a carton laid on its side |
+| Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports, semi-trailer without tractor) gets no units at all |
+| Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
+| Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come |
+| Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
+| Separation | distances only, no credit for walls of units |
+| Rounding | a relative margin inside every limit (tipping, mass limits, carton strength, axle loads) |
+| Temperature | the band and the ATP class, as the shared definitions |
+
+A unit with no feasible candidate is left out with the rule that blocked most candidates (any
+rule before plain lack of space). The plan carries its provenance (engine version, rule set,
+compatibility data, seed, parameters) and the violations it must carry itself (estimated data,
+mandatory units left out); the validator re-checks everything else.
 
 ## Hard constraints
 
