@@ -188,6 +188,22 @@ independently.
   `unusable = too_small + inaccessible + forbidden`. The remaining volume is the union of usable
   boxes, an upper bound, since filling one box may block another. Union volumes are exact.
 
+### Fill suggestions and minimal changes (P1.22, ADR-0023)
+
+`tlo_engine.fill` answers three questions after a plan is computed (RP-01 to RP-03):
+
+- `suggest_positions(plan, item, ...)`: ranked positions for one extra unit (a new line of
+  quantity 1, or an unplaced unit of the plan). Candidates are the four floor corners of every
+  reachable free space (ADR-0022) for each allowed rotation that fits; each passes
+  `Hold.reason` with all units on board. Ranking: fewest hops, lowest, flush against what is in
+  front, nearest the doors. `add_item` checks the position again and returns the plan with the
+  item at the next loading rank; no other unit moves.
+- `what_fits(plan, items, ...)`: the best position of each waiting (`pending_items`) or
+  catalogue item, each asked alone.
+- `minimal_changes(plan, item, ..., vehicles=...)`: when nothing fits, complete plans that move
+  one unit that can be taken out, load the item dismantled (`dismantling_needed` warning), or
+  plan everything again in the smallest larger vehicle given.
+
 ## Hard constraints
 
 Each hard constraint is implemented twice (engine and validator) and covered by property-based

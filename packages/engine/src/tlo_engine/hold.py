@@ -21,7 +21,7 @@ from tlo_domain.article import AdrClass, BoxShape, DangerousGoods
 from tlo_domain.compatibility import CompatibilityData, Relation, Tag, effective_handling, tags_of
 from tlo_domain.data_quality import conservative_stacking, has_strength_model
 from tlo_domain.load_list import ExpandedUnit
-from tlo_domain.plan import UnplacedReason
+from tlo_domain.plan import LoadPlan, UnplacedReason
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
@@ -37,11 +37,12 @@ from tlo_engine.geometry import (
     intersection,
     is_above,
     overlaps,
+    placed_from_plan,
     placed_size,
 )
 from tlo_engine.strength import admissible_n
 
-__all__ = ["G", "Hold"]
+__all__ = ["G", "Hold", "hold_for_plan"]
 
 #: Standard gravity (m/s², 3rd CGPM 1901), kg to N.
 G: Final = 9.80665
@@ -491,6 +492,22 @@ class Hold:
         corridors = self._corridors(target)
         return not corridors or all(self._in(k, blockers) for k in corridors)
 
+    def can_take_out(self, unit: Placed) -> bool:
+        """True if nothing on board is above ``unit`` and one way to an opening is free.
+
+        The same corridors as the delivery-order check (LI-04): a unit that can be unloaded
+        at its stop can also be taken out to make room (RP-03).
+        """
+        return not self._blocked(unit, [p for p in self.placed if p is not unit])
+
+    def has_way_in(self, c: Placed) -> bool:
+        """True if nothing on board is above ``c`` and one way from an opening to it is free.
+
+        The corridors of :meth:`can_take_out`, for a unit that is not on board yet: an item
+        added after the computation must reach its place without moving others (RP-01).
+        """
+        return not self._blocked(c, self.placed)
+
     def _delivery_order(self, c: Placed, info: _Info) -> UnplacedReason | None:
         if c.stop is None and not any(p.stop is not None for p in self.placed):
             return None
@@ -617,3 +634,19 @@ class Hold:
             if (pair.never_above and is_above(c, p)) or (pair.never_below and is_above(p, c)):
                 return UnplacedReason.INCOMPATIBLE_GOODS
         return None
+
+
+def hold_for_plan(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData,
+                  adr: AdrTables, axles: AxleModel) -> Hold:  # fmt: skip
+    """A hold with every unit of the plan on board, in loading order, its information cached.
+
+    The plan's placements are trusted (the validator checks them); later checks of new units
+    (:meth:`Hold.reason`) re-check the units on board as usual. The look-ahead of later stops
+    is empty: no unit is still to come, and the delivery-order check re-checks every unit on
+    board against each new one (LI-04).
+    """
+    hold = Hold(plan.vehicle, plan.tractor, rules, compatibility, adr, axles, {})
+    for placed in placed_from_plan(plan):
+        hold.info(plan.unit(placed.unit_id))
+        hold.place(placed)
+    return hold
