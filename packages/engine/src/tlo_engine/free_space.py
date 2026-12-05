@@ -55,14 +55,15 @@ from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, Wall
 
 from tlo_engine.axles import AxleModel, NotComputableError
-from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_size
-from tlo_engine.hold import Hold
+from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_from_plan
+from tlo_engine.hold import Hold, hold_for_plan
 
 __all__ = [
     "DEFAULT_MIN_USABLE_CM",
     "Corners",
     "analyse_free_space",
     "maximal_spaces",
+    "reachable_spaces",
     "union_volume",
 ]
 
@@ -355,6 +356,18 @@ def _forbidden(vehicle: Vehicle) -> list[Corners]:
     return sorted(result)
 
 
+def reachable_spaces(vehicle: Vehicle, obstacles: Sequence[Corners], min_usable_cm: float
+                     ) -> list[tuple[Corners, int]]:  # fmt: skip
+    """Large-enough maximal empty boxes reachable from an opening, with their hops (CF-05).
+
+    The forbidden zones of the vehicle are added to ``obstacles`` (placed boxes, cm).
+    """
+    spaces = maximal_spaces(vehicle.interior.as_tuple(), [*obstacles, *_forbidden(vehicle)])
+    large = [b for b in spaces if all(s >= min_usable_cm - TOLERANCE_CM for s in _size(b))]
+    hops = _hops(large, vehicle, min_usable_cm)
+    return [(b, h) for b, h in zip(large, hops, strict=True) if h is not None]
+
+
 def analyse_free_space(
     plan: LoadPlan,
     rules: RuleSet,
@@ -391,19 +404,10 @@ def analyse_free_space(
         axles: AxleModel | None = AxleModel(vehicle, plan.tractor, rules)
     except NotComputableError:
         axles = None
-    placed = []
-    for placement in plan.loading_sequence():
-        unit = plan.unit(placement.unit_id)
-        size = placed_size(unit.article, placement.rotation)
-        placed.append(Placed(unit.id, unit.article, placement.rotation,
-                             placement.position.as_tuple(), size, unit.stop_sequence,
-                             placement.loading_rank))  # fmt: skip
+    placed = placed_from_plan(plan)
     loads = None
     if axles is not None:
-        hold = Hold(vehicle, plan.tractor, rules, compatibility, adr, axles, {})
-        for p in placed:
-            hold.info(plan.unit(p.unit_id))
-            hold.place(p)
+        hold = hold_for_plan(plan, rules, compatibility, adr, axles)
         loads = _Loads(plan, hold, axles)
     units: list[Corners] = [(p.low, p.high) for p in placed]
     forbidden = _forbidden(vehicle)

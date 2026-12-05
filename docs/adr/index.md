@@ -29,3 +29,4 @@ a safety rule needs a new ADR.
 | [0020](0020-wall-and-layer-builder.md) | Wall and layer builder | accepted |
 | [0021](0021-multi-start-alns.md) | Multi-start ALNS improvement | accepted |
 | [0022](0022-free-space-analysis.md) | Free-space analysis | accepted |
+| [0023](0023-fill-suggestions.md) | Fill suggestions and minimal changes | accepted |

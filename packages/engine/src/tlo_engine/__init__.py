@@ -5,7 +5,8 @@ constructive heuristics, extreme points and walls (:mod:`tlo_engine.construct`),
 engine's own check of every hard constraint (:mod:`tlo_engine.hold`); the validator re-checks
 every plan (ADR-0004). With a search budget, a multi-start adaptive large neighbourhood search
 (:mod:`tlo_engine.search`) improves the loading order and rotations.
-:func:`analyse_free_space` reports the free spaces left by a plan (:mod:`tlo_engine.free_space`).
+:func:`analyse_free_space` reports the free spaces left by a plan (:mod:`tlo_engine.free_space`);
+:mod:`tlo_engine.fill` suggests positions for extra units and minimal changes.
 """
 
 from tlo_domain import describe
@@ -18,6 +19,7 @@ from tlo_engine.construct import (
     build_plan,
     default_scoring,
 )
+from tlo_engine.fill import add_item, minimal_changes, suggest_positions, what_fits
 from tlo_engine.free_space import analyse_free_space
 
 __all__ = [
@@ -25,10 +27,14 @@ __all__ = [
     "EngineParameters",
     "Objective",
     "Scoring",
+    "add_item",
     "analyse_free_space",
     "build_plan",
     "component_name",
     "default_scoring",
+    "minimal_changes",
+    "suggest_positions",
+    "what_fits",
 ]
 __version__ = "0.1.0"
 

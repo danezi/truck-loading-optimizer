@@ -14,6 +14,7 @@ from typing import Final
 
 from tlo_domain.article import Article, BoxShape, CylinderAxis, CylinderShape, PalletShape
 from tlo_domain.compatibility import CompatibilityData, effective_handling
+from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
 
 __all__ = [
@@ -27,6 +28,7 @@ __all__ = [
     "intersection",
     "is_above",
     "overlaps",
+    "placed_from_plan",
     "placed_size",
 ]
 
@@ -165,6 +167,18 @@ class Placed:
             offset = point[source] if sign == "+" else dims[source] - point[source]
             result.append(self.low[axis] + offset)
         return (result[0], result[1], result[2])
+
+
+def placed_from_plan(plan: LoadPlan) -> list[Placed]:
+    """The placements of a plan as engine boxes, in loading order (sizes from the rotation)."""
+    result = []
+    for placement in plan.loading_sequence():
+        unit = plan.unit(placement.unit_id)
+        result.append(Placed(unit.id, unit.article, placement.rotation,
+                             placement.position.as_tuple(),
+                             placed_size(unit.article, placement.rotation), unit.stop_sequence,
+                             placement.loading_rank))  # fmt: skip
+    return result
 
 
 def overlaps(a: Placed, low: tuple[float, float, float], high: tuple[float, float, float]
