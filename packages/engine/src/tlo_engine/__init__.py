@@ -3,7 +3,8 @@
 No I/O and no framework imports (CLAUDE.md section 3). :func:`build_plan` runs the
 constructive heuristics, extreme points and walls (:mod:`tlo_engine.construct`), with the
 engine's own check of every hard constraint (:mod:`tlo_engine.hold`); the validator re-checks
-every plan (ADR-0004).
+every plan (ADR-0004). With a search budget, a multi-start adaptive large neighbourhood search
+(:mod:`tlo_engine.search`) improves the loading order and rotations.
 """
 
 from tlo_domain import describe
