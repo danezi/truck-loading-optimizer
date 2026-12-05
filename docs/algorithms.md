@@ -42,11 +42,14 @@ best feasible extreme point.
 | `count` | smallest volume first | lightest first |
 | `volume` (default) | largest volume first | most volume per kg first |
 | `weight` | heaviest first | heaviest first |
-| `value` | highest unit value first | most value per kg first |
+| `value` | highest unit value first (none counts as 0) | most value per kg first |
 | `priority` | as `volume` | as `volume` |
 
 With such a payload bottleneck, a desired or optional unit heavier than the payload left is
 not tried and is left out with `payload` and the kilograms left (payload-aware pre-selection).
+Under `value`, units without a value (dismantled parts among them) rank last, and the
+provenance records how many there were (`units_without_value`). The look-ahead of later stops
+for a unit without a way out counts only the classes loaded so far.
 Every unit left out carries a typed reason and a detail: the candidate positions refused per
 rule, or why no position was possible (orientation, size, door, payload, missing data). Extreme points start
 at the headboard corner and at the corners of temperature compartments and forbidden floor

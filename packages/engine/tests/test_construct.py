@@ -59,7 +59,7 @@ def test_the_provenance_records_engine_rules_and_seed() -> None:
     assert (provenance.seed, provenance.rule_set_id, provenance.engine_version) == (
         42,
         RULES.id,
-        "0.1.0",
+        "0.2.0",
     )
     assert provenance.compatibility_id == COMPAT.id
 
@@ -370,12 +370,14 @@ def test_optional_units_never_take_the_place_of_mandatory_ones(
     alone = build(mandatory_only, vehicle, stops, seed, tractor)
 
     # Lines keep their identifiers only by position, so compare by line content.
-    def loaded(plan: Any, source: list[dict[str, Any]]) -> list[tuple[str, int]]:
+    def loaded(plan: Any, source: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+        # Mandatory units go first: same rotation, position and loading rank in both runs.
         index = {f"L{i}": source[i] for i in range(len(source))}
         return sorted(
-            (repr(index[p.unit_id.split("/")[0]]), int(p.unit_id.split("/")[1]))
+            (repr(index[p.unit_id.split("/")[0]]), int(p.unit_id.split("/")[1]),
+             p.rotation.value, p.position.as_tuple(), p.loading_rank)
             for p in plan.placements
             if index[p.unit_id.split("/")[0]]["priority"] == "mandatory"
-        )
+        )  # fmt: skip
 
     assert loaded(with_all, lines) == loaded(alone, mandatory_only)

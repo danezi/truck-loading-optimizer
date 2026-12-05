@@ -39,7 +39,8 @@ placed exactly as if they were alone, whatever else the list holds.
 
 - **Classes.** Mandatory, then desired, then optional; within a class later stops first, then
   the objective. Later classes fill the space left and must keep the delivery order of the
-  units already loaded.
+  units already loaded. The look-ahead of later stops (a unit without a way out) counts only
+  the classes loaded so far, so a stop of an optional line never refuses a mandatory unit.
 - **Objectives.** `count` (smallest first), `volume` (largest first, the default), `weight`
   (heaviest first), `value` (highest unit value first), `priority` (classes only).
 - **Payload bottleneck.** When the payload left cannot carry a whole class, the objective is
@@ -47,7 +48,8 @@ placed exactly as if they were alone, whatever else the list holds.
   out with `payload` without being tried. Mandatory units are always tried.
 - **Unit value.** `LoadLine.value` is the worth of one unit in the client's own currency; an
   assembled unit carries it, a dismantled part does not. It orders units, never affects a
-  safety rule, and counts as 0 when missing.
+  safety rule, and counts as 0 when missing; the provenance then records how many units had
+  none (`units_without_value`).
 - **Reasons.** Each unit left out gets a typed reason and a detail: refused candidate positions
   per rule, or the reason no position was possible.
 
@@ -55,7 +57,8 @@ placed exactly as if they were alone, whatever else the list holds.
 
 - Good, because the mandatory units of a plan do not depend on the optional lines, which a
   property test checks.
-- Good, because the objective is recorded in the provenance and the plan can be recomputed.
+- Good, because the objective is recorded in the provenance and the plan can be recomputed;
+  the engine version moves to 0.2.0, since the same input and seed now give another plan.
 - Bad, because a later class can no longer reach the deep positions the earlier classes took;
   the local search (P1.18) can rearrange them.
 

@@ -52,15 +52,13 @@ __all__ = [
 ]
 
 #: Version recorded in every plan's provenance (OP-05).
-ENGINE_VERSION: Final = "0.1.0"
+ENGINE_VERSION: Final = "0.2.0"
 
 Point = tuple[float, float, float]
 Size = tuple[float, float, float]
 
 #: Orders candidate positions: lower is better. Gets the point and the placed size.
 Scoring = Callable[[Point, Size], tuple[float, ...]]
-
-_PRIORITY_RANK: Final = {Priority.MANDATORY: 0, Priority.DESIRED: 1, Priority.OPTIONAL: 2}
 
 
 class Objective(StrEnum):
@@ -96,6 +94,10 @@ class EngineParameters:
 
     objective: Objective = Objective.VOLUME
     shuffle_ties: bool = False
+
+    def __post_init__(self) -> None:
+        """Accept an objective given as text and refuse an unknown one at once."""
+        object.__setattr__(self, "objective", Objective(self.objective))
 
     def as_parameters(self) -> tuple[Parameter, ...]:
         """The settings as plan parameters, sorted by name."""
@@ -182,6 +184,23 @@ def _reason(counts: Counter[UnplacedReason]) -> tuple[UnplacedReason, str]:
     if rules:
         return max(rules)[2], detail
     return UnplacedReason.NO_SPACE, detail if counts else "no candidate position"
+
+
+def _later_stops(units: list[ExpandedUnit]) -> dict[int, bool]:
+    """For each stop, whether a later stop (or a unit without a stop) is among ``units``."""
+    stops = sorted({u.stop_sequence for u in units if u.stop_sequence is not None})
+    unstopped = any(u.stop_sequence is None for u in units)
+    return {s: unstopped or any(t > s for t in stops) for s in stops}
+
+
+def _parameters(parameters: EngineParameters, units: tuple[ExpandedUnit, ...]
+                ) -> tuple[Parameter, ...]:  # fmt: skip
+    """The run settings, plus how many units the value objective had to rank as worth 0."""
+    result = list(parameters.as_parameters())
+    if parameters.objective is Objective.VALUE:
+        missing = sum(1 for u in units if u.value is None)
+        result.append(Parameter(name="units_without_value", value=str(missing)))
+    return tuple(sorted(result, key=lambda p: p.name))
 
 
 def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: CompatibilityData,
@@ -277,10 +296,7 @@ def build_plan(
         axles = AxleModel(vehicle, tractor, rules)
     except NotComputableError as error:
         blocked, axles = f"axle loads cannot be checked: {error}", None
-    stops = sorted({u.stop_sequence for u in units if u.stop_sequence is not None})
-    unstopped = any(u.stop_sequence is None for u in units)
-    later = {s: unstopped or any(t > s for t in stops) for s in stops}
-    hold = Hold(vehicle, tractor, rules, compatibility, adr, axles, later) if axles else None
+    hold = Hold(vehicle, tractor, rules, compatibility, adr, axles, {}) if axles else None
     if hold is not None and None in hold.coefficients:
         blocked = "tipping cannot be checked: acceleration coefficients missing"
     if hold is None or blocked is not None:
@@ -288,10 +304,13 @@ def build_plan(
                     for u in units]  # fmt: skip
     else:
         points = _Points(vehicle)
-        for priority in (Priority.MANDATORY, Priority.DESIRED, Priority.OPTIONAL):
+        classes = (Priority.MANDATORY, Priority.DESIRED, Priority.OPTIONAL)
+        for index, priority in enumerate(classes):
             group = [u for u in units if u.priority is priority]
             if not group:
                 continue
+            hold.set_later_stops(_later_stops([u for u in units if u.priority in
+                                               classes[: index + 1]]))  # fmt: skip
             # Each class draws its own ties, so earlier classes never depend on later ones.
             ties = (random.Random(f"{seed}:{priority.value}")  # noqa: S311 - reproducible
                     if parameters.shuffle_ties else None)  # fmt: skip
@@ -315,6 +334,7 @@ def build_plan(
                 else:
                     placements.append(outcome)
                     left_kg -= mass
+    order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
     by_id = {u.id: u for u in units}
     missing = sorted(u.unit_id for u in unplaced
@@ -327,11 +347,11 @@ def build_plan(
     provenance = Provenance(
         engine_version=ENGINE_VERSION, rule_set_id=rules.id, rule_set_version=rules.version,
         compatibility_id=compatibility.id, compatibility_version=compatibility.version,
-        seed=seed, objective=parameters.objective.value, parameters=parameters.as_parameters(),
+        seed=seed, objective=parameters.objective.value, parameters=_parameters(parameters, units),
     )  # fmt: skip
     return LoadPlan.model_validate({
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,
-        "placements": placements, "unplaced": sorted(unplaced, key=lambda u: u.unit_id),
+        "placements": placements, "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "violations": violations,
         "provenance": provenance,
     })  # fmt: skip

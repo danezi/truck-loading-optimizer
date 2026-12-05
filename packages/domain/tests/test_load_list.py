@@ -270,3 +270,31 @@ def test_inconsistent_expanded_units_are_rejected(change: dict[str, Any], messag
 def test_remarks_reach_the_units() -> None:
     units = ll.LoadList.model_validate(list_data()).expand()
     assert units[0].remarks == "fragile"
+
+
+@pytest.mark.req("CA-04")
+def test_a_unit_value_is_finite_and_never_negative() -> None:
+    from tlo_domain.load_list import LoadLine
+
+    article = {"reference": "A", "designation": "Item", "gross_mass_kg": 10,
+               "shape": {"kind": "box", "size": {"length_cm": 40, "width_cm": 30,
+                                                 "height_cm": 30}}}  # fmt: skip
+    for bad in (-1.0, float("inf"), float("nan")):
+        with pytest.raises(ValidationError):
+            LoadLine.model_validate({"id": "L", "article": article, "value": bad})
+    line = LoadLine.model_validate({"id": "L", "article": article, "value": 12.5, "quantity": 2})
+    assert line.value == 12.5
+
+
+@pytest.mark.req("CA-04")
+def test_assembled_units_carry_the_line_value_and_dismantled_parts_none() -> None:
+    from tlo_domain.load_list import LoadList
+
+    article = {"reference": "A", "designation": "Item", "gross_mass_kg": 10,
+               "shape": {"kind": "box", "size": {"length_cm": 40, "width_cm": 30,
+                                                 "height_cm": 30}}}  # fmt: skip
+    data = LoadList.model_validate({"name": "l", "lines": [{
+        "id": "L", "article": article, "value": 99.0,
+        "dismantled_parts": [{"article": article, "quantity": 2}]}]})  # fmt: skip
+    assert [u.value for u in data.expand()] == [99.0]
+    assert [u.value for u in data.expand(frozenset({"L"}))] == [None, None]
