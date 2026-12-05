@@ -823,9 +823,9 @@ steps:
       - Models are copyable and adjustable
     requirement_ids: [FL-08, LO-01, LO-09]
     depends_on: [P1.02]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-06
+    pr: 44
 
   - id: P1.24
     phase: 1
