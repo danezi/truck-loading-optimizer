@@ -1,4 +1,4 @@
-"""Extreme-point constructive heuristic (CA-01, OP-05, OP-07; ADR-0018).
+"""Constructive heuristics: extreme points and walls (CA-01, OP-05, OP-07; ADR-0018, ADR-0020).
 
 Units are taken one by one and put at the best feasible extreme point (Crainic, Perboli and
 Tadei, 2008): the corners a placed unit creates in front of, beside and above itself, each also
@@ -6,6 +6,12 @@ dropped onto the surface below. A pluggable scoring function orders the candidat
 the default fills from the headboard, low first, then from the left. Every candidate passes the
 engine's own check of every hard constraint (:class:`tlo_engine.hold.Hold`); a unit with no
 feasible candidate is left out with the reason that blocked most candidates.
+
+Runs of identical units (same article, same stop) can instead be built as walls and layers
+(:mod:`tlo_engine.walls`): a regular grid, faster for the loader, where a unit the grid cannot
+take falls back to the extreme points. With the ``best`` builder, each priority class is built
+both ways from the same starting state and the better result for the objective is kept; a later
+class never changes the choice made for an earlier one (SA-06).
 
 Same inputs, parameters and seed give the same plan, byte for byte (ADR-0005): randomness only
 comes from the injected, seeded generator, and every order is fully determined.
@@ -16,7 +22,7 @@ from __future__ import annotations
 import math
 import random
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
@@ -35,15 +41,18 @@ from tlo_domain.plan import (
     Violation,
     ViolationCode,
 )
+from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, ZoneKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
 from tlo_engine.hold import Hold
+from tlo_engine.walls import WallLayout, choose_layout
 
 __all__ = [
     "ENGINE_VERSION",
+    "Builder",
     "EngineParameters",
     "Objective",
     "Scoring",
@@ -52,7 +61,7 @@ __all__ = [
 ]
 
 #: Version recorded in every plan's provenance (OP-05).
-ENGINE_VERSION: Final = "0.2.0"
+ENGINE_VERSION: Final = "0.3.0"
 
 Point = tuple[float, float, float]
 Size = tuple[float, float, float]
@@ -76,6 +85,23 @@ class Objective(StrEnum):
     PRIORITY = "priority"
 
 
+class Builder(StrEnum):
+    """How the engine builds each priority class (CA-01, ADR-0020).
+
+    ``extreme_points`` puts each unit at its best extreme point; ``walls`` builds runs of
+    identical units as walls and layers first; ``best`` builds each class both ways and keeps
+    the better result for the objective (extreme points on a tie).
+    """
+
+    EXTREME_POINTS = "extreme_points"
+    WALLS = "walls"
+    BEST = "best"
+
+
+#: Shortest run of identical units built as a wall.
+MIN_WALL_RUN: Final = 2
+
+
 def default_scoring(point: Point, size: Size) -> tuple[float, ...]:
     """Fill from the headboard, then low, then from the left (x, z, y)."""
     del size
@@ -90,18 +116,22 @@ class EngineParameters:
         objective: What to maximise within each priority class.
         shuffle_ties: Break ties between equal units with the seeded generator instead of
             their identifiers.
+        builder: How each priority class is built.
     """
 
     objective: Objective = Objective.VOLUME
     shuffle_ties: bool = False
+    builder: Builder = Builder.BEST
 
     def __post_init__(self) -> None:
-        """Accept an objective given as text and refuse an unknown one at once."""
+        """Accept an objective or builder given as text and refuse an unknown one at once."""
         object.__setattr__(self, "objective", Objective(self.objective))
+        object.__setattr__(self, "builder", Builder(self.builder))
 
     def as_parameters(self) -> tuple[Parameter, ...]:
         """The settings as plan parameters, sorted by name."""
-        return (Parameter(name="objective", value=self.objective.value),
+        return (Parameter(name="builder", value=self.builder.value),
+                Parameter(name="objective", value=self.objective.value),
                 Parameter(name="shuffle_ties", value=str(self.shuffle_ties).lower()))  # fmt: skip
 
 
@@ -193,19 +223,22 @@ def _later_stops(units: list[ExpandedUnit]) -> dict[int, bool]:
     return {s: unstopped or any(t > s for t in stops) for s in stops}
 
 
-def _parameters(parameters: EngineParameters, units: tuple[ExpandedUnit, ...]
-                ) -> tuple[Parameter, ...]:  # fmt: skip
-    """The run settings, plus how many units the value objective had to rank as worth 0."""
+def _parameters(parameters: EngineParameters, units: tuple[ExpandedUnit, ...],
+                used: dict[Priority, Builder]) -> tuple[Parameter, ...]:  # fmt: skip
+    """The run settings, the builder kept for each class, and units the value objective ranked 0."""
     result = list(parameters.as_parameters())
+    if used:
+        kept = ",".join(f"{priority.value}:{builder.value}" for priority, builder in used.items())
+        result.append(Parameter(name="builders_used", value=kept))
     if parameters.objective is Objective.VALUE:
         missing = sum(1 for u in units if u.value is None)
         result.append(Parameter(name="units_without_value", value=str(missing)))
     return tuple(sorted(result, key=lambda p: p.name))
 
 
-def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: CompatibilityData,
-           scoring: Scoring) -> dict[str, object] | UnplacedUnit:  # fmt: skip
-    """Put one unit at its best feasible candidate, or say why it cannot go anywhere."""
+def _options(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData
+             ) -> list[tuple[Rotation, Size]] | UnplacedUnit:  # fmt: skip
+    """The rotations that fit the cargo space and a door, or why there is none."""
     interior = hold.vehicle.interior.as_tuple()
     rotations = allowed_rotations(unit.article, compatibility)
     if not rotations:
@@ -230,25 +263,171 @@ def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: Compa
             reason=UnplacedReason.DOES_NOT_FIT_DOOR,
             detail="passes no opening in any allowed orientation",
         )
+    return inside
+
+
+def _record(unit: ExpandedUnit, rotation: Rotation, point: Point, size: Size, hold: Hold,
+            points: _Points) -> dict[str, object]:  # fmt: skip
+    """Load a unit at a checked position and return its placement."""
+    placed = Placed(unit.id, unit.article, rotation, point, size, unit.stop_sequence,
+                    len(hold.placed) + 1)  # fmt: skip
+    hold.place(placed)
+    points.add(placed, hold.placed)
+    return {
+        "unit_id": unit.id,
+        "loading_rank": placed.rank,
+        "rotation": rotation.value,
+        "position": {"x_cm": point[0], "y_cm": point[1], "z_cm": point[2]},
+    }
+
+
+def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: CompatibilityData,
+           scoring: Scoring) -> dict[str, object] | UnplacedUnit:  # fmt: skip
+    """Put one unit at its best feasible candidate, or say why it cannot go anywhere."""
+    inside = _options(unit, hold, compatibility)
+    if isinstance(inside, UnplacedUnit):
+        return inside
     candidates = sorted(((scoring(p, s), p, r.value, r, s) for p in points.points
                          for r, s in inside), key=lambda c: (c[0], c[1], c[2]))  # fmt: skip
     counts: Counter[UnplacedReason] = Counter()
     for _, point, _, rotation, size in candidates:
         problem = hold.reason(unit, rotation, point)
         if problem is None:
-            placed = Placed(unit.id, unit.article, rotation, point, size, unit.stop_sequence,
-                            len(hold.placed) + 1)  # fmt: skip
-            hold.place(placed)
-            points.add(placed, hold.placed)
-            return {
-                "unit_id": unit.id,
-                "loading_rank": placed.rank,
-                "rotation": rotation.value,
-                "position": {"x_cm": point[0], "y_cm": point[1], "z_cm": point[2]},
-            }
+            return _record(unit, rotation, point, size, hold, points)
         counts[problem] += 1
     reason, detail = _reason(counts)
     return UnplacedUnit(unit_id=unit.id, reason=reason, detail=detail)
+
+
+def _runs(units: Sequence[ExpandedUnit]) -> dict[str, int]:
+    """For the first unit of each run of identical units (article and stop), the run length."""
+    starts: dict[str, int] = {}
+    i = 0
+    while i < len(units):
+        j = i + 1
+        while (j < len(units) and units[j].article == units[i].article
+               and units[j].stop_sequence == units[i].stop_sequence):  # fmt: skip
+            j += 1
+        starts[units[i].id] = j - i
+        i = j
+    return starts
+
+
+def _layout(unit: ExpandedUnit, count: int, hold: Hold, compatibility: CompatibilityData
+            ) -> WallLayout | None:  # fmt: skip
+    """The wall grid for a run of ``count`` units like ``unit``, behind everything on board."""
+    options = _options(unit, hold, compatibility)
+    if isinstance(options, UnplacedUnit):
+        return None
+    levels = hold.expected_levels(unit)
+    start = max((p.high[0] for p in hold.placed), default=0.0)
+    return choose_layout(options, start, hold.vehicle.interior.as_tuple(), count, levels)
+
+
+@dataclass
+class _Outcome:
+    """What building one priority class gave: placements, unplaced units and the state."""
+
+    placements: list[dict[str, object]]
+    unplaced: list[UnplacedUnit]
+    placed: list[Placed]
+    points: set[Point]
+
+
+def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, hold: Hold,
+                 points: _Points, compatibility: CompatibilityData, scoring: Scoring,
+                 tight: bool, left_kg: float) -> _Outcome:  # fmt: skip
+    """Load one priority class in order, with walls for runs of identical units if asked."""
+    placements: list[dict[str, object]] = []
+    unplaced: list[UnplacedUnit] = []
+    runs = _runs(ordered) if walls else {}
+    layout: WallLayout | None = None
+    cursor = 0
+    for unit in ordered:
+        if unit.id in runs:
+            count = runs[unit.id]
+            layout = _layout(unit, count, hold, compatibility) if count >= MIN_WALL_RUN else None
+            cursor = 0
+        mass = unit.article.mass_band_kg[1]
+        if tight and priority is not Priority.MANDATORY and mass > left_kg:
+            unplaced.append(
+                UnplacedUnit(
+                    unit_id=unit.id,
+                    reason=UnplacedReason.PAYLOAD,
+                    detail=f"needs {mass:g} kg, {max(left_kg, 0):g} kg of payload left",
+                )
+            )
+            continue
+        outcome: dict[str, object] | UnplacedUnit | None = None
+        while layout is not None and cursor < len(layout.positions):
+            point = layout.positions[cursor]
+            cursor += 1
+            # A refused grid position is skipped for good: the next units of the run are
+            # identical, so it would usually refuse them too. It may accept one later (an axle
+            # load relieved by mass further back, a support completed by the extreme points),
+            # but the extreme points still offer that space.
+            if hold.reason(unit, layout.rotation, point) is None:
+                outcome = _record(unit, layout.rotation, point, layout.size, hold, points)
+                break
+        if outcome is None:
+            outcome = _place(unit, hold, points, compatibility, scoring)
+        if isinstance(outcome, UnplacedUnit):
+            unplaced.append(outcome)
+        else:
+            placements.append(outcome)
+            left_kg -= mass
+    return _Outcome(placements, unplaced, list(hold.placed), set(points.points))
+
+
+def _score(outcome: _Outcome, priority: Priority, objective: Objective,
+           by_id: dict[str, ExpandedUnit]) -> tuple[float, ...]:  # fmt: skip
+    """How good a class result is: mandatory units loaded, the objective, volume, room left.
+
+    Sums use :func:`math.fsum`, exact whatever the order, so equal sets score equal.
+    """
+    loaded = [by_id[str(p["unit_id"])] for p in outcome.placements]
+    volume = math.fsum(u.article.bounding_box().volume_cm3 for u in loaded)
+    if objective is Objective.COUNT:
+        gain = float(len(loaded))
+    elif objective is Objective.WEIGHT:
+        gain = math.fsum(u.article.mass_band_kg[1] for u in loaded)
+    elif objective is Objective.VALUE:
+        gain = math.fsum(u.value or 0.0 for u in loaded)
+    else:
+        gain = volume
+    mandatory = float(len(loaded)) if priority is Priority.MANDATORY else 0.0
+    length = max((p.high[0] for p in outcome.placed), default=0.0)
+    return (mandatory, gain, volume, -length)
+
+
+def _choose(ordered: list[ExpandedUnit], priority: Priority, parameters: EngineParameters,
+            hold: Hold, points: _Points, compatibility: CompatibilityData, scoring: Scoring,
+            tight: bool, left_kg: float, by_id: dict[str, ExpandedUnit]
+            ) -> tuple[Builder, _Outcome]:  # fmt: skip
+    """Build a class with the requested builder; with ``best``, both ways, keep the better.
+
+    Both attempts start from the same state (the units on board and the extreme points); the
+    hold is left in the state of the result kept. Walls are tried only when the class has a
+    run of identical units, since otherwise they give the extreme-point result.
+    """
+
+    def run(builder: Builder) -> _Outcome:
+        return _build_class(ordered, priority, builder is Builder.WALLS, hold, points,
+                            compatibility, scoring, tight, left_kg)  # fmt: skip
+
+    if parameters.builder is not Builder.BEST:
+        return parameters.builder, run(parameters.builder)
+    if max(_runs(ordered).values(), default=0) < MIN_WALL_RUN:
+        return Builder.EXTREME_POINTS, run(Builder.EXTREME_POINTS)
+    start_placed, start_points = list(hold.placed), set(points.points)
+    first = run(Builder.EXTREME_POINTS)
+    hold.placed[:], points.points = list(start_placed), set(start_points)
+    second = run(Builder.WALLS)
+    objective = parameters.objective
+    if _score(second, priority, objective, by_id) > _score(first, priority, objective, by_id):
+        return Builder.WALLS, second
+    hold.placed[:], points.points = first.placed, first.points
+    return Builder.EXTREME_POINTS, first
 
 
 def build_plan(
@@ -264,7 +443,7 @@ def build_plan(
     parameters: EngineParameters = EngineParameters(),
     name: str = "plan",
 ) -> LoadPlan:
-    """Build a load plan with the extreme-point heuristic (CA-01, OP-05, OP-07).
+    """Build a load plan with extreme points and walls (CA-01, OP-05, OP-07).
 
     Args:
         load_list: The units to load.
@@ -291,6 +470,8 @@ def build_plan(
     units = load_list.expand()
     placements: list[dict[str, object]] = []
     unplaced: list[UnplacedUnit] = []
+    used: dict[Priority, Builder] = {}
+    by_id = {u.id: u for u in units}
     blocked: str | None = None
     try:
         axles = AxleModel(vehicle, tractor, rules)
@@ -317,26 +498,13 @@ def build_plan(
             left_kg = vehicle.weights.payload_kg - sum(p.mass_high_kg for p in hold.placed)
             tight = sum(u.article.mass_band_kg[1] for u in group) > left_kg
             ordered = _order(group, parameters.objective, tight, ties)
-            for unit in ordered:
-                mass = unit.article.mass_band_kg[1]
-                if tight and priority is not Priority.MANDATORY and mass > left_kg:
-                    unplaced.append(
-                        UnplacedUnit(
-                            unit_id=unit.id,
-                            reason=UnplacedReason.PAYLOAD,
-                            detail=f"needs {mass:g} kg, {max(left_kg, 0):g} kg of payload left",
-                        )
-                    )
-                    continue
-                outcome = _place(unit, hold, points, compatibility, scoring)
-                if isinstance(outcome, UnplacedUnit):
-                    unplaced.append(outcome)
-                else:
-                    placements.append(outcome)
-                    left_kg -= mass
+            choice, outcome = _choose(ordered, priority, parameters, hold, points, compatibility,
+                                      scoring, tight, left_kg, by_id)  # fmt: skip
+            used[priority] = choice
+            placements += outcome.placements
+            unplaced += outcome.unplaced
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
-    by_id = {u.id: u for u in units}
     missing = sorted(u.unit_id for u in unplaced
                      if by_id[u.unit_id].priority is Priority.MANDATORY)  # fmt: skip
     if missing:
@@ -347,7 +515,8 @@ def build_plan(
     provenance = Provenance(
         engine_version=ENGINE_VERSION, rule_set_id=rules.id, rule_set_version=rules.version,
         compatibility_id=compatibility.id, compatibility_version=compatibility.version,
-        seed=seed, objective=parameters.objective.value, parameters=_parameters(parameters, units),
+        seed=seed, objective=parameters.objective.value,
+        parameters=_parameters(parameters, units, used),
     )  # fmt: skip
     return LoadPlan.model_validate({
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,

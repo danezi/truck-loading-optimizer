@@ -736,9 +736,9 @@ steps:
       - On homogeneous golden scenarios the fill rate is at least that of the extreme-point heuristic
     requirement_ids: [CA-01]
     depends_on: [P1.16]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-05
+    pr: 39
 
   - id: P1.19
     phase: 1
