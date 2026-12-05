@@ -28,3 +28,4 @@ a safety rule needs a new ADR.
 | [0019](0019-objectives-and-priorities.md) | Objectives, priority classes and unit value | accepted |
 | [0020](0020-wall-and-layer-builder.md) | Wall and layer builder | accepted |
 | [0021](0021-multi-start-alns.md) | Multi-start ALNS improvement | accepted |
+| [0022](0022-free-space-analysis.md) | Free-space analysis | accepted |
