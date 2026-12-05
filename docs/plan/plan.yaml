@@ -753,7 +753,7 @@ steps:
       - Deterministic for a fixed seed and a fixed iteration budget (test)
     requirement_ids: [CA-01, CA-04, OP-05]
     depends_on: [P1.17]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
