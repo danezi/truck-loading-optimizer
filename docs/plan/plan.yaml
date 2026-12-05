@@ -720,7 +720,7 @@ steps:
       - Mandatory units are never dropped for optional ones when a feasible plan exists (tests)
     requirement_ids: [CA-04, CA-06, OP-06, SA-06]
     depends_on: [P1.16]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
