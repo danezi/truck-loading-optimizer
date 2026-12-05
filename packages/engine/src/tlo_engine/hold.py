@@ -178,6 +178,14 @@ class Hold:
                    and min(size[0], size[1]) <= o.width_cm + TOLERANCE_CM
                    for o in self.vehicle.openings)  # fmt: skip
 
+    def set_later_stops(self, later_stops: dict[int, bool]) -> None:
+        """Replace the look-ahead of later stops (one per priority class, ADR-0019).
+
+        Only the units of the classes being loaded count: a stop of an optional line must not
+        refuse a mandatory unit. The units actually on board are always re-checked.
+        """
+        self._later_stops = later_stops
+
     def place(self, placed: Placed) -> None:
         """Record a unit as loaded."""
         self.placed.append(placed)

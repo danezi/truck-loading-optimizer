@@ -30,11 +30,28 @@ flowchart LR
 
 ### Constructive heuristic (P1.16, ADR-0018)
 
-`tlo_engine.build_plan(load_list, vehicle, rules, compatibility, adr, seed=...)` takes the units
-in a fixed order (later stops first, so they go deep in the body, and units without a stop
-deepest; mandatory before desired
-before optional; larger first; ties by identifier, or by the seeded generator when
-`shuffle_ties` is set) and puts each at the best feasible extreme point. Extreme points start
+`tlo_engine.build_plan(load_list, vehicle, rules, compatibility, adr, seed=...)` loads the
+mandatory units first, then the desired ones, then the optional ones (SA-06): a later class
+never takes the place of an earlier one. Within each class the units come later stops first
+(deep in the body, units without a stop deepest), then by the objective (CA-04), then by
+identifier, or by a generator seeded per class when `shuffle_ties` is set. Each goes to the
+best feasible extreme point.
+
+| Objective | Order within a class | When the payload cannot carry the whole class |
+| --- | --- | --- |
+| `count` | smallest volume first | lightest first |
+| `volume` (default) | largest volume first | most volume per kg first |
+| `weight` | heaviest first | heaviest first |
+| `value` | highest unit value first (none counts as 0) | most value per kg first |
+| `priority` | as `volume` | as `volume` |
+
+With such a payload bottleneck, a desired or optional unit heavier than the payload left is
+not tried and is left out with `payload` and the kilograms left (payload-aware pre-selection).
+Under `value`, units without a value (dismantled parts among them) rank last, and the
+provenance records how many there were (`units_without_value`). The look-ahead of later stops
+for a unit without a way out counts only the classes loaded so far.
+Every unit left out carries a typed reason and a detail: the candidate positions refused per
+rule, or why no position was possible (orientation, size, door, payload, missing data). Extreme points start
 at the headboard corner and at the corners of temperature compartments and forbidden floor
 zones; each placed unit adds the corners in front of, beside and above itself, each also
 dropped onto the surface below. A pluggable scoring function orders the candidates (default:
@@ -57,7 +74,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Temperature | the band and the ATP class, as the shared definitions |
 
 A unit with no feasible candidate is left out with the rule that blocked most candidates (any
-rule before plain lack of space). The plan carries its provenance (engine version, rule set,
+rule before plain lack of space) and the count per rule. The plan carries its provenance (engine version, rule set,
 compatibility data, seed, parameters) and the violations it must carry itself (estimated data,
 mandatory units left out); the validator re-checks everything else.
 

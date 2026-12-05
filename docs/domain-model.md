@@ -183,8 +183,10 @@ A `LoadList` has a name, optional stops and at least one line.
 - **Line (LI-01):** identifier, article, quantity (1 to 10 000), stop, free group such as a
   customer or a room (LI-04), priority (`mandatory`, `desired`, `optional`; SA-06; default
   `mandatory`), position wishes (on the floor, on top, near the doors, left or right side;
-  SA-07; contradicting wishes are rejected), remarks and, for objects that can be taken apart,
-  the parts of the dismantled form (LI-05).
+  SA-07; contradicting wishes are rejected), remarks, an optional `value` of one unit (the
+  client's own currency, at least 0, finite; only the engine's value objective uses it, CA-04)
+  and, for objects that can be taken apart, the parts of the dismantled form (LI-05). An
+  assembled unit carries the line's value; a dismantled part carries none.
 - When the list has stops, every line must name one of them; a list without stops has a single
   destination.
 
