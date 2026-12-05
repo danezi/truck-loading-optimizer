@@ -1,0 +1,117 @@
+"""Tests for tools/scenarios/golden.py (plan step P1.20, QL-01)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import golden
+
+ACCEPTED: dict[str, Any] = {
+    "placed": 10, "unplaced": 2, "mandatory_unplaced": 1, "fill_rate": 0.5, "loaded_kg": 100.0,
+    "error_codes": [], "violation_codes": ["void"],
+}  # fmt: skip
+
+
+@pytest.mark.req("QL-01")
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"fill_rate": 0.4999}, "fill_rate: 0.5 -> 0.4999"),
+        ({"placed": 9}, "placed: 10 -> 9"),
+        ({"mandatory_unplaced": 2}, "mandatory_unplaced: 1 -> 2"),
+        ({"error_codes": ["overlap"]}, "errors: overlap"),
+        ({"violation_codes": ["void", "axle_overload"]}, "new violations: axle_overload"),
+    ],
+)
+def test_a_regression_or_a_new_violation_is_reported(change: dict[str, Any], expected: str
+                                                     ) -> None:  # fmt: skip
+    regressions, _ = golden.compare(ACCEPTED, {**ACCEPTED, **change})
+    assert regressions == [expected]
+
+
+def test_an_improvement_is_reported_but_not_a_regression() -> None:
+    better = {**ACCEPTED, "fill_rate": 0.6, "placed": 11, "mandatory_unplaced": 0,
+              "violation_codes": []}  # fmt: skip
+    regressions, improvements = golden.compare(ACCEPTED, better)
+    assert regressions == []
+    assert improvements == ["violations gone: void", "fill_rate: 0.5 -> 0.6",
+                            "placed: 10 -> 11", "mandatory_unplaced: 1 -> 0"]  # fmt: skip
+
+
+@pytest.fixture
+def one_scenario(tmp_path: Path) -> Path:
+    shutil.copy(golden.SCENARIO_DIR / "van-parcels.json", tmp_path / "van-parcels.json")
+    return tmp_path
+
+
+def test_update_then_replay_passes_and_a_worse_accepted_run_fails(
+    one_scenario: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert golden.main(["--update"], one_scenario) == 0
+    assert golden.main([], one_scenario) == 0
+    expected_path = one_scenario / golden.EXPECTED_FILE
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    expected["van-parcels"]["fill_rate"] += 0.01
+    expected_path.write_text(json.dumps(expected), encoding="utf-8")
+    assert golden.main([], one_scenario) == 1
+    assert "REGRESSION fill_rate" in capsys.readouterr().out
+
+
+def test_an_improvement_passes_and_asks_to_accept_it(
+    one_scenario: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    golden.main(["--update"], one_scenario)
+    expected_path = one_scenario / golden.EXPECTED_FILE
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    expected["van-parcels"]["placed"] -= 1
+    expected_path.write_text(json.dumps(expected), encoding="utf-8")
+    assert golden.main([], one_scenario) == 0
+    assert "make golden" in capsys.readouterr().out
+
+
+def test_a_scenario_without_accepted_metrics_or_a_missing_file_fails(
+    one_scenario: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert golden.main([], one_scenario) == 1
+    golden.main(["--update"], one_scenario)
+    (one_scenario / "van-parcels.json").unlink()
+    shutil.copy(golden.SCENARIO_DIR / "removal.json", one_scenario / "removal.json")
+    assert golden.main([], one_scenario) == 1
+    out = capsys.readouterr().out
+    assert "removal: no accepted metrics" in out
+    assert "van-parcels: file missing" in out
+
+
+def test_the_accepted_metrics_are_written_sorted_with_lf(one_scenario: Path) -> None:
+    golden.main(["--update"], one_scenario)
+    raw = (one_scenario / golden.EXPECTED_FILE).read_bytes()
+    assert b"\r\n" not in raw
+    assert list(json.loads(raw)["van-parcels"]) == sorted(json.loads(raw)["van-parcels"])
+
+
+def test_a_scenario_name_must_match_its_file(tmp_path: Path) -> None:
+    data = json.loads((golden.SCENARIO_DIR / "van-parcels.json").read_text(encoding="utf-8"))
+    (tmp_path / "renamed.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(golden.ScenarioError, match="name must be 'renamed'"):
+        golden.load_scenario(tmp_path / "renamed.json")
+
+
+def test_an_unknown_rule_set_is_refused(tmp_path: Path) -> None:
+    data = json.loads((golden.SCENARIO_DIR / "van-parcels.json").read_text(encoding="utf-8"))
+    data["rule_sets"] = ["NO-SUCH-SET"]
+    (tmp_path / "van-parcels.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(golden.ScenarioError, match="unknown rule sets"):
+        golden.load_scenario(tmp_path / "van-parcels.json")
+
+
+def test_the_golden_scenarios_carry_no_time_budget() -> None:
+    # A clock would make a replay depend on the machine (OP-05).
+    for path in golden.scenario_paths():
+        assert golden.load_scenario(path).parameters.time_budget_s is None

@@ -7,7 +7,9 @@ words ("inside", "overlap", "above") follow ``docs/algorithms.md`` with the tole
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Final
 
 from tlo_domain.article import Article, BoxShape, CylinderAxis, CylinderShape, PalletShape
@@ -18,6 +20,7 @@ __all__ = [
     "TOLERANCE_CM",
     "Placed",
     "Rect",
+    "SlabIndex",
     "allowed_rotations",
     "covered",
     "footprints_overlap",
@@ -93,9 +96,9 @@ class Placed:
     stop: int | None
     rank: int
 
-    @property
+    @cached_property
     def high(self) -> tuple[float, float, float]:
-        """The maximum corner (cm)."""
+        """The maximum corner (cm); cached, since the checks ask for it millions of times."""
         return (self.low[0] + self.size[0], self.low[1] + self.size[1],
                 self.low[2] + self.size[2])  # fmt: skip
 
@@ -111,6 +114,10 @@ class Placed:
 
     def footprint(self) -> Rect:
         """The rectangle covered on the floor plan."""
+        return self._footprint
+
+    @cached_property
+    def _footprint(self) -> Rect:
         high = self.high
         return (self.low[0], high[0], self.low[1], high[1])
 
@@ -201,3 +208,49 @@ def covered(target: Rect, rects: list[Rect]) -> bool:
             if not any(r[0] <= mx <= r[1] and r[2] <= my <= r[3] for r in rects):
                 return False
     return True
+
+
+class SlabIndex:
+    """Placed units bucketed in slabs along x, for exact neighbour queries (ADR-0006).
+
+    Two boxes overlap, touch top to bottom with overlapping footprints, or stand one above the
+    other only if their x ranges overlap by more than the tolerance. A query returns every unit
+    whose x range meets the queried one (a superset: callers still run the exact test), so the
+    checks scan the units near a candidate instead of every unit on board, with the same answer.
+    """
+
+    def __init__(self, width_cm: float = 50.0) -> None:
+        """Start empty, with slabs ``width_cm`` long."""
+        self._width = width_cm
+        self._slabs: dict[int, list[Placed]] = {}
+
+    def _keys(self, x0: float, x1: float) -> range:
+        return range(int((x0 - TOLERANCE_CM) // self._width),
+                     int((x1 + TOLERANCE_CM) // self._width) + 1)  # fmt: skip
+
+    def add(self, unit: Placed) -> None:
+        """Index a newly placed unit."""
+        for key in self._keys(unit.low[0], unit.high[0]):
+            self._slabs.setdefault(key, []).append(unit)
+
+    def clear(self) -> None:
+        """Forget every unit."""
+        self._slabs.clear()
+
+    def scan(self, x0: float, x1: float) -> Iterator[Placed]:
+        """Units whose x range may meet ``[x0, x1]``, some more than once, in no set order.
+
+        Cheaper than :meth:`near`, for tests where neither repeats nor order matter (any, all,
+        or a dictionary keyed by unit).
+        """
+        slabs = self._slabs
+        for key in self._keys(x0, x1):
+            yield from slabs.get(key, ())
+
+    def near(self, x0: float, x1: float) -> list[Placed]:
+        """Units whose x range may meet ``[x0, x1]``, once each, in loading order (by rank)."""
+        found: dict[int, Placed] = {}
+        for key in self._keys(x0, x1):
+            for unit in self._slabs.get(key, ()):
+                found[unit.rank] = unit
+        return [found[rank] for rank in sorted(found)]

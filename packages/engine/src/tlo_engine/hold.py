@@ -11,8 +11,9 @@ against tipping by itself, separations ignore walls of other units.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
-from math import hypot
+from math import fsum, hypot
 from typing import Final
 
 from tlo_domain.adr import AdrTables
@@ -30,6 +31,7 @@ from tlo_engine.geometry import (
     TOLERANCE_CM,
     Placed,
     Rect,
+    SlabIndex,
     covered,
     footprints_overlap,
     intersection,
@@ -92,6 +94,7 @@ class Hold:
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self.placed: list[Placed] = []
+        self._index = SlabIndex()
         self._info: dict[str, _Info] = {}
         self._later_stops = later_stops
         self._limits = vehicle.interior.as_tuple()
@@ -181,7 +184,7 @@ class Hold:
             return UnplacedReason.NO_SPACE
         if not self.fits_a_door(size):
             return UnplacedReason.DOES_NOT_FIT_DOOR
-        if any(overlaps(p, low, high) for p in self.placed):
+        if any(overlaps(p, low, high) for p in self._index.scan(low[0], high[0])):
             return UnplacedReason.NO_SPACE
         candidate = Placed(unit.id, article, rotation, low, size, unit.stop_sequence,
                            len(self.placed) + 1)  # fmt: skip
@@ -217,6 +220,14 @@ class Hold:
     def place(self, placed: Placed) -> None:
         """Record a unit as loaded."""
         self.placed.append(placed)
+        self._index.add(placed)
+
+    def restore(self, placed: list[Placed]) -> None:
+        """Go back to a saved state: exactly these units on board, in this loading order."""
+        self.placed[:] = placed
+        self._index.clear()
+        for unit in self.placed:
+            self._index.add(unit)
 
     def _zones(self, c: Placed, info: _Info) -> UnplacedReason | None:
         for zone in self.vehicle.zones:
@@ -273,23 +284,64 @@ class Hold:
 
     def _below(self, c: Placed) -> list[Placed]:
         """Units touching the candidate's bottom with an overlapping footprint."""
-        return [p for p in self.placed if abs(p.high[2] - c.low[2]) <= TOLERANCE_CM
+        return [p for p in self._index.near(c.low[0], c.high[0])
+                if abs(p.high[2] - c.low[2]) <= TOLERANCE_CM
                 and footprints_overlap(p.footprint(), c.footprint())]  # fmt: skip
 
-    def _carried_by(self, lower: Placed, units: list[Placed]) -> list[Placed]:
-        """Units above ``lower`` by footprint or resting on it through others (load path)."""
-        found = {p.unit_id: p for p in units if p is not lower and is_above(p, lower)}
+    def _carried_by(self, lower: Placed, c: Placed) -> list[Placed]:
+        """Units above ``lower`` by footprint or resting on it through others (load path).
+
+        The units are those on board and the candidate ``c``, in loading order.
+        """
+
+        def near(unit: Placed) -> Iterator[Placed]:
+            yield from self._index.scan(unit.low[0], unit.high[0])
+            if footprints_overlap(unit.footprint(), c.footprint()):
+                yield c
+
+        found = {p.unit_id: p for p in near(lower) if p is not lower and is_above(p, lower)}
         frontier = list(found.values())
         while frontier:
             current = frontier.pop()
-            for other in units:
+            for other in near(current):
                 if other.unit_id in found or other is lower:
                     continue
                 touching = abs(current.high[2] - other.low[2]) <= TOLERANCE_CM
                 if touching and footprints_overlap(current.footprint(), other.footprint()):
                     found[other.unit_id] = other
                     frontier.append(other)
-        return list(found.values())
+        return sorted(found.values(), key=lambda p: p.rank)
+
+    def _possible_carriers(self, c: Placed) -> list[Placed]:
+        """Units on board that may carry ``c``: a superset of those whose load path holds it.
+
+        A unit carries ``c`` when ``c`` is above it by footprint, or rests on it through a chain
+        of units touching top to bottom (:meth:`_carried_by`). Walking that chain down from
+        ``c`` gives every unit of it; a carrier has one of them above it. Checking only these
+        units, in loading order, gives the same answer as checking every unit on board, without
+        a load path per unit on board (a hot spot with hundreds of units, ADR-0006).
+        """
+        chain = [c]
+        seen = {c.unit_id}
+        frontier = [c]
+        while frontier:
+            current = frontier.pop()
+            for p in self._index.scan(current.low[0], current.high[0]):
+                if p.unit_id in seen:
+                    continue
+                touching = abs(p.high[2] - current.low[2]) <= TOLERANCE_CM
+                if touching and footprints_overlap(p.footprint(), current.footprint()):
+                    seen.add(p.unit_id)
+                    chain.append(p)
+                    frontier.append(p)
+        carriers: dict[int, Placed] = {}
+        for d in chain:
+            bottom = d.low[2] + TOLERANCE_CM
+            for lower in self._index.scan(d.low[0], d.high[0]):
+                # The height test of "above" first: it rejects most units at once.
+                if lower.high[2] <= bottom and lower is not d and is_above(d, lower):
+                    carriers[lower.rank] = lower
+        return [carriers[rank] for rank in sorted(carriers)]
 
     @staticmethod
     def _tiers(carried: list[Placed]) -> int:
@@ -312,9 +364,8 @@ class Hold:
             return UnplacedReason.SUPPORT
         if not covered(c.footprint(), [p.footprint() for p in below]):
             return UnplacedReason.SUPPORT
-        units = [*self.placed, c]
-        for lower in self.placed:
-            carried = self._carried_by(lower, units)
+        for lower in self._possible_carriers(c):
+            carried = self._carried_by(lower, c)
             if not any(p is c for p in carried):
                 continue
             lower_info = self._info[lower.unit_id]
@@ -324,7 +375,7 @@ class Hold:
                     lower_info.max_levels - 1):  # fmt: skip
                 return UnplacedReason.STACKING
             # Every unit carried counts in full on this one: never below the real share.
-            load_n = sum(p.mass_high_kg for p in carried) * G * self._f_dyn
+            load_n = fsum(p.mass_high_kg for p in carried) * G * self._f_dyn
             limit_n = lower_info.mass_limit_kg * G if lower_info.mass_limit_kg is not None else None
             if limit_n is not None and load_n > limit_n * (1 - _CAPACITY_MARGIN):
                 return UnplacedReason.STACKING

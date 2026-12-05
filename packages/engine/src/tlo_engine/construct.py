@@ -227,16 +227,26 @@ class _Points:
         return (x, y, max(tops, default=0.0))
 
     def add(self, unit: Placed, placed: list[Placed]) -> None:
-        """Add the corners a newly placed unit creates and drop the points it now fills."""
+        """Add the corners a newly placed unit creates and drop the points it now fills.
+
+        The points already kept lie inside no unit placed before (each call keeps that true),
+        so only the new unit can fill them; the new corners are checked against every unit.
+        This gives the same set as checking every point against every unit, in linear time.
+        """
         (x, y, z), (xh, yh, zh) = unit.low, unit.high
+        corners: set[Point] = set()
         for corner in ((xh, y, z), (x, yh, z), (x, y, zh)):
-            self.points.add(corner)
-            self.points.add(self._drop(corner, placed))
-        self.points = {
-            q for q in self.points
-            if not any(all(p.low[i] - TOLERANCE_CM < q[i] < p.high[i] - TOLERANCE_CM
-                           for i in range(3)) for p in placed)
-        }  # fmt: skip
+            corners.add(corner)
+            corners.add(self._drop(corner, placed))
+        kept = {q for q in self.points if not _inside(q, unit)}
+        kept |= {q for q in corners - kept if not any(_inside(q, p) for p in placed)}
+        self.points = kept
+
+
+def _inside(point: Point, unit: Placed) -> bool:
+    """True if a point lies strictly inside a placed unit (beyond the tolerance)."""
+    return all(unit.low[i] - TOLERANCE_CM < point[i] < unit.high[i] - TOLERANCE_CM
+               for i in range(3))  # fmt: skip
 
 
 def _reason(counts: Counter[UnplacedReason]) -> tuple[UnplacedReason, str]:
@@ -461,12 +471,14 @@ def _choose(ordered: list[ExpandedUnit], priority: Priority, parameters: EngineP
         return Builder.EXTREME_POINTS, run(Builder.EXTREME_POINTS)
     start_placed, start_points = list(hold.placed), set(points.points)
     first = run(Builder.EXTREME_POINTS)
-    hold.placed[:], points.points = list(start_placed), set(start_points)
+    hold.restore(list(start_placed))
+    points.points = set(start_points)
     second = run(Builder.WALLS)
     objective = parameters.objective
     if _score(second, priority, objective, by_id) > _score(first, priority, objective, by_id):
         return Builder.WALLS, second
-    hold.placed[:], points.points = first.placed, first.points
+    hold.restore(first.placed)
+    points.points = first.points
     return Builder.EXTREME_POINTS, first
 
 

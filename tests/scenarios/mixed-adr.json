@@ -1,0 +1,218 @@
+{
+  "name": "mixed-adr",
+  "description": "Mixed load with dangerous goods (classes 3, 8, 6.1) and food on a rigid truck.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "Truck",
+    "kind": "rigid_truck",
+    "body_type": "curtainsider",
+    "interior": {
+      "length_cm": 720,
+      "width_cm": 245,
+      "height_cm": 260
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "width_cm": 245,
+        "height_cm": 260
+      },
+      {
+        "wall": "left",
+        "width_cm": 720,
+        "height_cm": 260
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 18000,
+      "tare_kg": 8000,
+      "payload_kg": 10000
+    },
+    "supports": [
+      {
+        "label": "front",
+        "kind": "axle_group",
+        "x_cm": -100,
+        "max_load_kg": 7100,
+        "tare_load_kg": 4500,
+        "steering": true
+      },
+      {
+        "label": "rear",
+        "kind": "axle_group",
+        "x_cm": 450,
+        "max_load_kg": 11500,
+        "tare_load_kg": 3500,
+        "driven": true
+      }
+    ],
+    "equipment": {
+      "body_certification": "EN12642_XL"
+    }
+  },
+  "tractor": null,
+  "load_list": {
+    "name": "mixed-adr",
+    "stops": [],
+    "lines": [
+      {
+        "id": "F1",
+        "article": {
+          "reference": "FL-3",
+          "designation": "Paint, flammable",
+          "gross_mass_kg": 25,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 50
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": []
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          },
+          "dangerous_goods": {
+            "un_number": "1263",
+            "adr_class": "3",
+            "labels": [
+              "3"
+            ],
+            "packing_group": "II"
+          }
+        },
+        "quantity": 6
+      },
+      {
+        "id": "A1",
+        "article": {
+          "reference": "AC-8",
+          "designation": "Battery acid",
+          "gross_mass_kg": 30,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 50
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": []
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          },
+          "dangerous_goods": {
+            "un_number": "2796",
+            "adr_class": "8",
+            "labels": [
+              "8"
+            ],
+            "packing_group": "II"
+          }
+        },
+        "quantity": 4
+      },
+      {
+        "id": "T1",
+        "article": {
+          "reference": "TX-61",
+          "designation": "Pesticide, toxic",
+          "gross_mass_kg": 20,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 40
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": []
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          },
+          "dangerous_goods": {
+            "un_number": "2588",
+            "adr_class": "6.1",
+            "labels": [
+              "6.1"
+            ],
+            "packing_group": "III"
+          }
+        },
+        "quantity": 2
+      },
+      {
+        "id": "N1",
+        "article": {
+          "reference": "FD-1",
+          "designation": "Canned food",
+          "gross_mass_kg": 40,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 80,
+              "width_cm": 60,
+              "height_cm": 60
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "food"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 8
+      },
+      {
+        "id": "G1",
+        "article": {
+          "reference": "GN-1",
+          "designation": "Spare parts",
+          "gross_mass_kg": 120,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 100,
+              "width_cm": 80,
+              "height_cm": 80
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          }
+        },
+        "quantity": 10
+      }
+    ]
+  }
+}

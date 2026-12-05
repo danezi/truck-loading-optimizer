@@ -44,6 +44,8 @@ make check
 | `make hooks` | Every pre-commit hook on all files, including the secret scan |
 | `make plan` | Render `docs/plan/plan.yaml` to `docs/plan/PROJECT_PLAN.docx` |
 | `make traceability` / `make trace-check` | Write the traceability matrix / check that every due must-have requirement has a test |
+| `make golden` | Accept the current metrics of the golden scenarios (after an improvement), see [Testing](testing.md#golden-scenarios) |
+| `make bench` | Time the engine on 300 and 1000 units and a minor change (OP-01 to OP-03), see [Testing](testing.md#benchmarks) |
 | `make requirements` | Check the requirements index against the specification and the plan, render `docs/requirements.md` |
 | `make docs` / `make docs-serve` | Build the documentation site in strict mode / preview it on :8001 |
 | `make docker-build` | Build the API container image |

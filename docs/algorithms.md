@@ -141,6 +141,30 @@ records those budgets instead of the time budget). The clock is read between reb
 run can exceed its budget by one rebuild and the final rebuild of the best candidate. Without a search budget (the default) the plan
 is the constructive one and records no search settings.
 
+### Speed-ups with the same answers (P1.20, ADR-0006)
+
+Profiling the benchmarks showed that a check scanned every unit on board for every candidate
+position. Three changes keep each answer (up to correctly rounded sums, below) and cut that
+work. `packages/engine/tests/test_speed.py` builds random and stacked loads with these fast
+paths and with brute-force references (every unit for every query, every unit as a possible
+carrier, the full point filter) and requires byte-identical plans.
+
+- **Slab index.** The units on board are bucketed in slabs 50 cm long along x. Overlap,
+  support and load paths need overlapping x ranges, so the checks scan only the units near a
+  candidate (a superset, still tested exactly). `Hold.restore` rebuilds the index when the
+  `best` builder goes back to a saved state.
+- **Possible carriers.** The stacking check computed a load path for every unit on board. A
+  unit carries the candidate only if one unit of the chain the candidate rests on (walked down,
+  touching top to bottom) is above it; only those units get a load path, in loading order. The
+  load on a unit is summed with `math.fsum`, so the order of the carried units cannot change it.
+- **Extreme points.** The points kept lie inside no unit placed before, so after a placement
+  only the new unit is checked against them; the new corners are checked against every unit.
+
+The 300-unit benchmark still misses OP-01 by about an order of magnitude. ADR-0006 records the
+miss; the decision on the next steps (more algorithmic work such as fewer candidate positions,
+or the native kernel the ADR describes) will be taken in a new ADR before the Phase 1 gate
+(P1.49).
+
 ## Hard constraints
 
 Each hard constraint is implemented twice (engine and validator) and covered by property-based

@@ -1,0 +1,80 @@
+{
+  "mixed-adr": {
+    "error_codes": [],
+    "fill_rate": 0.2201,
+    "loaded_kg": 1830.0,
+    "mandatory_unplaced": 0,
+    "placed": 30,
+    "unplaced": 0,
+    "violation_codes": [
+      "adr_review_required",
+      "centre_of_gravity",
+      "void"
+    ]
+  },
+  "multi-stop": {
+    "error_codes": [],
+    "fill_rate": 0.4141,
+    "loaded_kg": 3254.0,
+    "mandatory_unplaced": 1,
+    "placed": 41,
+    "unplaced": 1,
+    "violation_codes": [
+      "mandatory_not_loaded",
+      "void"
+    ]
+  },
+  "removal": {
+    "error_codes": [],
+    "fill_rate": 0.2644,
+    "loaded_kg": 280.0,
+    "mandatory_unplaced": 22,
+    "placed": 20,
+    "unplaced": 25,
+    "violation_codes": [
+      "blocking_capacity",
+      "centre_of_gravity",
+      "mandatory_not_loaded",
+      "void"
+    ]
+  },
+  "semi-trailer-pallets": {
+    "error_codes": [],
+    "fill_rate": 0.4162,
+    "loaded_kg": 14540.0,
+    "mandatory_unplaced": 0,
+    "placed": 32,
+    "unplaced": 4,
+    "violation_codes": [
+      "void"
+    ]
+  },
+  "truck-7t5-mixed": {
+    "error_codes": [],
+    "fill_rate": 0.2944,
+    "loaded_kg": 2550.0,
+    "mandatory_unplaced": 3,
+    "placed": 35,
+    "unplaced": 3,
+    "violation_codes": [
+      "blocking_capacity",
+      "centre_of_gravity",
+      "mandatory_not_loaded",
+      "void"
+    ]
+  },
+  "van-parcels": {
+    "error_codes": [],
+    "fill_rate": 0.2827,
+    "loaded_kg": 380.0,
+    "mandatory_unplaced": 45,
+    "placed": 25,
+    "unplaced": 45,
+    "violation_codes": [
+      "blocking_capacity",
+      "centre_of_gravity",
+      "mandatory_not_loaded",
+      "void"
+    ]
+  }
+}

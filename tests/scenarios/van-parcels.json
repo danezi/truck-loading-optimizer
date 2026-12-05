@@ -1,0 +1,172 @@
+{
+  "name": "van-parcels",
+  "description": "Parcel round without stops: four carton sizes in a 3.5 t van.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "Van",
+    "kind": "van",
+    "body_type": "box",
+    "interior": {
+      "length_cm": 420,
+      "width_cm": 175,
+      "height_cm": 190
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "width_cm": 175,
+        "height_cm": 190
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 3500,
+      "tare_kg": 2300,
+      "payload_kg": 1200
+    },
+    "supports": [
+      {
+        "label": "f",
+        "kind": "axle_group",
+        "x_cm": -150,
+        "max_load_kg": 1850,
+        "tare_load_kg": 1300,
+        "steering": true,
+        "driven": true
+      },
+      {
+        "label": "r",
+        "kind": "axle_group",
+        "x_cm": 250,
+        "max_load_kg": 2300,
+        "tare_load_kg": 1000
+      }
+    ],
+    "equipment": {
+      "body_certification": "ISO_27956"
+    }
+  },
+  "tractor": null,
+  "load_list": {
+    "name": "van-parcels",
+    "stops": [],
+    "lines": [
+      {
+        "id": "P1",
+        "article": {
+          "reference": "P-60",
+          "designation": "Carton 60x40x40",
+          "gross_mass_kg": 12,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 40
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 24
+      },
+      {
+        "id": "P2",
+        "article": {
+          "reference": "P-40",
+          "designation": "Carton 40x30x30",
+          "gross_mass_kg": 6,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 40,
+              "width_cm": 30,
+              "height_cm": 30
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 30
+      },
+      {
+        "id": "P3",
+        "article": {
+          "reference": "P-80",
+          "designation": "Carton 80x60x50",
+          "gross_mass_kg": 20,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 80,
+              "width_cm": 60,
+              "height_cm": 50
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 10
+      },
+      {
+        "id": "P4",
+        "article": {
+          "reference": "P-120",
+          "designation": "Long carton 120x40x30",
+          "gross_mass_kg": 15,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 40,
+              "height_cm": 30
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 6
+      }
+    ]
+  }
+}
