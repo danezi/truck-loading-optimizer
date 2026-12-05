@@ -18,7 +18,8 @@ flowchart LR
 ## Engine
 
 - **Construction:** extreme-point heuristics (Crainic, Perboli and Tadei, 2008) place items one
-  by one at candidate positions generated from the corners of items already placed.
+  by one at candidate positions generated from the corners of items already placed; runs of
+  identical items can be built as walls and layers instead.
 - **Improvement:** adaptive large neighbourhood search (ALNS) under a time budget.
 - **Determinism** ([ADR-0005](adr/0005-determinism-policy.md)): all randomness comes from an
   injected, seeded random number generator; the same input, parameters and seed give a
@@ -77,6 +78,31 @@ A unit with no feasible candidate is left out with the rule that blocked most ca
 rule before plain lack of space) and the count per rule. The plan carries its provenance (engine version, rule set,
 compatibility data, seed, parameters) and the violations it must carry itself (estimated data,
 mandatory units left out); the validator re-checks everything else.
+
+### Walls and layers (P1.18, ADR-0020)
+
+Within the ordered units of a class, consecutive units with the same article and stop form a
+run. The wall builder (`tlo_engine.walls`) lays a run of at least two units as a regular grid
+behind the last unit on board: walls along the length, in each wall tier by tier from the
+floor, in each tier row by row from the left. A unit that may carry nothing gives one-tier
+walls, which together form a floor layer. Of the rotations that fit the cargo space and a
+door, the one whose grid holds most units of the run wins (stack height capped by the
+engine's expected stack limit: stacking limits, mass limit and carton strength of the bottom
+unit), then the shortest length, then canonical order. Every grid
+position still passes the engine's check of every rule; a refused position is skipped and a
+unit without a grid position falls back to the extreme points.
+
+| `EngineParameters.builder` | Behaviour |
+| --- | --- |
+| `best` (default) | each class built with extreme points and with walls from the same state; the better result kept |
+| `extreme_points` | extreme points only (the P1.17 behaviour) |
+| `walls` | walls for every run, extreme points for the rest |
+
+"Better" compares, in order: mandatory units loaded, the objective total (count, volume,
+weight or value), the volume loaded, the shorter loading length; extreme points win a tie.
+The provenance records the builder asked for (`builder`) and the one kept for each class
+(`builders_used`). Example: 34 instead of 33 euro pallets (120 × 80 cm) in a 13.6 m
+semi-trailer, because the grid turns them across.
 
 ## Hard constraints
 

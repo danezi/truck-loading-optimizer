@@ -132,6 +132,34 @@ class Hold:
         self._info[unit.id] = info
         return info
 
+    def expected_levels(self, unit: ExpandedUnit) -> int | None:
+        """Most units of this kind the engine expects in one stack, or ``None`` (height only).
+
+        An estimate for laying out walls (ADR-0020), from the stacking limits, the mass limit
+        and the carton strength of the unit carrying identical units on top; the checks of
+        :meth:`reason` still decide every position.
+        """
+        info = self.info(unit)
+        if info.nothing_on_top or not info.may_rest_on_others:
+            return 1
+        if self._f_dyn is None:
+            return 1
+        levels = info.max_levels
+        # The load of one identical unit on top, as the stacking check counts it (N).
+        unit_load_n = unit.article.mass_band_kg[1] * G * self._f_dyn
+        capacities = []
+        if info.mass_limit_kg is not None:
+            capacities.append(info.mass_limit_kg * G / unit_load_n)
+        if has_strength_model(unit.article):
+            if info.strength_n is None:
+                return 1
+            capacities.append(info.strength_n / unit_load_n)
+        for carried in capacities:
+            # The bottom unit carries everything above it: floor(capacity) units at most.
+            fit = int(carried * (1 - _CAPACITY_MARGIN)) + 1
+            levels = fit if levels is None else min(levels, fit)
+        return levels
+
     def _toxic(self, goods: DangerousGoods | None) -> bool:
         if goods is None:
             return False

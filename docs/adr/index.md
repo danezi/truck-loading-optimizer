@@ -26,3 +26,4 @@ a safety rule needs a new ADR.
 | [0017](0017-tipping-blocking-voids.md) | Tipping, wall blocking, voids and the decision-support notice | accepted |
 | [0018](0018-conservative-constructive-engine.md) | A conservative constructive engine | accepted |
 | [0019](0019-objectives-and-priorities.md) | Objectives, priority classes and unit value | accepted |
+| [0020](0020-wall-and-layer-builder.md) | Wall and layer builder | accepted |

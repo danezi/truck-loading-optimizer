@@ -1,13 +1,15 @@
 """Pure-Python load planning engine of the Truck Loading Optimizer.
 
 No I/O and no framework imports (CLAUDE.md section 3). :func:`build_plan` runs the
-extreme-point constructive heuristic (:mod:`tlo_engine.construct`) with the engine's own check of
-every hard constraint (:mod:`tlo_engine.hold`); the validator re-checks every plan (ADR-0004).
+constructive heuristics, extreme points and walls (:mod:`tlo_engine.construct`), with the
+engine's own check of every hard constraint (:mod:`tlo_engine.hold`); the validator re-checks
+every plan (ADR-0004).
 """
 
 from tlo_domain import describe
 
 from tlo_engine.construct import (
+    Builder,
     EngineParameters,
     Objective,
     Scoring,
@@ -16,6 +18,7 @@ from tlo_engine.construct import (
 )
 
 __all__ = [
+    "Builder",
     "EngineParameters",
     "Objective",
     "Scoring",

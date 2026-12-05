@@ -59,7 +59,7 @@ def test_the_provenance_records_engine_rules_and_seed() -> None:
     assert (provenance.seed, provenance.rule_set_id, provenance.engine_version) == (
         42,
         RULES.id,
-        "0.2.0",
+        "0.3.0",
     )
     assert provenance.compatibility_id == COMPAT.id
 
