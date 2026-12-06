@@ -35,7 +35,7 @@ make check
 | --- | --- |
 | `make setup` | Install locked Python and web dependencies, Playwright Chromium, pre-commit hooks |
 | `make dev` | PostgreSQL (port 5433), API on :8000 and web app on :5173 with reload |
-| `make check` | Everything CI runs: `check-py`, `check-web` and `docs` |
+| `make check` | Everything CI runs: `check-py`, `check-web`, `trace-check`, `api-check` and `docs` |
 | `make test` | Python and web tests with coverage gates |
 | `make lint` / `make format` | Check / apply formatting and safe lint fixes |
 | `make typecheck` | mypy `--strict` and `tsc` |
@@ -46,10 +46,19 @@ make check
 | `make traceability` / `make trace-check` | Write the traceability matrix / check that every due must-have requirement has a test |
 | `make golden` | Accept the current metrics of the golden scenarios (after an improvement), see [Testing](testing.md#golden-scenarios) |
 | `make bench` | Time the engine on 300 and 1000 units and a minor change (OP-01 to OP-03), see [Testing](testing.md#benchmarks) |
+| `make api-docs` / `make api-check` | Regenerate / check `docs/api.md` and `docs/api/openapi.json` from the API (ADR-0026) |
 | `make requirements` | Check the requirements index against the specification and the plan, render `docs/requirements.md` |
 | `make docs` / `make docs-serve` | Build the documentation site in strict mode / preview it on :8001 |
 | `make docker-build` | Build the API container image |
 | `make release-dry` / `release-prepare` / `release` | Release steps, see [Releases](#releases) |
+
+## API settings
+
+The API reads `TLO_*` environment variables at start-up and refuses unknown or invalid ones
+(ADR-0026): `TLO_ENV` (`development`, `test`, `production`), `TLO_LOG_LEVEL`,
+`TLO_REQUEST_TIMEOUT_S` (default 30), `TLO_MAX_BODY_BYTES` (default 5 MB) and
+`TLO_MAX_CONCURRENT_REQUESTS` (default 32). Logs are JSON
+lines without bodies, query strings or client addresses.
 
 ## Conventions
 

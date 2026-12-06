@@ -44,6 +44,8 @@ jobs:
       # phase) must have a test; unknown requirement IDs in markers fail too.
       - name: Requirement traceability
         run: make trace-check
+      - name: OpenAPI schema and docs/api.md up to date
+        run: make api-check
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

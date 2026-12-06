@@ -11,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan step requirements traceability trace-check golden bench docker-build docs docs-serve release release-dry release-prepare
+        lint-imports plan step requirements traceability trace-check api-docs api-check golden bench docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -33,7 +33,7 @@ dev: db-up
 	$(MAKE) -j2 dev-api dev-web
 
 dev-api:
-	uv run uvicorn tlo_api.main:app --reload --port $(API_PORT)
+	uv run uvicorn tlo_api.main:create_app --factory --no-access-log --reload --port $(API_PORT)
 
 dev-web:
 	pnpm --filter @tlo/web dev
@@ -46,7 +46,7 @@ db-down:
 	docker compose down
 
 ## check: everything CI checks (Python half, web half, traceability and the documentation site)
-check: check-py check-web trace-check docs
+check: check-py check-web trace-check api-check docs
 
 ## check-py: Python lint, format check, architecture contracts, mypy, tests with coverage gates
 check-py: lint-py lint-imports typecheck-py test-py
@@ -133,6 +133,14 @@ requirements:
 ## traceability: scan test markers and write docs/traceability.md
 traceability:
 	uv run python tools/traceability/traceability.py
+
+## api-docs: regenerate docs/api.md and docs/api/openapi.json from the API
+api-docs:
+	uv run python tools/api/export_openapi.py
+
+## api-check: fail if docs/api.md or docs/api/openapi.json is out of date with the API
+api-check:
+	uv run python tools/api/export_openapi.py --check
 
 ## trace-check: fail if a due must-have requirement has no test or docs/traceability.md is outdated
 trace-check:
