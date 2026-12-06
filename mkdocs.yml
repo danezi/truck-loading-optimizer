@@ -120,6 +120,7 @@ nav:
       - adr/0023-fill-suggestions.md
       - adr/0024-vehicle-catalogue.md
       - adr/0025-rental-mode.md
+      - adr/0026-api-conventions.md
   - Development:
       - development.md
       - testing.md

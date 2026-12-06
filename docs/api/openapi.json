@@ -1,0 +1,1851 @@
+{
+  "components": {
+    "schemas": {
+      "AdrClass": {
+        "description": "Dangerous-goods class of ADR (§5.4). Class 1 is refined by ``classification_code``.",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4.1",
+          "4.2",
+          "4.3",
+          "5.1",
+          "5.2",
+          "6.1",
+          "6.2",
+          "7",
+          "8",
+          "9"
+        ],
+        "title": "AdrClass",
+        "type": "string"
+      },
+      "Article": {
+        "additionalProperties": false,
+        "description": "One kind of load unit with everything the rules need (MA-01 to MA-07).\n\nExample:\n    >>> carton = Article(\n    ...     reference=\"C-4030\",\n    ...     designation=\"Moving box\",\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ...     gross_mass_kg=12,\n    ... )\n    >>> carton.bounding_box().volume_cm3\n    96000.0",
+        "properties": {
+          "center_of_gravity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Point3"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contents": {
+            "$ref": "#/components/schemas/Contents",
+            "default": {
+              "categories": [],
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false
+            }
+          },
+          "dangerous_goods": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DangerousGoods"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designation": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Designation",
+            "type": "string"
+          },
+          "dimensions_source": {
+            "$ref": "#/components/schemas/DataSource",
+            "default": "declared"
+          },
+          "gross_mass_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Gross Mass Kg",
+            "type": "number"
+          },
+          "handling_overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandlingOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handling_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Point3"
+            },
+            "title": "Handling Points",
+            "type": "array"
+          },
+          "lashing_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArticleLashingPoint"
+            },
+            "title": "Lashing Points",
+            "type": "array"
+          },
+          "mass_low_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Low Kg"
+          },
+          "mass_source": {
+            "$ref": "#/components/schemas/DataSource",
+            "default": "declared"
+          },
+          "orientation": {
+            "$ref": "#/components/schemas/OrientationRules",
+            "default": {
+              "this_side_up": false
+            }
+          },
+          "packaging": {
+            "$ref": "#/components/schemas/Packaging",
+            "default": {
+              "type": "unknown"
+            }
+          },
+          "photos": {
+            "default": [],
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
+          "reference": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Reference",
+            "type": "string"
+          },
+          "shape": {
+            "discriminator": {
+              "mapping": {
+                "bag": "#/components/schemas/BagShape",
+                "box": "#/components/schemas/BoxShape",
+                "cylinder": "#/components/schemas/CylinderShape",
+                "ibc": "#/components/schemas/IbcShape",
+                "long_goods": "#/components/schemas/LongGoodsShape",
+                "machine": "#/components/schemas/MachineShape",
+                "pallet": "#/components/schemas/PalletShape",
+                "roll_cage": "#/components/schemas/RollCageShape"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxShape"
+              },
+              {
+                "$ref": "#/components/schemas/PalletShape"
+              },
+              {
+                "$ref": "#/components/schemas/CylinderShape"
+              },
+              {
+                "$ref": "#/components/schemas/LongGoodsShape"
+              },
+              {
+                "$ref": "#/components/schemas/BagShape"
+              },
+              {
+                "$ref": "#/components/schemas/IbcShape"
+              },
+              {
+                "$ref": "#/components/schemas/MachineShape"
+              },
+              {
+                "$ref": "#/components/schemas/RollCageShape"
+              }
+            ],
+            "title": "Shape"
+          },
+          "stacking": {
+            "$ref": "#/components/schemas/Stacking",
+            "default": {}
+          },
+          "underside_material": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UndersideMaterial"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reference",
+          "designation",
+          "shape",
+          "gross_mass_kg"
+        ],
+        "title": "Article",
+        "type": "object"
+      },
+      "ArticleLashingPoint": {
+        "additionalProperties": false,
+        "description": "A lashing point of the item itself (machines, §4.1), with its capacity.",
+        "properties": {
+          "capacity_n": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Capacity N",
+            "type": "number"
+          },
+          "position": {
+            "$ref": "#/components/schemas/Point3"
+          }
+        },
+        "required": [
+          "position",
+          "capacity_n"
+        ],
+        "title": "ArticleLashingPoint",
+        "type": "object"
+      },
+      "BagShape": {
+        "additionalProperties": false,
+        "description": "A bag or big bag: a deformable box that lies on its full base.",
+        "properties": {
+          "big_bag": {
+            "default": false,
+            "title": "Big Bag",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "bag",
+            "default": "bag",
+            "title": "Kind",
+            "type": "string"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "BagShape",
+        "type": "object"
+      },
+      "BoxShape": {
+        "additionalProperties": false,
+        "description": "A rectangular box: carton, package, crate, plastic container, furniture (bounding box).",
+        "properties": {
+          "kind": {
+            "const": "box",
+            "default": "box",
+            "title": "Kind",
+            "type": "string"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "BoxShape",
+        "type": "object"
+      },
+      "ContentCategory": {
+        "description": "Contents category (MA-02); the default protection rules of §4.3 depend on it.",
+        "enum": [
+          "general",
+          "glass",
+          "liquid",
+          "electronics",
+          "food",
+          "animal_feed",
+          "pharmaceutical",
+          "chemical",
+          "heavy_metal",
+          "textile",
+          "furniture"
+        ],
+        "title": "ContentCategory",
+        "type": "string"
+      },
+      "Contents": {
+        "additionalProperties": false,
+        "description": "What is inside the load unit (MA-02, TE-01).\n\n``categories`` may hold several categories (a bottle of wine is food, glass and liquid); the\nrules apply all of them. An empty tuple and ``fragility=None`` mean \"not declared\", which\nthe rules treat conservatively (DM-03). A temperature range may be one-sided (\"below\n25 °C\", \"protect from frost\").",
+        "properties": {
+          "categories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ContentCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "emits_odour": {
+            "default": false,
+            "title": "Emits Odour",
+            "type": "boolean"
+          },
+          "fragility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fragility"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moisture_sensitive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moisture Sensitive"
+          },
+          "odour_sensitive": {
+            "default": false,
+            "title": "Odour Sensitive",
+            "type": "boolean"
+          },
+          "soiling": {
+            "default": false,
+            "title": "Soiling",
+            "type": "boolean"
+          },
+          "temperature_max_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature Max C"
+          },
+          "temperature_min_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature Min C"
+          }
+        },
+        "title": "Contents",
+        "type": "object"
+      },
+      "CylinderAxis": {
+        "description": "Direction of a cylinder's axis: coil \"eye to sky\" is ``vertical``, \"eye to side\" lies.\n\n``longitudinal``: axis along the vehicle (x), the cylinder can roll sideways.\n``transverse``: axis across the vehicle (y), it can roll forwards and backwards.\n``horizontal``: lying, either direction. ``any``: may stand or lie (paper reels, drums).",
+        "enum": [
+          "vertical",
+          "longitudinal",
+          "transverse",
+          "horizontal",
+          "any"
+        ],
+        "title": "CylinderAxis",
+        "type": "string"
+      },
+      "CylinderShape": {
+        "additionalProperties": false,
+        "description": "A cylinder: roll, coil, drum (§4.1).\n\nIn the item's own frame the axis is the height when ``axis`` is vertical (bounding box\ndiameter x diameter x length) and the length otherwise (length x diameter x diameter).\nA standing cylinder covers π/4 of its bounding-box footprint and a lying one touches the\nfloor along a line; the support rules take this into account.",
+        "properties": {
+          "axis": {
+            "$ref": "#/components/schemas/CylinderAxis"
+          },
+          "diameter_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Diameter Cm",
+            "type": "number"
+          },
+          "kind": {
+            "const": "cylinder",
+            "default": "cylinder",
+            "title": "Kind",
+            "type": "string"
+          },
+          "length_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Length Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "diameter_cm",
+          "length_cm",
+          "axis"
+        ],
+        "title": "CylinderShape",
+        "type": "object"
+      },
+      "DangerousGoods": {
+        "additionalProperties": false,
+        "description": "Dangerous-goods data of one load unit (MA-07).\n\nThe UN number and the class are required. Classes 1, 2 and 7 never carry a packing group;\nfor the other classes it is required by most entries but not all (some class 9 entries such\nas lithium batteries have none), so it is optional here. The per-UN check against a\nversioned copy of ADR table A comes with plan step P2.08; until then a missing packing\ngroup is treated as the most severe case. ``labels`` are the danger labels (primary first,\ne.g. ``3``, ``6.1``); mixed-loading rules work on labels, not classes.\n\nQuantities are per load unit: net mass for solids, volume for liquids, gross mass for\narticles; ``net_explosive_mass_kg`` for class 1. ``environmentally_hazardous`` defaults to\n``False`` because it is part of the shipper's declaration; the table A lookup (P2.08) will\nflag entries where it is missing.",
+        "properties": {
+          "adr_class": {
+            "$ref": "#/components/schemas/AdrClass"
+          },
+          "classification_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9A-Z.]{1,8}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Code"
+          },
+          "environmentally_hazardous": {
+            "default": false,
+            "title": "Environmentally Hazardous",
+            "type": "boolean"
+          },
+          "excepted_quantity": {
+            "default": false,
+            "title": "Excepted Quantity",
+            "type": "boolean"
+          },
+          "labels": {
+            "default": [],
+            "items": {
+              "pattern": "^(1(\\.[4-6])?|2\\.[1-3]|3|4\\.[1-3]|5\\.[12]|6\\.[12]|7[ABCE]|8|9A?)$",
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "limited_quantity": {
+            "default": false,
+            "title": "Limited Quantity",
+            "type": "boolean"
+          },
+          "net_explosive_mass_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Explosive Mass Kg"
+          },
+          "net_quantity_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Quantity Kg"
+          },
+          "packing_group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackingGroup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "physical_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhysicalState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proper_shipping_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proper Shipping Name"
+          },
+          "tunnel_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TunnelCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "un_number": {
+            "pattern": "^[0-9]{4}$",
+            "title": "Un Number",
+            "type": "string"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          }
+        },
+        "required": [
+          "un_number",
+          "adr_class"
+        ],
+        "title": "DangerousGoods",
+        "type": "object"
+      },
+      "DataSource": {
+        "description": "Where a value comes from; estimated values are flagged on the plan (DM-01, DM-02).",
+        "enum": [
+          "declared",
+          "measured",
+          "estimated"
+        ],
+        "title": "DataSource",
+        "type": "string"
+      },
+      "Dimensions": {
+        "additionalProperties": false,
+        "description": "Outer size of an item or a space along x, y and z, in cm (all strictly positive).\n\nIn an item's own frame, before any rotation, ``length_cm`` lies along x, ``width_cm`` along y\nand ``height_cm`` along z. :mod:`tlo_domain.orientation` turns an item to other orientations.\n\nExample:\n    >>> Dimensions(length_cm=120, width_cm=80, height_cm=150).volume_cm3\n    1440000.0",
+        "properties": {
+          "height_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Height Cm",
+            "type": "number"
+          },
+          "length_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Length Cm",
+            "type": "number"
+          },
+          "width_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Width Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "length_cm",
+          "width_cm",
+          "height_cm"
+        ],
+        "title": "Dimensions",
+        "type": "object"
+      },
+      "DismantledPart": {
+        "additionalProperties": false,
+        "description": "One part of the dismantled form of an object (LI-05), e.g. a bed frame side.",
+        "properties": {
+          "article": {
+            "$ref": "#/components/schemas/Article"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "article"
+        ],
+        "title": "DismantledPart",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "What went wrong: a stable code, a readable message, the request id and details.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "The body of every error response.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FieldError": {
+        "description": "One problem of a request, with the path of the field concerned.",
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message",
+          "type"
+        ],
+        "title": "FieldError",
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "description": "A data-quality finding on one line, shown to the user before the calculation.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/FindingCode"
+          },
+          "line_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/FindingSeverity"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "line_id",
+          "message"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingCode": {
+        "description": "What a data-quality finding is about.",
+        "enum": [
+          "missing_dimensions",
+          "mass_not_estimable",
+          "estimated_mass",
+          "estimated_dimensions",
+          "suspicious_density",
+          "unknown_fragility",
+          "lying_but_upright",
+          "dismantled_parts_too_light"
+        ],
+        "title": "FindingCode",
+        "type": "string"
+      },
+      "FindingSeverity": {
+        "description": "``blocking``: the item cannot be placed until the data are fixed. ``warning``: it can.",
+        "enum": [
+          "blocking",
+          "warning"
+        ],
+        "title": "FindingSeverity",
+        "type": "string"
+      },
+      "FluteType": {
+        "description": "Flute profile of corrugated board (single or combined).",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "E",
+          "F",
+          "BC",
+          "EB",
+          "AAA"
+        ],
+        "title": "FluteType",
+        "type": "string"
+      },
+      "ForkEntry": {
+        "description": "From which sides forks can enter the pallet (ST-03).\n\n``short_side``: forks enter through the short face and run along the length. A EUR pallet\nis four-way for forklifts, while hand pallet trucks enter through the 80 cm face only\n(EPAL, secondary source).",
+        "enum": [
+          "short_side",
+          "long_side",
+          "four_way"
+        ],
+        "title": "ForkEntry",
+        "type": "string"
+      },
+      "Fragility": {
+        "description": "How easily the contents break.",
+        "enum": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Fragility",
+        "type": "string"
+      },
+      "HandlingOverrides": {
+        "additionalProperties": false,
+        "description": "Article-level changes to the category defaults (MA-02): ``None`` keeps the default.\n\nAn override can lift a default (e.g. a robust glass item without \"nothing on top\") or add\none; restrictions that follow from the article's declarations or from law still hold.\nLifting a default (setting a flag to ``False``) needs a ``source``: who decided it and on\nwhat basis, shown on the plan.",
+        "properties": {
+          "accessible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accessible"
+          },
+          "avoid_door_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avoid Door Row"
+          },
+          "lateral_blocking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lateral Blocking"
+          },
+          "limited_load_on_top": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limited Load On Top"
+          },
+          "moisture_sensitive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moisture Sensitive"
+          },
+          "nothing_on_top": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nothing On Top"
+          },
+          "prefer_centre": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefer Centre"
+          },
+          "prefer_floor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefer Floor"
+          },
+          "prefer_top": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefer Top"
+          },
+          "protect_corners": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protect Corners"
+          },
+          "shock_sensitive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shock Sensitive"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "temperature_controlled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature Controlled"
+          },
+          "this_side_up": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "This Side Up"
+          }
+        },
+        "title": "HandlingOverrides",
+        "type": "object"
+      },
+      "Health": {
+        "description": "Body of the ``GET /health`` response.",
+        "properties": {
+          "components": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "components"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "IbcShape": {
+        "additionalProperties": false,
+        "description": "An intermediate bulk container: upright only, usually liquid inside (§4.1).\n\nADR defines an IBC as holding at most 3 000 l (1.2.1, secondary source). A partly filled IBC\nis the worst case for sloshing, so the fill ratio is recorded when known.",
+        "properties": {
+          "fill_ratio": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Ratio"
+          },
+          "kind": {
+            "const": "ibc",
+            "default": "ibc",
+            "title": "Kind",
+            "type": "string"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 3000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "IbcShape",
+        "type": "object"
+      },
+      "LoadLine": {
+        "additionalProperties": false,
+        "description": "One line of a load list (LI-01): an article, a quantity and how to treat it.\n\n``group`` is a free grouping such as a customer or a room (LI-04). ``dismantled_parts``\ndescribe the object taken apart; the engine decides whether dismantling is needed and says\nso (LI-05). The default priority is ``mandatory``: a line nobody marked as optional must be\nloaded or reported. ``value`` is the worth of one unit in the client's own currency, used\nonly by the value objective (CA-04); it never affects a safety rule.",
+        "properties": {
+          "article": {
+            "$ref": "#/components/schemas/Article"
+          },
+          "dismantled_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DismantledPart"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismantled Parts"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "position_wishes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PositionWish"
+            },
+            "title": "Position Wishes",
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority",
+            "default": "mandatory"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "article"
+        ],
+        "title": "LoadLine",
+        "type": "object"
+      },
+      "LoadList": {
+        "additionalProperties": false,
+        "description": "A load list: stops and lines (LI-01, LI-04).\n\nStops must have unique identifiers and unique sequence numbers. When the list has stops,\nevery line must name one of them; a list without stops has a single destination. The\nassembled list may not exceed :data:`MAX_UNITS` units.\n\nExample:\n    >>> from tlo_domain.article import BoxShape\n    >>> from tlo_domain.geometry import Dimensions\n    >>> box = Article(\n    ...     reference=\"MB\", designation=\"Moving box\", gross_mass_kg=15,\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ... )\n    >>> units = LoadList(name=\"Move\", lines=(LoadLine(id=\"boxes\", article=box, quantity=2),))\n    >>> [u.id for u in units.expand()]\n    ['boxes/1', 'boxes/2']",
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LoadLine"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Lines",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "stops": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Stop"
+            },
+            "maxItems": 1000,
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "lines"
+        ],
+        "title": "LoadList",
+        "type": "object"
+      },
+      "LoadListCheck": {
+        "description": "Result of checking a load list before a calculation (SA-05, DM-02, DM-03).",
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "units",
+          "findings"
+        ],
+        "title": "LoadListCheck",
+        "type": "object"
+      },
+      "LongGoodsShape": {
+        "additionalProperties": false,
+        "description": "Long goods: tubes, profiles, timber, panels. Never placed on their end.\n\n``length_cm`` must be strictly the longest side, so that \"on its end\" is unambiguous.\n``max_overhang_cm`` and ``min_supports`` are the shipper's limits for overhang and for the\nnumber of supports under the goods (§4.1).",
+        "properties": {
+          "kind": {
+            "const": "long_goods",
+            "default": "long_goods",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_overhang_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Overhang Cm"
+          },
+          "min_supports": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Supports"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "LongGoodsShape",
+        "type": "object"
+      },
+      "MachineShape": {
+        "additionalProperties": false,
+        "description": "A machine or piece of equipment: bounding box, usually with an off-centre CoG (MA-06).",
+        "properties": {
+          "kind": {
+            "const": "machine",
+            "default": "machine",
+            "title": "Kind",
+            "type": "string"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "MachineShape",
+        "type": "object"
+      },
+      "Orientation": {
+        "description": "Axis-aligned orientation: which original dimension lies along x, y and z.\n\nLetters: ``L`` length, ``W`` width, ``H`` height. The declaration order is the canonical\norder used everywhere (deterministic output, OP-05).",
+        "enum": [
+          "LWH",
+          "WLH",
+          "LHW",
+          "HLW",
+          "WHL",
+          "HWL"
+        ],
+        "title": "Orientation",
+        "type": "string"
+      },
+      "OrientationRules": {
+        "additionalProperties": false,
+        "description": "Orientations declared by the shipper (MA-04).\n\n``this_side_up`` requires an upright rotation: the original height vertical and pointing up\n(\"this way up\", \"do not lay flat\"), so the item is neither lying nor upside down (ADR-0009).\n``allowed`` lists the permitted orientations when they are narrower, e.g. a glass\npane that must stand on its edge (``None``: no restriction). The rules combine these with the\nshape's admissible orientations; an item with no remaining orientation cannot be placed.\n\nAn undeclared carton may be turned on its side; its measured BCT then no longer applies, and\nthe strength rule uses the conservative default for that direction.",
+        "properties": {
+          "allowed": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Orientation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed"
+          },
+          "this_side_up": {
+            "default": false,
+            "title": "This Side Up",
+            "type": "boolean"
+          }
+        },
+        "title": "OrientationRules",
+        "type": "object"
+      },
+      "Packaging": {
+        "additionalProperties": false,
+        "description": "Packaging and its compression strength (MA-03, EM-01).\n\n``bct_n`` is the measured box compression test value, under standard conditioning (23 °C,\n50 % relative humidity), for the original vertical direction only: a carton laid on its side\nloses it. Without it, the strength rule (P1.11) estimates the BCT with the McKee formula\nfrom ``ect_n_per_cm`` and ``board_thickness_cm``, or falls back to a conservative default\nfor the wall type, and flags the estimate. ``ect_n_per_cm`` is the edge crush resistance in\nN/cm (1 kN/m = 10 N/cm). Only a box shape has a strength model (ADR-0013); on a pallet or\nother shape the values describe one carton of the unit load and are kept, but not used\nuntil a unit-load model exists.\n\nUpper bounds are deliberately tight: a value typed in the wrong unit (ECT in N/m, thickness\nin mm) would overestimate the strength and is rejected instead.",
+        "properties": {
+          "bct_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bct N"
+          },
+          "board_thickness_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Thickness Cm"
+          },
+          "ect_n_per_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 500.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ect N Per Cm"
+          },
+          "flute": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FluteType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/PackagingType",
+            "default": "unknown"
+          }
+        },
+        "title": "Packaging",
+        "type": "object"
+      },
+      "PackagingType": {
+        "description": "Packaging type (MA-03). ``UNKNOWN`` makes the strength rule assume the weakest carton.",
+        "enum": [
+          "unknown",
+          "none",
+          "single_wall_carton",
+          "double_wall_carton",
+          "triple_wall_carton",
+          "wooden_crate",
+          "plastic_container",
+          "drum",
+          "film",
+          "other"
+        ],
+        "title": "PackagingType",
+        "type": "string"
+      },
+      "PackingGroup": {
+        "description": "ADR packing group: I high, II medium, III low danger.",
+        "enum": [
+          "I",
+          "II",
+          "III"
+        ],
+        "title": "PackingGroup",
+        "type": "string"
+      },
+      "PalletShape": {
+        "additionalProperties": false,
+        "description": "A loaded pallet: base plus load, as one rigid box that always stays on its base.\n\n``size`` is the outer size including the load and the pallet. A load overhanging the base\nis allowed (the rules penalise it, EM-04); support and load transfer use the base, centred\nunder the load. Give the longer base side as the length: a EUR pallet is 120 x 80, not\n80 x 120.",
+        "properties": {
+          "base_height_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Height Cm"
+          },
+          "base_length_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Length Cm"
+          },
+          "base_width_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Width Cm"
+          },
+          "fork_entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForkEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "const": "pallet",
+            "default": "pallet",
+            "title": "Kind",
+            "type": "string"
+          },
+          "pallet_type": {
+            "$ref": "#/components/schemas/PalletType"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "pallet_type",
+          "size"
+        ],
+        "title": "PalletShape",
+        "type": "object"
+      },
+      "PalletType": {
+        "description": "Pallet base (§4.1); the base footprint in cm is given by :attr:`base_cm`.",
+        "enum": [
+          "eur",
+          "industrial",
+          "half",
+          "custom"
+        ],
+        "title": "PalletType",
+        "type": "string"
+      },
+      "PhysicalState": {
+        "description": "Physical state; the 1.1.3.6 quantity counts mass, volume or capacity depending on it.",
+        "enum": [
+          "solid",
+          "liquid",
+          "gas",
+          "article"
+        ],
+        "title": "PhysicalState",
+        "type": "string"
+      },
+      "Point3": {
+        "additionalProperties": false,
+        "description": "A point (or an offset) in the vehicle coordinate system, in cm.\n\nExample:\n    >>> Point3(x_cm=0, y_cm=0, z_cm=0) == Point3.origin()\n    True",
+        "properties": {
+          "x_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X Cm",
+            "type": "number"
+          },
+          "y_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Y Cm",
+            "type": "number"
+          },
+          "z_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Z Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_cm",
+          "y_cm",
+          "z_cm"
+        ],
+        "title": "Point3",
+        "type": "object"
+      },
+      "PositionWish": {
+        "description": "A desired position of the units of a line (SA-07). Wishes are soft constraints.",
+        "enum": [
+          "on_floor",
+          "on_top",
+          "near_doors",
+          "left_side",
+          "right_side"
+        ],
+        "title": "PositionWish",
+        "type": "string"
+      },
+      "Priority": {
+        "description": "How much a line must be loaded (SA-06).\n\n``mandatory`` lines must all be loaded, or the plan is reported as incomplete; ``desired``\nlines are loaded before ``optional`` ones.",
+        "enum": [
+          "mandatory",
+          "desired",
+          "optional"
+        ],
+        "title": "Priority",
+        "type": "string"
+      },
+      "RollCageShape": {
+        "additionalProperties": false,
+        "description": "A roll container or roll cage: a box on wheels, upright only, not stackable (§4.1).",
+        "properties": {
+          "has_brakes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Brakes"
+          },
+          "kind": {
+            "const": "roll_cage",
+            "default": "roll_cage",
+            "title": "Kind",
+            "type": "string"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "RollCageShape",
+        "type": "object"
+      },
+      "Stacking": {
+        "additionalProperties": false,
+        "description": "Stacking limits declared by the shipper (MA-05).\n\n``may_rest_on_others``: the item may be placed on other items. ``nothing_on_top``: no item\nmay be placed on it. \"Non gerbable\" from an import sets both to the restrictive value.\n``max_levels``: at most ``max_levels - 1`` tiers of load units of any kind above it\n(an ISO 780 stacking limit of n packages gives ``max_levels = n + 1``).\n``max_load_on_top_kg``: the largest static mass that may rest on it; the dynamic factor of\nEM-05 still applies. ``None`` means not declared: the strength rule decides, conservatively.",
+        "properties": {
+          "max_levels": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Levels"
+          },
+          "max_load_on_top_kg": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Load On Top Kg"
+          },
+          "may_rest_on_others": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Rest On Others"
+          },
+          "nothing_on_top": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nothing On Top"
+          }
+        },
+        "title": "Stacking",
+        "type": "object"
+      },
+      "Stop": {
+        "additionalProperties": false,
+        "description": "A delivery stop. ``sequence`` 1 is the first stop to be unloaded.",
+        "properties": {
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sequence": {
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Sequence",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "sequence"
+        ],
+        "title": "Stop",
+        "type": "object"
+      },
+      "TunnelCode": {
+        "description": "ADR tunnel restriction code of table A (secondary source; verify).",
+        "enum": [
+          "B",
+          "B1000C",
+          "B/D",
+          "B/E",
+          "C",
+          "C/D",
+          "C/E",
+          "C5000D",
+          "D",
+          "D/E",
+          "E",
+          "-"
+        ],
+        "title": "TunnelCode",
+        "type": "string"
+      },
+      "UndersideMaterial": {
+        "description": "Material of the item's underside; friction depends on it and the floor (EN 12195-1).",
+        "enum": [
+          "wood",
+          "plastic",
+          "cardboard",
+          "steel",
+          "shrink_film",
+          "rubber",
+          "other"
+        ],
+        "title": "UndersideMaterial",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "Truck Loading Optimizer API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Report that the API is up and which core components are loaded.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "summary": "Report that the API is up",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/v1/load-lists/check": {
+      "post": {
+        "description": "Validate a load list and report suspicious or estimated data (SA-05, DM-02).\n\nThe list is validated against the domain model: an invalid list gets a 422 with the\nfield path of every problem. A valid list returns its unit count and the data-quality\nfindings, which are warnings: the list can still be computed.",
+        "operationId": "check_v1_load_lists_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoadList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadListCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "summary": "Check a load list before a calculation",
+        "tags": [
+          "load lists"
+        ]
+      }
+    }
+  }
+}

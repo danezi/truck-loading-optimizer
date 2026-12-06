@@ -32,3 +32,4 @@ a safety rule needs a new ADR.
 | [0023](0023-fill-suggestions.md) | Fill suggestions and minimal changes | accepted |
 | [0024](0024-vehicle-catalogue.md) | Vehicle catalogue with a source per value | accepted |
 | [0025](0025-rental-mode.md) | Rental mode: smallest vehicle, two trips, doors, licence | accepted |
+| [0026](0026-api-conventions.md) | API conventions: errors, versioning, settings and logs | accepted |
