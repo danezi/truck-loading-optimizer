@@ -840,9 +840,9 @@ steps:
       - A plan needing more than 3.5 t GVW raises the licence B warning
     requirement_ids: [LO-02, LO-04, LO-05, CA-02]
     depends_on: [P1.23, P1.19]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-06
+    pr: 45
 
   # API and database ------------------------------------------------------------------------------
   - id: P1.25
@@ -941,6 +941,7 @@ steps:
       - Plan endpoints, background execution with time budget, tests
     acceptance_criteria:
       - A plan that fails validation is never returned as valid (test with an injected faulty engine)
+      - Every rental-mode and fill-suggestion plan is re-checked by the validator before it is shown (test)
       - Recalculation after a minor change stays under 3 s on the reference scenario
     requirement_ids: [CA-01, CA-07, OP-03, OP-07, QL-02, LI-06, RP-01, LO-02]
     depends_on: [P1.29, P1.20, P1.22, P1.24]

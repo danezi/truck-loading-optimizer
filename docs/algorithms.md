@@ -204,6 +204,18 @@ independently.
   one unit that can be taken out, load the item dismantled (`dismantling_needed` warning), or
   plan everything again in the smallest larger vehicle given.
 
+### Rental mode (P1.24, ADR-0025)
+
+`tlo_engine.rental.recommend_vehicle(load_list, candidates, ...)` answers "which vehicle does
+it all fit into?" (LO-02, CA-02): candidates are planned smallest first (cargo volume, then
+payload); one whose volume or payload is below the load's total is skipped without planning.
+The first plan that loads every unit is recommended, with its fill rate. The two-trip
+alternative is the smallest candidate before it whose second plan takes the units the first
+left out. `check_doors` reports per unit: too large for the body, too large for every door, or
+tilting needed (only when the item may be tilted and can stand up again under the ceiling,
+LO-04). `required_licence` derives the category from the maximum authorised mass (Directive
+2006/126/EC) and the answer warns when the user's categories do not cover it (LO-05).
+
 ## Hard constraints
 
 Each hard constraint is implemented twice (engine and validator) and covered by property-based
