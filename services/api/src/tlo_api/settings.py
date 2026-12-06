@@ -13,6 +13,11 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_MAX_BODY_BYTES`` | ``5000000`` | Largest accepted request body (bytes), 1024 to 100000000 |
 | ``TLO_MAX_CONCURRENT_REQUESTS`` | ``32`` | Requests served at once, 1 to 1000 |
 | ``TLO_DATABASE_URL`` | none | SQLAlchemy URL of PostgreSQL (a secret: never logged) |
+| ``TLO_SESSION_TTL_S`` | ``28800`` | Lifetime of a sign-in session (s), 300 to 604800 |
+| ``TLO_LOGIN_MAX_FAILURES`` | ``5`` | Wrong passwords in a row before a lock, 3 to 20 |
+| ``TLO_LOGIN_LOCK_S`` | ``900`` | Lock after too many wrong passwords (s), 60 to 86400 |
+| ``TLO_MAX_CONCURRENT_LOGINS`` | ``4`` | Logins checked at once (503 beyond), 1 to 64 |
+| ``TLO_LOGIN_RATE_PER_MIN`` | ``30`` | Login attempts per tenant and minute (429), 5 to 10000 |
 """
 
 from __future__ import annotations
@@ -60,6 +65,11 @@ class Settings(BaseModel):
     max_body_bytes: Annotated[int, Field(ge=1024, le=100_000_000)] = 5_000_000
     max_concurrent_requests: Annotated[int, Field(ge=1, le=1000)] = 32
     database_url: SecretStr | None = None
+    session_ttl_s: Annotated[int, Field(ge=300, le=604_800)] = 28_800
+    login_max_failures: Annotated[int, Field(ge=3, le=20)] = 5
+    login_lock_s: Annotated[int, Field(ge=60, le=86_400)] = 900
+    max_concurrent_logins: Annotated[int, Field(ge=1, le=64)] = 4
+    login_rate_per_min: Annotated[int, Field(ge=5, le=10_000)] = 30
 
 
 def load_settings(environ: Mapping[str, str]) -> Settings:

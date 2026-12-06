@@ -42,7 +42,7 @@ def test_migrations_upgrade_and_downgrade_cleanly() -> None:
     tables, functions, policies = leftovers()
     assert {"tenants", "vehicles", "plans", "placements", "audit_entries"} <= tables
     assert functions == 3
-    assert policies == 10  # 8 tenant-scoped tables, plus 2 on tenants
+    assert policies == 14  # 12 tenant-scoped tables, plus 2 on tenants
     downgrade(URL)
     upgrade(URL)
 
@@ -74,3 +74,28 @@ def test_a_downgrade_is_refused_in_production(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("TLO_DATABASE_URL", URL)
     with pytest.raises(PermissionError):
         main(["downgrade"])
+
+
+def test_downgrading_the_accounts_keeps_the_audit_of_the_first_revision() -> None:
+    import uuid as _uuid
+
+    from sqlalchemy.orm import Session
+
+    upgrade(URL)
+    downgrade(URL, "0001")
+    db = make_engine(URL)
+    tenant = _uuid.uuid4()
+    try:
+        with Session(db) as session, session.begin():
+            session.execute(text("SELECT set_config('app.tenant_id', :t, true)"),
+                            {"t": str(tenant)})  # fmt: skip
+            session.execute(text("INSERT INTO tenants (id, name) VALUES (:t, 'x')"), {"t": tenant})
+            session.execute(text("INSERT INTO sites (id, tenant_id, name) VALUES (:i, :t, 'D')"),
+                            {"i": _uuid.uuid4(), "t": tenant})  # fmt: skip
+            image = session.execute(text("SELECT new_data FROM audit_entries WHERE tenant_id = :t"),
+                                    {"t": tenant}).scalar_one()  # fmt: skip
+        assert {"id", "tenant_id", "name", "created_at", "updated_at"} <= set(image)
+    finally:
+        db.dispose()
+        downgrade(URL)
+        upgrade(URL)

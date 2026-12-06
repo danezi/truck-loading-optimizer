@@ -46,7 +46,8 @@ _REQUESTS: Final = logging.getLogger("tlo_api.requests")
 _SAFE_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 #: Sends an error response: status, code, message and extra headers.
 _Reply = Callable[..., Awaitable[None]]
-_FIELDS: Final = ("request_id", "method", "path", "status", "duration_ms", "error_type", "trace")
+_FIELDS: Final = ("request_id", "method", "path", "status", "duration_ms", "error_type", "trace",
+                  "user")  # fmt: skip
 
 
 class BodyTooLargeError(StarletteHTTPException):

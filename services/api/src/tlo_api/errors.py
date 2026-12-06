@@ -62,10 +62,12 @@ class ApiError(Exception):
     """An error the API returns on purpose, with its HTTP status and stable code."""
 
     def __init__(self, status: int, code: str, message: str,
-                 details: Sequence[FieldError] = ()) -> None:  # fmt: skip
-        """Describe the error returned to the client."""
+                 details: Sequence[FieldError] = (),
+                 headers: Mapping[str, str] | None = None) -> None:  # fmt: skip
+        """Describe the error returned to the client (``headers`` e.g. WWW-Authenticate)."""
         super().__init__(message)
         self.status, self.code, self.message, self.details = status, code, message, details
+        self.headers = headers
 
 
 def _code(status: int) -> str:
@@ -113,7 +115,8 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ApiError)
     async def known(request: Request, error: ApiError) -> JSONResponse:
-        return error_response(request, error.status, error.code, error.message, error.details)
+        return error_response(request, error.status, error.code, error.message, error.details,
+                              headers=error.headers)  # fmt: skip
 
     @app.exception_handler(StarletteHTTPException)
     async def http(request: Request, error: StarletteHTTPException) -> JSONResponse:
