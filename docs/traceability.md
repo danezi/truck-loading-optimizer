@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 79 of 172 |
 | Must-have requirements with a test | 66 of 109 |
-| Must-have requirements due now | 60 |
+| Must-have requirements due now | 63 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -68,7 +68,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | DO-02 | Load distribution plan (according to VDI 2700 sheet 4) | M | 1 |  | - |
 | DO-03 | Securing instructions: recommended means, indicative number of straps, blocking zones | S | 1 |  | - |
 | DO-04 | End-of-loading photos, driver and dock supervisor signatures | S | 2 |  | - |
-| DO-05 | Export to TMS/ERP, archiving, audit trail of changes | M | 1 |  | `services/api/tests/test_database.py` test_every_change_to_a_plan_writes_an_audit_entry<br>`services/api/tests/test_migrations.py` test_migrations_upgrade_and_downgrade_cleanly |
+| DO-05 | Export to TMS/ERP, archiving, audit trail of changes | M | 1 | yes | `services/api/tests/test_database.py` test_every_change_to_a_plan_writes_an_audit_entry<br>`services/api/tests/test_migrations.py` test_migrations_upgrade_and_downgrade_cleanly |
 | DO-06 | Dashboard: fill rate, damage, loading time, plan vs actual deviations | S | 3 |  | - |
 | LI-01 | Free list entry: one object per line with quantity, dimensions, weight, content and remarks | M | 1 | yes | `packages/domain/tests/test_load_list.py` test_a_line_may_hold_up_to_the_unit_cap<br>`packages/domain/tests/test_load_list.py` test_a_list_needs_a_line<br>`packages/domain/tests/test_load_list.py` test_a_list_without_stops_has_one_destination<br>`packages/domain/tests/test_load_list.py` test_expansion_gives_one_unit_per_item_in_list_order<br>`packages/domain/tests/test_load_list.py` test_expansion_is_deterministic<br>`packages/domain/tests/test_load_list.py` test_inconsistent_expanded_units_are_rejected<br>`packages/domain/tests/test_load_list.py` test_inconsistent_lines_are_rejected<br>`packages/domain/tests/test_load_list.py` test_line_and_part_counts_are_bounded<br>`packages/domain/tests/test_load_list.py` test_line_identifiers_must_be_unique<br>`packages/domain/tests/test_load_list.py` test_remarks_reach_the_units<br>`packages/domain/tests/test_load_list.py` test_the_list_is_capped_in_units<br>`packages/domain/tests/test_load_list.py` test_valid_list_round_trips |
 | LI-02 | Catalogue of common objects with editable typical dimensions and weights (moving box, washing machine, sofa, ...) | M | 1 |  | - |
@@ -177,10 +177,10 @@ has no test. See [testing](testing.md#requirement-traceability).
 | NF-05 | Scalability: hundreds of sites, thousands of plans per day | S | 2 |  | - |
 | NF-06 | Backup and recovery: RPO / RTO | S | 2 |  | - |
 | SE-01 | Encryption in transit (TLS 1.2+) and at rest, hosting in the EU | M | 2 |  | - |
-| SE-02 | Fine-grained roles and rights per site, customer and function; tamper-proof audit log | M | 1 |  | `services/api/tests/test_database.py` test_audited_changes_need_read_committed<br>`services/api/tests/test_database.py` test_every_change_to_a_plan_writes_an_audit_entry<br>`services/api/tests/test_database.py` test_the_api_cannot_write_or_change_audit_entries<br>`services/api/tests/test_database.py` test_the_audit_trail_resists_the_owner_and_shows_tampering |
+| SE-02 | Fine-grained roles and rights per site, customer and function; tamper-proof audit log | M | 1 | yes | `services/api/tests/test_database.py` test_audited_changes_need_read_committed<br>`services/api/tests/test_database.py` test_every_change_to_a_plan_writes_an_audit_entry<br>`services/api/tests/test_database.py` test_the_api_cannot_write_or_change_audit_entries<br>`services/api/tests/test_database.py` test_the_audit_trail_resists_the_owner_and_shows_tampering |
 | SE-03 | Annual penetration tests, vulnerability management, secure development | M | 2 |  | - |
 | SE-04 | Path to ISO/IEC 27001 certification and NIS2 compliance for the customers concerned | S | 2 |  | - |
-| SE-05 | Strict data isolation between customers (multi-tenant) | M | 1 |  | `services/api/tests/test_database.py` test_a_privileged_login_is_refused<br>`services/api/tests/test_database.py` test_a_reference_can_never_point_into_another_tenant<br>`services/api/tests/test_database.py` test_a_tenant_cannot_write_into_another_tenant<br>`services/api/tests/test_database.py` test_a_tenant_sees_only_its_own_rows_even_with_raw_sql<br>`services/api/tests/test_database.py` test_every_tenant_reads_exactly_its_own_rows<br>`services/api/tests/test_database.py` test_no_trick_inside_a_session_widens_its_reach<br>`services/api/tests/test_database.py` test_without_a_tenant_nothing_is_visible |
+| SE-05 | Strict data isolation between customers (multi-tenant) | M | 1 | yes | `services/api/tests/test_database.py` test_a_privileged_login_is_refused<br>`services/api/tests/test_database.py` test_a_reference_can_never_point_into_another_tenant<br>`services/api/tests/test_database.py` test_a_tenant_cannot_write_into_another_tenant<br>`services/api/tests/test_database.py` test_a_tenant_sees_only_its_own_rows_even_with_raw_sql<br>`services/api/tests/test_database.py` test_every_tenant_reads_exactly_its_own_rows<br>`services/api/tests/test_database.py` test_no_trick_inside_a_session_widens_its_reach<br>`services/api/tests/test_database.py` test_without_a_tenant_nothing_is_visible |
 | PD-01 | Data minimisation: mostly goods data; personal data limited to accounts, signatures and logs | M | 1 |  | `services/api/tests/test_foundation.py` test_an_unexpected_error_hides_internals_and_logs_no_input<br>`services/api/tests/test_foundation.py` test_request_logs_are_json_without_query_or_body<br>`services/api/tests/test_foundation.py` test_the_request_log_has_the_path_without_its_query |
 | PD-02 | Photos must not identify people; automatic blurring of faces and licence plates when needed | M | 2 |  | - |
 | PD-03 | Record of processing, data processing agreement (GDPR art. 28), configurable retention periods | M | 2 |  | - |
