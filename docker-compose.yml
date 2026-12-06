@@ -26,7 +26,7 @@ services:
       dockerfile: services/api/Dockerfile
     environment:
       TLO_ENV: ${TLO_ENV:-development}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tlo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tlo}
+      TLO_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tlo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tlo}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:

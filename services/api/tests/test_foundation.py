@@ -283,3 +283,11 @@ def test_non_http_scopes_pass_through() -> None:
 
     asyncio.run(RequestGuard(app, TEST)({"type": "lifespan"}, None, None))  # type: ignore[arg-type]
     assert seen == ["lifespan"]
+
+
+def test_the_database_url_is_a_secret() -> None:
+    url = "postgresql+psycopg://user:hunter2@db/tlo"
+    settings = load_settings({"TLO_DATABASE_URL": url})
+    assert settings.database_url is not None
+    assert settings.database_url.get_secret_value() == url
+    assert "hunter2" not in repr(settings)
