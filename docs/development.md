@@ -57,7 +57,8 @@ make check
 The API reads `TLO_*` environment variables at start-up and refuses unknown or invalid ones
 (ADR-0026): `TLO_ENV` (`development`, `test`, `production`), `TLO_LOG_LEVEL`,
 `TLO_REQUEST_TIMEOUT_S` (default 30), `TLO_MAX_BODY_BYTES` (default 5 MB) and
-`TLO_MAX_CONCURRENT_REQUESTS` (default 32) and `TLO_DATABASE_URL` (a secret). Logs are JSON
+`TLO_MAX_CONCURRENT_REQUESTS` (default 32), `TLO_DATABASE_URL` (a secret), `TLO_SESSION_TTL_S`
+(default 8 h), `TLO_LOGIN_MAX_FAILURES` (default 5) and `TLO_LOGIN_LOCK_S` (default 15 min). Logs are JSON
 lines without bodies, query strings or client addresses.
 
 ## Database
@@ -87,6 +88,14 @@ make test-py
 
 Without `TEST_DATABASE_URL` they are skipped locally; CI runs them against a PostgreSQL
 service and fails if they cannot run.
+
+## Accounts
+
+`python -m tlo_api.auth.admin create-tenant "<name>" --admin-login <login>` creates a tenant and
+its first administrator as the schema owner (`ADMIN_DATABASE_URL`; the password comes from
+`ADMIN_PASSWORD` or a prompt). It prints the tenant identifier, which signing in needs
+(`POST /v1/auth/login`). Administrators create further accounts with `POST /v1/users`. Every
+route requires a role (ADR-0028).
 
 ## Conventions
 

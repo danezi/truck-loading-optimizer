@@ -34,16 +34,21 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 __all__ = [
     "AUDITED_TABLES",
+    "ROLES",
     "TENANT_TABLES",
     "ArticleRow",
     "AuditEntry",
     "Base",
     "LoadListRow",
+    "LoginAttemptRow",
     "PlacementRow",
     "PlanRow",
+    "RoleAssignmentRow",
     "RuleSetRow",
+    "SessionRow",
     "SiteRow",
     "Tenant",
+    "UserRow",
     "VehicleRow",
 ]
 
@@ -180,6 +185,65 @@ class PlacementRow(_TenantOwned, Base):
     rotation: Mapped[str] = mapped_column(String(8))
 
 
+#: Roles of the application (P1.27, ADR-0028); the database checks them too.
+ROLES: Final = ("loader", "dock_manager", "planner", "qhse", "data_manager", "admin", "driver")
+
+
+class UserRow(_TenantOwned, Base):
+    """A local account: a login identifier and a password hash, nothing more (PD-01)."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        *_owned("users"),
+        UniqueConstraint("tenant_id", "login", name="uq_users_tenant_id_login"),
+    )
+
+    login: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(200))
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class LoginAttemptRow(_TenantOwned, Base):
+    """Failed logins in a row and the lock of an account (not audited: guessing is no change)."""
+
+    __tablename__ = "login_attempts"
+    __table_args__ = (
+        *_owned("login_attempts", ("user_id", "users", True)),
+        UniqueConstraint("user_id", name="uq_login_attempts_user_id"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    failed_logins: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RoleAssignmentRow(_TenantOwned, Base):
+    """A role of a user on one site, or on every site of the tenant when ``site_id`` is null."""
+
+    __tablename__ = "role_assignments"
+    __table_args__ = (
+        *_owned("role_assignments", ("user_id", "users", True), ("site_id", "sites", True)),
+        CheckConstraint("role IN ('loader', 'dock_manager', 'planner', 'qhse', 'data_manager', "
+                        "'admin', 'driver')", name="ck_role_assignments_role"),
+    )  # fmt: skip
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    role: Mapped[str] = mapped_column(String(20))
+    site_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class SessionRow(_TenantOwned, Base):
+    """A bearer token, stored as its SHA-256 only, valid until ``expires_at``."""
+
+    __tablename__ = "sessions"
+    __table_args__ = (*_owned("sessions", ("user_id", "users", True)),
+                      UniqueConstraint("token_hash", name="uq_sessions_token_hash"))  # fmt: skip
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class AuditEntry(Base):
     """One change of a business row, written by a trigger, never updated or deleted (SE-02).
 
@@ -204,7 +268,8 @@ class AuditEntry(Base):
 
 #: Tables whose rows belong to a tenant (row-level security applies to all of them).
 TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_sets", "plans",
-                        "placements")  # fmt: skip
+                        "placements", "users", "role_assignments", "sessions",
+                        "login_attempts")  # fmt: skip
 
-#: Tables whose changes are audited: every tenant table.
-AUDITED_TABLES: Final = TENANT_TABLES
+#: Tables whose changes are audited (sessions and login attempts are not: logins are logged).
+AUDITED_TABLES: Final = tuple(t for t in TENANT_TABLES if t not in ("sessions", "login_attempts"))

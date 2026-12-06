@@ -122,6 +122,7 @@ nav:
       - adr/0025-rental-mode.md
       - adr/0026-api-conventions.md
       - adr/0027-database-tenancy-audit.md
+      - adr/0028-authentication-and-roles.md
   - Development:
       - development.md
       - testing.md

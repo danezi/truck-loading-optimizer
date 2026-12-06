@@ -11,7 +11,11 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | Method | Path | Summary |
 | --- | --- | --- |
 | GET | `/health` | Report that the API is up |
+| POST | `/v1/auth/login` | Sign in with a local account |
+| POST | `/v1/auth/logout` | End the current session |
+| GET | `/v1/auth/me` | Show the signed-in account and its roles |
 | POST | `/v1/load-lists/check` | Check a load list before a calculation |
+| POST | `/v1/users` | Create an account (administrators) |
 
 ## Errors
 
@@ -32,14 +36,24 @@ per problem in `details` with the field `path`:
 
 | Status | Code | When |
 | --- | --- | --- |
+| 400 | `bad_request` | Invalid `Content-Length` header |
+| 401 | `unauthorized` | No bearer token, or an invalid or expired one; failed sign-in |
+| 403 | `forbidden` | The signed-in role does not allow this |
 | 404 | `not_found` | Unknown path |
 | 405 | `method_not_allowed` | Known path, other method |
-| 400 | `bad_request` | Invalid `Content-Length` header |
+| 409 | `conflict` | The record exists already (e.g. a taken login) |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |
 | 422 | `validation_error` | Body, path or query does not match the model |
+| 429 | `too_many_requests` | Too many sign-in attempts for the tenant; see `Retry-After` |
 | 500 | `internal_error` | Unexpected failure (details are logged, never returned) |
 | 503 | `service_unavailable` | More than `TLO_MAX_CONCURRENT_REQUESTS` at once; see `Retry-After` |
 | 504 | `timeout` | Request longer than `TLO_REQUEST_TIMEOUT_S` |
+
+## Authentication
+
+Sign in with `POST /v1/auth/login` (tenant identifier, login, password) and send the returned
+token as `Authorization: Bearer <token>`. Every other route requires a role; `/health` and the
+login are public (ADR-0028).
 
 ## Conventions
 

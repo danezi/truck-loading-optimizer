@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 79 of 172 |
 | Must-have requirements with a test | 66 of 109 |
-| Must-have requirements due now | 63 |
+| Must-have requirements due now | 64 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -177,11 +177,11 @@ has no test. See [testing](testing.md#requirement-traceability).
 | NF-05 | Scalability: hundreds of sites, thousands of plans per day | S | 2 |  | - |
 | NF-06 | Backup and recovery: RPO / RTO | S | 2 |  | - |
 | SE-01 | Encryption in transit (TLS 1.2+) and at rest, hosting in the EU | M | 2 |  | - |
-| SE-02 | Fine-grained roles and rights per site, customer and function; tamper-proof audit log | M | 1 | yes | `services/api/tests/test_database.py` test_audited_changes_need_read_committed<br>`services/api/tests/test_database.py` test_every_change_to_a_plan_writes_an_audit_entry<br>`services/api/tests/test_database.py` test_the_api_cannot_write_or_change_audit_entries<br>`services/api/tests/test_database.py` test_the_audit_trail_resists_the_owner_and_shows_tampering |
+| SE-02 | Fine-grained roles and rights per site, customer and function; tamper-proof audit log | M | 1 | yes | `services/api/tests/test_auth.py` test_an_account_signs_in_sees_its_roles_and_signs_out<br>`services/api/tests/test_auth.py` test_every_refusal_looks_the_same<br>`services/api/tests/test_auth.py` test_every_route_requires_an_explicit_role_or_is_public<br>`services/api/tests/test_auth.py` test_logins_are_throttled_per_tenant_and_in_parallel<br>`services/api/tests/test_auth.py` test_no_secret_reaches_the_database_audit_or_logs<br>`services/api/tests/test_auth.py` test_parallel_wrong_passwords_are_counted_one_by_one<br>`services/api/tests/test_auth.py` test_roles_decide_what_an_account_may_do<br>`services/api/tests/test_auth.py` test_too_many_wrong_passwords_lock_the_account<br>`services/api/tests/test_database.py` test_audited_changes_need_read_committed<br>`services/api/tests/test_database.py` test_every_change_to_a_plan_writes_an_audit_entry<br>`services/api/tests/test_database.py` test_the_api_cannot_write_or_change_audit_entries<br>`services/api/tests/test_database.py` test_the_audit_trail_resists_the_owner_and_shows_tampering |
 | SE-03 | Annual penetration tests, vulnerability management, secure development | M | 2 |  | - |
 | SE-04 | Path to ISO/IEC 27001 certification and NIS2 compliance for the customers concerned | S | 2 |  | - |
 | SE-05 | Strict data isolation between customers (multi-tenant) | M | 1 | yes | `services/api/tests/test_database.py` test_a_privileged_login_is_refused<br>`services/api/tests/test_database.py` test_a_reference_can_never_point_into_another_tenant<br>`services/api/tests/test_database.py` test_a_tenant_cannot_write_into_another_tenant<br>`services/api/tests/test_database.py` test_a_tenant_sees_only_its_own_rows_even_with_raw_sql<br>`services/api/tests/test_database.py` test_every_tenant_reads_exactly_its_own_rows<br>`services/api/tests/test_database.py` test_no_trick_inside_a_session_widens_its_reach<br>`services/api/tests/test_database.py` test_without_a_tenant_nothing_is_visible |
-| PD-01 | Data minimisation: mostly goods data; personal data limited to accounts, signatures and logs | M | 1 |  | `services/api/tests/test_foundation.py` test_an_unexpected_error_hides_internals_and_logs_no_input<br>`services/api/tests/test_foundation.py` test_request_logs_are_json_without_query_or_body<br>`services/api/tests/test_foundation.py` test_the_request_log_has_the_path_without_its_query |
+| PD-01 | Data minimisation: mostly goods data; personal data limited to accounts, signatures and logs | M | 1 | yes | `services/api/tests/test_auth.py` test_no_secret_reaches_the_database_audit_or_logs<br>`services/api/tests/test_auth.py` test_passwords_are_hashed_with_scrypt_and_a_random_salt<br>`services/api/tests/test_foundation.py` test_an_unexpected_error_hides_internals_and_logs_no_input<br>`services/api/tests/test_foundation.py` test_request_logs_are_json_without_query_or_body<br>`services/api/tests/test_foundation.py` test_the_request_log_has_the_path_without_its_query |
 | PD-02 | Photos must not identify people; automatic blurring of faces and licence plates when needed | M | 2 |  | - |
 | PD-03 | Record of processing, data processing agreement (GDPR art. 28), configurable retention periods | M | 2 |  | - |
 | IA-01 | Optimise the load, not the people: indicators aggregated per dock or site, no individual ranking of workers | M | 2 |  | - |

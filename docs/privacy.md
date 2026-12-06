@@ -24,7 +24,9 @@ updated by every step that adds personal data.
 
 | Data | Examples | Purpose | Retention | Introduced by |
 | --- | --- | --- | --- | --- |
-| User account | Name, work e-mail, role, site | Authentication and access control | Until the account is deleted | P1.27 |
+| User account | Login identifier (may be a work e-mail), password hash, roles per site; no name | Authentication and access control | Until the account is deleted; the login never enters the audit trail, so it stays erasable | P1.27 |
+| Sign-in sessions | Token hash, account, expiry | Keeping a user signed in | Until logout or expiry; expired sessions are purged at the next login | P1.27 |
+| Login attempts | Failed logins in a row, lock time | Protection against guessing | Reset at the next successful login | P1.27 |
 | Audit trail | User, time and reason of a plan change | Traceability of safety-relevant changes | Configurable per customer | P1.26 |
 | Signatures | Driver and dock supervisor signature on a plan | Proof of handover | Configurable per customer | P2.07 |
 | Photos | Items and finished loads (faces and plates blurred) | Measurement, proof in disputes | Configurable per customer | P2.05 |

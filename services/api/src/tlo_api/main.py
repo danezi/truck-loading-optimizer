@@ -14,16 +14,22 @@ The OpenAPI schema is exported to ``docs/api/openapi.json`` and ``docs/api.md`` 
 from __future__ import annotations
 
 import os
-from typing import Literal
+from typing import Annotated, Final, Literal
 
 import tlo_engine
 import tlo_validator
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from pydantic import BaseModel
+from sqlalchemy import Engine
 from tlo_domain.data_quality import Finding, check_load_list
 from tlo_domain.load_list import LoadList
 
 from tlo_api import __version__
+from tlo_api.auth.deps import Requires
+from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.routes import router as auth_router
+from tlo_api.auth.service import AuthService
+from tlo_api.db.session import make_engine
 from tlo_api.errors import ErrorResponse, install_error_handlers
 from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.settings import Environment, Settings, load_settings
@@ -34,13 +40,20 @@ __all__ = ["Health", "LoadListCheck", "create_app"]
 _ERRORS: dict[int | str, dict[str, object]] = {
     status: {"model": ErrorResponse, "description": description}
     for status, description in (
+        (401, "Not signed in, or the session is invalid or has expired"),
+        (403, "The signed-in role does not allow this"),
         (413, "The request body is too large"),
+        (429, "Too many attempts; retry after the Retry-After delay"),
         (503, "Too many requests at once; retry after the Retry-After delay"),
         (422, "The request is invalid; details give the field paths"),
         (500, "An unexpected error occurred"),
         (504, "The request took too long"),
     )
 }
+
+
+#: Roles that may check load lists: those who prepare loads and their data.
+LIST_ROLES: Final = (Role.PLANNER, Role.DATA_MANAGER, Role.ADMIN)
 
 
 class Health(BaseModel):
@@ -58,7 +71,7 @@ class LoadListCheck(BaseModel):
     findings: list[Finding]
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, engine: Engine | None = None) -> FastAPI:
     """Build the FastAPI application.
 
     A factory instead of a module-level singleton keeps tests isolated and lets them inject
@@ -66,6 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     Args:
         settings: The settings; read from the environment when ``None``.
+        engine: The database engine (the API login); built from ``TLO_DATABASE_URL`` when
+            ``None``. Without either, authentication answers 503.
 
     Returns:
         The configured application.
@@ -81,6 +96,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                   openapi_url=None if hidden else "/openapi.json")  # fmt: skip
     install_error_handlers(app)
     app.add_middleware(RequestGuard, settings=settings)
+    if engine is None and settings.database_url is not None:
+        engine = make_engine(settings.database_url.get_secret_value())
+    app.state.auth = (AuthService(engine, ttl_s=settings.session_ttl_s,
+                                  max_failures=settings.login_max_failures,
+                                  lock_s=settings.login_lock_s,
+            max_concurrent=settings.max_concurrent_logins,
+            rate_per_min=settings.login_rate_per_min)
+                      if engine is not None else None)  # fmt: skip
 
     @app.get("/health", tags=["system"], summary="Report that the API is up")
     def health() -> Health:
@@ -93,7 +116,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @v1.post(
         "/load-lists/check", tags=["load lists"], summary="Check a load list before a calculation"
     )
-    def check(load_list: LoadList) -> LoadListCheck:
+    def check(
+        load_list: LoadList, _: Annotated[Principal, Depends(Requires(*LIST_ROLES))]
+    ) -> LoadListCheck:
         """Validate a load list and report suspicious or estimated data (SA-05, DM-02).
 
         The list is validated against the domain model: an invalid list gets a 422 with the
@@ -104,4 +129,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                              findings=list(check_load_list(load_list)))  # fmt: skip
 
     app.include_router(v1)
+    app.include_router(auth_router)
     return app
