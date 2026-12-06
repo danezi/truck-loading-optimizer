@@ -57,8 +57,36 @@ make check
 The API reads `TLO_*` environment variables at start-up and refuses unknown or invalid ones
 (ADR-0026): `TLO_ENV` (`development`, `test`, `production`), `TLO_LOG_LEVEL`,
 `TLO_REQUEST_TIMEOUT_S` (default 30), `TLO_MAX_BODY_BYTES` (default 5 MB) and
-`TLO_MAX_CONCURRENT_REQUESTS` (default 32). Logs are JSON
+`TLO_MAX_CONCURRENT_REQUESTS` (default 32) and `TLO_DATABASE_URL` (a secret). Logs are JSON
 lines without bodies, query strings or client addresses.
+
+## Database
+
+PostgreSQL holds the API data (ADR-0027). `make db-up` starts the local container and
+`make db-migrate` applies the migrations as the schema owner (`TLO_DATABASE_URL`). The API
+itself must log in with its own role, never the owner or a superuser (tenant sessions refuse
+it):
+
+```sql
+CREATE ROLE tlo_api LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS;
+GRANT tlo_app TO tlo_api;
+```
+
+Row-level security then limits every query to the session's tenant, and the audit trail is
+written by a trigger.
+
+The database tests need a disposable database whose login owns it (they create their own API
+login), for example:
+
+```sh
+docker run -d --name tlo-test-pg -e POSTGRES_USER=tlo -e POSTGRES_DB=tlo_test \
+  -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgres:17-bookworm
+export TEST_DATABASE_URL=postgresql+psycopg://tlo@127.0.0.1:55432/tlo_test
+make test-py
+```
+
+Without `TEST_DATABASE_URL` they are skipped locally; CI runs them against a PostgreSQL
+service and fails if they cannot run.
 
 ## Conventions
 

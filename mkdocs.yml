@@ -121,6 +121,7 @@ nav:
       - adr/0024-vehicle-catalogue.md
       - adr/0025-rental-mode.md
       - adr/0026-api-conventions.md
+      - adr/0027-database-tenancy-audit.md
   - Development:
       - development.md
       - testing.md

@@ -33,3 +33,4 @@ a safety rule needs a new ADR.
 | [0024](0024-vehicle-catalogue.md) | Vehicle catalogue with a source per value | accepted |
 | [0025](0025-rental-mode.md) | Rental mode: smallest vehicle, two trips, doors, licence | accepted |
 | [0026](0026-api-conventions.md) | API conventions: errors, versioning, settings and logs | accepted |
+| [0027](0027-database-tenancy-audit.md) | Database: tenant isolation with row-level security, trigger-written audit trail | accepted |

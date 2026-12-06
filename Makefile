@@ -9,7 +9,7 @@ SHELL := /bin/sh
 
 API_PORT ?= 8000
 
-.PHONY: help setup dev dev-api dev-web db-up db-down check check-py check-web lint lint-py lint-web \
+.PHONY: help setup dev dev-api dev-web db-up db-down db-migrate check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
         lint-imports plan step requirements traceability trace-check api-docs api-check golden bench docker-build docs docs-serve release release-dry release-prepare
 
@@ -37,6 +37,10 @@ dev-api:
 
 dev-web:
 	pnpm --filter @tlo/web dev
+
+## db-migrate: apply the API database migrations (needs TLO_DATABASE_URL)
+db-migrate:
+	uv run python -m tlo_api.db.migrate upgrade
 
 ## db-up / db-down: start or stop the local PostgreSQL container
 db-up:

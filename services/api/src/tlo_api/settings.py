@@ -3,7 +3,7 @@
 Every setting is read from a ``TLO_*`` environment variable and validated with Pydantic; an
 unknown variable or an invalid value stops the start-up with a clear message instead of a
 silent fallback, and the message never repeats the value. Secrets never get a default here:
-they come from the environment (CLAUDE.md section 2.7) and will be typed ``SecretStr``.
+they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr``.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ they come from the environment (CLAUDE.md section 2.7) and will be typed ``Secre
 | ``TLO_REQUEST_TIMEOUT_S`` | ``30`` | Longest time a request may take (s), above 0, at most 600 |
 | ``TLO_MAX_BODY_BYTES`` | ``5000000`` | Largest accepted request body (bytes), 1024 to 100000000 |
 | ``TLO_MAX_CONCURRENT_REQUESTS`` | ``32`` | Requests served at once, 1 to 1000 |
+| ``TLO_DATABASE_URL`` | none | SQLAlchemy URL of PostgreSQL (a secret: never logged) |
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from typing import Annotated, Final
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 __all__ = ["Environment", "LogLevel", "Settings", "SettingsError", "load_settings"]
 
@@ -58,6 +59,7 @@ class Settings(BaseModel):
     request_timeout_s: Annotated[float, Field(gt=0, le=600)] = 30.0
     max_body_bytes: Annotated[int, Field(ge=1024, le=100_000_000)] = 5_000_000
     max_concurrent_requests: Annotated[int, Field(ge=1, le=1000)] = 32
+    database_url: SecretStr | None = None
 
 
 def load_settings(environ: Mapping[str, str]) -> Settings:

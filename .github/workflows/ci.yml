@@ -27,6 +27,23 @@ jobs:
     name: python
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # PostgreSQL for the database tests (P1.26): disposable, reachable from this job only.
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: tlo
+          POSTGRES_DB: tlo_test
+          # Disposable and bound to this job: no password, so none sits in the workflow.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tlo -d tlo_test" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://tlo@localhost:5432/tlo_test
+      REQUIRE_DB_TESTS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
