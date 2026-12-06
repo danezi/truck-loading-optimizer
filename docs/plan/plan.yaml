@@ -893,9 +893,9 @@ steps:
       - Passwords are hashed with a modern algorithm; no secret in logs
     requirement_ids: [SE-02, PD-01]
     depends_on: [P1.26]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-06
+    pr: 48
 
   - id: P1.28
     phase: 1
