@@ -876,7 +876,7 @@ steps:
       - Every change to a plan writes an audit entry
     requirement_ids: [DO-05, SE-02, SE-05]
     depends_on: [P1.25]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
