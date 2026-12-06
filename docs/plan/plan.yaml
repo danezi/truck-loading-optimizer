@@ -858,7 +858,7 @@ steps:
       - OpenAPI schema is generated in CI and published in docs/api.md
     requirement_ids: [IN-01]
     depends_on: [P1.05]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
