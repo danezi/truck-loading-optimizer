@@ -840,9 +840,9 @@ steps:
       - A plan needing more than 3.5 t GVW raises the licence B warning
     requirement_ids: [LO-02, LO-04, LO-05, CA-02]
     depends_on: [P1.23, P1.19]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-06
+    pr: 45
 
   # API and database ------------------------------------------------------------------------------
   - id: P1.25
