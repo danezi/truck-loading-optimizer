@@ -6,7 +6,9 @@ engine's own check of every hard constraint (:mod:`tlo_engine.hold`); the valida
 every plan (ADR-0004). With a search budget, a multi-start adaptive large neighbourhood search
 (:mod:`tlo_engine.search`) improves the loading order and rotations.
 :func:`analyse_free_space` reports the free spaces left by a plan (:mod:`tlo_engine.free_space`);
-:mod:`tlo_engine.fill` suggests positions for extra units and minimal changes.
+:mod:`tlo_engine.fill` suggests positions for extra units and minimal changes;
+:func:`recommend_vehicle` finds the smallest vehicle that takes everything
+(:mod:`tlo_engine.rental`).
 """
 
 from tlo_domain import describe
@@ -21,6 +23,7 @@ from tlo_engine.construct import (
 )
 from tlo_engine.fill import add_item, minimal_changes, suggest_positions, what_fits
 from tlo_engine.free_space import analyse_free_space
+from tlo_engine.rental import recommend_vehicle
 
 __all__ = [
     "Builder",
@@ -33,6 +36,7 @@ __all__ = [
     "component_name",
     "default_scoring",
     "minimal_changes",
+    "recommend_vehicle",
     "suggest_positions",
     "what_fits",
 ]

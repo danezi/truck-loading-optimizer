@@ -31,3 +31,4 @@ a safety rule needs a new ADR.
 | [0022](0022-free-space-analysis.md) | Free-space analysis | accepted |
 | [0023](0023-fill-suggestions.md) | Fill suggestions and minimal changes | accepted |
 | [0024](0024-vehicle-catalogue.md) | Vehicle catalogue with a source per value | accepted |
+| [0025](0025-rental-mode.md) | Rental mode: smallest vehicle, two trips, doors, licence | accepted |
