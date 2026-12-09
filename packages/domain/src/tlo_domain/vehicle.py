@@ -469,7 +469,7 @@ class Vehicle(DomainModel):
     interior: Dimensions
     openings: tuple[Opening, ...] = Field(min_length=1)
     weights: VehicleWeights
-    supports: tuple[Support, ...] = ()
+    supports: tuple[Support, ...] = Field(default=(), max_length=8)
     operating_masses: tuple[OperatingMass, ...] = ()
     load_curve: tuple[LoadCurvePoint, ...] | None = None
     track_width_cm: PositiveCm | None = None

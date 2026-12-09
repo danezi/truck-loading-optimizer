@@ -31,6 +31,7 @@ from tlo_api.auth.routes import router as auth_router
 from tlo_api.auth.service import AuthService
 from tlo_api.db.session import make_engine
 from tlo_api.errors import ErrorResponse, install_error_handlers
+from tlo_api.fleet import router as fleet_router
 from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.settings import Environment, Settings, load_settings
 
@@ -42,6 +43,7 @@ _ERRORS: dict[int | str, dict[str, object]] = {
     for status, description in (
         (401, "Not signed in, or the session is invalid or has expired"),
         (403, "The signed-in role does not allow this"),
+        (404, "No such record for this account"),
         (413, "The request body is too large"),
         (429, "Too many attempts; retry after the Retry-After delay"),
         (503, "Too many requests at once; retry after the Retry-After delay"),
@@ -98,6 +100,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.add_middleware(RequestGuard, settings=settings)
     if engine is None and settings.database_url is not None:
         engine = make_engine(settings.database_url.get_secret_value())
+    app.state.engine = engine
     app.state.auth = (AuthService(engine, ttl_s=settings.session_ttl_s,
                                   max_failures=settings.login_max_failures,
                                   lock_s=settings.login_lock_s,
@@ -130,4 +133,5 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
 
     app.include_router(v1)
     app.include_router(auth_router)
+    app.include_router(fleet_router)
     return app

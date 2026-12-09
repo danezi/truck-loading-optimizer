@@ -97,6 +97,12 @@ its first administrator as the schema owner (`ADMIN_DATABASE_URL`; the password 
 (`POST /v1/auth/login`). Administrators create further accounts with `POST /v1/users`. Every
 route requires a role (ADR-0028).
 
+Fleet and articles (`/v1/vehicles`, `/v1/articles`, `/v1/catalogue`): planners, dock
+managers, QHSE, data managers and administrators read; data managers and administrators write.
+A role on one site reaches that site's vehicles; vehicles for every site and articles need the
+role on every site. Archived records leave the lists (so planning never picks them) and stay
+readable by identifier.
+
 ## Conventions
 
 - **Units:** lengths in cm (float), masses in kg, forces in N internally; convert only at the
