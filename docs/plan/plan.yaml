@@ -910,9 +910,9 @@ steps:
       - All validation errors of the domain are returned with field paths
     requirement_ids: [FL-01, FL-08, MA-01, MA-03, MA-07]
     depends_on: [P1.27, P1.23]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-09
+    pr: 49
 
   - id: P1.29
     phase: 1
