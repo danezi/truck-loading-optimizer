@@ -10,23 +10,50 @@ from __future__ import annotations
 
 import json
 import uuid
+from dataclasses import dataclass
 from typing import Any, Final, TypeVar
 
-from sqlalchemy import Select, delete, select, update
+from sqlalchemy import Select, delete, or_, select, update
 from sqlalchemy.orm import Session
 from tlo_domain.article import Article
 from tlo_domain.load_list import LoadList
 from tlo_domain.plan import LoadPlan
 from tlo_domain.vehicle import Vehicle
 
-from tlo_api.db.models import ArticleRow, LoadListRow, PlacementRow, PlanRow, VehicleRow
+from tlo_api.db.models import (
+    ArticleRow,
+    LoadListRow,
+    PlacementRow,
+    PlanRow,
+    SiteRow,
+    VehicleRow,
+)
 
-__all__ = ["PLAN_STATUSES", "NotFoundError", "Repository"]
+__all__ = ["PLAN_STATUSES", "ArticleRecord", "NotFoundError", "Repository", "VehicleRecord"]
 
 #: Review status of a stored plan: computed, re-checked by the validator, or refused by it.
 PLAN_STATUSES: Final = ("draft", "validated", "refused")
 
 _Row = TypeVar("_Row", VehicleRow, ArticleRow, LoadListRow, PlanRow)
+
+
+@dataclass(frozen=True)
+class VehicleRecord:
+    """A stored vehicle with its identifier, site and catalogue origin (FL-01, FL-08)."""
+
+    id: uuid.UUID
+    vehicle: Vehicle
+    site_id: uuid.UUID | None
+    catalogue_entry: str | None
+
+
+@dataclass(frozen=True)
+class ArticleRecord:
+    """A stored article with its identifier and archive flag (MA-01)."""
+
+    id: uuid.UUID
+    article: Article
+    archived: bool
 
 
 class NotFoundError(LookupError):
@@ -92,11 +119,102 @@ class Repository:
         row.data = self._json(Vehicle.model_validate(archived.model_dump()))
         self.session.flush()
 
+    @staticmethod
+    def _vehicle_record(row: VehicleRow) -> VehicleRecord:
+        return VehicleRecord(row.id, Vehicle.model_validate(row.data), row.site_id,
+                             row.catalogue_entry)  # fmt: skip
+
+    def vehicle_record(self, vehicle_id: uuid.UUID) -> VehicleRecord:
+        """A stored vehicle with its site and catalogue origin.
+
+        Raises:
+            NotFoundError: If the tenant has no such vehicle.
+        """
+        return self._vehicle_record(self._get(VehicleRow, vehicle_id))
+
+    def vehicle_records(self, *, include_archived: bool = False,
+                        sites: frozenset[uuid.UUID] | None = None, limit: int = 100,
+                        offset: int = 0) -> list[VehicleRecord]:  # fmt: skip
+        """The tenant's vehicles by name; archived ones only on request (kept for history).
+
+        Args:
+            include_archived: Also list archived vehicles.
+            sites: Only vehicles of these sites and those for every site; ``None`` for all.
+            limit: Most records returned.
+            offset: Records skipped first (pagination).
+        """
+        query = self._scoped(VehicleRow).order_by(VehicleRow.name, VehicleRow.id)
+        if not include_archived:
+            query = query.where(VehicleRow.archived.is_(False))
+        if sites is not None:
+            query = query.where(or_(VehicleRow.site_id.is_(None), VehicleRow.site_id.in_(sites)))
+        query = query.limit(limit).offset(offset)
+        return [self._vehicle_record(row) for row in self.session.scalars(query)]
+
+    def update_vehicle(self, vehicle_id: uuid.UUID, vehicle: Vehicle, *,
+                       site_id: uuid.UUID | None) -> None:  # fmt: skip
+        """Replace a stored vehicle (audited); its catalogue origin and archive flag are kept.
+
+        Raises:
+            NotFoundError: If the tenant has no such vehicle.
+        """
+        row = self._get(VehicleRow, vehicle_id)
+        # The archive flag is changed only by archive_vehicle: a replacement keeps it.
+        kept = Vehicle.model_validate({**self._json(vehicle), "archived": row.archived})
+        row.name, row.site_id, row.data = kept.name, site_id, self._json(kept)
+        self.session.flush()
+
+    def has_site(self, site_id: uuid.UUID) -> bool:
+        """True if the tenant has this site."""
+        query = select(SiteRow.id).where(SiteRow.tenant_id == self.tenant_id, SiteRow.id == site_id)
+        return self.session.scalars(query).first() is not None
+
     # --- articles (MA-01) ------------------------------------------------------------------------
 
     def add_article(self, article: Article) -> uuid.UUID:
         """Store an article and return its identifier."""
         return self._add(ArticleRow(reference=article.reference, data=self._json(article)))
+
+    def article_records(self, *, include_archived: bool = False, limit: int = 100,
+                        offset: int = 0) -> list[ArticleRecord]:  # fmt: skip
+        """The tenant's articles by reference; archived ones only on request.
+
+        References may repeat (variants of one product); the identifier is the key.
+        """
+        query = self._scoped(ArticleRow).order_by(ArticleRow.reference, ArticleRow.id)
+        if not include_archived:
+            query = query.where(ArticleRow.archived.is_(False))
+        query = query.limit(limit).offset(offset)
+        return [ArticleRecord(row.id, Article.model_validate(row.data), row.archived)
+                for row in self.session.scalars(query)]  # fmt: skip
+
+    def article_record(self, article_id: uuid.UUID) -> ArticleRecord:
+        """A stored article with its archive flag.
+
+        Raises:
+            NotFoundError: If the tenant has no such article.
+        """
+        row = self._get(ArticleRow, article_id)
+        return ArticleRecord(row.id, Article.model_validate(row.data), row.archived)
+
+    def update_article(self, article_id: uuid.UUID, article: Article) -> None:
+        """Replace a stored article (audited); the archive flag is kept.
+
+        Raises:
+            NotFoundError: If the tenant has no such article.
+        """
+        row = self._get(ArticleRow, article_id)
+        row.reference, row.data = article.reference, self._json(article)
+        self.session.flush()
+
+    def archive_article(self, article_id: uuid.UUID) -> None:
+        """Hide an article from planning without deleting it (MA-01).
+
+        Raises:
+            NotFoundError: If the tenant has no such article.
+        """
+        self._get(ArticleRow, article_id).archived = True
+        self.session.flush()
 
     def article(self, article_id: uuid.UUID) -> Article:
         """A stored article.

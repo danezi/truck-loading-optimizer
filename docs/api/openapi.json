@@ -230,6 +230,30 @@
         "title": "ArticleLashingPoint",
         "type": "object"
       },
+      "ArticleOut": {
+        "description": "A stored article.",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "article": {
+            "$ref": "#/components/schemas/Article"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "archived",
+          "article"
+        ],
+        "title": "ArticleOut",
+        "type": "object"
+      },
       "BagShape": {
         "additionalProperties": false,
         "description": "A bag or big bag: a deformable box that lies on its full base.",
@@ -255,6 +279,49 @@
         "title": "BagShape",
         "type": "object"
       },
+      "BodyCertification": {
+        "description": "Body strength certification (FL-06).\n\nEN 12642 L and XL for trucks and trailers, ISO 27956 for vans up to 3.5 t, ISO 1496 for\ncontainers. ``UNKNOWN`` and ``NONE`` give no wall strength to the securing rules.",
+        "enum": [
+          "none",
+          "EN12642_L",
+          "EN12642_XL",
+          "ISO_27956",
+          "ISO_1496",
+          "unknown"
+        ],
+        "title": "BodyCertification",
+        "type": "string"
+      },
+      "BodyType": {
+        "description": "Body type (FL-01).",
+        "enum": [
+          "curtainsider",
+          "box",
+          "reefer",
+          "flatbed",
+          "container"
+        ],
+        "title": "BodyType",
+        "type": "string"
+      },
+      "Box": {
+        "additionalProperties": false,
+        "description": "An axis-aligned box: its minimum corner and its size, in cm.\n\nExample:\n    >>> box = Box(\n    ...     origin=Point3(x_cm=10, y_cm=0, z_cm=0),\n    ...     size=Dimensions(length_cm=120, width_cm=80, height_cm=100),\n    ... )\n    >>> box.max_corner_cm\n    (130.0, 80.0, 100.0)",
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/Point3"
+          },
+          "size": {
+            "$ref": "#/components/schemas/Dimensions"
+          }
+        },
+        "required": [
+          "origin",
+          "size"
+        ],
+        "title": "Box",
+        "type": "object"
+      },
       "BoxShape": {
         "additionalProperties": false,
         "description": "A rectangular box: carton, package, crate, plastic container, furniture (bounding box).",
@@ -273,6 +340,265 @@
           "size"
         ],
         "title": "BoxShape",
+        "type": "object"
+      },
+      "CatalogEntry": {
+        "additionalProperties": false,
+        "description": "A standard model or rental category with every catalogue field listed once.",
+        "properties": {
+          "body_type": {
+            "$ref": "#/components/schemas/BodyType"
+          },
+          "example_models": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example Models"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "licence": {
+            "$ref": "#/components/schemas/CatalogLicence"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogValue"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "vehicle_kind": {
+            "$ref": "#/components/schemas/VehicleKind"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "vehicle_kind",
+          "body_type",
+          "values",
+          "licence"
+        ],
+        "title": "CatalogEntry",
+        "type": "object"
+      },
+      "CatalogField": {
+        "description": "The figures a catalogue entry gives (FL-02, FL-03, LO-01). Lengths cm, masses kg.",
+        "enum": [
+          "interior_length_cm",
+          "interior_width_cm",
+          "interior_height_cm",
+          "rear_door_width_cm",
+          "rear_door_height_cm",
+          "gross_vehicle_weight_kg",
+          "tare_kg",
+          "payload_kg",
+          "load_volume_m3",
+          "pallet_spaces"
+        ],
+        "title": "CatalogField",
+        "type": "string"
+      },
+      "CatalogLicence": {
+        "additionalProperties": false,
+        "description": "The licence a vehicle needs, with its provenance (LO-01, LO-05).",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LicenceCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ValueStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CatalogLicence",
+        "type": "object"
+      },
+      "CatalogValue": {
+        "additionalProperties": false,
+        "description": "One catalogue figure with its provenance.\n\n``value`` is ``None`` exactly when the status is ``missing``; every other value names its\n``source`` (a document, a page with its URL, a rule, or \"entered by the user\"). ``note``\nsays what was chosen when sources disagree, or what the source leaves open.",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/CatalogField"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ValueStatus"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "field",
+          "status"
+        ],
+        "title": "CatalogValue",
+        "type": "object"
+      },
+      "CatalogueCopy": {
+        "additionalProperties": false,
+        "description": "A copy of a catalogue model with the user's values (FL-08, LO-09).\n\n``changes`` fill or replace catalogue values (cm, kg); ``accept_unverified`` confirms the\nunverified values shown with their sources; ``supports`` are the axle groups and kingpin\nof the actual vehicle, from its papers.",
+        "properties": {
+          "accept_unverified": {
+            "default": false,
+            "title": "Accept Unverified",
+            "type": "boolean"
+          },
+          "changes": {
+            "additionalProperties": {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000.0,
+              "type": "number"
+            },
+            "default": {},
+            "propertyNames": {
+              "$ref": "#/components/schemas/CatalogField"
+            },
+            "title": "Changes",
+            "type": "object"
+          },
+          "entry_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LicenceCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "supports": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Support"
+            },
+            "maxItems": 8,
+            "title": "Supports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entry_id",
+          "name"
+        ],
+        "title": "CatalogueCopy",
         "type": "object"
       },
       "ContentCategory": {
@@ -633,6 +959,117 @@
         "title": "DismantledPart",
         "type": "object"
       },
+      "EntryKind": {
+        "description": "A standard model (FL-08) or a rental category (LO-01).",
+        "enum": [
+          "standard_model",
+          "rental_category"
+        ],
+        "title": "EntryKind",
+        "type": "string"
+      },
+      "Equipment": {
+        "additionalProperties": false,
+        "description": "Securing and handling equipment of the vehicle (FL-06).\n\nDeclared wall strengths override the values derived from the certification class.",
+        "properties": {
+          "body_certification": {
+            "$ref": "#/components/schemas/BodyCertification",
+            "default": "unknown"
+          },
+          "certificate_conditions": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Conditions"
+          },
+          "has_double_deck": {
+            "default": false,
+            "title": "Has Double Deck",
+            "type": "boolean"
+          },
+          "has_rails": {
+            "default": false,
+            "title": "Has Rails",
+            "type": "boolean"
+          },
+          "headboard_strength_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headboard Strength N"
+          },
+          "lashing_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LashingPoint"
+            },
+            "title": "Lashing Points",
+            "type": "array"
+          },
+          "locking_bar_count": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Locking Bar Count",
+            "type": "integer"
+          },
+          "rear_wall_strength_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rear Wall Strength N"
+          },
+          "side_wall_strength_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side Wall Strength N"
+          },
+          "tail_lift_capacity_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tail Lift Capacity Kg"
+          }
+        },
+        "title": "Equipment",
+        "type": "object"
+      },
       "ErrorBody": {
         "description": "What went wrong: a stable code, a readable message, the request id and details.",
         "properties": {
@@ -761,6 +1198,95 @@
           "warning"
         ],
         "title": "FindingSeverity",
+        "type": "string"
+      },
+      "Floor": {
+        "additionalProperties": false,
+        "description": "Cargo floor data (FL-05). Unknown values stay ``None``.\n\nFriction depends on the pair of surfaces (floor and load underside), so the securing rules\nlook it up by ``material`` and the load's underside. ``friction_coefficient`` overrides that\nlookup when the value was measured; it is the friction factor μ of EN 12195-1 *before* the\nsafety factor fμ is applied.",
+        "properties": {
+          "floor_height_above_ground_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor Height Above Ground Cm"
+          },
+          "friction_coefficient": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friction Coefficient"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FloorMaterial"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_forklift_axle_load_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Forklift Axle Load Kg"
+          },
+          "max_load_kg_per_m2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Load Kg Per M2"
+          }
+        },
+        "title": "Floor",
+        "type": "object"
+      },
+      "FloorMaterial": {
+        "description": "Material of the cargo floor (FL-05); used to look up friction pairs.",
+        "enum": [
+          "wood",
+          "hardwood",
+          "plywood",
+          "film_faced_plywood",
+          "aluminium",
+          "aluminium_t_floor",
+          "steel",
+          "composite",
+          "bamboo",
+          "anti_slip",
+          "other"
+        ],
+        "title": "FloorMaterial",
         "type": "string"
       },
       "FluteType": {
@@ -1035,6 +1561,64 @@
           "size"
         ],
         "title": "IbcShape",
+        "type": "object"
+      },
+      "LashingPoint": {
+        "additionalProperties": false,
+        "description": "A lashing point: position and lashing capacity (FL-06).",
+        "properties": {
+          "capacity_n": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000.0,
+            "title": "Capacity N",
+            "type": "number"
+          },
+          "position": {
+            "$ref": "#/components/schemas/Point3"
+          }
+        },
+        "required": [
+          "position",
+          "capacity_n"
+        ],
+        "title": "LashingPoint",
+        "type": "object"
+      },
+      "LicenceCategory": {
+        "description": "Driving licence categories of Directive 2006/126/EC (LO-05).",
+        "enum": [
+          "B",
+          "BE",
+          "C1",
+          "C1E",
+          "C",
+          "CE"
+        ],
+        "title": "LicenceCategory",
+        "type": "string"
+      },
+      "LoadCurvePoint": {
+        "additionalProperties": false,
+        "description": "One point of the manufacturer's load distribution curve (RE-03, VDI 2700 sheet 4).\n\nThe curve gives the maximum payload for a position of the payload's centre of gravity;\nbetween points it is linear. A centre of gravity before the first or after the last point\nis not allowed: the curve is never extrapolated.",
+        "properties": {
+          "max_payload_kg": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Payload Kg",
+            "type": "number"
+          },
+          "x_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_cm",
+          "max_payload_kg"
+        ],
+        "title": "LoadCurvePoint",
         "type": "object"
       },
       "LoadLine": {
@@ -1386,6 +1970,87 @@
           "roles"
         ],
         "title": "NewUser",
+        "type": "object"
+      },
+      "Opening": {
+        "additionalProperties": false,
+        "description": "A door or side opening through which items are loaded (FL-02).\n\n``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from\nthe headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the\ncargo floor. An open side of a flatbed is an opening as long as the body.",
+        "properties": {
+          "height_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Height Cm",
+            "type": "number"
+          },
+          "offset_cm": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Offset Cm",
+            "type": "number"
+          },
+          "sill_cm": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Sill Cm",
+            "type": "number"
+          },
+          "wall": {
+            "$ref": "#/components/schemas/Wall"
+          },
+          "width_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Width Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "wall",
+          "width_cm",
+          "height_cm"
+        ],
+        "title": "Opening",
+        "type": "object"
+      },
+      "OperatingMass": {
+        "additionalProperties": false,
+        "description": "A mass that varies during operation: fuel, driver, AdBlue, removable equipment (RG-03).\n\nOperating masses come *in addition to* ``tare_kg``. A tare from the registration papers\n(\"mass in running order\") already contains a driver and most of the fuel: either enter the\nempty tare and list these masses, or list only what varies beyond the stated tare. The rules\ncheck maximum loads with every operating mass at its maximum and minimum loads with every\noperating mass at its minimum.",
+        "properties": {
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Label",
+            "type": "string"
+          },
+          "mass_max_kg": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Mass Max Kg",
+            "type": "number"
+          },
+          "mass_min_kg": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Mass Min Kg",
+            "type": "number"
+          },
+          "x_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "mass_min_kg",
+          "mass_max_kg",
+          "x_cm"
+        ],
+        "title": "OperatingMass",
         "type": "object"
       },
       "Orientation": {
@@ -1828,6 +2493,152 @@
         "title": "Stop",
         "type": "object"
       },
+      "Support": {
+        "additionalProperties": false,
+        "description": "A point where the vehicle rests: an axle group, a kingpin or a drawbar coupling.\n\n``max_load_kg`` is the technically permissible load from the manufacturer's plate (FL-03);\nfor a kingpin it is the trailer's own kingpin rating. The minimum load that keeps a steering\nor drive axle effective is the larger of ``min_load_kg`` and ``min_load_fraction`` times an\nactual mass, because the regulations and manufacturers express it as a share: for a steering\naxle, the motor vehicle's own actual mass (for a tractor: tare, operating masses and\nfifth-wheel load; body builder guidelines); for any other support, the loaded vehicle, or the\nwhole combination for a tractor's other axles (96/53/EC; secondary sources, ADR-0015).\n\nAttributes:\n    x_cm: Longitudinal position (centre of an axle group), negative in front of the\n        headboard (FL-04).\n    tare_load_kg: Load on this support with the vehicle empty, or ``None`` if unknown.\n    axle_spacing_cm: Distance between the axles of a group; legal tandem and tridem limits\n        depend on it.",
+        "properties": {
+          "air_suspension": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Suspension"
+          },
+          "axle_count": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Axle Count",
+            "type": "integer"
+          },
+          "axle_spacing_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axle Spacing Cm"
+          },
+          "driven": {
+            "default": false,
+            "title": "Driven",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SupportKind"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Label",
+            "type": "string"
+          },
+          "liftable": {
+            "default": false,
+            "title": "Liftable",
+            "type": "boolean"
+          },
+          "max_load_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Max Load Kg",
+            "type": "number"
+          },
+          "min_load_fraction": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Load Fraction"
+          },
+          "min_load_kg": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Min Load Kg",
+            "type": "number"
+          },
+          "steering": {
+            "default": false,
+            "title": "Steering",
+            "type": "boolean"
+          },
+          "tare_load_kg": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tare Load Kg"
+          },
+          "twin_tyres": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twin Tyres"
+          },
+          "x_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "x_cm",
+          "max_load_kg"
+        ],
+        "title": "Support",
+        "type": "object"
+      },
+      "SupportKind": {
+        "description": "What carries the vehicle at a support point (FL-04).",
+        "enum": [
+          "axle_group",
+          "kingpin",
+          "drawbar_coupling"
+        ],
+        "title": "SupportKind",
+        "type": "string"
+      },
+      "TareSource": {
+        "description": "Where the tare figures come from (CLAUDE.md section 2.5: estimated data are flagged).",
+        "enum": [
+          "registration",
+          "weighed",
+          "estimated"
+        ],
+        "title": "TareSource",
+        "type": "string"
+      },
       "TunnelCode": {
         "description": "ADR tunnel restriction code of table A (secondary source; verify).",
         "enum": [
@@ -1859,6 +2670,433 @@
           "other"
         ],
         "title": "UndersideMaterial",
+        "type": "string"
+      },
+      "ValueStatus": {
+        "description": "How far a catalogue value can be trusted (LO-09).",
+        "enum": [
+          "verified",
+          "unverified",
+          "derived",
+          "user",
+          "missing"
+        ],
+        "title": "ValueStatus",
+        "type": "string"
+      },
+      "Vehicle": {
+        "additionalProperties": false,
+        "description": "A load carrier with everything the optimizer and the validator need (FL-01 to FL-07).\n\nOne type serves both as a catalogue model and as a registered vehicle: a fleet vehicle is\na copy of a model with its registration and deviations (FL-08, ADR-0008).\n\n``body_temperature_min_c`` and ``body_temperature_max_c`` give the band the body *keeps on\nthis trip* (set point and tolerance), not what the unit could reach; a temperature\ncompartment's range has the same meaning. ``atp_class`` is the ATP marking of the\nequipment, e.g. ``FRC`` (mechanically refrigerated, reinforced insulation, class C) or\n``IN``; the rules check that it can hold the band (TE-01, ADR-0016).\n\nExample:\n    >>> van = Vehicle(\n    ...     name=\"Van 3.5 t\",\n    ...     kind=VehicleKind.VAN,\n    ...     body_type=BodyType.BOX,\n    ...     interior=Dimensions(length_cm=420, width_cm=175, height_cm=190),\n    ...     openings=(Opening(wall=Wall.REAR, width_cm=155, height_cm=180),),\n    ...     weights=VehicleWeights(\n    ...         gross_vehicle_weight_kg=3500, tare_kg=2300, payload_kg=1200\n    ...     ),\n    ...     supports=(\n    ...         Support(label=\"front\", kind=SupportKind.AXLE_GROUP, x_cm=-150,\n    ...                 steering=True, driven=True, max_load_kg=1850),\n    ...         Support(label=\"rear\", kind=SupportKind.AXLE_GROUP, x_cm=250,\n    ...                 max_load_kg=2300),\n    ...     ),\n    ... )\n    >>> van.interior.volume_cm3 / 1e6\n    13.965",
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "atp_class": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atp Class"
+          },
+          "body_temperature_max_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Temperature Max C"
+          },
+          "body_temperature_min_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Temperature Min C"
+          },
+          "body_type": {
+            "$ref": "#/components/schemas/BodyType"
+          },
+          "equipment": {
+            "$ref": "#/components/schemas/Equipment",
+            "default": {
+              "body_certification": "unknown",
+              "has_double_deck": false,
+              "has_rails": false,
+              "lashing_points": [],
+              "locking_bar_count": 0
+            }
+          },
+          "floor": {
+            "$ref": "#/components/schemas/Floor",
+            "default": {}
+          },
+          "interior": {
+            "$ref": "#/components/schemas/Dimensions"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VehicleKind"
+          },
+          "load_curve": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LoadCurvePoint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Curve"
+          },
+          "make": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Make"
+          },
+          "model_designation": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Designation"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/Opening"
+            },
+            "minItems": 1,
+            "title": "Openings",
+            "type": "array"
+          },
+          "operating_masses": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OperatingMass"
+            },
+            "title": "Operating Masses",
+            "type": "array"
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration"
+          },
+          "supports": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Support"
+            },
+            "maxItems": 8,
+            "title": "Supports",
+            "type": "array"
+          },
+          "track_width_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Width Cm"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/VehicleWeights"
+          },
+          "zones": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            },
+            "title": "Zones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "body_type",
+          "interior",
+          "openings",
+          "weights"
+        ],
+        "title": "Vehicle",
+        "type": "object"
+      },
+      "VehicleIn": {
+        "additionalProperties": false,
+        "description": "A vehicle and the site it belongs to (none: every site of the tenant).",
+        "properties": {
+          "site_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/Vehicle"
+          }
+        },
+        "required": [
+          "vehicle"
+        ],
+        "title": "VehicleIn",
+        "type": "object"
+      },
+      "VehicleKind": {
+        "description": "Kind of load carrier; decides which supports the vehicle must have.",
+        "enum": [
+          "van",
+          "rigid_truck",
+          "semi_trailer",
+          "drawbar_trailer",
+          "centre_axle_trailer",
+          "container",
+          "swap_body"
+        ],
+        "title": "VehicleKind",
+        "type": "string"
+      },
+      "VehicleOut": {
+        "description": "A stored vehicle.",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "catalogue_entry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Entry"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/Vehicle"
+          }
+        },
+        "required": [
+          "id",
+          "archived",
+          "site_id",
+          "catalogue_entry",
+          "vehicle"
+        ],
+        "title": "VehicleOut",
+        "type": "object"
+      },
+      "VehicleWeights": {
+        "additionalProperties": false,
+        "description": "Gross vehicle weight, tare and payload of the load carrier (FL-03).\n\nFor a semi-trailer these are the trailer's own values; the limits of the combination come\nfrom the :class:`Tractor` and the rule set. For a container they are the maximum gross mass,\nthe tare and the maximum payload of its CSC plate.\n\nThe rules never allow more than ``min(payload_kg, gross_vehicle_weight_kg - tare_kg -\noperating masses at their maximum)``; ``payload_kg`` itself may not exceed\n``gross_vehicle_weight_kg - tare_kg``.",
+        "properties": {
+          "gross_vehicle_weight_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Gross Vehicle Weight Kg",
+            "type": "number"
+          },
+          "payload_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Payload Kg",
+            "type": "number"
+          },
+          "tare_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Tare Kg",
+            "type": "number"
+          },
+          "tare_source": {
+            "$ref": "#/components/schemas/TareSource",
+            "default": "registration"
+          }
+        },
+        "required": [
+          "gross_vehicle_weight_kg",
+          "tare_kg",
+          "payload_kg"
+        ],
+        "title": "VehicleWeights",
+        "type": "object"
+      },
+      "Wall": {
+        "description": "Wall of the cargo space that carries an opening.\n\nTop loading (ST-05) is added with the step that implements it.",
+        "enum": [
+          "rear",
+          "left",
+          "right"
+        ],
+        "title": "Wall",
+        "type": "string"
+      },
+      "Zone": {
+        "additionalProperties": false,
+        "description": "A forbidden or reduced region of the cargo space (FL-07).\n\nA forbidden zone may hold nothing (a wheel arch, a refrigeration unit, an airflow gap). A\nreduced zone may hold items within its limits. ``max_load_kg`` limits the total mass of all\nitems pressing on the zone: every item whose footprint overlaps the zone's footprint at or\nabove its bottom, each counted in full (the conservative reading). A temperature\ncompartment of a multi-temperature body carries its temperature range.",
+        "properties": {
+          "forbidden": {
+            "title": "Forbidden",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ZoneKind"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Label",
+            "type": "string"
+          },
+          "max_load_kg": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Load Kg"
+          },
+          "region": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "temperature_max_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature Max C"
+          },
+          "temperature_min_c": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": -100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature Min C"
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "region",
+          "forbidden"
+        ],
+        "title": "Zone",
+        "type": "object"
+      },
+      "ZoneKind": {
+        "description": "Why part of the cargo space is forbidden or restricted (FL-07).",
+        "enum": [
+          "wheel_arch",
+          "refrigeration_unit",
+          "bulkhead",
+          "movable_bulkhead",
+          "temperature_compartment",
+          "airflow_clearance",
+          "door_clearance",
+          "other"
+        ],
+        "title": "ZoneKind",
         "type": "string"
       }
     },
@@ -1909,6 +3147,16 @@
               }
             },
             "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
           },
           "413": {
             "content": {
@@ -1977,6 +3225,669 @@
         ]
       }
     },
+    "/v1/articles": {
+      "get": {
+        "description": "The tenant's articles; archived ones only on request (MA-01).",
+        "operationId": "articles_v1_articles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArticleOut"
+                  },
+                  "title": "Response Articles V1 Articles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the articles",
+        "tags": [
+          "articles"
+        ]
+      },
+      "post": {
+        "description": "Store an article validated by the domain model (MA-01, MA-03, MA-07; audited).",
+        "operationId": "create_article_v1_articles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Article"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create an article",
+        "tags": [
+          "articles"
+        ]
+      }
+    },
+    "/v1/articles/{article_id}": {
+      "get": {
+        "description": "An article, archived or not (history).",
+        "operationId": "read_article_v1_articles__article_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "article_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Article Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read an article",
+        "tags": [
+          "articles"
+        ]
+      },
+      "put": {
+        "description": "Replace an article (audited; the archive flag stays); articles serve every site.",
+        "operationId": "replace_article_v1_articles__article_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "article_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Article Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Article"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace an article",
+        "tags": [
+          "articles"
+        ]
+      }
+    },
+    "/v1/articles/{article_id}/archive": {
+      "post": {
+        "description": "Hide an article from planning; it stays for the lists and plans that used it.",
+        "operationId": "archive_article_v1_articles__article_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "article_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Article Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive an article",
+        "tags": [
+          "articles"
+        ]
+      }
+    },
     "/v1/auth/login": {
       "post": {
         "description": "Open a session. Every refusal gives the same 401, whatever the reason.",
@@ -2021,6 +3932,16 @@
               }
             },
             "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
           },
           "413": {
             "content": {
@@ -2116,6 +4037,16 @@
               }
             },
             "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
           },
           "413": {
             "content": {
@@ -2224,6 +4155,16 @@
             },
             "description": "The signed-in role does not allow this"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
           "413": {
             "content": {
               "application/json": {
@@ -2296,6 +4237,127 @@
         ]
       }
     },
+    "/v1/catalogue": {
+      "get": {
+        "description": "Standard models and rental categories, each value with its source or flag (FL-08).",
+        "operationId": "catalogue_v1_catalogue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogEntry"
+                  },
+                  "title": "Response Catalogue V1 Catalogue Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the vehicle catalogue",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
     "/v1/load-lists/check": {
       "post": {
         "description": "Validate a load list and report suspicious or estimated data (SA-05, DM-02).\n\nThe list is validated against the domain model: an invalid list gets a 422 with the\nfield path of every problem. A valid list returns its unit count and the data-quality\nfindings, which are warnings: the list can still be computed.",
@@ -2340,6 +4402,16 @@
               }
             },
             "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
           },
           "413": {
             "content": {
@@ -2458,6 +4530,16 @@
             },
             "description": "The signed-in role does not allow this"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
           "413": {
             "content": {
               "application/json": {
@@ -2527,6 +4609,796 @@
         "summary": "Create an account (administrators)",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/v1/vehicles": {
+      "get": {
+        "description": "The vehicles of the reader's sites; archived ones only on request (FL-01).",
+        "operationId": "vehicles_v1_vehicles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleOut"
+                  },
+                  "title": "Response Vehicles V1 Vehicles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the vehicles",
+        "tags": [
+          "fleet"
+        ]
+      },
+      "post": {
+        "description": "Store a vehicle validated by the domain model (FL-01, audited).",
+        "operationId": "create_vehicle_v1_vehicles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a vehicle",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/v1/vehicles/from-catalogue": {
+      "post": {
+        "description": "Copy a catalogue model, apply the user's values and store the vehicle (FL-08).\n\nA missing value, or an unverified one not accepted, is a 422 naming each field; a completed\nvehicle that breaks a rule of the domain model is a 422 with the vehicle's field paths.",
+        "operationId": "copy_vehicle_v1_vehicles_from_catalogue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueCopy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a vehicle from a catalogue model",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/v1/vehicles/{vehicle_id}": {
+      "get": {
+        "description": "A vehicle, archived or not (history).",
+        "operationId": "read_vehicle_v1_vehicles__vehicle_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vehicle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read a vehicle",
+        "tags": [
+          "fleet"
+        ]
+      },
+      "put": {
+        "description": "Replace a vehicle (audited; the archive flag stays). Moving it needs both sites.",
+        "operationId": "replace_vehicle_v1_vehicles__vehicle_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vehicle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace a vehicle",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/v1/vehicles/{vehicle_id}/archive": {
+      "post": {
+        "description": "Hide a vehicle from planning; it stays for the plans that used it (FL-01).",
+        "operationId": "archive_vehicle_v1_vehicles__vehicle_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicle_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vehicle Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive a vehicle",
+        "tags": [
+          "fleet"
         ]
       }
     }

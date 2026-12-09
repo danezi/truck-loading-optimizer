@@ -11,11 +11,23 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | Method | Path | Summary |
 | --- | --- | --- |
 | GET | `/health` | Report that the API is up |
+| GET | `/v1/articles` | List the articles |
+| POST | `/v1/articles` | Create an article |
+| GET | `/v1/articles/{article_id}` | Read an article |
+| PUT | `/v1/articles/{article_id}` | Replace an article |
+| POST | `/v1/articles/{article_id}/archive` | Archive an article |
 | POST | `/v1/auth/login` | Sign in with a local account |
 | POST | `/v1/auth/logout` | End the current session |
 | GET | `/v1/auth/me` | Show the signed-in account and its roles |
+| GET | `/v1/catalogue` | List the vehicle catalogue |
 | POST | `/v1/load-lists/check` | Check a load list before a calculation |
 | POST | `/v1/users` | Create an account (administrators) |
+| GET | `/v1/vehicles` | List the vehicles |
+| POST | `/v1/vehicles` | Create a vehicle |
+| POST | `/v1/vehicles/from-catalogue` | Create a vehicle from a catalogue model |
+| GET | `/v1/vehicles/{vehicle_id}` | Read a vehicle |
+| PUT | `/v1/vehicles/{vehicle_id}` | Replace a vehicle |
+| POST | `/v1/vehicles/{vehicle_id}/archive` | Archive a vehicle |
 
 ## Errors
 
@@ -39,7 +51,7 @@ per problem in `details` with the field `path`:
 | 400 | `bad_request` | Invalid `Content-Length` header |
 | 401 | `unauthorized` | No bearer token, or an invalid or expired one; failed sign-in |
 | 403 | `forbidden` | The signed-in role does not allow this |
-| 404 | `not_found` | Unknown path |
+| 404 | `not_found` | Unknown path, or a record that does not exist for this account |
 | 405 | `method_not_allowed` | Known path, other method |
 | 409 | `conflict` | The record exists already (e.g. a taken login) |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |

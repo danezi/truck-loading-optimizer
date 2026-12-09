@@ -63,7 +63,7 @@ per problem in `details` with the field `path`:
 | 400 | `bad_request` | Invalid `Content-Length` header |
 | 401 | `unauthorized` | No bearer token, or an invalid or expired one; failed sign-in |
 | 403 | `forbidden` | The signed-in role does not allow this |
-| 404 | `not_found` | Unknown path |
+| 404 | `not_found` | Unknown path, or a record that does not exist for this account |
 | 405 | `method_not_allowed` | Known path, other method |
 | 409 | `conflict` | The record exists already (e.g. a taken login) |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |
