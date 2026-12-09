@@ -910,7 +910,7 @@ steps:
       - All validation errors of the domain are returned with field paths
     requirement_ids: [FL-01, FL-08, MA-01, MA-03, MA-07]
     depends_on: [P1.27, P1.23]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
