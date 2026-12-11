@@ -67,6 +67,7 @@ per problem in `details` with the field `path`:
 | 405 | `method_not_allowed` | Known path, other method |
 | 409 | `conflict` | The record exists already (e.g. a taken login) |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |
+| 415 | `unsupported_media_type` | An import body that is neither CSV nor `.xlsx` |
 | 422 | `validation_error` | Body, path or query does not match the model |
 | 429 | `too_many_requests` | Too many sign-in attempts for the tenant; see `Retry-After` |
 | 500 | `internal_error` | Unexpected failure (details are logged, never returned) |

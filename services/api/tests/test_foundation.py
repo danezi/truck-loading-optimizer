@@ -84,7 +84,7 @@ def test_http_errors_have_the_same_typed_shape() -> None:
     api = client()
     missing = api.get("/v1/nothing")
     assert (missing.status_code, missing.json()["error"]["code"]) == (404, "not_found")
-    wrong = api.get("/v1/load-lists/check")
+    wrong = api.delete("/v1/load-lists/check")
     assert (wrong.status_code, wrong.json()["error"]["code"]) == (405, "method_not_allowed")
     assert wrong.headers["Allow"] == "POST"
 

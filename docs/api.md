@@ -20,7 +20,15 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | POST | `/v1/auth/logout` | End the current session |
 | GET | `/v1/auth/me` | Show the signed-in account and its roles |
 | GET | `/v1/catalogue` | List the vehicle catalogue |
+| GET | `/v1/items` | List the common items |
+| GET | `/v1/load-lists` | List the load lists |
+| POST | `/v1/load-lists` | Save a load list |
 | POST | `/v1/load-lists/check` | Check a load list before a calculation |
+| POST | `/v1/load-lists/complete` | Complete draft lines into a load list |
+| POST | `/v1/load-lists/import` | Import a CSV or Excel file |
+| GET | `/v1/load-lists/{list_id}` | Read a load list |
+| PUT | `/v1/load-lists/{list_id}` | Replace a load list |
+| GET | `/v1/load-lists/{list_id}/export.csv` | Export a load list as CSV |
 | POST | `/v1/users` | Create an account (administrators) |
 | GET | `/v1/vehicles` | List the vehicles |
 | POST | `/v1/vehicles` | Create a vehicle |
@@ -55,6 +63,7 @@ per problem in `details` with the field `path`:
 | 405 | `method_not_allowed` | Known path, other method |
 | 409 | `conflict` | The record exists already (e.g. a taken login) |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |
+| 415 | `unsupported_media_type` | An import body that is neither CSV nor `.xlsx` |
 | 422 | `validation_error` | Body, path or query does not match the model |
 | 429 | `too_many_requests` | Too many sign-in attempts for the tenant; see `Retry-After` |
 | 500 | `internal_error` | Unexpected failure (details are logged, never returned) |

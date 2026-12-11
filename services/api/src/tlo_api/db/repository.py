@@ -13,7 +13,8 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Final, TypeVar
 
-from sqlalchemy import Select, delete, or_, select, update
+from sqlalchemy import Integer, Select, column, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from tlo_domain.article import Article
 from tlo_domain.load_list import LoadList
@@ -229,6 +230,35 @@ class Repository:
     def add_load_list(self, load_list: LoadList) -> uuid.UUID:
         """Store a load list and return its identifier."""
         return self._add(LoadListRow(name=load_list.name, data=self._json(load_list)))
+
+    def load_list_summaries(self, *, limit: int = 100,
+                            offset: int = 0) -> list[tuple[uuid.UUID, str, int, int]]:  # fmt: skip
+        """``(id, name, lines, units)`` of the tenant's load lists by name, paginated.
+
+        Counted in SQL: a listing never loads nor validates the lists themselves (threat T17).
+        """
+        lines = LoadListRow.data["lines"]
+        element = func.jsonb_array_elements(lines).table_valued(
+            column("value", JSONB)).render_derived()  # fmt: skip
+        units = (select(func.coalesce(func.sum(element.c.value["quantity"].astext.cast(Integer)),
+                                      0))
+                 .select_from(element).scalar_subquery())  # fmt: skip
+        query = (select(LoadListRow.id, LoadListRow.name, func.jsonb_array_length(lines), units)
+                 .where(LoadListRow.tenant_id == self.tenant_id)
+                 .order_by(LoadListRow.name, LoadListRow.id)
+                 .limit(limit).offset(offset))  # fmt: skip
+        return [(i, name, int(count), int(total))
+                for i, name, count, total in self.session.execute(query)]  # fmt: skip
+
+    def update_load_list(self, load_list_id: uuid.UUID, load_list: LoadList) -> None:
+        """Replace a stored load list (audited; LI-06: the list stays editable).
+
+        Raises:
+            NotFoundError: If the tenant has no such load list.
+        """
+        row = self._get(LoadListRow, load_list_id)
+        row.name, row.data = load_list.name, self._json(load_list)
+        self.session.flush()
 
     def load_list(self, load_list_id: uuid.UUID) -> LoadList:
         """A stored load list.
