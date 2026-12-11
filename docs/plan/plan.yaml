@@ -927,7 +927,7 @@ steps:
       - Imported data goes through the same data-quality checks as manual input
     requirement_ids: [LI-01, LI-02, LI-06, SA-02, SA-05, IN-06]
     depends_on: [P1.28, P1.07]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
