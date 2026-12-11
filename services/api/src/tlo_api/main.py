@@ -32,6 +32,7 @@ from tlo_api.auth.service import AuthService
 from tlo_api.db.session import make_engine
 from tlo_api.errors import ErrorResponse, install_error_handlers
 from tlo_api.fleet import router as fleet_router
+from tlo_api.load_lists import router as lists_router
 from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.settings import Environment, Settings, load_settings
 
@@ -45,6 +46,7 @@ _ERRORS: dict[int | str, dict[str, object]] = {
         (403, "The signed-in role does not allow this"),
         (404, "No such record for this account"),
         (413, "The request body is too large"),
+        (415, "The body type is not supported"),
         (429, "Too many attempts; retry after the Retry-After delay"),
         (503, "Too many requests at once; retry after the Retry-After delay"),
         (422, "The request is invalid; details give the field paths"),
@@ -134,4 +136,5 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.include_router(v1)
     app.include_router(auth_router)
     app.include_router(fleet_router)
+    app.include_router(lists_router)
     return app

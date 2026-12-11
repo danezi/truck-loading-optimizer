@@ -109,6 +109,7 @@ class FindingCode(StrEnum):
     UNKNOWN_FRAGILITY = "unknown_fragility"
     LYING_BUT_UPRIGHT = "lying_but_upright"
     DISMANTLED_PARTS_TOO_LIGHT = "dismantled_parts_too_light"
+    STOP_ORDER_ASSUMED = "stop_order_assumed"
 
 
 #: Requirement IDs behind each finding.
@@ -122,6 +123,7 @@ FINDING_REQUIREMENTS: Final = MappingProxyType(
         FindingCode.UNKNOWN_FRAGILITY: ("DM-03",),
         FindingCode.LYING_BUT_UPRIGHT: ("MA-04", "SA-05"),
         FindingCode.DISMANTLED_PARTS_TOO_LIGHT: ("SA-05", "LI-05"),
+        FindingCode.STOP_ORDER_ASSUMED: ("LI-04", "SA-05"),
     }
 )
 

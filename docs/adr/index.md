@@ -35,3 +35,4 @@ a safety rule needs a new ADR.
 | [0026](0026-api-conventions.md) | API conventions: errors, versioning, settings and logs | accepted |
 | [0027](0027-database-tenancy-audit.md) | Database: tenant isolation with row-level security, trigger-written audit trail | accepted |
 | [0028](0028-authentication-and-roles.md) | Authentication and roles: local accounts, scrypt, opaque bearer tokens | accepted |
+| [0029](0029-load-list-import.md) | Load list import: one path for files and manual entry, strict limits | accepted |

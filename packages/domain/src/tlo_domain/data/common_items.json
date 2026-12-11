@@ -1,0 +1,18 @@
+{
+  "version": "2026.12.11",
+  "note": "Typical sizes and weights of common objects, to start a list quickly. They are project defaults, not measurements: every value is marked estimated, so plans flag it (DM-02). Measure your own items when you can.",
+  "items": [
+    {"id": "moving-box", "name": "Moving box", "length_cm": 60, "width_cm": 40, "height_cm": 40, "gross_mass_kg": 15, "categories": ["general"], "fragility": "low"},
+    {"id": "book-box", "name": "Book box", "length_cm": 40, "width_cm": 30, "height_cm": 30, "gross_mass_kg": 15, "categories": ["general"], "fragility": "low"},
+    {"id": "wardrobe-box", "name": "Wardrobe box", "length_cm": 50, "width_cm": 50, "height_cm": 120, "gross_mass_kg": 12, "categories": ["textile"], "fragility": "low"},
+    {"id": "washing-machine", "name": "Washing machine", "length_cm": 60, "width_cm": 60, "height_cm": 85, "gross_mass_kg": 70, "categories": ["electronics"], "fragility": "medium"},
+    {"id": "fridge-freezer", "name": "Fridge-freezer", "length_cm": 60, "width_cm": 65, "height_cm": 185, "gross_mass_kg": 70, "categories": ["electronics"], "fragility": "medium"},
+    {"id": "sofa-3-seat", "name": "Sofa, three seats", "length_cm": 210, "width_cm": 90, "height_cm": 85, "gross_mass_kg": 60, "categories": ["furniture"], "fragility": "medium"},
+    {"id": "armchair", "name": "Armchair", "length_cm": 90, "width_cm": 85, "height_cm": 90, "gross_mass_kg": 25, "categories": ["furniture"], "fragility": "medium"},
+    {"id": "mattress-140", "name": "Mattress 140 cm", "length_cm": 200, "width_cm": 140, "height_cm": 25, "gross_mass_kg": 30, "categories": ["textile"], "fragility": "medium"},
+    {"id": "dining-table", "name": "Dining table", "length_cm": 160, "width_cm": 90, "height_cm": 75, "gross_mass_kg": 40, "categories": ["furniture"], "fragility": "medium"},
+    {"id": "chair", "name": "Chair", "length_cm": 45, "width_cm": 50, "height_cm": 90, "gross_mass_kg": 6, "categories": ["furniture"], "fragility": "medium"},
+    {"id": "tv-boxed", "name": "Television in its box", "length_cm": 130, "width_cm": 20, "height_cm": 80, "gross_mass_kg": 20, "categories": ["electronics"], "fragility": "high"},
+    {"id": "bicycle", "name": "Bicycle", "length_cm": 180, "width_cm": 60, "height_cm": 100, "gross_mass_kg": 15, "categories": ["general"], "fragility": "medium"}
+  ]
+}

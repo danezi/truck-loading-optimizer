@@ -33,6 +33,7 @@ dev = [
     "git-cliff>=2.14.2",
     # Documentation site (make docs).
     "mkdocs-material>=9.8.2",
+    "types-openpyxl>=3.1",
 ]
 
 [tool.uv]

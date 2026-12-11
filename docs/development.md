@@ -103,6 +103,17 @@ A role on one site reaches that site's vehicles; vehicles for every site and art
 role on every site. Archived records leave the lists (so planning never picks them) and stay
 readable by identifier.
 
+## Load lists and import
+
+`POST /v1/load-lists/import` takes a CSV (`text/csv`) or `.xlsx` body; the first row names the
+columns (`designation` required; English, German or French names). Typed lines go to
+`POST /v1/load-lists/complete`; both give the same result: weights estimated and flagged, lines
+without dimensions excluded, data-quality findings. Saving is a separate `POST /v1/load-lists`.
+`GET /v1/items` lists common objects with typical (estimated) sizes. Optional columns
+`stop_sequence`, `dimensions_source` and `mass_source` keep the unloading order and where values
+come from; `GET /v1/load-lists/{id}/export.csv` writes the same format and answers 409 for a
+list it cannot carry without loss (ADR-0029).
+
 ## Conventions
 
 - **Units:** lengths in cm (float), masses in kg, forces in N internally; convert only at the
