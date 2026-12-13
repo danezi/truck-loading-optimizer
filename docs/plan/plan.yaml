@@ -961,7 +961,7 @@ steps:
       - All features are usable with AI disabled (test of the API with fakes switched off)
     requirement_ids: [AS-06, IA-03]
     depends_on: [P1.25]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
