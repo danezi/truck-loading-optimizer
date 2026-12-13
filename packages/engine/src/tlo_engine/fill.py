@@ -66,6 +66,7 @@ __all__ = [
     "add_item",
     "minimal_changes",
     "pending_items",
+    "search_positions",
     "suggest_positions",
     "what_fits",
 ]
@@ -202,7 +203,7 @@ def _check(hold: Hold, unit: ExpandedUnit, rotation: Rotation, point: Point
     return None if hold.has_way_in(candidate) else UnplacedReason.NO_SPACE
 
 
-def _search(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData, limit: int,
+def search_positions(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData, limit: int,
             min_usable_cm: float) -> tuple[list[Suggestion], UnplacedReason]:  # fmt: skip
     """Checked positions for ``unit`` in the hold's current state, best first.
 
@@ -283,7 +284,7 @@ def suggest_positions(
         return UnplacedUnit(unit_id=request.unit.id, reason=UnplacedReason.MISSING_DATA,
                             detail="axle loads cannot be checked")  # fmt: skip
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
-    found, reason = _search(request.unit, hold, compatibility, limit, min_usable_cm)
+    found, reason = search_positions(request.unit, hold, compatibility, limit, min_usable_cm)
     if not found:
         return UnplacedUnit(unit_id=request.unit.id, reason=reason,
                             detail="no checked position in the free spaces")  # fmt: skip
@@ -435,14 +436,14 @@ def _move_one(plan: LoadPlan, request: _Request, hold: Hold, compatibility: Comp
         kept = [replace(p, rank=i) for i, p in enumerate((p for p in original if p is not moved),
                                                           start=1)]  # fmt: skip
         hold.restore(kept)
-        found, _ = _search(request.unit, hold, compatibility, 1, min_usable_cm)
+        found, _ = search_positions(request.unit, hold, compatibility, 1, min_usable_cm)
         if not found:
             continue
         unit = request.unit
         spot = found[0]
         hold.place(Placed(unit.id, unit.article, spot.rotation, spot.position, spot.size,
                           unit.stop_sequence, len(hold.placed) + 1))  # fmt: skip
-        again, _ = _search(plan.unit(moved.unit_id), hold, compatibility, 1, min_usable_cm)
+        again, _ = search_positions(plan.unit(moved.unit_id), hold, compatibility, 1, min_usable_cm)
         if not again:
             continue
         back = again[0]
@@ -466,7 +467,7 @@ def _dismantled(plan: LoadPlan, item: Item, rules: RuleSet, compatibility: Compa
     parts = [u for u in request.load_list.expand(frozenset(request.dismantled))
              if u.line_id == item.id]  # fmt: skip
     for part in parts:
-        found, _ = _search(part, hold, compatibility, 1, min_usable_cm)
+        found, _ = search_positions(part, hold, compatibility, 1, min_usable_cm)
         if not found:
             return None
         spot = found[0]
@@ -547,7 +548,7 @@ def minimal_changes(
         return UnplacedUnit(unit_id=request.unit.id, reason=UnplacedReason.MISSING_DATA,
                             detail="axle loads cannot be checked")  # fmt: skip
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
-    found, _ = _search(request.unit, hold, compatibility, 1, min_usable_cm)
+    found, _ = search_positions(request.unit, hold, compatibility, 1, min_usable_cm)
     if found:
         return ()
     proposals = [

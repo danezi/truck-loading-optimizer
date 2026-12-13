@@ -12,13 +12,20 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import fsum, hypot, inf
 from typing import Final
 
 from tlo_domain.adr import AdrTables
-from tlo_domain.article import AdrClass, BoxShape, DangerousGoods
-from tlo_domain.compatibility import CompatibilityData, Relation, Tag, effective_handling, tags_of
+from tlo_domain.article import AdrClass, Article, BoxShape, DangerousGoods
+from tlo_domain.compatibility import (
+    CompatibilityData,
+    PairCheck,
+    Relation,
+    Tag,
+    effective_handling,
+    tags_of,
+)
 from tlo_domain.data_quality import conservative_stacking, has_strength_model
 from tlo_domain.load_list import ExpandedUnit
 from tlo_domain.plan import LoadPlan, UnplacedReason
@@ -97,6 +104,12 @@ class Hold:
         self.placed: list[Placed] = []
         self._index = SlabIndex()
         self._info: dict[str, _Info] = {}
+        # The units of one line share their article object: its rules are derived once. The
+        # article is kept with its entry, so its id cannot be reused while the hold lives.
+        self._articles: dict[int, tuple[Article, _Info]] = {}
+        # The compatibility rules read only the tags of the two articles (tags_of): one answer
+        # per pair of tag sets, instead of one per pair of units.
+        self._pairs: dict[tuple[frozenset[Tag], frozenset[Tag]], PairCheck] = {}
         self._later_stops = later_stops
         self._limits = vehicle.interior.as_tuple()
         accelerations = rules.accelerations
@@ -116,6 +129,11 @@ class Hold:
         if cached is not None:
             return cached
         article = unit.article
+        same = self._articles.get(id(article))
+        if same is not None and same[0] is article:
+            info = replace(same[1], unit=unit)
+            self._info[unit.id] = info
+            return info
         limits = conservative_stacking(article)
         handling = effective_handling(article, self.compatibility).handling
         mass_limit = limits.max_load_on_top_kg
@@ -134,6 +152,7 @@ class Hold:
             toxic=self._toxic(goods), food_like=goods is None and bool(_FOOD_TAGS & tags),
         )  # fmt: skip
         self._info[unit.id] = info
+        self._articles[id(article)] = (article, info)
         return info
 
     def expected_levels(self, unit: ExpandedUnit) -> int | None:
@@ -174,9 +193,13 @@ class Hold:
 
     # --- the checks -------------------------------------------------------------------------
 
-    def reason(self, unit: ExpandedUnit, rotation: Rotation, low: tuple[float, float, float]
-               ) -> UnplacedReason | None:  # fmt: skip
-        """Why ``unit`` may not go to ``low`` in ``rotation``, or ``None`` if it may."""
+    def reason(self, unit: ExpandedUnit, rotation: Rotation, low: tuple[float, float, float],
+               *, check_axles: bool = True) -> UnplacedReason | None:  # fmt: skip
+        """Why ``unit`` may not go to ``low`` in ``rotation``, or ``None`` if it may.
+
+        ``check_axles=False`` leaves out payload and axle loads, for a caller that checks them
+        once for a whole set of units (:func:`tlo_engine.recompute.recompute`).
+        """
         article = unit.article
         size = placed_size(article, rotation)
         high = (low[0] + size[0], low[1] + size[1], low[2] + size[2])
@@ -198,6 +221,8 @@ class Hold:
             problem = check(candidate, info)
             if problem is not None:
                 return problem
+        if not check_axles:
+            return None
         weight_problem = self.axles.check([*self.placed, candidate])
         if weight_problem is not None:
             weight = weight_problem in ("payload", "gross weight", "gross vehicle weight")
@@ -625,7 +650,10 @@ class Hold:
             toxic_food = (info.toxic and other.food_like) or (info.food_like and other.toxic)
             if toxic_food and distance < minimum + TOLERANCE_CM:
                 return UnplacedReason.INCOMPATIBLE_GOODS
-            pair = self.compatibility.between(c.article, p.article)
+            key = (info.tags, other.tags)
+            pair = self._pairs.get(key)
+            if pair is None:
+                pair = self._pairs[key] = self.compatibility.between(c.article, p.article)
             if pair.relation is Relation.FORBIDDEN:
                 return UnplacedReason.INCOMPATIBLE_GOODS
             if pair.relation is Relation.SEPARATED and pair.min_distance_cm is not None and (

@@ -1,0 +1,229 @@
+"""Recalculation after a change of the load list: keep what still holds (CA-07, LI-06, OP-03).
+
+A full computation of a large list takes longer than the user waits after a small change
+(OP-03: under 3 s). :func:`recompute` starts from the previous plan instead (ADR-0030):
+
+1. **Keep.** The placements of units that are still in the list unchanged (same article, stop,
+   priority and wishes) are put back in their loading order, each one checked again by the
+   engine's full check (:meth:`Hold.reason`) against the units already back on board. A unit
+   that no longer passes (its support was removed, the axle loads changed) is set aside.
+2. **Place.** New units, changed units and those set aside are placed at their best position
+   in the free spaces, loaded last: mandatory units before the others (spec 6.1, objective 2),
+   then the later stops first and units without a stop before every stop (they stay on board
+   to the end; LI-04, spec 6.2 delivery order), larger units first; each position passes the
+   same check and needs a free way in from an opening (the fill rule, ADR-0023). A unit that
+   fits nowhere is unplaced with the most frequent refusal as its reason.
+3. **Mandatory first.** If a mandatory unit is left out while kept units are optional or
+   desired, the two steps run again keeping only the mandatory units, so that the others
+   cannot take the place of a mandatory one (as in the full computation). The second result
+   is taken when it loads more mandatory units.
+
+The payload and axle loads of the kept units are checked once for the whole set (the full load
+and the load after each stop, RE-01); new units are checked with everything on board. The
+states while loading at the dock are not limits (RE-01 names the full plan and each stop) and
+are not checked for the kept units: the step view shows them as information (ADR-0030).
+
+The result is a complete plan; the validator re-checks it like any plan (ADR-0004). It can be
+less dense than a new computation: the user may always ask for one.
+
+Example:
+    >>> # see packages/engine/tests/test_recompute.py
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from typing import Final
+
+from tlo_domain.adr import AdrTables
+from tlo_domain.compatibility import CompatibilityData
+from tlo_domain.data_quality import estimated_data_violations, excluded_line_violations
+from tlo_domain.load_list import ExpandedUnit, LoadList, Priority
+from tlo_domain.plan import (
+    ExcludedLine,
+    LoadPlan,
+    Parameter,
+    Severity,
+    UnplacedUnit,
+    Violation,
+    ViolationCode,
+)
+from tlo_domain.rules import RuleSet
+
+from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.construct import ENGINE_VERSION
+from tlo_engine.fill import search_positions
+from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM
+from tlo_engine.geometry import Placed, placed_size
+from tlo_engine.hold import Hold
+
+__all__ = ["RECOMPUTE_PARAMETER", "recompute"]
+
+#: The provenance parameter counting the recalculations since the computation.
+RECOMPUTE_PARAMETER: Final = "recomputations"
+
+_PRIORITY_ORDER: Final = {Priority.MANDATORY: 0, Priority.DESIRED: 1, Priority.OPTIONAL: 2}
+
+
+def _unchanged(old: ExpandedUnit, new: ExpandedUnit) -> bool:
+    """True when nothing that a rule reads differs (the remarks are notes only)."""
+    return old.model_copy(update={"remarks": None}) == new.model_copy(update={"remarks": None})
+
+
+def _placement(placed: Placed, rank: int) -> dict[str, object]:
+    x, y, z = placed.low
+    return {"unit_id": placed.unit_id, "loading_rank": rank, "rotation": placed.rotation.value,
+            "position": {"x_cm": x, "y_cm": y, "z_cm": z}}  # fmt: skip
+
+
+def recompute(
+    previous: LoadPlan,
+    load_list: LoadList,
+    rules: RuleSet,
+    compatibility: CompatibilityData,
+    adr: AdrTables,
+    *,
+    excluded_lines: Sequence[ExcludedLine] | None = None,
+    min_usable_cm: float = DEFAULT_MIN_USABLE_CM,
+) -> LoadPlan:
+    """The plan for a changed load list, keeping every placement that still holds (CA-07).
+
+    Args:
+        previous: The plan computed before the change, in the same vehicle.
+        load_list: The changed load list (lines added, removed or edited).
+        rules: The plan's rule set.
+        compatibility: Compatibility data.
+        adr: ADR tables.
+        excluded_lines: Lines left out of the list for missing data; by default those of the
+            previous plan that are still not in the list.
+        min_usable_cm: Smallest passage to reach a free space (cm).
+
+    Returns:
+        A new plan: kept units first in their old order, the others after them; the provenance
+        parameter ``recomputations`` counts the recalculations.
+
+    Raises:
+        ValueError: If the axle loads of the vehicle cannot be checked (compute a new plan,
+            which reports every unit as ``missing_data``).
+    """
+    try:
+        axles = AxleModel(previous.vehicle, previous.tractor, rules)
+    except NotComputableError as error:
+        raise ValueError(f"axle loads cannot be checked: {error}") from None
+    line_ids = {line.id for line in load_list.lines}
+    dismantled = tuple(d for d in previous.dismantled_lines if d in line_ids)
+    units = load_list.expand(frozenset(dismantled))
+    by_id = {u.id: u for u in units}
+
+    def run(keep: Callable[[ExpandedUnit], bool]) -> tuple[list[Placed], list[UnplacedUnit]]:
+        hold = Hold(previous.vehicle, previous.tractor, rules, compatibility, adr, axles, {})
+        kept = _keep(previous, by_id, hold, keep, check_axles=False)
+        # Payload and axle loads are checked once for the kept set; only if it fails is each
+        # unit checked with them, which drops the first one that tips a limit.
+        if hold.placed and axles.check(hold.placed) is not None:
+            hold.restore([])
+            kept = _keep(previous, by_id, hold, keep, check_axles=True)
+        return hold.placed, _place([u for u in units if u.id not in kept], hold,
+                                   compatibility, min_usable_cm)  # fmt: skip
+
+    placed, unplaced = run(lambda _: True)
+    missing = _missing(unplaced, by_id)
+    if missing and any(by_id[p.unit_id].priority is not Priority.MANDATORY for p in placed):
+        again = run(lambda u: u.priority is Priority.MANDATORY)
+        if _missing(again[1], by_id) < missing:
+            placed, unplaced = again
+    return _assemble(previous, load_list, dismantled, placed, unplaced, excluded_lines,
+                     rules, compatibility)  # fmt: skip
+
+
+def _missing(unplaced: list[UnplacedUnit], by_id: dict[str, ExpandedUnit]) -> int:
+    """The number of mandatory units left out."""
+    return sum(by_id[u.unit_id].priority is Priority.MANDATORY for u in unplaced)
+
+
+def _place(waiting: list[ExpandedUnit], hold: Hold, compatibility: CompatibilityData,
+           min_usable_cm: float) -> list[UnplacedUnit]:  # fmt: skip
+    """Place the units not kept at their best free position; those that fit nowhere."""
+    order = {u.id: i for i, u in enumerate(waiting)}
+    # Mandatory units first (spec 6.1); within a class the later stops first, since they are
+    # unloaded last, and units without a stop before every stop (they stay on board; LI-04).
+    waiting = sorted(waiting, key=lambda u: (
+        _PRIORITY_ORDER[u.priority], -(math.inf if u.stop_sequence is None else u.stop_sequence),
+        -u.article.bounding_box().volume_cm3, order[u.id]))  # fmt: skip
+    unplaced: list[UnplacedUnit] = []
+    for unit in waiting:
+        hold.info(unit)
+        found, reason = search_positions(unit, hold, compatibility, 1, min_usable_cm)
+        if not found:
+            unplaced.append(UnplacedUnit(unit_id=unit.id, reason=reason))
+            continue
+        spot = found[0]
+        hold.place(Placed(unit.id, unit.article, spot.rotation, spot.position, spot.size,
+                          unit.stop_sequence, len(hold.placed) + 1))  # fmt: skip
+    return unplaced
+
+
+def _keep(previous: LoadPlan, by_id: dict[str, ExpandedUnit], hold: Hold,
+          keep: Callable[[ExpandedUnit], bool], *, check_axles: bool) -> set[str]:  # fmt: skip
+    """Put the unchanged units back in their loading order, each checked again; their ids."""
+    kept: set[str] = set()
+    for placement in previous.loading_sequence():
+        unit = by_id.get(placement.unit_id)
+        if unit is None or not keep(unit) or not _unchanged(previous.unit(placement.unit_id),
+                                                            unit):  # fmt: skip
+            continue
+        hold.info(unit)
+        point = placement.position.as_tuple()
+        if hold.reason(unit, placement.rotation, point, check_axles=check_axles) is None:
+            hold.place(Placed(unit.id, unit.article, placement.rotation, point,
+                              placed_size(unit.article, placement.rotation), unit.stop_sequence,
+                              len(hold.placed) + 1))  # fmt: skip
+            kept.add(unit.id)
+    return kept
+
+
+def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ...],
+              placed: list[Placed], unplaced: list[UnplacedUnit],
+              excluded_lines: Sequence[ExcludedLine] | None, rules: RuleSet,
+              compatibility: CompatibilityData) -> LoadPlan:  # fmt: skip
+    """The new plan: violations about units recomputed, those about remaining lines kept."""
+    units = load_list.expand(frozenset(dismantled))
+    order = {u.id: i for i, u in enumerate(units)}
+    line_ids = {line.id for line in load_list.lines}
+    excluded = (tuple(e for e in previous.excluded_lines if e.line_id not in line_ids)
+                if excluded_lines is None else tuple(excluded_lines))  # fmt: skip
+    known_lines = line_ids | {e.line_id for e in excluded}
+    # Violations about units described the old placements: estimated data and unloaded
+    # mandatory units are recomputed, the rest is for the validator to find again. The errors
+    # for excluded lines are rebuilt (a line fixed since is no longer left out); other notices
+    # about lines still in the plan (dismantling) are kept.
+    violations = [v for v in previous.violations
+                  if not v.unit_ids and v.code is not ViolationCode.MANDATORY_NOT_LOADED
+                  and set(v.line_ids) <= known_lines]  # fmt: skip
+    violations.extend(excluded_line_violations(excluded))
+    violations.extend(estimated_data_violations(units))
+    priority = {u.id: u.priority for u in units}
+    missing = sorted(u.unit_id for u in unplaced if priority[u.unit_id] is Priority.MANDATORY)
+    if missing:
+        violations.append(Violation(code=ViolationCode.MANDATORY_NOT_LOADED,
+                                    severity=Severity.ERROR,
+                                    message=f"{len(missing)} mandatory unit(s) not loaded",
+                                    unit_ids=tuple(missing)))  # fmt: skip
+    parameters = {p.name: p.value for p in previous.provenance.parameters}
+    parameters[RECOMPUTE_PARAMETER] = str(int(parameters.get(RECOMPUTE_PARAMETER, "0")) + 1)
+    # The versions are those that computed this plan (OP-05); seed, objective and the search
+    # settings stay those of the computation it started from.
+    provenance = previous.provenance.model_copy(update={
+        "engine_version": ENGINE_VERSION, "rule_set_id": rules.id,
+        "rule_set_version": rules.version, "compatibility_id": compatibility.id,
+        "compatibility_version": compatibility.version,
+        "parameters": tuple(Parameter(name=k, value=v) for k, v in sorted(parameters.items())),
+    })  # fmt: skip
+    return LoadPlan.model_validate({
+        "name": previous.name, "vehicle": previous.vehicle, "tractor": previous.tractor,
+        "load_list": load_list, "dismantled_lines": dismantled, "excluded_lines": excluded,
+        "placements": [_placement(p, i) for i, p in enumerate(placed, start=1)],
+        "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
+        "violations": violations, "provenance": provenance,
+    })  # fmt: skip

@@ -1,6 +1,27 @@
 {
   "components": {
     "schemas": {
+      "AddRequest": {
+        "additionalProperties": false,
+        "description": "Load the item at the suggestion of this rank (computed again, never trusted).",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemRef"
+          },
+          "rank": {
+            "default": 1,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "title": "AddRequest",
+        "type": "object"
+      },
       "AdrClass": {
         "description": "Dangerous-goods class of ADR (§5.4). Class 1 is refined by ``classification_code``.",
         "enum": [
@@ -601,6 +622,89 @@
         "title": "CatalogueCopy",
         "type": "object"
       },
+      "ChangesOut": {
+        "description": "Validated proposals; ``refused`` counts those the validator turned down.",
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalOut"
+            },
+            "title": "Proposals",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proposals",
+          "reason",
+          "refused"
+        ],
+        "title": "ChangesOut",
+        "type": "object"
+      },
+      "ChangesRequest": {
+        "additionalProperties": false,
+        "description": "Small changes that make room for an item (RP-03).",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemRef"
+          },
+          "vehicle_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Vehicle Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "title": "ChangesRequest",
+        "type": "object"
+      },
+      "CheckedPlanOut": {
+        "description": "A plan of a rental option with its validation (not stored).",
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/LoadPlan"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "validation": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "title": "Validation",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "plan",
+          "validation"
+        ],
+        "title": "CheckedPlanOut",
+        "type": "object"
+      },
       "Completion": {
         "description": "A completed list (none when every line was excluded), excluded lines and findings.",
         "properties": {
@@ -993,6 +1097,31 @@
           "article"
         ],
         "title": "DismantledPart",
+        "type": "object"
+      },
+      "DoorCheckOut": {
+        "description": "A unit that does not simply pass a vehicle's doors.",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicle_id",
+          "unit_id",
+          "status"
+        ],
+        "title": "DoorCheckOut",
         "type": "object"
       },
       "DraftLine": {
@@ -1497,6 +1626,43 @@
         "title": "FindingSeverity",
         "type": "string"
       },
+      "FitOut": {
+        "description": "An item's best validated position, or why it has none.",
+        "properties": {
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "suggestion",
+          "reason"
+        ],
+        "title": "FitOut",
+        "type": "object"
+      },
       "Floor": {
         "additionalProperties": false,
         "description": "Cargo floor data (FL-05). Unknown values stay ``None``.\n\nFriction depends on the pair of surfaces (floor and load underside), so the securing rules\nlook it up by ``material`` and the load's underside. ``friction_coefficient`` overrides that\nlookup when the value was measured; it is the friction factor μ of EN 12195-1 *before* the\nsafety factor fμ is applied.",
@@ -1938,6 +2104,92 @@
         "title": "Item",
         "type": "object"
       },
+      "ItemRef": {
+        "additionalProperties": false,
+        "description": "An unplaced unit of the plan, or a new line of quantity 1.",
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoadLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "title": "ItemRef",
+        "type": "object"
+      },
+      "JobOut": {
+        "description": "A computation running in the background, or its result.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "state": {
+            "$ref": "#/components/schemas/JobState"
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "JobState": {
+        "description": "Where a job is.",
+        "enum": [
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "JobState",
+        "type": "string"
+      },
       "LashingPoint": {
         "additionalProperties": false,
         "description": "A lashing point: position and lashing capacity (FL-06).",
@@ -2190,6 +2442,93 @@
         "title": "LoadListCheck",
         "type": "object"
       },
+      "LoadPlan": {
+        "additionalProperties": false,
+        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a\nplacement is legal is decided by the engine and, independently, by the validator.",
+        "properties": {
+          "dismantled_lines": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+              "type": "string"
+            },
+            "title": "Dismantled Lines",
+            "type": "array"
+          },
+          "excluded_lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ExcludedLine"
+            },
+            "title": "Excluded Lines",
+            "type": "array"
+          },
+          "load_list": {
+            "$ref": "#/components/schemas/LoadList"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "notice": {
+            "default": "Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing.",
+            "maxLength": 500,
+            "title": "Notice",
+            "type": "string"
+          },
+          "placements": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Placement"
+            },
+            "title": "Placements",
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "tractor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tractor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unplaced": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UnplacedUnit"
+            },
+            "title": "Unplaced",
+            "type": "array"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/Vehicle"
+          },
+          "violations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "title": "Violations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "vehicle",
+          "load_list",
+          "provenance"
+        ],
+        "title": "LoadPlan",
+        "type": "object"
+      },
       "LoginRequest": {
         "additionalProperties": false,
         "description": "Credentials of a local account.",
@@ -2377,6 +2716,18 @@
         "title": "NewUser",
         "type": "object"
       },
+      "Objective": {
+        "description": "What the engine maximises among the units it may leave out (CA-04).\n\nMandatory units always come first, then desired, then optional ones (SA-06); the objective\norders the units within each priority class. When the payload cannot carry all the units of\na class, the objective is weighed per kilogram instead (payload-aware pre-selection).",
+        "enum": [
+          "count",
+          "volume",
+          "weight",
+          "value",
+          "priority"
+        ],
+        "title": "Objective",
+        "type": "string"
+      },
       "Opening": {
         "additionalProperties": false,
         "description": "A door or side opening through which items are loaded (FL-02).\n\n``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from\nthe headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the\ncargo floor. An open side of a flatbed is an opening as long as the body.",
@@ -2456,6 +2807,53 @@
           "x_cm"
         ],
         "title": "OperatingMass",
+        "type": "object"
+      },
+      "OptionOut": {
+        "description": "A vehicle and its plans, one per trip.",
+        "properties": {
+          "fill_rates": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Fill Rates",
+            "type": "array"
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LicenceCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "licence_warning": {
+            "title": "Licence Warning",
+            "type": "boolean"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedPlanOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicle_id",
+          "plans",
+          "fill_rates",
+          "licence",
+          "licence_warning"
+        ],
+        "title": "OptionOut",
         "type": "object"
       },
       "Orientation": {
@@ -2670,6 +3068,28 @@
         "title": "PalletType",
         "type": "string"
       },
+      "Parameter": {
+        "additionalProperties": false,
+        "description": "One engine parameter, recorded as text so that any value round-trips exactly.",
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 200,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "Parameter",
+        "type": "object"
+      },
       "PhysicalState": {
         "description": "Physical state; the 1.1.3.6 quantity counts mass, volume or capacity depending on it.",
         "enum": [
@@ -2680,6 +3100,230 @@
         ],
         "title": "PhysicalState",
         "type": "string"
+      },
+      "Placement": {
+        "additionalProperties": false,
+        "description": "Where and how one unit is loaded.\n\n``position`` is the minimum corner of the placed box in the vehicle; ``rotation`` gives the\npose (ADR-0009); the placed size is derived from the article and the rotation, never\nstored. ``loading_rank`` is the 1-based step in the loading sequence.\n\n``supported_by`` and ``received_load_n`` are the engine's claims about which units carry\nthis one and which vertical load it receives (EM-03). The validator does not trust them: it\nderives supports and loads from the geometry and reports a unit loaded before its supports\n(ST-03, ADR-0004). The model therefore only checks that the claims name placed units.",
+        "properties": {
+          "loading_rank": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Loading Rank",
+            "type": "integer"
+          },
+          "position": {
+            "$ref": "#/components/schemas/Point3"
+          },
+          "received_load_n": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Load N"
+          },
+          "rotation": {
+            "$ref": "#/components/schemas/Rotation"
+          },
+          "supported_by": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "minLength": 3,
+              "type": "string"
+            },
+            "title": "Supported By",
+            "type": "array"
+          },
+          "unit_id": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "position",
+          "rotation",
+          "loading_rank"
+        ],
+        "title": "Placement",
+        "type": "object"
+      },
+      "PlanOut": {
+        "description": "A stored plan, its validation status and the validator's findings.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/LoadPlan"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "validation": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "title": "Validation",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "plan",
+          "validation"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "additionalProperties": false,
+        "description": "A plan to compute for a stored load list in a fleet vehicle (CA-01).",
+        "properties": {
+          "load_list_id": {
+            "format": "uuid",
+            "title": "Load List Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "$ref": "#/components/schemas/Objective",
+            "default": "volume"
+          },
+          "rule_sets": {
+            "default": [
+              "EU-96-53",
+              "TLO-DEFAULTS",
+              "EN-12195-1",
+              "VDI-2700",
+              "EN-12642",
+              "ISO-1496"
+            ],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rule Sets",
+            "type": "array"
+          },
+          "search_iterations": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Search Iterations",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "load_list_id",
+          "vehicle_id"
+        ],
+        "title": "PlanRequest",
+        "type": "object"
+      },
+      "PlanStatus": {
+        "description": "The result of the independent validation (stored with the plan).\n\n``incomplete``: the validator accepts the plan, but the plan itself records an error (a\nmandatory unit or line left out, CA-06); it is never shown as ``validated``.",
+        "enum": [
+          "validated",
+          "incomplete",
+          "refused"
+        ],
+        "title": "PlanStatus",
+        "type": "string"
+      },
+      "PlanSummaryOut": {
+        "description": "A plan in a listing.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "load_list_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load List Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placed": {
+            "title": "Placed",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unplaced": {
+            "title": "Unplaced",
+            "type": "integer"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "vehicle_id",
+          "load_list_id",
+          "placed",
+          "unplaced"
+        ],
+        "title": "PlanSummaryOut",
+        "type": "object"
       },
       "Point3": {
         "additionalProperties": false,
@@ -2733,6 +3377,303 @@
         ],
         "title": "Priority",
         "type": "string"
+      },
+      "ProposalOut": {
+        "description": "A validated proposal, stored as a new plan.",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "moved_units": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Moved Units",
+            "type": "array"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          }
+        },
+        "required": [
+          "kind",
+          "plan_id",
+          "moved_units",
+          "vehicle_id"
+        ],
+        "title": "ProposalOut",
+        "type": "object"
+      },
+      "Provenance": {
+        "additionalProperties": false,
+        "description": "What computed the plan, so that it can be recomputed identically (OP-05, QL-03).\n\n``objective`` and ``parameters`` record the optimisation settings (CA-04); the parameter\nmodel itself is defined with the rule sets (P1.06). Parameters are sorted by name.",
+        "properties": {
+          "compatibility_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibility Id"
+          },
+          "compatibility_version": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibility Version"
+          },
+          "engine_version": {
+            "pattern": "^\\d+\\.\\d+\\.\\d+([.+-][0-9A-Za-z.]+)?$",
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "parameters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Parameter"
+            },
+            "maxItems": 500,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "rule_set_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Set Id"
+          },
+          "rule_set_version": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Set Version"
+          },
+          "seed": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "engine_version",
+          "seed"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "Recompute": {
+        "additionalProperties": false,
+        "description": "How to recompute after the load list changed (CA-07).",
+        "properties": {
+          "mode": {
+            "default": "incremental",
+            "enum": [
+              "incremental",
+              "full"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "title": "Recompute",
+        "type": "object"
+      },
+      "RefusedOut": {
+        "description": "A vehicle whose plan the validator refused: left out of the answer.",
+        "properties": {
+          "validation": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "title": "Validation",
+            "type": "array"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicle_id",
+          "validation"
+        ],
+        "title": "RefusedOut",
+        "type": "object"
+      },
+      "RentalOut": {
+        "description": "The rental answer; the validator accepted every plan in it (P1.30 acceptance criterion).\n\nA trip of ``two_trips`` is ``incomplete`` (it leaves the other trip's units out); both\ntrips together load every mandatory unit.",
+        "properties": {
+          "door_checks": {
+            "items": {
+              "$ref": "#/components/schemas/DoorCheckOut"
+            },
+            "title": "Door Checks",
+            "type": "array"
+          },
+          "drivable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/RefusedOut"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "two_trips": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "recommended",
+          "drivable",
+          "two_trips",
+          "door_checks",
+          "refused"
+        ],
+        "title": "RentalOut",
+        "type": "object"
+      },
+      "RentalRequest": {
+        "additionalProperties": false,
+        "description": "Which of these vehicles takes the list, smallest first (LO-02).",
+        "properties": {
+          "licences": {
+            "default": [
+              "B"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LicenceCategory"
+            },
+            "maxItems": 10,
+            "title": "Licences",
+            "type": "array"
+          },
+          "load_list_id": {
+            "format": "uuid",
+            "title": "Load List Id",
+            "type": "string"
+          },
+          "rule_sets": {
+            "default": [
+              "EU-96-53",
+              "TLO-DEFAULTS",
+              "EN-12195-1",
+              "VDI-2700",
+              "EN-12642",
+              "ISO-1496"
+            ],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rule Sets",
+            "type": "array"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "vehicle_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Vehicle Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "load_list_id",
+          "vehicle_ids"
+        ],
+        "title": "RentalRequest",
+        "type": "object"
       },
       "Role": {
         "description": "The functions of the specification's user roles (§10.3); the database checks them too.",
@@ -2805,6 +3746,37 @@
         "title": "RollCageShape",
         "type": "object"
       },
+      "Rotation": {
+        "description": "One of the 24 proper axis-aligned rotations, in canonical order (ADR-0009).\n\nThe order is by permutation (as in :class:`Orientation`), then z sign (``+`` first), then\ny sign (``+`` first); the first rotation of each permutation is its canonical rotation.",
+        "enum": [
+          "+L+W+H",
+          "-L-W+H",
+          "-L+W-H",
+          "+L-W-H",
+          "-W+L+H",
+          "+W-L+H",
+          "+W+L-H",
+          "-W-L-H",
+          "-L+H+W",
+          "+L-H+W",
+          "+L+H-W",
+          "-L-H-W",
+          "+H+L+W",
+          "-H-L+W",
+          "-H+L-W",
+          "+H-L-W",
+          "+W+H+L",
+          "-W-H+L",
+          "-W+H-L",
+          "+W-H-L",
+          "-H+W+L",
+          "+H-W+L",
+          "+H+W-L",
+          "-H-W-L"
+        ],
+        "title": "Rotation",
+        "type": "string"
+      },
       "Saved": {
         "description": "The identifier of a saved list and its data-quality findings.",
         "properties": {
@@ -2827,6 +3799,15 @@
         ],
         "title": "Saved",
         "type": "object"
+      },
+      "Severity": {
+        "description": "``error``: the plan must not be used as is. ``warning``: it may be, with care.",
+        "enum": [
+          "error",
+          "warning"
+        ],
+        "title": "Severity",
+        "type": "string"
       },
       "Stacking": {
         "additionalProperties": false,
@@ -2946,6 +3927,117 @@
           "findings"
         ],
         "title": "StoredList",
+        "type": "object"
+      },
+      "SuggestionOut": {
+        "description": "A position the engine checked and the validator accepted (cm).",
+        "properties": {
+          "hops": {
+            "title": "Hops",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rotation": {
+            "$ref": "#/components/schemas/Rotation"
+          },
+          "size_cm": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Size Cm",
+            "type": "array"
+          },
+          "x_cm": {
+            "title": "X Cm",
+            "type": "number"
+          },
+          "y_cm": {
+            "title": "Y Cm",
+            "type": "number"
+          },
+          "z_cm": {
+            "title": "Z Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "x_cm",
+          "y_cm",
+          "z_cm",
+          "rotation",
+          "size_cm",
+          "hops"
+        ],
+        "title": "SuggestionOut",
+        "type": "object"
+      },
+      "SuggestionsOut": {
+        "description": "Validated positions; ``refused`` counts those the validator turned down.",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionOut"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions",
+          "reason",
+          "refused"
+        ],
+        "title": "SuggestionsOut",
+        "type": "object"
+      },
+      "SuggestionsRequest": {
+        "additionalProperties": false,
+        "description": "Where can one more item go (RP-01).",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemRef"
+          },
+          "limit": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "title": "SuggestionsRequest",
         "type": "object"
       },
       "Support": {
@@ -3094,6 +4186,127 @@
         "title": "TareSource",
         "type": "string"
       },
+      "Tractor": {
+        "additionalProperties": false,
+        "description": "The tractor unit of a semi-trailer combination (FL-03, FL-04, ADR-0008).\n\nIts own coordinate axis runs like the trailer's (x toward the rear) with the origin at its\nfront axle, so the first support is at ``x_cm = 0``. The fifth wheel sits between the front\naxle and the last axle; behind the last axle it would unload the steering axle. The\ntrailer's kingpin load acts on the fifth wheel at ``fifth_wheel_x_cm``.\nThe combination is composed per load plan; the rules take the minimum of the trailer's\nkingpin rating, ``fifth_wheel_max_load_kg`` and what the tractor's axles can still carry.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "fifth_wheel_max_load_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Fifth Wheel Max Load Kg",
+            "type": "number"
+          },
+          "fifth_wheel_x_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Fifth Wheel X Cm",
+            "type": "number"
+          },
+          "gross_combination_weight_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Gross Combination Weight Kg",
+            "type": "number"
+          },
+          "gross_vehicle_weight_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Gross Vehicle Weight Kg",
+            "type": "number"
+          },
+          "make": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Make"
+          },
+          "model_designation": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Designation"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "operating_masses": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OperatingMass"
+            },
+            "title": "Operating Masses",
+            "type": "array"
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration"
+          },
+          "supports": {
+            "items": {
+              "$ref": "#/components/schemas/Support"
+            },
+            "minItems": 2,
+            "title": "Supports",
+            "type": "array"
+          },
+          "tare_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Tare Kg",
+            "type": "number"
+          },
+          "tare_source": {
+            "$ref": "#/components/schemas/TareSource",
+            "default": "registration"
+          }
+        },
+        "required": [
+          "name",
+          "tare_kg",
+          "gross_vehicle_weight_kg",
+          "gross_combination_weight_kg",
+          "supports",
+          "fifth_wheel_x_cm",
+          "fifth_wheel_max_load_kg"
+        ],
+        "title": "Tractor",
+        "type": "object"
+      },
       "TunnelCode": {
         "description": "ADR tunnel restriction code of table A (secondary source; verify).",
         "enum": [
@@ -3149,6 +4362,40 @@
         ],
         "title": "UnplacedReason",
         "type": "string"
+      },
+      "UnplacedUnit": {
+        "additionalProperties": false,
+        "description": "A unit left out, with its reason (CA-06, OP-06).",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UnplacedReason"
+          },
+          "unit_id": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "reason"
+        ],
+        "title": "UnplacedUnit",
+        "type": "object"
       },
       "ValueStatus": {
         "description": "How far a catalogue value can be trusted (LO-09).",
@@ -3482,6 +4729,119 @@
         "title": "VehicleWeights",
         "type": "object"
       },
+      "Violation": {
+        "additionalProperties": false,
+        "description": "A rule the plan breaks, with the units concerned and the measured values.\n\n``measured`` and ``limit`` are in ``unit_of_measure`` (e.g. ``kg``, ``N``, ``cm``, ``%``).\nA violation of a hard constraint (:data:`HARD_CONSTRAINT_CODES`) is always an error.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ViolationCode"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "line_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+              "type": "string"
+            },
+            "title": "Line Ids",
+            "type": "array"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured"
+          },
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "unit_ids": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "minLength": 3,
+              "type": "string"
+            },
+            "title": "Unit Ids",
+            "type": "array"
+          },
+          "unit_of_measure": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Of Measure"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "Violation",
+        "type": "object"
+      },
+      "ViolationCode": {
+        "description": "What a violation concerns. Each code traces to the requirements it checks.",
+        "enum": [
+          "overlap",
+          "out_of_bounds",
+          "door",
+          "zone",
+          "rotation",
+          "nothing_on_top",
+          "stack_levels",
+          "crush",
+          "load_on_top",
+          "support",
+          "payload",
+          "axle_overload",
+          "axle_underload",
+          "centre_of_gravity",
+          "load_curve",
+          "tipping",
+          "delivery_order",
+          "dangerous_goods",
+          "food_separation",
+          "temperature",
+          "combination_not_checked",
+          "estimated_data",
+          "mandatory_not_loaded",
+          "adr_review_required",
+          "void",
+          "blocking_capacity",
+          "dismantling_needed"
+        ],
+        "title": "ViolationCode",
+        "type": "string"
+      },
       "Wall": {
         "description": "Wall of the cargo space that carries an opening.\n\nTop loading (ST-05) is added with the step that implements it.",
         "enum": [
@@ -3491,6 +4851,26 @@
         ],
         "title": "Wall",
         "type": "string"
+      },
+      "WhatFitsRequest": {
+        "additionalProperties": false,
+        "description": "Which of these items still fit, each on its own (RP-02).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemRef"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WhatFitsRequest",
+        "type": "object"
       },
       "Zone": {
         "additionalProperties": false,
@@ -6203,6 +7583,1542 @@
         "summary": "Export a load list as CSV",
         "tags": [
           "load lists"
+        ]
+      }
+    },
+    "/v1/plan-jobs/{job_id}": {
+      "get": {
+        "description": "The state of a computation the caller started, with its result once done.",
+        "operationId": "job_v1_plan_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read a background computation",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "description": "The plans of the vehicles of the caller's sites (and of every site), paginated.",
+        "operationId": "plans_v1_plans_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanSummaryOut"
+                  },
+                  "title": "Response Plans V1 Plans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the plans",
+        "tags": [
+          "plans"
+        ]
+      },
+      "post": {
+        "description": "Compute a plan for a stored load list in a fleet vehicle, then validate it (CA-01, OP-07).\n\nThe plan is stored with its status: ``validated`` or ``refused`` (never shown as valid).",
+        "operationId": "compute_v1_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compute a plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}": {
+      "get": {
+        "description": "A stored plan with its status; the validator checks it again on every read.\n\nThe check runs on the worker pool like a computation (it costs as much as one).",
+        "operationId": "read_plan_v1_plans__plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read a plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}/items": {
+      "post": {
+        "description": "A new plan with the item at the suggestion of ``rank``, every other unit unchanged.",
+        "operationId": "add_v1_plans__plan_id__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Load one more item at a suggested position",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}/minimal-changes": {
+      "post": {
+        "description": "At most one proposal per kind (RP-03); validated ones are stored as new plans.",
+        "operationId": "changes_v1_plans__plan_id__minimal_changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Propose small changes that make room for an item",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}/recompute": {
+      "post": {
+        "description": "A new plan from the current load list: placements that still hold are kept (CA-07).",
+        "operationId": "recompute_plan_v1_plans__plan_id__recompute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recompute"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recompute a plan after its load list changed",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}/suggestions": {
+      "post": {
+        "description": "Ranked positions without moving what is loaded (RP-01), each validated with the item.",
+        "operationId": "suggestions_v1_plans__plan_id__suggestions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Suggest positions for one more item",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}/what-fits": {
+      "post": {
+        "description": "For each item on its own, its best validated position or why none (RP-02).",
+        "operationId": "fits_v1_plans__plan_id__what_fits_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatFitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FitOut"
+                  },
+                  "title": "Response Fits V1 Plans  Plan Id  What Fits Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tell which items still fit",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/rental": {
+      "post": {
+        "description": "The smallest vehicle, a drivable one and two trips in a smaller one (LO-02, LO-05).\n\nEvery plan of the answer is validated; a vehicle whose plan the validator refuses is\nleft out, reported in ``refused``, and the question asked again without it.",
+        "operationId": "rental_v1_rental_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Find the smallest vehicle that takes a load list",
+        "tags": [
+          "plans"
         ]
       }
     },

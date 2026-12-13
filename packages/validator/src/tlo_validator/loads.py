@@ -61,7 +61,7 @@ from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import BodyType, Vehicle, ZoneKind
 
 from tlo_validator.geometry import TOLERANCE_CM, extents
-from tlo_validator.stacking import Rect, _intersection, _touching_below, _union_area, _Unit
+from tlo_validator.stacking import Rect, _below_map, _intersection, _union_area, _Unit
 from tlo_validator.strength import StrengthError, admissible_load
 
 __all__ = ["STANDARD_GRAVITY_M_S2", "LoadDistribution", "check_loads", "propagate_loads"]
@@ -172,7 +172,8 @@ class _Contacts:
 
 
 def _adjacency(units: list[_Unit]) -> _Contacts:
-    below = {u.label: ([] if u.on_floor else _touching_below(u, units)) for u in units}
+    below_of = _below_map(units)
+    below = {u.label: ([] if u.on_floor else below_of[u.label]) for u in units}
     above: dict[str, list[_Unit]] = {u.label: [] for u in units}
     for unit in units:
         for other in below[unit.label]:

@@ -29,6 +29,16 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | GET | `/v1/load-lists/{list_id}` | Read a load list |
 | PUT | `/v1/load-lists/{list_id}` | Replace a load list |
 | GET | `/v1/load-lists/{list_id}/export.csv` | Export a load list as CSV |
+| GET | `/v1/plan-jobs/{job_id}` | Read a background computation |
+| GET | `/v1/plans` | List the plans |
+| POST | `/v1/plans` | Compute a plan |
+| GET | `/v1/plans/{plan_id}` | Read a plan |
+| POST | `/v1/plans/{plan_id}/items` | Load one more item at a suggested position |
+| POST | `/v1/plans/{plan_id}/minimal-changes` | Propose small changes that make room for an item |
+| POST | `/v1/plans/{plan_id}/recompute` | Recompute a plan after its load list changed |
+| POST | `/v1/plans/{plan_id}/suggestions` | Suggest positions for one more item |
+| POST | `/v1/plans/{plan_id}/what-fits` | Tell which items still fit |
+| POST | `/v1/rental` | Find the smallest vehicle that takes a load list |
 | POST | `/v1/users` | Create an account (administrators) |
 | GET | `/v1/vehicles` | List the vehicles |
 | POST | `/v1/vehicles` | Create a vehicle |
