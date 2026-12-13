@@ -216,6 +216,37 @@ tilting needed (only when the item may be tilted and can stand up again under th
 LO-04). `required_licence` derives the category from the maximum authorised mass (Directive
 2006/126/EC) and the answer warns when the user's categories do not cover it (LO-05).
 
+### Recalculation after a change (P1.30, ADR-0030)
+
+`tlo_engine.recompute.recompute(previous, load_list, ...)` answers a change of the list
+(CA-07, LI-06) without computing everything again (OP-03). The placements of units still in
+the list with the same article, stop, priority and wishes are put back in their loading order,
+each checked again by `Hold.reason` against the units already back: a unit whose support was
+removed is set aside. Payload and axle loads are checked once for the whole kept set (and unit
+by unit only if that fails), since the plan, not each step of a rebuild, must hold them. New,
+changed and set-aside units are then placed at their best position in the free spaces, loaded
+last: mandatory before desired and optional (spec §6.1, objective 2), then later stops first
+(LI-04, §6.2 delivery order), larger first; each position needs a free way in from an opening,
+as for a fill suggestion (ADR-0023). If a mandatory unit is left out while optional or desired
+units were kept, both steps run again keeping only the mandatory units; that result is taken
+when it loads more mandatory units. Violations about units are recomputed, the errors for
+excluded lines rebuilt, notices about lines no longer in the list dropped; the provenance names
+the engine, rule set and compatibility versions that recomputed the plan, and the parameter
+`recomputations` counts the recalculations. The validator re-checks the result like any plan;
+`mode=full` in the API computes anew.
+
+The states while loading at the dock are not limits: RE-01 names the full plan and the state
+after each stop, and both are checked. A kept unit is not checked against the axle loads of
+the loading steps before it, so the step view may show a step over a limit that the full
+plan respects (for example before a unit behind the rear axle relieves the front axle); it
+shows such a step as information.
+
+Speed-ups that keep every answer: the engine's separation check asks the compatibility rules
+once per pair of tag sets (they read only the tags), and derives the rules of an article once
+for all units of its line; the validator finds the units touching each unit's bottom once per
+plan (grouped by top height), the units resting on each unit once per plan, and the securing
+check's overlap lists once per axis through a coarse grid.
+
 ## Hard constraints
 
 Each hard constraint is implemented twice (engine and validator) and covered by property-based

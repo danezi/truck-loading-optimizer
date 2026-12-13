@@ -53,9 +53,11 @@ def test_a_case_reports_its_time_against_the_target_and_the_plan_quality() -> No
 
 
 @pytest.mark.req("OP-03")
-def test_a_minor_change_plans_the_list_again_with_one_unit_less() -> None:
+def test_a_minor_change_recalculates_the_plan_for_one_unit_less() -> None:
     result = bench.measure(TINY[1], clock=ticking(4.0))
     assert result["units"] == 11
+    assert result["placed"] == 11
+    assert result["validator_errors"] == []
     assert result["met"] is False
 
 

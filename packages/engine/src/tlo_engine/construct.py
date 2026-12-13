@@ -62,7 +62,7 @@ __all__ = [
 ]
 
 #: Version recorded in every plan's provenance (OP-05).
-ENGINE_VERSION: Final = "0.4.0"
+ENGINE_VERSION: Final = "0.5.0"
 
 Point = tuple[float, float, float]
 Size = tuple[float, float, float]

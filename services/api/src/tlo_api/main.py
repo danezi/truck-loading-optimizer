@@ -14,6 +14,8 @@ The OpenAPI schema is exported to ``docs/api/openapi.json`` and ``docs/api.md`` 
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Final, Literal
 
 import tlo_engine
@@ -34,6 +36,8 @@ from tlo_api.errors import ErrorResponse, install_error_handlers
 from tlo_api.fleet import router as fleet_router
 from tlo_api.load_lists import router as lists_router
 from tlo_api.observability import RequestGuard, configure_logging
+from tlo_api.planning import Jobs, Planner
+from tlo_api.plans import router as plans_router
 from tlo_api.settings import Environment, Settings, load_settings
 
 __all__ = ["Health", "LoadListCheck", "create_app"]
@@ -75,7 +79,12 @@ class LoadListCheck(BaseModel):
     findings: list[Finding]
 
 
-def create_app(settings: Settings | None = None, *, engine: Engine | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    engine: Engine | None = None,
+    planner: Planner | None = None,
+) -> FastAPI:
     """Build the FastAPI application.
 
     A factory instead of a module-level singleton keeps tests isolated and lets them inject
@@ -85,6 +94,8 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         settings: The settings; read from the environment when ``None``.
         engine: The database engine (the API login); built from ``TLO_DATABASE_URL`` when
             ``None``. Without either, authentication answers 503.
+        planner: The engine behind the plan routes; the real engine when ``None`` (tests
+            inject a faulty one to prove that the validator catches it).
 
     Returns:
         The configured application.
@@ -95,14 +106,29 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     settings = settings or load_settings(os.environ)
     configure_logging(settings.log_level.value)
     hidden = settings.env is Environment.PRODUCTION
+    jobs = Jobs(settings.plan_workers, settings.plan_max_pending)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Queued computations are dropped at shutdown; running ones finish (ADR-0030).
+        try:
+            yield
+        finally:
+            jobs.shutdown()
+
     app = FastAPI(title="Truck Loading Optimizer API", version=__version__, responses=_ERRORS,
                   docs_url=None if hidden else "/docs", redoc_url=None if hidden else "/redoc",
-                  openapi_url=None if hidden else "/openapi.json")  # fmt: skip
+                  openapi_url=None if hidden else "/openapi.json",
+                  lifespan=lifespan)  # fmt: skip
     install_error_handlers(app)
     app.add_middleware(RequestGuard, settings=settings)
     if engine is None and settings.database_url is not None:
         engine = make_engine(settings.database_url.get_secret_value())
     app.state.engine = engine
+    app.state.planner = planner or Planner()
+    app.state.jobs = jobs
+    app.state.plan_wait_s = settings.plan_wait
+    app.state.search_budget_s = settings.plan_search_budget_s
     app.state.auth = (AuthService(engine, ttl_s=settings.session_ttl_s,
                                   max_failures=settings.login_max_failures,
                                   lock_s=settings.login_lock_s,
@@ -137,4 +163,5 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.include_router(auth_router)
     app.include_router(fleet_router)
     app.include_router(lists_router)
+    app.include_router(plans_router)
     return app

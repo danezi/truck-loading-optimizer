@@ -18,6 +18,10 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_LOGIN_LOCK_S`` | ``900`` | Lock after too many wrong passwords (s), 60 to 86400 |
 | ``TLO_MAX_CONCURRENT_LOGINS`` | ``4`` | Logins checked at once (503 beyond), 1 to 64 |
 | ``TLO_LOGIN_RATE_PER_MIN`` | ``30`` | Login attempts per tenant and minute (429), 5 to 10000 |
+| ``TLO_PLAN_WORKERS`` | ``2`` | Plan computations run at once (background threads), 1 to 32 |
+| ``TLO_PLAN_MAX_PENDING`` | ``8`` | Computations queued or running before 503, 1 to 1000 |
+| ``TLO_PLAN_WAIT_S`` | ``20`` | Wait before answering 202 (s), below the timeout; see plan_wait |
+| ``TLO_PLAN_SEARCH_BUDGET_S`` | ``30`` | Time budget of the improvement search (s), 1 to 3600 |
 """
 
 from __future__ import annotations
@@ -26,7 +30,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from typing import Annotated, Final
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
 
 __all__ = ["Environment", "LogLevel", "Settings", "SettingsError", "load_settings"]
 
@@ -70,6 +74,27 @@ class Settings(BaseModel):
     login_lock_s: Annotated[int, Field(ge=60, le=86_400)] = 900
     max_concurrent_logins: Annotated[int, Field(ge=1, le=64)] = 4
     login_rate_per_min: Annotated[int, Field(ge=5, le=10_000)] = 30
+    plan_workers: Annotated[int, Field(ge=1, le=32)] = 2
+    plan_max_pending: Annotated[int, Field(ge=1, le=1000)] = 8
+    plan_wait_s: Annotated[float, Field(ge=0, le=300)] | None = None
+    plan_search_budget_s: Annotated[float, Field(ge=1, le=3600)] = 30.0
+
+    @model_validator(mode="after")
+    def _wait_below_timeout(self) -> Settings:
+        if self.plan_wait_s is not None and self.plan_wait_s >= self.request_timeout_s:
+            raise ValueError("plan_wait_s must be below request_timeout_s")
+        return self
+
+    @property
+    def plan_wait(self) -> float:
+        """How long a plan request waits before answering 202 (s).
+
+        ``plan_wait_s`` when set; else 20 s, or two thirds of the request timeout when that
+        is shorter, so that a request always answers before it times out.
+        """
+        if self.plan_wait_s is not None:
+            return self.plan_wait_s
+        return min(20.0, self.request_timeout_s * 2 / 3)
 
 
 def load_settings(environ: Mapping[str, str]) -> Settings:

@@ -4,8 +4,9 @@ Three cases, each built from a fixed recipe so that every run measures the same 
 
 - ``300 units`` on a semi-trailer (OP-01, target under 10 s);
 - ``1000 units`` on a semi-trailer (OP-02, target under 60 s);
-- ``minor change``: the 300-unit list with one unit less, planned again (OP-03, target under
-  3 s). The engine has no incremental recalculation yet, so this is a full rebuild.
+- ``minor change``: the 300-unit plan recalculated for the list with one unit less (OP-03,
+  target under 3 s): the incremental recalculation (:mod:`tlo_engine.recompute`, ADR-0030)
+  and the validator's re-check of the new plan, timed together as the user waits for both.
 
 Every plan is re-checked by the validator, and its fill rate and unit counts are reported next
 to the time, so that a faster but worse engine shows. The job is informative in CI for now
@@ -31,6 +32,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scenarios"))
 import golden
 from tlo_domain.load_list import LoadList
+from tlo_domain.plan import LoadPlan
+from tlo_engine.recompute import recompute
 
 #: The vehicle and tractor of the benchmarks come from this golden scenario.
 VEHICLE_SCENARIO = "semi-trailer-pallets"
@@ -92,19 +95,32 @@ def load_list(units: int, name: str = "benchmark") -> LoadList:
     return LoadList.model_validate({"name": name, "lines": lines})
 
 
+#: Plans of the full cases, reused as the starting point of a minor change of the same size.
+_PLANS: dict[int, LoadPlan] = {}
+
+
 def measure(case: Case, clock: Callable[[], float] = time.perf_counter) -> dict[str, Any]:
     """Run one case and return its time and plan metrics.
 
-    For a minor change, the list with one unit less is planned and timed. The engine has no
-    incremental recalculation yet, so the first plan would not help and is not built; once it
-    exists, this case builds the first plan untimed and times the recalculation from it.
+    For a minor change, the plan of the full list is built untimed (or taken from a case of
+    the same size run before), then the recalculation for one unit less and its validation
+    are timed.
     """
     base = golden.load_scenario(golden.SCENARIO_DIR / f"{VEHICLE_SCENARIO}.json")
     units = case.units - 1 if case.minor_change else case.units
     scenario = _with_list(base, load_list(units))
-    start = clock()
-    plan = golden.run(scenario)
-    seconds = clock() - start
+    if case.minor_change:
+        first = _PLANS.get(case.units) or golden.run(_with_list(base, load_list(case.units)))
+        start = clock()
+        plan = recompute(first, scenario.load_list, scenario.rules, golden.COMPATIBILITY,
+                         golden.ADR_TABLES)  # fmt: skip
+        golden.validator_findings(plan, scenario.rules)
+        seconds = clock() - start
+    else:
+        start = clock()
+        plan = golden.run(scenario)
+        seconds = clock() - start
+        _PLANS[units] = plan
     result = golden.metrics(plan, scenario.rules)
     return {
         "case": case.name, "requirement": case.requirement, "units": units,

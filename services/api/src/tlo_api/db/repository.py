@@ -30,10 +30,19 @@ from tlo_api.db.models import (
     VehicleRow,
 )
 
-__all__ = ["PLAN_STATUSES", "ArticleRecord", "NotFoundError", "Repository", "VehicleRecord"]
+__all__ = [
+    "PLAN_STATUSES",
+    "ArticleRecord",
+    "NotFoundError",
+    "PlanRecord",
+    "PlanSummary",
+    "Repository",
+    "VehicleRecord",
+]
 
-#: Review status of a stored plan: computed, re-checked by the validator, or refused by it.
-PLAN_STATUSES: Final = ("draft", "validated", "refused")
+#: Review status of a stored plan: computed, re-checked by the validator, accepted by it but
+#: leaving a mandatory unit out, or refused by it (ADR-0030).
+PLAN_STATUSES: Final = ("draft", "validated", "incomplete", "refused")
 
 _Row = TypeVar("_Row", VehicleRow, ArticleRow, LoadListRow, PlanRow)
 
@@ -46,6 +55,31 @@ class VehicleRecord:
     vehicle: Vehicle
     site_id: uuid.UUID | None
     catalogue_entry: str | None
+
+
+@dataclass(frozen=True)
+class PlanRecord:
+    """A stored plan with its status, vehicle (and the vehicle's site) and load list."""
+
+    id: uuid.UUID
+    plan: LoadPlan
+    status: str
+    vehicle_id: uuid.UUID | None
+    site_id: uuid.UUID | None
+    load_list_id: uuid.UUID | None
+
+
+@dataclass(frozen=True)
+class PlanSummary:
+    """A stored plan in a listing: counted in SQL, never loaded (threat T17)."""
+
+    id: uuid.UUID
+    name: str
+    status: str
+    vehicle_id: uuid.UUID | None
+    load_list_id: uuid.UUID | None
+    placed: int
+    unplaced: int
 
 
 @dataclass(frozen=True)
@@ -297,6 +331,45 @@ class Repository:
         """
         row = self._get(PlanRow, plan_id)
         return LoadPlan.model_validate(row.data), row.status
+
+    def plan_record(self, plan_id: uuid.UUID) -> PlanRecord:
+        """A stored plan with its status, vehicle site and load list.
+
+        Raises:
+            NotFoundError: If the tenant has no such plan.
+        """
+        row = self._get(PlanRow, plan_id)
+        site_id = None
+        if row.vehicle_id is not None:
+            query = select(VehicleRow.site_id).where(VehicleRow.tenant_id == self.tenant_id,
+                                                     VehicleRow.id == row.vehicle_id)  # fmt: skip
+            site_id = self.session.scalar(query)
+        return PlanRecord(row.id, LoadPlan.model_validate(row.data), row.status, row.vehicle_id,
+                          site_id, row.load_list_id)  # fmt: skip
+
+    def plan_summaries(self, *, sites: frozenset[uuid.UUID] | None = None, limit: int = 100,
+                       offset: int = 0) -> list[PlanSummary]:  # fmt: skip
+        """The tenant's plans by name, then identifier, paginated.
+
+        Args:
+            sites: Only plans whose vehicle belongs to these sites or to every site; ``None``
+                for all plans.
+            limit: Most records returned.
+            offset: Records skipped first (pagination).
+        """
+        query = (select(PlanRow.id, PlanRow.name, PlanRow.status, PlanRow.vehicle_id,
+                        PlanRow.load_list_id,
+                        func.jsonb_array_length(PlanRow.data["placements"]),
+                        func.jsonb_array_length(PlanRow.data["unplaced"]))
+                 .outerjoin(VehicleRow, (VehicleRow.id == PlanRow.vehicle_id)
+                            & (VehicleRow.tenant_id == PlanRow.tenant_id))
+                 .where(PlanRow.tenant_id == self.tenant_id))  # fmt: skip
+        if sites is not None:
+            query = query.where(or_(VehicleRow.site_id.is_(None), VehicleRow.site_id.in_(sites)))
+        query = query.order_by(PlanRow.name, PlanRow.id).limit(limit).offset(offset)
+        return [PlanSummary(i, name, status, vehicle, load_list, int(placed), int(unplaced))
+                for i, name, status, vehicle, load_list, placed, unplaced
+                in self.session.execute(query)]  # fmt: skip
 
     def set_plan_status(self, plan_id: uuid.UUID, status: str) -> None:
         """Change a plan's review status (audited).

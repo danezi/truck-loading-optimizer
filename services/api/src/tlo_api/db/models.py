@@ -160,7 +160,9 @@ class PlanRow(_TenantOwned, Base):
     __tablename__ = "plans"
     __table_args__ = (
         *_owned("plans", ("vehicle_id", "vehicles", False), ("load_list_id", "load_lists", False)),
-        CheckConstraint("status IN ('draft', 'validated', 'refused')", name="ck_plans_status"),
+        CheckConstraint(
+            "status IN ('draft', 'validated', 'incomplete', 'refused')", name="ck_plans_status"
+        ),
     )
 
     name: Mapped[str] = mapped_column(String(120))

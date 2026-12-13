@@ -70,7 +70,7 @@ strength factors of the specification are conservative (about 3 % of the BCT; AD
 | --- | --- | --- |
 | 300 units | OP-01 | under 10 s |
 | 1000 units | OP-02 | under 60 s |
-| Minor change: the 300-unit list with one unit less, planned again | OP-03 | under 3 s |
+| Minor change: the 300-unit plan recalculated for one unit less, and validated | OP-03 | under 3 s |
 
 The load lists come from a fixed recipe (five crate sizes with declared stacking limits). Each
 result shows the fill rate and the validator errors next to the time, so that a faster but worse
@@ -78,8 +78,10 @@ engine shows. The CI job `benchmark` writes the table to the job summary and upl
 `bench.json`. The job is informative until the Phase 1 gate (P1.49), which makes it blocking
 with `--strict` (ADR-0006): a missed target, and also a validator error in a benchmark plan,
 turn the job red without blocking the merge. Validator errors on large loads are blocking at
-the gate (zero violations on 1 000 random instances). The engine has no incremental
-recalculation yet, so a minor change is a full rebuild.
+the gate (zero violations on 1 000 random instances). A minor change times the
+incremental recalculation (ADR-0030) and the validator's re-check together, from the plan of
+the 300-unit case. It does not time the API's database read and write of the plan (tens of
+milliseconds on a local database), so the target keeps a margin for them.
 
 ## Requirement traceability
 

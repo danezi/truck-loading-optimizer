@@ -45,7 +45,7 @@ from tlo_domain.data_quality import (
 from tlo_domain.items import CommonItem, load_common_items
 from tlo_domain.load_list import LoadLine, LoadList, Stop
 from tlo_domain.plan import ExcludedLine
-from tlo_domain.rules import RuleSet, load_default_rule_sets, strictest
+from tlo_domain.rules import RuleSet
 
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.principal import Principal, Role
@@ -53,16 +53,13 @@ from tlo_api.db.repository import NotFoundError, Repository
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, ErrorResponse, FieldError
 from tlo_api.imports import COLUMNS, MAX_ROWS, ImportResult, parse_csv, parse_xlsx
+from tlo_api.planning import DEFAULT_RULE_SETS, rules_for
 
-__all__ = ["DEFAULT_RULE_SETS", "READ_ROLES", "WRITE_ROLES", "router"]
+__all__ = ["READ_ROLES", "WRITE_ROLES", "router"]
 
 READ_ROLES: Final = (Role.PLANNER, Role.DOCK_MANAGER, Role.QHSE, Role.DATA_MANAGER, Role.ADMIN)
 WRITE_ROLES: Final = (Role.PLANNER, Role.DATA_MANAGER, Role.ADMIN)
 
-#: Rule sets whose density bands estimate missing weights until a tenant chooses its own
-#: (P1.30): the same combination as the reference scenarios.
-DEFAULT_RULE_SETS: Final = ("EU-96-53", "TLO-DEFAULTS", "EN-12195-1", "VDI-2700", "EN-12642",
-                            "ISO-1496")  # fmt: skip
 
 _XLSX: Final = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # A formula trigger at the start of the text or after anything a spreadsheet may split cells
@@ -130,9 +127,8 @@ class Saved(BaseModel):
 
 @cache
 def default_rules() -> RuleSet:
-    """The combined default rule set (read once)."""
-    sets = load_default_rule_sets()
-    return strictest([sets[name] for name in DEFAULT_RULE_SETS])
+    """The combined default rule set, which estimates missing weights (read once)."""
+    return rules_for(DEFAULT_RULE_SETS)
 
 
 @contextmanager

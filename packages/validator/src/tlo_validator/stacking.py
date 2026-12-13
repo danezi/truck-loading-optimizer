@@ -183,15 +183,30 @@ def _is_above(upper: Extent, lower: Extent) -> bool:
     return dx > TOLERANCE_CM and dy > TOLERANCE_CM
 
 
-def _touching_below(unit: _Unit, units: list[_Unit]) -> list[_Unit]:
-    """Units whose top is at this unit's bottom with an overlapping footprint."""
-    return [
-        other
-        for other in units
-        if other is not unit
-        and abs(other.box.high[2] - unit.box.low[2]) <= TOLERANCE_CM
-        and _intersection(unit.footprint(), other.footprint()) is not None
-    ]
+def _below_map(units: list[_Unit]) -> dict[str, list[_Unit]]:
+    """For each unit, the units whose top is at its bottom with an overlapping footprint.
+
+    Computed once per plan: the units are grouped by their top height in slices one tolerance
+    thick, so only the units of the three slices around a bottom are compared (a top within
+    the tolerance of the bottom always falls in one of them). The lists keep the order of
+    ``units``.
+    """
+    index = {id(u): i for i, u in enumerate(units)}
+    slices: dict[int, list[_Unit]] = {}
+    for other in units:
+        slices.setdefault(math.floor(other.box.high[2] / TOLERANCE_CM), []).append(other)
+    found: dict[str, list[_Unit]] = {}
+    for unit in units:
+        bottom = unit.box.low[2]
+        key = math.floor(bottom / TOLERANCE_CM)
+        near = [o for k in (key - 1, key, key + 1) for o in slices.get(k, ())]
+        footprint = unit.footprint()
+        found[unit.label] = sorted(
+            (o for o in near
+             if o is not unit and abs(o.box.high[2] - bottom) <= TOLERANCE_CM
+             and _intersection(footprint, o.footprint()) is not None),
+            key=lambda o: index[id(o)])  # fmt: skip
+    return found
 
 
 def _is_rigid(article: Article) -> bool:
@@ -203,6 +218,7 @@ def _is_rigid(article: Article) -> bool:
 
 def _check_support(units: list[_Unit], min_ratio: float | None) -> list[Violation]:
     found = []
+    below_of = _below_map(units)
     for unit in units:
         if unit.on_floor:
             continue
@@ -212,7 +228,7 @@ def _check_support(units: list[_Unit], min_ratio: float | None) -> list[Violatio
                                 f"{unit.label} is a lying cylinder resting on other units; it "
                                 "needs a cradle or chocks", (unit.label,)))  # fmt: skip
             continue
-        below = _touching_below(unit, units)
+        below = below_of[unit.label]
         base = unit.bearing_base()
         faces = [r for o in below if (f := o.bearing_face()) is not None
                  if (r := _intersection(base, f)) is not None]  # fmt: skip
@@ -299,18 +315,31 @@ def _check_orientation(units: list[_Unit], data: CompatibilityData) -> list[Viol
     return found
 
 
-def _carried(unit: _Unit, units: list[_Unit]) -> list[_Unit]:
-    """Units above ``unit`` by footprint plus every unit resting on those, transitively."""
+def _resting_on(units: list[_Unit]) -> dict[str, list[_Unit]]:
+    """For each unit, the units touching its top (computed once: a quadratic pass)."""
+    above: dict[str, list[_Unit]] = {u.label: [] for u in units}
+    below_of = _below_map(units)
+    for other in units:
+        for below in below_of[other.label]:
+            above[below.label].append(other)
+    return above
+
+
+def _carried(unit: _Unit, units: list[_Unit],
+             resting_on: dict[str, list[_Unit]]) -> list[_Unit]:  # fmt: skip
+    """Units above ``unit`` by footprint plus every unit resting on those, transitively.
+
+    ``resting_on`` comes from :func:`_resting_on` for the same ``units``.
+    """
     carried = {o.label: o for o in units if o is not unit and _is_above(o.box, unit.box)}
     frontier = list(carried.values())
     while frontier:
         current = frontier.pop()
-        for other in units:
+        for other in resting_on[current.label]:
             if other.label in carried or other is unit:
                 continue
-            if any(t is current for t in _touching_below(other, units)):
-                carried[other.label] = other
-                frontier.append(other)
+            carried[other.label] = other
+            frontier.append(other)
     return sorted(carried.values(), key=lambda u: u.label)
 
 
@@ -326,12 +355,13 @@ def _tiers(carried: list[_Unit]) -> int:
 
 def _check_stacking_limits(units: list[_Unit], data: CompatibilityData) -> list[Violation]:
     found = []
+    resting_on = _resting_on(units)
     for unit in units:
         limits = conservative_stacking(unit.article)
         nothing_on_top = (
             limits.nothing_on_top or effective_handling(unit.article, data).handling.nothing_on_top
         )
-        carried = _carried(unit, units)
+        carried = _carried(unit, units, resting_on)
         names = tuple(o.label for o in carried)
         if nothing_on_top and carried:
             found.append(_error(ViolationCode.NOTHING_ON_TOP,

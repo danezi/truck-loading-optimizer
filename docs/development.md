@@ -58,8 +58,10 @@ The API reads `TLO_*` environment variables at start-up and refuses unknown or i
 (ADR-0026): `TLO_ENV` (`development`, `test`, `production`), `TLO_LOG_LEVEL`,
 `TLO_REQUEST_TIMEOUT_S` (default 30), `TLO_MAX_BODY_BYTES` (default 5 MB) and
 `TLO_MAX_CONCURRENT_REQUESTS` (default 32), `TLO_DATABASE_URL` (a secret), `TLO_SESSION_TTL_S`
-(default 8 h), `TLO_LOGIN_MAX_FAILURES` (default 5) and `TLO_LOGIN_LOCK_S` (default 15 min). Logs are JSON
-lines without bodies, query strings or client addresses.
+(default 8 h), `TLO_LOGIN_MAX_FAILURES` (default 5) and `TLO_LOGIN_LOCK_S` (default 15 min);
+for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
+`TLO_PLAN_WAIT_S` (default 20, or two thirds of a shorter request timeout; a set value must be below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S`
+(default 30). Logs are JSON lines without bodies, query strings or client addresses.
 
 ## Database
 
@@ -113,6 +115,18 @@ without dimensions excluded, data-quality findings. Saving is a separate `POST /
 `stop_sequence`, `dimensions_source` and `mass_source` keep the unloading order and where values
 come from; `GET /v1/load-lists/{id}/export.csv` writes the same format and answers 409 for a
 list it cannot carry without loss (ADR-0029).
+
+## Plans
+
+`POST /v1/plans` computes a plan for a stored load list in a fleet vehicle; the independent
+validator re-checks it before it is stored and answered as `validated`, `incomplete` (the
+validator accepts it but a mandatory unit is left out) or `refused` (never shown as valid). A
+computation longer than `TLO_PLAN_WAIT_S` answers 202 with a job to poll at
+`GET /v1/plan-jobs/{id}` (by the account that started it). After the list changed,
+`POST /v1/plans/{id}/recompute` keeps what still holds (`incremental`) or computes anew
+(`full`), always in the current fleet data of the vehicle. `suggestions`, `items`, `what-fits` and
+`minimal-changes` under a plan, and `POST /v1/rental`, show only what the validator accepted
+(ADR-0030). Tests inject a faulty engine with `create_app(planner=...)`.
 
 ## Conventions
 

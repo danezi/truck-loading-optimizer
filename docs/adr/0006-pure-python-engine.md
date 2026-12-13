@@ -72,6 +72,11 @@ recalculation, and/or the native kernel above) is a new ADR due before the Phase
 The benchmark load lists are synthetic crate mixes on the vehicle of the golden scenario
 `semi-trailer-pallets`.
 
+**Update in P1.30 (2026-12-13):** a minor change is now an incremental recalculation with the
+validator's re-check, about 2.5 s for 300 units (OP-03 met on the development machine,
+ADR-0030). A full computation of 300 units still takes several minutes (OP-01, OP-02 missed):
+the follow-up decision remains due before the Phase 1 gate.
+
 ## More Information
 
 Specification §6.3 (algorithms), §6.4 (OP-01 to OP-03) and §10.1 (technology recommendations).

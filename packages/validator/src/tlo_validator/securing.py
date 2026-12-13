@@ -32,6 +32,8 @@ flagged as unverified (risk R1). The result is decision support (AR-07).
 
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
@@ -43,7 +45,7 @@ from tlo_domain.vehicle import BodyCertification, BodyType, Vehicle
 
 from tlo_validator.axles import unit_centre_of_gravity
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
-from tlo_validator.stacking import Rect, _intersection, _touching_below, _Unit
+from tlo_validator.stacking import Rect, _below_map, _intersection, _Unit
 
 __all__ = [
     "STANDARD_GRAVITY_M_S2",
@@ -156,7 +158,38 @@ def _violation(code: ViolationCode, message: str, unit_ids: tuple[str, ...] = ()
 
 
 def _overlap(a: Extent, b: Extent, axis: int) -> bool:
-    return min(a.high[axis], b.high[axis]) - max(a.low[axis], b.low[axis]) > TOLERANCE_CM
+    # Called for every pair of units: conditional expressions instead of min()/max() calls.
+    ah, bh, al, bl = a.high[axis], b.high[axis], a.low[axis], b.low[axis]
+    return (ah if ah < bh else bh) - (al if al > bl else bl) > TOLERANCE_CM
+
+
+#: Grid cell for finding the boxes that overlap a box across and in height (cm): a coarse grid
+#: so that a box is compared with its neighbours only, not with every box of the plan.
+_CELL_CM: Final = 50.0
+
+
+def _facing_lists(boxes: Sequence[Extent], across: int) -> list[list[int]]:
+    """For each box, the indexes of the other boxes overlapping it across and in height.
+
+    Two boxes that overlap on both axes share a point of the plane (across, height), so they
+    share a grid cell; only boxes of shared cells are compared. The lists are in box order.
+    """
+
+    def cells(box: Extent) -> list[tuple[int, int]]:
+        a0, a1 = (math.floor(box.low[across] / _CELL_CM), math.floor(box.high[across] / _CELL_CM))
+        z0, z1 = math.floor(box.low[2] / _CELL_CM), math.floor(box.high[2] / _CELL_CM)
+        return [(a, z) for a in range(a0, a1 + 1) for z in range(z0, z1 + 1)]
+
+    grid: dict[tuple[int, int], list[int]] = {}
+    for index, box in enumerate(boxes):
+        for cell in cells(box):
+            grid.setdefault(cell, []).append(index)
+    found = []
+    for index, box in enumerate(boxes):
+        near = sorted({j for cell in cells(box) for j in grid[cell]})
+        found.append([j for j in near if j != index and _overlap(box, boxes[j], across)
+                      and _overlap(box, boxes[j], 2)])  # fmt: skip
+    return found
 
 
 def _value(field: SourcedValue | None) -> float | None:
@@ -262,6 +295,7 @@ class _Chains:
         self._headboard = headboard_gap_cm
         self._held: dict[tuple[str, Direction], bool] = {}
         self._contacts: dict[tuple[str, Direction], list[_Placed]] = {}
+        self._facing: dict[int, dict[str, list[_Placed]]] = {}
 
     def at_wall(self, unit: _Placed, direction: Direction) -> bool:
         """True if the unit touches a rigid wall in ``direction``."""
@@ -274,11 +308,15 @@ class _Chains:
         key = (unit.label, direction)
         if key not in self._contacts:
             across = 1 - _AXIS[direction][0]
-            self._contacts[key] = [
-                o for o in self._units
-                if o is not unit and _touching(unit.box, o.box, direction)
-                and _overlap(unit.box, o.box, across) and _overlap(unit.box, o.box, 2)
-            ]  # fmt: skip
+            # Overlap across and in height is the same for both directions of an axis.
+            by_label = self._facing.get(across)
+            if by_label is None:
+                lists = _facing_lists([u.box for u in self._units], across)
+                by_label = self._facing[across] = {
+                    u.label: [self._units[j] for j in near]
+                    for u, near in zip(self._units, lists, strict=True)}  # fmt: skip
+            facing = by_label[unit.label]
+            self._contacts[key] = [o for o in facing if _touching(unit.box, o.box, direction)]
         return self._contacts[key]
 
     def held(self, unit: _Placed, direction: Direction) -> bool:
@@ -316,14 +354,14 @@ class _Chains:
 # --- tipping (AR-04) ------------------------------------------------------------------------
 
 
-def _support(unit: _Unit, units: list[_Unit]) -> Rect | None:
+def _support(unit: _Unit, below: list[_Unit]) -> Rect | None:
     """The rectangle the unit can tip about: its bearing base, or that part on the units below."""
     base = unit.bearing_base()
     if unit.on_floor:
         return base
     parts = []
-    for below in _touching_below(unit, units):
-        face = below.bearing_face()
+    for lower in below:
+        face = lower.bearing_face()
         part = _intersection(base, face) if face is not None else None
         if part is not None:
             parts.append(part)
@@ -371,11 +409,11 @@ def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> li
         return [_violation(ViolationCode.TIPPING,
                            "tipping cannot be checked: the rule set needs forward_g, rearward_g "
                            "and sideways_tipping_g (AR-01, DM-03)")]  # fmt: skip
-    units = [p.unit for p in placed]
+    below_of = _below_map([p.unit for p in placed])
     found = []
     for item in placed:
         unit = item.unit
-        support = _support(unit, units)
+        support = _support(unit, below_of[unit.label])
         if support is None:
             continue
         height = item.centre[2] - unit.box.low[2]
@@ -429,8 +467,9 @@ def _check_walls(plan: LoadPlan, placed: list[_Placed], chains: _Chains, rules: 
     units = [p.unit for p in placed]
     by_label = {p.label: p for p in placed}
     carried: dict[str, list[str]] = {p.label: [] for p in placed}
+    below_of = _below_map(units)
     for upper in units:
-        for lower in _touching_below(upper, units):
+        for lower in below_of[upper.label]:
             carried[lower.label].append(upper.label)
     found = []
     for direction, c in sliding.items():
@@ -499,12 +538,15 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     limits = plan.vehicle.interior.as_tuple()
     gaps = []
     seen: set[tuple[str, str, int]] = set()
+    # Overlap across and in height is the same for both directions of an axis: computed once.
+    facing_of: dict[int, list[list[int]]] = {}
     order = sorted(_AXIS.items(), key=lambda item: -item[1][1])  # positive directions first
     for direction, (axis, sign) in order:
-        for box in boxes:
-            across = 1 - axis
-            facing = [o for o in boxes if o.label != box.label and _overlap(box, o, across)
-                      and _overlap(box, o, 2)]  # fmt: skip
+        across = 1 - axis
+        if across not in facing_of:
+            facing_of[across] = _facing_lists(boxes, across)
+        for index, box in enumerate(boxes):
+            facing = [boxes[j] for j in facing_of[across][index]]
             if sign > 0:
                 ahead = [(o.low[axis] - box.high[axis], o.label) for o in facing
                          if o.low[axis] >= box.high[axis] - TOLERANCE_CM]  # fmt: skip
