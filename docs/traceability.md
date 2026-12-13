@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 88 of 172 |
 | Must-have requirements with a test | 75 of 109 |
-| Must-have requirements due now | 70 |
+| Must-have requirements due now | 72 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -154,7 +154,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | AS-03 | Follow-up questions when data is missing | M | 2 |  | `services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai |
 | AS-04 | Explain results: 'why is this item not loaded?', 'what must be removed to add X?' | S | 2 |  | - |
 | AS-05 | Multilingual (at least French, German, English, Polish, Romanian, Turkish) and voice control at the dock | S | 2 |  | - |
-| AS-06 | Degraded mode without AI: every action remains possible through forms | M | 1 |  | `services/api/tests/test_ai.py` test_a_slow_or_failing_port_becomes_unavailable_in_time<br>`services/api/tests/test_ai.py` test_every_assistant_function_has_a_form_route_in_the_api<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_when_the_ai_fails<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_with_ai_switched_off<br>`services/api/tests/test_ai.py` test_hung_calls_fill_the_ai_slots_and_further_calls_are_refused_at_once<br>`services/api/tests/test_ai.py` test_without_ai_the_status_says_so_and_the_assistant_answers_503 |
+| AS-06 | Degraded mode without AI: every action remains possible through forms | M | 1 | yes | `services/api/tests/test_ai.py` test_a_slow_or_failing_port_becomes_unavailable_in_time<br>`services/api/tests/test_ai.py` test_every_assistant_function_has_a_form_route_in_the_api<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_when_the_ai_fails<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_with_ai_switched_off<br>`services/api/tests/test_ai.py` test_hung_calls_fill_the_ai_slots_and_further_calls_are_refused_at_once<br>`services/api/tests/test_ai.py` test_without_ai_the_status_says_so_and_the_assistant_answers_503 |
 | AP-01 | Record manual corrections to plans (move, rotate, refuse) with their reason | M | 3 |  | - |
 | AP-02 | Adjust the score function weights from these corrections, validated by an expert before production | S | 3 |  | - |
 | AP-03 | Imitation learning on plans made by experts, used to propose variants | C | 3 |  | - |
@@ -186,7 +186,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | PD-03 | Record of processing, data processing agreement (GDPR art. 28), configurable retention periods | M | 2 |  | - |
 | IA-01 | Optimise the load, not the people: indicators aggregated per dock or site, no individual ranking of workers | M | 2 |  | - |
 | IA-02 | Individual indicators only after a prior legal analysis and informing the staff representatives | M | 2 |  | - |
-| IA-03 | Transparency: users know when they talk to an AI and which data comes from an AI estimate | M | 1 |  | `services/api/tests/test_ai.py` test_a_photo_measurement_is_an_estimate_and_checked_when_unsure<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_with_ai_switched_off<br>`services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai<br>`services/api/tests/test_ai.py` test_values_from_the_assistant_are_marked_as_ai_estimates |
+| IA-03 | Transparency: users know when they talk to an AI and which data comes from an AI estimate | M | 1 | yes | `services/api/tests/test_ai.py` test_a_photo_measurement_is_an_estimate_and_checked_when_unsure<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_with_ai_switched_off<br>`services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai<br>`services/api/tests/test_ai.py` test_values_from_the_assistant_are_marked_as_ai_estimates |
 | IA-04 | Train users in the use of AI (AI literacy obligation) | S | 2 |  | - |
 | ER-01 | Usable with gloves: touch targets of at least 44 px, high contrast, readable in sunlight and in a dark dock | M | 1 |  | - |
 | ER-02 | A new user makes a simple plan without training in under 10 minutes (user test) | M | 1 |  | - |
