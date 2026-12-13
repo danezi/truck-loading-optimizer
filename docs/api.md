@@ -11,11 +11,13 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | Method | Path | Summary |
 | --- | --- | --- |
 | GET | `/health` | Report that the API is up |
+| GET | `/v1/ai/status` | Tell which AI features are available |
 | GET | `/v1/articles` | List the articles |
 | POST | `/v1/articles` | Create an article |
 | GET | `/v1/articles/{article_id}` | Read an article |
 | PUT | `/v1/articles/{article_id}` | Replace an article |
 | POST | `/v1/articles/{article_id}/archive` | Archive an article |
+| POST | `/v1/assistant/messages` | Ask the assistant |
 | POST | `/v1/auth/login` | Sign in with a local account |
 | POST | `/v1/auth/logout` | End the current session |
 | GET | `/v1/auth/me` | Show the signed-in account and its roles |

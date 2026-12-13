@@ -42,6 +42,30 @@
         "title": "AdrClass",
         "type": "string"
       },
+      "AiStatus": {
+        "description": "Which AI features the interface may offer; the forms are always there (AS-06).\n\n``vision`` stays false until the API serves photo measurement (P2.05), even with a vision\nadapter configured: the interface offers only what it can use.",
+        "properties": {
+          "assistant": {
+            "title": "Assistant",
+            "type": "boolean"
+          },
+          "notice": {
+            "default": "Proposed by an AI assistant. Check every value before you confirm it; the load plan is always computed and checked by the engine and the validator.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "vision": {
+            "title": "Vision",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assistant",
+          "vision"
+        ],
+        "title": "AiStatus",
+        "type": "object"
+      },
       "Article": {
         "additionalProperties": false,
         "description": "One kind of load unit with everything the rules need (MA-01 to MA-07).\n\nExample:\n    >>> carton = Article(\n    ...     reference=\"C-4030\",\n    ...     designation=\"Moving box\",\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ...     gross_mass_kg=12,\n    ... )\n    >>> carton.bounding_box().volume_cm3\n    96000.0",
@@ -273,6 +297,65 @@
           "article"
         ],
         "title": "ArticleOut",
+        "type": "object"
+      },
+      "AssistantOut": {
+        "description": "The assistant's proposals; none is applied before the user confirms it (AS-02, IA-03).",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "ai_generated": {
+            "default": true,
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "notice": {
+            "default": "Proposed by an AI assistant. Check every value before you confirm it; the load plan is always computed and checked by the engine and the validator.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedCall"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "truncated": {
+            "default": false,
+            "description": "The message or the questions were cut to their limits",
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model",
+          "message",
+          "actions",
+          "rejected",
+          "questions"
+        ],
+        "title": "AssistantOut",
         "type": "object"
       },
       "BagShape": {
@@ -2681,6 +2764,29 @@
         "title": "Me",
         "type": "object"
       },
+      "Message": {
+        "additionalProperties": false,
+        "description": "One sentence for the assistant.",
+        "properties": {
+          "language": {
+            "default": "en",
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
       "NewUser": {
         "additionalProperties": false,
         "description": "An account to create in the administrator's tenant.",
@@ -3419,6 +3525,45 @@
         "title": "ProposalOut",
         "type": "object"
       },
+      "ProposedAction": {
+        "description": "A validated call, shown to the user for confirmation; never applied by the API (AS-02).",
+        "properties": {
+          "ai_estimated": {
+            "default": [],
+            "description": "Fields whose values are an AI estimate (IA-03)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ai Estimated",
+            "type": "array"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "form_route": {
+            "title": "Form Route",
+            "type": "string"
+          },
+          "function": {
+            "title": "Function",
+            "type": "string"
+          },
+          "requires_confirmation": {
+            "default": true,
+            "title": "Requires Confirmation",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "function",
+          "arguments",
+          "form_route"
+        ],
+        "title": "ProposedAction",
+        "type": "object"
+      },
       "Provenance": {
         "additionalProperties": false,
         "description": "What computed the plan, so that it can be recomputed identically (OP-05, QL-03).\n\n``objective`` and ``parameters`` record the optimisation settings (CA-04); the parameter\nmodel itself is defined with the rule sets (P1.06). Parameters are sorted by name.",
@@ -3551,6 +3696,27 @@
           "validation"
         ],
         "title": "RefusedOut",
+        "type": "object"
+      },
+      "RejectedCall": {
+        "description": "A call refused by the schema; the user sees that a proposal was dropped and why.",
+        "properties": {
+          "function": {
+            "maxLength": 100,
+            "title": "Function",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "function",
+          "reason"
+        ],
+        "title": "RejectedCall",
         "type": "object"
       },
       "RentalOut": {
@@ -5093,6 +5259,133 @@
         ]
       }
     },
+    "/v1/ai/status": {
+      "get": {
+        "description": "``false`` when a feature is switched off or has no adapter: show the forms only.",
+        "operationId": "status_v1_ai_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tell which AI features are available",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/v1/articles": {
       "get": {
         "description": "The tenant's articles; archived ones only on request (MA-01).",
@@ -5803,6 +6096,136 @@
         "summary": "Archive an article",
         "tags": [
           "articles"
+        ]
+      }
+    },
+    "/v1/assistant/messages": {
+      "post": {
+        "description": "Proposed actions for one sentence, validated and waiting for confirmation (AS-02).\n\nOnly the sentence and the language go to the assistant (threat T14).",
+        "operationId": "ask_v1_assistant_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Message"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "description": "AI unavailable (``ai_unavailable``): use the forms"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ask the assistant",
+        "tags": [
+          "assistant"
         ]
       }
     },
