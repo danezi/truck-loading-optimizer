@@ -27,6 +27,8 @@ from tlo_domain.data_quality import Finding, check_load_list
 from tlo_domain.load_list import LoadList
 
 from tlo_api import __version__
+from tlo_api.ai.ports import AiGuard, AssistantPort, Disabled, VisionPort
+from tlo_api.ai.routes import router as ai_router
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.principal import Principal, Role
 from tlo_api.auth.routes import router as auth_router
@@ -84,6 +86,8 @@ def create_app(
     *,
     engine: Engine | None = None,
     planner: Planner | None = None,
+    assistant: AssistantPort | None = None,
+    vision: VisionPort | None = None,
 ) -> FastAPI:
     """Build the FastAPI application.
 
@@ -96,6 +100,9 @@ def create_app(
             ``None``. Without either, authentication answers 503.
         planner: The engine behind the plan routes; the real engine when ``None`` (tests
             inject a faulty one to prove that the validator catches it).
+        assistant: The assistant adapter; used only when ``TLO_AI_ENABLED`` is true, else
+            (and when ``None``) the assistant is off and the forms are the only way (AS-06).
+        vision: The photo measurement adapter, under the same rule.
 
     Returns:
         The configured application.
@@ -107,6 +114,7 @@ def create_app(
     configure_logging(settings.log_level.value)
     hidden = settings.env is Environment.PRODUCTION
     jobs = Jobs(settings.plan_workers, settings.plan_max_pending)
+    ai_guard = AiGuard(settings.ai_max_concurrent)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -115,6 +123,7 @@ def create_app(
             yield
         finally:
             jobs.shutdown()
+            ai_guard.shutdown()
 
     app = FastAPI(title="Truck Loading Optimizer API", version=__version__, responses=_ERRORS,
                   docs_url=None if hidden else "/docs", redoc_url=None if hidden else "/redoc",
@@ -128,6 +137,12 @@ def create_app(
     app.state.planner = planner or Planner()
     app.state.jobs = jobs
     app.state.plan_wait_s = settings.plan_wait
+    # AI only when switched on and given an adapter; otherwise degraded mode (AS-06, ADR-0031).
+    off = Disabled()
+    app.state.assistant = assistant if settings.ai_enabled and assistant is not None else off
+    app.state.vision = vision if settings.ai_enabled and vision is not None else off
+    app.state.ai_timeout_s = settings.ai_timeout
+    app.state.ai_guard = ai_guard
     app.state.search_budget_s = settings.plan_search_budget_s
     app.state.auth = (AuthService(engine, ttl_s=settings.session_ttl_s,
                                   max_failures=settings.login_max_failures,
@@ -164,4 +179,5 @@ def create_app(
     app.include_router(fleet_router)
     app.include_router(lists_router)
     app.include_router(plans_router)
+    app.include_router(ai_router)
     return app

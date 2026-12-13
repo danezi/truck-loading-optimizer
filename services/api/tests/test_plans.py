@@ -127,12 +127,12 @@ class Tenant:
     """A tenant with an administrator, a client and a way to add users."""
 
     def __init__(self, engines: tuple[Engine, Engine], planner: Planner | None = None,
-                 **settings: Any) -> None:  # fmt: skip
+                 ports: dict[str, Any] | None = None, **settings: Any) -> None:  # fmt: skip
         owner, api = engines
         self.password = secrets.token_urlsafe(18)
         self.id = create_tenant(owner, "Acme", "admin", self.password)
         config = Settings(env=Environment.TEST, login_rate_per_min=1000, **settings)
-        self.client = TestClient(create_app(config, engine=api, planner=planner),
+        self.client = TestClient(create_app(config, engine=api, planner=planner, **(ports or {})),
                                  raise_server_exceptions=False)  # fmt: skip
         self.admin = self.sign_in("admin")
 

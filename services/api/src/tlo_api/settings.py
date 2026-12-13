@@ -22,6 +22,9 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_PLAN_MAX_PENDING`` | ``8`` | Computations queued or running before 503, 1 to 1000 |
 | ``TLO_PLAN_WAIT_S`` | ``20`` | Wait before answering 202 (s), below the timeout; see plan_wait |
 | ``TLO_PLAN_SEARCH_BUDGET_S`` | ``30`` | Time budget of the improvement search (s), 1 to 3600 |
+| ``TLO_AI_ENABLED`` | ``false`` | Offer the AI assistant and photo measurement (ADR-0031) |
+| ``TLO_AI_TIMEOUT_S`` | ``15`` | Longest wait for an AI answer (s), 1 to 60, below the timeout |
+| ``TLO_AI_MAX_CONCURRENT`` | ``4`` | AI calls at once (503 ``ai_unavailable`` beyond), 1 to 64 |
 """
 
 from __future__ import annotations
@@ -78,12 +81,28 @@ class Settings(BaseModel):
     plan_max_pending: Annotated[int, Field(ge=1, le=1000)] = 8
     plan_wait_s: Annotated[float, Field(ge=0, le=300)] | None = None
     plan_search_budget_s: Annotated[float, Field(ge=1, le=3600)] = 30.0
+    ai_enabled: bool = False
+    ai_timeout_s: Annotated[float, Field(ge=1, le=60)] | None = None
+    ai_max_concurrent: Annotated[int, Field(ge=1, le=64)] = 4
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:
         if self.plan_wait_s is not None and self.plan_wait_s >= self.request_timeout_s:
             raise ValueError("plan_wait_s must be below request_timeout_s")
+        if self.ai_timeout_s is not None and self.ai_timeout_s >= self.request_timeout_s:
+            raise ValueError("ai_timeout_s must be below request_timeout_s")
         return self
+
+    @property
+    def ai_timeout(self) -> float:
+        """How long a request waits for an AI answer before the forms-only answer (s).
+
+        ``ai_timeout_s`` when set; else 15 s, or two thirds of a shorter request timeout, so
+        that the client gets ``ai_unavailable`` rather than a request timeout.
+        """
+        if self.ai_timeout_s is not None:
+            return self.ai_timeout_s
+        return min(15.0, self.request_timeout_s * 2 / 3)
 
     @property
     def plan_wait(self) -> float:

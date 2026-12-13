@@ -24,7 +24,8 @@ flowchart TB
 ```
 
 AI services are optional: when they are unavailable TLO keeps working in a degraded mode, and
-their output is always a proposal that the user confirms.
+their output is always a proposal that the user confirms. They sit behind ports in the API
+(see [AI assistant and vision](ai.md), ADR-0031).
 
 ## Containers
 

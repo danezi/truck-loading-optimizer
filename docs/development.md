@@ -60,8 +60,10 @@ The API reads `TLO_*` environment variables at start-up and refuses unknown or i
 `TLO_MAX_CONCURRENT_REQUESTS` (default 32), `TLO_DATABASE_URL` (a secret), `TLO_SESSION_TTL_S`
 (default 8 h), `TLO_LOGIN_MAX_FAILURES` (default 5) and `TLO_LOGIN_LOCK_S` (default 15 min);
 for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
-`TLO_PLAN_WAIT_S` (default 20, or two thirds of a shorter request timeout; a set value must be below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S`
-(default 30). Logs are JSON lines without bodies, query strings or client addresses.
+`TLO_PLAN_WAIT_S` (default 20, or two thirds of a shorter request timeout; a set value must be
+below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S` (default 30); for AI `TLO_AI_ENABLED`
+(default false: forms only), `TLO_AI_TIMEOUT_S` (default 15, below the request timeout) and
+`TLO_AI_MAX_CONCURRENT` (default 4). Logs are JSON lines without bodies, query strings or client addresses.
 
 ## Database
 
