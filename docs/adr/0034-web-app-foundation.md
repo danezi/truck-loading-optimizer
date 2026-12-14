@@ -38,6 +38,8 @@ The step's acceptance criteria:
 
 ## Decision Outcome
 
+Chosen option: "React Router, i18next and an openapi-fetch client generated from the schema".
+
 - **React Router**, with one route table (`src/app/routes.tsx`) used by the browser router and
   by the tests (memory router). TanStack Router types its routes more strictly, but its
   file-based setup brings a code generator for a handful of pages. The choice can be revisited
