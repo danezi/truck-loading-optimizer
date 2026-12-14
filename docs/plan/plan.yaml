@@ -979,9 +979,9 @@ steps:
       - Estimated values and the decision-support notice are visible
     requirement_ids: [DO-01, SI-03, AR-07, DO-03]
     depends_on: [P1.30, P1.15]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-14
+    pr: 53
 
   - id: P1.33
     phase: 1

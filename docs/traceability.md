@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 1 |
 | Requirements with at least one test | 91 of 172 |
 | Must-have requirements with a test | 77 of 109 |
-| Must-have requirements due now | 72 |
+| Must-have requirements due now | 74 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -58,13 +58,13 @@ has no test. See [testing](testing.md#requirement-traceability).
 | CA-08 | 'Loading in progress' mode: recompute the rest when reality departs from the plan | S | 3 |  | - |
 | SI-01 | Interactive 3D view (rotate, zoom, section, view from the doors) | M | 1 |  | - |
 | SI-02 | Step-by-step playback: play, pause, forward, back, speed | M | 1 |  | - |
-| SI-03 | Text and visual instruction per item: position, orientation, support, securing | M | 1 |  | `services/api/tests/test_documents.py` test_a_unit_on_top_names_the_steps_it_rests_on<br>`services/api/tests/test_documents.py` test_every_placed_unit_is_listed_in_loading_order_with_position_and_orientation<br>`services/api/tests/test_documents.py` test_the_reference_plan_prints_as_the_accepted_golden_text |
+| SI-03 | Text and visual instruction per item: position, orientation, support, securing | M | 1 | yes | `services/api/tests/test_documents.py` test_a_unit_on_top_names_the_steps_it_rests_on<br>`services/api/tests/test_documents.py` test_every_placed_unit_is_listed_in_loading_order_with_position_and_orientation<br>`services/api/tests/test_documents.py` test_the_reference_plan_prints_as_the_accepted_golden_text |
 | SI-04 | Colours by stop, by type or by fragility | M | 1 |  | - |
 | SI-05 | Centre of gravity and axle loads updated at every step | M | 1 |  | - |
 | SI-06 | Manual editing (move, rotate, exclude an item) with immediate rule checking | S | 2 |  | - |
 | SI-07 | Scan validation: the loader scans an item and the system shows its place | S | 2 |  | - |
 | SI-08 | Simulate unloading stop by stop | C | 2 |  | - |
-| DO-01 | PDF load plan (views, ordered list, instructions) | M | 1 |  | `services/api/tests/test_documents.py` test_every_placed_unit_is_listed_in_loading_order_with_position_and_orientation<br>`services/api/tests/test_documents.py` test_the_api_prints_a_plan_for_its_readers_only<br>`services/api/tests/test_documents.py` test_the_longest_allowed_texts_still_fit_on_the_pages<br>`services/api/tests/test_documents.py` test_the_reference_plan_prints_as_the_accepted_golden_text<br>`services/api/tests/test_documents.py` test_the_same_plan_always_gives_the_same_pdf_bytes<br>`services/api/tests/test_documents.py` test_user_text_is_printed_as_text_never_as_markup |
+| DO-01 | PDF load plan (views, ordered list, instructions) | M | 1 | yes | `services/api/tests/test_documents.py` test_every_placed_unit_is_listed_in_loading_order_with_position_and_orientation<br>`services/api/tests/test_documents.py` test_the_api_prints_a_plan_for_its_readers_only<br>`services/api/tests/test_documents.py` test_the_longest_allowed_texts_still_fit_on_the_pages<br>`services/api/tests/test_documents.py` test_the_reference_plan_prints_as_the_accepted_golden_text<br>`services/api/tests/test_documents.py` test_the_same_plan_always_gives_the_same_pdf_bytes<br>`services/api/tests/test_documents.py` test_user_text_is_printed_as_text_never_as_markup |
 | DO-02 | Load distribution plan (according to VDI 2700 sheet 4) | M | 1 |  | - |
 | DO-03 | Securing instructions: recommended means, indicative number of straps, blocking zones | S | 1 |  | `services/api/tests/test_documents.py` test_securing_hints_are_translated_and_no_strap_count_is_claimed<br>`services/api/tests/test_documents.py` test_the_reference_plan_prints_as_the_accepted_golden_text |
 | DO-04 | End-of-loading photos, driver and dock supervisor signatures | S | 2 |  | - |
