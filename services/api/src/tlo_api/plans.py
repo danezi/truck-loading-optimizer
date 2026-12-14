@@ -30,7 +30,7 @@ from typing import Annotated, Any, Final, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from sqlalchemy import Engine
 from tlo_domain.base import Label
@@ -47,6 +47,9 @@ from tlo_api.auth.deps import Requires
 from tlo_api.auth.principal import Principal, Role
 from tlo_api.db.repository import NotFoundError, PlanRecord, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
+from tlo_api.documents.content import NotDocumentableError, plan_document
+from tlo_api.documents.pdf import DocumentLayoutError, render_pdf
+from tlo_api.documents.texts import Language
 from tlo_api.errors import ApiError, ErrorBody
 from tlo_api.planning import (
     DEFAULT_RULE_SETS,
@@ -499,6 +502,57 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
                        validation=list(checked.findings))  # fmt: skip
 
     return await _answer(request, principal, work)
+
+
+_PDF: Final[dict[int | str, dict[str, Any]]] = {
+    200: {"content": {"application/pdf": {}}, "description": "The load plan document"},
+    409: {"model": ErrorBody, "description": "The validator refused the plan: no document"},
+    503: {"model": ErrorBody, "description": "Busy or not ready in time: retry later"},
+}
+
+
+@router.get("/plans/{plan_id}/document.pdf", tags=["plans"], summary="Print a plan as PDF",
+            response_class=Response, responses=_PDF)  # fmt: skip
+async def plan_pdf(plan_id: uuid.UUID, request: Request, principal: Reader,
+                   language: Language = Language.EN) -> Response:  # fmt: skip
+    """The load plan document as a PDF (DO-01, SI-03, DO-03, AR-07).
+
+    The validator checks the plan again first: a refused plan is never printed (409); an
+    incomplete one says so on the first page. Every page carries the decision-support notice.
+    The document is rendered on the worker pool; if it is not ready within the wait, the answer
+    is 503 with ``Retry-After`` (a document is not kept for polling).
+    """
+    engine = _engine(request)
+
+    def work() -> bytes:
+        with _repository(engine, principal) as repo:
+            record = _plan(repo, principal, plan_id, write=False)
+        checked = check(record.plan, rules_for(rules_of(record.plan)))
+        if checked.status.value != record.status:
+            # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
+            raise ApiError(409, "conflict", "the plan's stored status is out of date: "
+                           "compute it again")  # fmt: skip
+        try:
+            return render_pdf(plan_document(checked, language))
+        except NotDocumentableError:
+            raise _not_printable() from None
+        except DocumentLayoutError:
+            raise ApiError(409, "conflict", "the plan cannot be laid out as a document") from None
+
+    jobs: Jobs = request.app.state.jobs
+    wait_s: float = request.app.state.plan_wait_s
+    _, pdf = await jobs.run(principal.tenant_id, principal.user_id, work, wait_s, keep=False)
+    if pdf is None:
+        raise ApiError(503, "service_unavailable", "the document is not ready yet; retry later",
+                       headers={"Retry-After": "5"})  # fmt: skip
+    return Response(content=pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="load-plan-{plan_id}.pdf"',
+        "Cache-Control": "no-store",
+    })  # fmt: skip
+
+
+def _not_printable() -> ApiError:
+    return ApiError(409, "conflict", "the validator refused this plan: it cannot be printed")
 
 
 @router.post("/plans/{plan_id}/recompute", tags=["plans"], status_code=201,

@@ -62,6 +62,17 @@ purpose: tall units (a fridge, a washing machine, pallets over about 1.4 m) are 
 tipping because the engine does not plan securing yet, and cartons stack little because the
 strength factors of the specification are conservative (about 3 % of the BCT; ADR-0013).
 
+### Golden PDF text
+
+`services/api/tests/test_documents.py` renders the PDF of `truck-7t5-mixed` and compares its
+extracted text (pypdf) with `services/api/tests/golden/truck-7t5-mixed-en.txt`. The same tests
+render every language twice and compare bytes. They check that each placed unit appears once,
+in loading order, with its position and orientation, and that the estimated marks and the
+notice are on every page. Accept a deliberate change of the document (or a new engine version,
+which is printed in the summary) with
+`UPDATE_GOLDEN=1 uv run pytest services/api/tests/test_documents.py`, and review the diff of the
+golden file.
+
 ## Benchmarks
 
 `make bench` (`tools/bench/benchmark.py`) times the engine on a semi-trailer:

@@ -38,3 +38,4 @@ a safety rule needs a new ADR.
 | [0029](0029-load-list-import.md) | Load list import: one path for files and manual entry, strict limits | accepted |
 | [0030](0030-plan-api-and-recalculation.md) | Plan API: validation before anything is shown, background jobs, incremental recalculation | accepted |
 | [0031](0031-ai-ports.md) | AI behind ports: proposals only, a strict function schema, forms always available | accepted |
+| [0032](0032-pdf-load-plan.md) | PDF load plan: reportlab in invariant mode, built from a checked plan only | accepted |

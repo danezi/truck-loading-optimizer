@@ -130,6 +130,12 @@ computation longer than `TLO_PLAN_WAIT_S` answers 202 with a job to poll at
 `minimal-changes` under a plan, and `POST /v1/rental`, show only what the validator accepted
 (ADR-0030). Tests inject a faulty engine with `create_app(planner=...)`.
 
+`GET /v1/plans/{id}/document.pdf?language=en|de|fr` prints a plan (DO-01, ADR-0032): two views,
+the loading steps with position, orientation and support, the securing hints, the estimated
+data and the decision-support notice on every page. The validator checks the plan first; a
+refused plan gives 409, never a document. The same plan always gives the same bytes. To add a
+text, add its key in all three languages in `tlo_api.documents.texts` (a test compares them).
+
 ## Conventions
 
 - **Units:** lengths in cm (float), masses in kg, forces in N internally; convert only at the
