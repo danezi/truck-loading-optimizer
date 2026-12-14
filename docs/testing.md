@@ -73,6 +73,11 @@ which is printed in the summary) with
 `UPDATE_GOLDEN=1 uv run pytest services/api/tests/test_documents.py`, and review the diff of the
 golden file.
 
+The golden text also holds the load distribution plan (P1.33): the axis labels, the state of
+the load and the limiting spans. `packages/validator/tests/test_distribution.py` compares the
+curve with hand-calculated lever cases and checks, with Hypothesis, that the curve accepts a
+mass exactly when the plan check does.
+
 ## Benchmarks
 
 `make bench` (`tools/bench/benchmark.py`) times the engine on a semi-trailer:

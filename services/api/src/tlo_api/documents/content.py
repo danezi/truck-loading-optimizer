@@ -4,6 +4,8 @@
 
 - one **step** per placed unit in loading order, with its position, orientation (in words),
   what it rests on and the securing hints for it (SI-03, DO-03);
+- the **load distribution plan** (DO-02): the admissible payload by the position of its centre
+  of gravity, with the load's own centre of gravity in full and after each stop (RE-01);
 - the units **not loaded** with their reason (CA-06);
 - the **estimated or missing data** (DM-02) and the validator's warnings;
 - the **decision-support notice** (AR-07), always.
@@ -17,20 +19,28 @@ Example:
 
 from __future__ import annotations
 
+import dataclasses
 from collections import Counter
 from dataclasses import dataclass
 from typing import Final
 
 from tlo_domain.load_list import Priority
 from tlo_domain.plan import LoadPlan, Placement, Severity, ViolationCode
+from tlo_domain.vehicle import SupportKind, TareSource, VehicleKind
+from tlo_validator.axles import load_states
+from tlo_validator.distribution import (
+    DistributionPoint,
+    LoadDistribution,
+    NotComputableError,
+)
 from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.securing import Hint
 
 from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.planning import Checked, PlanStatus
 
-__all__ = ["Box2", "NotDocumentableError", "PlanDocument", "Step", "Unloaded", "number",
-           "plan_document"]  # fmt: skip
+__all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
+           "StatePoint", "Step", "Unloaded", "number", "plan_document"]  # fmt: skip
 
 #: Two faces closer than this touch (cm): the validator's own tolerance, so that "rests on"
 #: names the supports the validator judged.
@@ -89,6 +99,76 @@ class Box2:
 
 
 @dataclass(frozen=True)
+class StatePoint:
+    """The load's centre of gravity at one moment of the trip, against the plan (DO-02, RE-01).
+
+    Attributes:
+        number: Its mark in the diagram, 1 for the full load.
+        label: ``full load`` or ``after stop ...``, in the document's language.
+        mass_kg: Load on board (kg, high masses).
+        x_cm: Its centre of gravity from the front wall (cm).
+        admissible: The admissible payload range at that position, as text.
+        inside: Whether the load lies inside the admissible area (exact, not read off the curve).
+    """
+
+    number: int
+    label: str
+    mass_kg: float
+    x_cm: float
+    admissible: str
+    inside: bool
+
+
+@dataclass(frozen=True)
+class LimitSpan:
+    """Positions where the same check limits the payload (explainability, CLAUDE.md 2.4).
+
+    Attributes:
+        start_cm: First position of the span (cm).
+        end_cm: Last position of the span (cm).
+        limit: What limits the payload, in the document's language.
+        example: The validator's message at the first position of the span.
+    """
+
+    start_cm: float
+    end_cm: float
+    limit: str
+    example: str
+
+
+@dataclass(frozen=True)
+class Distribution:
+    """The load distribution plan (DO-02, VDI 2700 sheet 4).
+
+    Attributes:
+        length_cm: Length of the cargo space (cm).
+        payload_kg: Payload of the vehicle (kg).
+        supports: ``(label, x_cm)`` of the load carrier's axles, kingpin or coupling.
+        points: The admissible payload along the cargo space.
+        states: The load's centre of gravity, full and after each stop.
+        limits: Which check limits the payload, by span of positions.
+        reason: Why the plan cannot be drawn; then ``points`` is empty.
+        lower: Why the vehicle needs a minimum load somewhere (a validator message), or "".
+        caveats: What the plan does not cover for this vehicle, in the document's language.
+        data: The supports the plan is built from: label, position, empty load, rated load and
+            minimum load, as text.
+        weights: Payload, gross weight, tare and rule sets, as one line of text.
+    """
+
+    length_cm: float
+    payload_kg: float
+    supports: tuple[tuple[str, float], ...]
+    points: tuple[DistributionPoint, ...]
+    states: tuple[StatePoint, ...]
+    limits: tuple[LimitSpan, ...]
+    reason: str | None = None
+    lower: str = ""
+    caveats: tuple[str, ...] = ()
+    data: tuple[tuple[str, str, str, str, str], ...] = ()
+    weights: str = ""
+
+
+@dataclass(frozen=True)
 class PlanDocument:
     """Everything the load plan document shows, already in its language.
 
@@ -108,6 +188,7 @@ class PlanDocument:
         findings: The validator's warnings not already shown as hints.
         boxes: Placed boxes for the views (cm).
         notice: The decision-support notice (AR-07).
+        distribution: The load distribution plan (DO-02).
     """
 
     language: Language
@@ -125,6 +206,7 @@ class PlanDocument:
     findings: tuple[str, ...]
     boxes: tuple[Box2, ...]
     notice: str
+    distribution: Distribution
 
 
 def number(value: float) -> str:
@@ -217,7 +299,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         flags=flags, securing=tuple(t for s in steps for t in hints.get(s.unit_id, ())),
         findings=findings,
         boxes=tuple(Box2(rank[u], low, high, u in estimated) for u, (low, high) in boxes.items()),
-        notice=texts["notice"],
+        notice=texts["notice"], distribution=_distribution(checked, texts),
     )  # fmt: skip
 
 
@@ -270,4 +352,108 @@ def _summary(plan: LoadPlan,
         (texts["fill"], f"{100 * used / (length * width * height):.1f} %"),
         (texts["engine"], f"TLO engine {plan.provenance.engine_version}, "
                           f"seed {plan.provenance.seed}"),
+    )  # fmt: skip
+
+
+def _kg_range(point: DistributionPoint, texts: dict[str, str]) -> str:
+    if point.max_kg is None or point.min_kg is None or point.max_kg <= 0:
+        return texts["distribution.nothing"]
+    return f"{number(point.min_kg)} - {number(point.max_kg)} kg"
+
+
+def _limit_text(point: DistributionPoint, texts: dict[str, str]) -> str:
+    if point.max_kg is None:
+        return texts["distribution.nothing"]
+    code = point.limited_by
+    return texts.get(f"limit.{code.value}", code.value) if code else texts["limit.none"]
+
+
+def _limits(points: tuple[DistributionPoint, ...], texts: dict[str, str]
+            ) -> tuple[LimitSpan, ...]:  # fmt: skip
+    """Consecutive positions limited by the same check, as spans.
+
+    A span ends where the next one starts: the change of limit lies between the two samples.
+    """
+    spans: list[LimitSpan] = []
+    for point in points:
+        limit = _limit_text(point, texts)
+        if spans and spans[-1].limit == limit:
+            spans[-1] = dataclasses.replace(spans[-1], end_cm=point.x_cm)
+        else:
+            if spans:
+                spans[-1] = dataclasses.replace(spans[-1], end_cm=point.x_cm)
+            spans.append(LimitSpan(point.x_cm, point.x_cm, limit, point.detail))
+    return tuple(spans)
+
+
+def _caveats(plan: LoadPlan, texts: dict[str, str]) -> tuple[str, ...]:
+    """What the distribution plan leaves out for this vehicle (said next to it, CLAUDE.md 2.5)."""
+    vehicle, tractor = plan.vehicle, plan.tractor
+    supports = vehicle.supports + (tractor.supports if tractor is not None else ())
+    caveats = []
+    if any(s.liftable for s in supports):
+        caveats.append(texts["caveat.liftable"])
+    if vehicle.kind in (VehicleKind.DRAWBAR_TRAILER, VehicleKind.CENTRE_AXLE_TRAILER):
+        caveats.append(texts["caveat.towing"])
+    if any(s.kind is SupportKind.DRAWBAR_COUPLING for s in vehicle.supports):
+        caveats.append(texts["caveat.coupling"])
+    if not vehicle.supports:
+        caveats.append(texts["caveat.carrier"])
+    tares = [vehicle.weights.tare_source] + ([tractor.tare_source] if tractor else [])
+    if TareSource.ESTIMATED in tares:
+        caveats.append(texts["caveat.tare"])
+    return tuple(caveats)
+
+
+def _data(plan: LoadPlan) -> tuple[tuple[str, str, str, str, str], ...]:
+    """The supports of the vehicle (and the tractor) the plan is built from."""
+    rows = []
+    owners = [("", plan.vehicle.supports)]
+    if plan.tractor is not None:
+        owners.append((f"{plan.tractor.name}: ", plan.tractor.supports))
+    for owner, supports in owners:
+        for s in supports:
+            minimum = [f"{number(s.min_load_kg)} kg"] if s.min_load_kg > 0 else []
+            if s.min_load_fraction is not None:
+                minimum.append(f"{s.min_load_fraction:.0%}")
+            rows.append((owner + s.label, number(s.x_cm),
+                         "-" if s.tare_load_kg is None else number(s.tare_load_kg),
+                         number(s.max_load_kg), ", ".join(minimum) or "-"))  # fmt: skip
+    return tuple(rows)
+
+
+def _distribution(checked: Checked, texts: dict[str, str]) -> Distribution:
+    """The load distribution plan with the load's centre of gravity in every state (DO-02)."""
+    plan = checked.plan
+    vehicle = plan.vehicle
+    weights = vehicle.weights
+    empty = Distribution(vehicle.interior.length_cm, weights.payload_kg, (), (), (), ())
+    if checked.rules is None:
+        return dataclasses.replace(empty, reason=texts["distribution.no_rules"])
+    try:
+        model = LoadDistribution(vehicle, plan.tractor, checked.rules)
+    except NotComputableError as error:
+        return dataclasses.replace(empty, reason=str(error))
+    points = model.curve()
+    estimated = {u for v in plan.violations if v.code is ViolationCode.ESTIMATED_DATA
+                 for u in v.unit_ids}  # fmt: skip
+    states = []
+    for index, state in enumerate(load_states(plan)):
+        label = (texts["state.full"] if state.stop_id is None
+                 else texts["state.after"].format(stop=_stop(plan, state.stop_id)))  # fmt: skip
+        if estimated & set(state.unit_ids):
+            label += f" {texts['state.estimated']}"
+        x = state.centre_of_gravity_cm[0]
+        states.append(StatePoint(index + 1, label, state.mass_kg, x,
+                                 _kg_range(model.point(x), texts),
+                                 model.admits(x, state.mass_kg)))  # fmt: skip
+    rules = ", ".join(checked.rules.components) or f"{checked.rules.id}@{checked.rules.version}"
+    return Distribution(
+        model.length_cm, weights.payload_kg, model.supports, points, tuple(states),
+        _limits(points, texts), None,
+        next((p.lower_detail for p in points if p.lower_detail), ""),
+        _caveats(plan, texts), _data(plan),
+        texts["distribution.weights"].format(
+            payload=number(weights.payload_kg), gross=number(weights.gross_vehicle_weight_kg),
+            tare=number(weights.tare_kg), source=weights.tare_source.value, rules=rules),
     )  # fmt: skip

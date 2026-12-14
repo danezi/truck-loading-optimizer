@@ -167,6 +167,10 @@ A loading rule is a safety rule, so it is added with more care than ordinary cod
 5. **Implement the rule twice, independently:** in `packages/engine` (so plans respect it) and in
    `packages/validator` (so every plan is re-checked). The validator must not reuse engine code;
    only the models of `packages/domain` are shared.
+   A validator check of axle loads or weights goes into `_check_state` in
+   `tlo_validator/axles.py`: the load distribution plan (ADR-0033) runs the same function, so
+   its curve follows the new rule without further code. A rule that is not linear in the
+   payload needs a conservative linear form for the curve (see the coupling cap in ADR-0033).
 6. **Explain refusals:** an item the rule blocks gets a precise reason that names the rule.
 7. **Add or update a golden scenario** in `tests/scenarios/` and document the rule in
    [algorithms](algorithms.md).

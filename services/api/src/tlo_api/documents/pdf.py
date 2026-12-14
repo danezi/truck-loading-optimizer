@@ -4,6 +4,8 @@ Lays out a :class:`~tlo_api.documents.content.PlanDocument` on A4 landscape page
 
 1. title, status, summary and the decision-support notice in a frame;
 2. a top view and a side view of the cargo space with each unit's step number;
+2b. the load distribution plan (DO-02): the admissible payload along the cargo space, the axles
+   and the load's centre of gravity in full and after each stop, flagged when outside;
 3. the loading steps in order (position, orientation, support, securing and data notes);
 4. the units not loaded, the estimated or missing data, the securing hints and the
    validator's warnings.
@@ -17,10 +19,11 @@ characters are shown as ``?``.
 from __future__ import annotations
 
 import io
-from typing import Any, Final
+from math import floor, log10
+from typing import Any, Final, Literal
 from xml.sax.saxutils import escape
 
-from reportlab.graphics.shapes import Drawing, Rect, String
+from reportlab.graphics.shapes import Circle, Drawing, Line, Polygon, PolyLine, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -35,8 +38,9 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from tlo_validator.distribution import conservative_steps
 
-from tlo_api.documents.content import Box2, PlanDocument, number
+from tlo_api.documents.content import Box2, Distribution, PlanDocument, number
 from tlo_api.planning import PlanStatus
 
 __all__ = ["DocumentLayoutError", "render_pdf"]
@@ -124,6 +128,131 @@ def _view(doc: PlanDocument, boxes: list[Box2], axes: tuple[int, int], title: st
     return KeepTogether([Paragraph(_safe(title), style), drawing, Spacer(1, 4 * mm)])
 
 
+_Anchor = Literal["start", "middle", "end"]
+
+
+def _tick(top: float, count: int = 8) -> float:
+    """A round step (1, 2 or 5 times a power of ten) giving at most ``count`` intervals."""
+    raw = top / count
+    magnitude = 10.0 ** floor(log10(raw))
+    return next(f * magnitude for f in (1.0, 2.0, 5.0, 10.0) if f * magnitude >= raw)
+
+
+def _chart(dist: Distribution, t: dict[str, str]) -> Drawing:
+    """The admissible area, the axles and the load's centre of gravity (DO-02)."""
+    width, height = _WIDTH, 70 * mm
+    left, bottom, right, top = 44.0, 30.0, 10.0, 16.0
+    xs = [0.0, dist.length_cm, *(x for _, x in dist.supports), *(p.x_cm for p in dist.states)]
+    x0, x1 = min(xs), max(xs)
+    highest = max([dist.payload_kg, *(p.mass_kg for p in dist.states)])
+    y_step = _tick(highest * 1.05)
+    y1 = y_step * -(-highest * 1.05 // y_step)
+
+    def px(x: float) -> float:
+        return left + (x - x0) / (x1 - x0) * (width - left - right)
+
+    def py(kg: float) -> float:
+        return bottom + kg / y1 * (height - bottom - top)
+
+    def text(x: float, y: float, value: str, anchor: _Anchor = "middle", size: float = 6,
+             color: colors.Color = _MUTED) -> String:  # fmt: skip
+        return String(x, y, _plain(value), fontName="Helvetica", fontSize=size,
+                      fillColor=color, textAnchor=anchor)  # fmt: skip
+
+    drawing = Drawing(width, height)
+    kg = 0.0
+    while kg <= y1 + 1e-9:
+        drawing.add(Line(px(x0), py(kg), px(x1), py(kg), strokeColor=_LINE, strokeWidth=0.3))
+        drawing.add(text(left - 3, py(kg) - 2, number(kg), "end"))
+        kg += y_step
+    x_step = _tick(x1 - x0, 12)
+    x = x_step * -(-x0 // x_step)
+    while x <= x1 + 1e-9:
+        drawing.add(Line(px(x), py(0), px(x), py(0) - 2, strokeColor=_MUTED, strokeWidth=0.5))
+        drawing.add(text(px(x), py(0) - 9, number(x)))
+        x += x_step
+    for edge in (0.0, dist.length_cm):  # the cargo space
+        drawing.add(Line(px(edge), py(0), px(edge), py(y1), strokeColor=_MUTED,
+                         strokeWidth=0.5, strokeDashArray=[2, 2]))  # fmt: skip
+    # The admissible area in conservative steps (never above the limit between samples), one
+    # staircase polygon per run of adjacent segments.
+    runs: list[list[tuple[float, float, float, float]]] = []
+    for step in conservative_steps(dist.points):
+        if runs and runs[-1][-1][1] == step[0]:
+            runs[-1].append(step)
+        else:
+            runs.append([step])
+    for run in runs:
+        upper = [c for start, end, _, high in run for c in (px(start), py(high), px(end), py(high))]
+        lower = [c for start, end, low, _ in reversed(run)
+                 for c in (px(end), py(low), px(start), py(low))]  # fmt: skip
+        drawing.add(Polygon(upper + lower, fillColor=_FILL, strokeColor=None, strokeWidth=0))
+        drawing.add(PolyLine(upper, strokeColor=_INK, strokeWidth=1.2))
+        if any(low > 0 for _, _, low, _ in run):
+            drawing.add(PolyLine(lower, strokeColor=_INK, strokeWidth=0.8,
+                                 strokeDashArray=[3, 2]))  # fmt: skip
+    drawing.add(Line(px(x0), py(0), px(x1), py(0), strokeColor=_INK, strokeWidth=0.8))
+    drawing.add(Line(px(x0), py(0), px(x0), py(y1), strokeColor=_INK, strokeWidth=0.8))
+    for label, x in dist.supports:
+        drawing.add(Polygon([px(x), py(0), px(x) - 4, py(0) - 6, px(x) + 4, py(0) - 6],
+                            fillColor=_INK, strokeColor=None, strokeWidth=0))  # fmt: skip
+        drawing.add(text(px(x), py(0) - 17, label, color=_INK))
+    for state in dist.states:
+        color = _INK if state.inside else _WARN
+        drawing.add(Circle(px(state.x_cm), py(state.mass_kg), 3.2, fillColor=color,
+                           strokeColor=colors.white, strokeWidth=0.6))  # fmt: skip
+        mark = str(state.number) + ("" if state.inside else " !")
+        drawing.add(text(px(state.x_cm) + 5, py(state.mass_kg) + 3, mark, "start", 7, color))
+    drawing.add(text(left, height - 8, t["distribution.y"], "start", 7, _INK))
+    drawing.add(text(px((x0 + x1) / 2), 1, t["distribution.x"], size=7, color=_INK))
+    return drawing
+
+
+def _distribution(dist: Distribution, t: dict[str, str], s: dict[str, ParagraphStyle]
+                  ) -> list[Any]:  # fmt: skip
+    """The load distribution plan section (DO-02, RE-01)."""
+    cell, head = s["cell"], s["head"]
+
+    def p(text: str, style: ParagraphStyle = cell) -> Paragraph:
+        return Paragraph(_safe(text), style)
+
+    title = p(t["distribution"], s["h2"])
+    if dist.reason is not None:
+        return [title, p(t["distribution.none"].format(reason=dist.reason), s["body"])]
+    notes = [p(t["distribution.legend"], s["small"])]
+    if dist.lower:
+        notes.append(p(t["distribution.min"].format(detail=dist.lower), s["small"]))
+    notes += [p(f"- {c}", s["body"]) for c in dist.caveats]
+    story: list[Any] = [KeepTogether([title, _chart(dist, t), Spacer(1, 2 * mm), *notes]),
+                        Spacer(1, 2 * mm)]  # fmt: skip
+    rows: list[list[Any]] = [
+        [
+            p(t[k], head)
+            for k in ("col.step", "col.state", "col.mass", "col.cog", "col.admissible", "col.check")
+        ]
+    ]
+    for state in dist.states:
+        verdict = t["state.inside"] if state.inside else t["state.outside"]
+        rows.append([p(str(state.number)), p(state.label), p(f"{number(state.mass_kg)} kg"),
+                     p(f"{number(state.x_cm)} cm"), p(state.admissible),
+                     p(verdict, cell if state.inside else s["warn"])])  # fmt: skip
+    widths = [12 * mm, 60 * mm, 24 * mm, 28 * mm, 40 * mm]
+    story.append(_table(rows, [*widths, _WIDTH - sum(widths)]))
+    story.append(p(t["limits"], s["h2"]))
+    rows = [[p(t["col.span"], head), p(t["col.limit"], head), p(t["col.example"], head)]]
+    rows += [[p(f"{number(span.start_cm)} - {number(span.end_cm)} cm"), p(span.limit),
+              p(_cut(span.example) or "-")] for span in dist.limits]  # fmt: skip
+    story.append(_table(rows, [34 * mm, 70 * mm, _WIDTH - 104 * mm]))
+    story.append(p(t["distribution.data"], s["h2"]))
+    rows = [[p(t[k], head) for k in ("col.bearing", "col.x", "col.tare_load", "col.max_load",
+                                     "col.min_load")]]  # fmt: skip
+    rows += [[p(v) for v in row] for row in dist.data]
+    if dist.data:
+        story.append(_table(rows, [70 * mm, 30 * mm, 30 * mm, 30 * mm, _WIDTH - 160 * mm]))
+    story.append(p(dist.weights, s["body"]))
+    return story
+
+
 def _table(rows: list[list[Any]], widths: list[float], *, header: bool = True) -> Table:
     table = LongTable(rows, colWidths=widths, repeatRows=1 if header else 0, hAlign="LEFT")
     commands: list[tuple[Any, ...]] = [
@@ -180,6 +309,7 @@ def render_pdf(doc: PlanDocument) -> bytes:
     side = sorted(doc.boxes, key=lambda b: (-b.low[1], b.rank))
     story.append(_view(doc, top, (0, 1), t["view.top"], s["small"]))
     story.append(_view(doc, side, (0, 2), t["view.side"], s["small"]))
+    story += _distribution(doc.distribution, t, s)
     # Loading steps (SI-03).
     story += [p(t["steps"], s["h2"]), p(t["steps.legend"], s["small"]), Spacer(1, 2 * mm)]
     rows: list[list[Any]] = [[p(t[k], head) for k in (
