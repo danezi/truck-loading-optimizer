@@ -14,7 +14,9 @@ repos:
     hooks:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
+        exclude: ^apps/web/src/api/schema\.d\.ts$  # generated, checked by api:check
       - id: end-of-file-fixer
+        exclude: ^apps/web/src/api/schema\.d\.ts$
       - id: mixed-line-ending
         args: [--fix=lf]
       - id: check-yaml
@@ -59,6 +61,7 @@ repos:
         entry: pnpm exec prettier --write --ignore-unknown
         language: system
         files: ^apps/web/
+        exclude: ^apps/web/src/api/schema\.d\.ts$  # the generator formats it itself
         types_or: [ts, tsx, javascript, json, css, html, yaml]
       # Authorship policy: reject co-author trailers and AI attribution in commit messages.
       - id: check-commit-msg

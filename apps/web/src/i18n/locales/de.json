@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Truck Loading Optimizer",
+    "notice": "Ladepläne sind nur eine Entscheidungshilfe: Eine geschulte Person muss jeden Plan und seine Ladungssicherung vor dem Beladen prüfen und freigeben."
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "plans": "Ladepläne",
+    "settings": "Einstellungen"
+  },
+  "plans": {
+    "title": "Ladepläne",
+    "emptyTitle": "Noch kein Ladeplan",
+    "emptyBody": "Berechnete Ladepläne erscheinen hier."
+  },
+  "api": {
+    "checking": "Verbindung zum Server…",
+    "online": "Server verbunden (Version {{version}})",
+    "offline": "Server nicht erreichbar",
+    "offlineDetail": "Pläne berechnen und speichern braucht eine Verbindung; die App versucht es selbst erneut."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache",
+    "units": "Einheiten",
+    "metric": "Metrisch (cm, kg)",
+    "imperial": "Imperial (in, lb)",
+    "theme": "Darstellung",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "Wie das Gerät",
+    "example": "Beispiel: {{length}}, {{mass}}"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "body": "Diese Adresse gibt es nicht.",
+    "back": "Zurück zu den Ladeplänen"
+  },
+  "language": {
+    "en": "English",
+    "de": "Deutsch",
+    "fr": "Français"
+  }
+}

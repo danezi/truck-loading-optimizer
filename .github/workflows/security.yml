@@ -59,6 +59,10 @@ jobs:
         with:
           # Fail on any newly introduced dependency with a known moderate or worse vulnerability.
           fail-on-severity: moderate
+          # Licence gate (T06): a newly added dependency must carry a permissive or font licence.
+          allow-licenses: >-
+            MIT, MIT-0, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, Unlicense, CC0-1.0,
+            CC-BY-4.0, OFL-1.1, BlueOak-1.0.0, Python-2.0, MPL-2.0
           # Results stay in the job log; no bot comments on pull requests.
           comment-summary-in-pr: never
 

@@ -11,7 +11,7 @@ API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down db-migrate check check-py check-web lint lint-py lint-web \
         format hooks test test-py test-web e2e typecheck typecheck-py typecheck-web build \
-        lint-imports plan step requirements traceability trace-check api-docs api-check golden bench docker-build docs docs-serve release release-dry release-prepare
+        lint-imports plan step requirements traceability trace-check api-docs api-check api-client-check golden bench docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
 help:
@@ -55,8 +55,8 @@ check: check-py check-web trace-check api-check docs
 ## check-py: Python lint, format check, architecture contracts, mypy, tests with coverage gates
 check-py: lint-py lint-imports typecheck-py test-py
 
-## check-web: web lint, format check, type check, unit tests with coverage, build, e2e
-check-web: lint-web typecheck-web test-web build e2e
+## check-web: web lint, format check, API client sync, type check, unit tests, build, e2e
+check-web: lint-web api-client-check typecheck-web test-web build e2e
 
 ## lint: ruff lint and format check (Python), eslint and prettier check (web)
 lint: lint-py lint-web
@@ -138,9 +138,14 @@ requirements:
 traceability:
 	uv run python tools/traceability/traceability.py
 
-## api-docs: regenerate docs/api.md and docs/api/openapi.json from the API
+## api-docs: regenerate docs/api.md, docs/api/openapi.json and the web app's API types
 api-docs:
 	uv run python tools/api/export_openapi.py
+	pnpm --filter @tlo/web api:generate
+
+## api-client-check: fail if the web app's generated API types are out of date with the schema
+api-client-check:
+	pnpm --filter @tlo/web api:check
 
 ## api-check: fail if docs/api.md or docs/api/openapi.json is out of date with the API
 api-check:

@@ -136,6 +136,31 @@ data and the decision-support notice on every page. The validator checks the pla
 refused plan gives 409, never a document. The same plan always gives the same bytes. To add a
 text, add its key in all three languages in `tlo_api.documents.texts` (a test compares them).
 
+## Web app
+
+`apps/web` is React 19 + TypeScript (strict) on Vite (ADR-0034):
+
+| Concern | Tool | Where |
+| --- | --- | --- |
+| Styles | Tailwind CSS 4 with design tokens | `src/styles/tokens.css` (the only place for colours, radius, shadows, motion), mapped in `src/styles/index.css` |
+| Components | shadcn/ui pattern (Radix, class-variance-authority) | `src/components/ui/` |
+| Routing | React Router | `src/app/routes.tsx` (one table for the app and the tests) |
+| Server state | TanStack Query | `src/app/AppProviders.tsx` |
+| UI state | Zustand (preferences: language, units, theme) | `src/stores/` |
+| API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
+| Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
+
+- **Add a text:** add the key to `en.json`, `de.json` and `fr.json`. `t()` keys are typed against
+  English, so an unknown key fails `pnpm typecheck`. `src/i18n/i18n.test.ts` fails when a
+  language misses a key, adds one or changes a `{{placeholder}}`.
+- **Units (ER-03):** keep cm and kg everywhere; format for display with `formatLength` and
+  `formatMass` in `src/lib/units.ts`, which follow the user's metric or imperial choice.
+- **API changes:** `make api-docs` regenerates the OpenAPI document and
+  `apps/web/src/api/schema.d.ts`. `make check-web` (CI) fails when the generated types are out of
+  date (`pnpm --filter @tlo/web api:check`).
+- **Development:** `make dev-web` serves the app on port 5173 and passes `/api` to the API on
+  port 8000. Without the API the app shows "server unavailable" and keeps working.
+
 ## Conventions
 
 - **Units:** lengths in cm (float), masses in kg, forces in N internally; convert only at the

@@ -1014,9 +1014,9 @@ steps:
       - The generated API client is in sync with the OpenAPI schema (CI check)
     requirement_ids: [ER-03]
     depends_on: [P1.25]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-14
+    pr: 55
 
   - id: P1.35
     phase: 1

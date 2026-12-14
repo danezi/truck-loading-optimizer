@@ -7,7 +7,17 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "playwright-report", "test-results"] },
+  // public/theme-init.js is a 15-line classic script served as is (no TypeScript project).
+  {
+    ignores: [
+      "dist",
+      "coverage",
+      "playwright-report",
+      "test-results",
+      "src/api/schema.d.ts",
+      "public",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -23,6 +33,23 @@ export default tseslint.config(
     },
   },
   reactHooks.configs.flat.recommended,
+  {
+    // Threat T29 (XSS): no HTML sinks. Text reaches the page through React, which escapes it.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: "No raw HTML (threat T29): render text through React.",
+        },
+        {
+          selector: "MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]",
+          message: "No HTML sinks (threat T29): render text through React.",
+        },
+      ],
+    },
+  },
   {
     // Public API documentation: every exported function, class, interface, type alias and
     // constant needs a TSDoc comment; documented parameters and returns must be consistent.
@@ -50,8 +77,17 @@ export default tseslint.config(
     },
   },
   {
+    // React components take one destructured props object, documented on its interface: the
+    // TSDoc says `@param props`, not one tag per property.
+    files: ["**/*.tsx"],
+    rules: {
+      "jsdoc/require-param": ["error", { checkDestructured: false }],
+      "jsdoc/check-param-names": ["error", { checkDestructured: false }],
+    },
+  },
+  {
     // Tests document themselves through describe/it names.
-    files: ["src/**/*.test.{ts,tsx}", "e2e/**/*.ts"],
+    files: ["src/**/*.test.{ts,tsx}", "src/test/**", "e2e/**/*.ts"],
     rules: { "jsdoc/require-jsdoc": "off" },
   },
   {

@@ -14,7 +14,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 93 of 172 |
+| Requirements with at least one test | 94 of 172 |
 | Must-have requirements with a test | 78 of 109 |
 | Must-have requirements due now | 75 |
 | Due requirements without a test | 0 |
@@ -190,7 +190,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | IA-04 | Train users in the use of AI (AI literacy obligation) | S | 2 |  | - |
 | ER-01 | Usable with gloves: touch targets of at least 44 px, high contrast, readable in sunlight and in a dark dock | M | 1 |  | - |
 | ER-02 | A new user makes a simple plan without training in under 10 minutes (user test) | M | 1 |  | - |
-| ER-03 | Interface translated into the sites' languages; metric and imperial units | S | 1 |  | - |
+| ER-03 | Interface translated into the sites' languages; metric and imperial units | S | 1 |  | `apps/web/e2e/smoke.spec.ts` the language and the units can be changed and are remembered<br>`apps/web/src/app/app.test.tsx` settings<br>`apps/web/src/i18n/i18n.test.ts` initial language<br>`apps/web/src/i18n/i18n.test.ts` translations<br>`apps/web/src/lib/units.test.ts` metric and imperial units<br>`apps/web/src/stores/preferences.test.ts` preferences |
 | ER-04 | WCAG 2.2 level AA compliance for desktop screens | S | 1 |  | - |
 | QL-01 | Automated test coverage of the engine ≥ 85 %, reference cases replayed for every version | M | 1 | yes | `tests/scenarios/test_golden.py` test_a_golden_scenario_does_not_regress<br>`tools/scenarios/tests/test_golden_tool.py` test_a_regression_or_a_new_violation_is_reported |
 | QL-02 | Every plan is re-checked by a validator independent of the engine | M | 1 | yes | `packages/domain/tests/test_plan.py` test_hard_constraint_violations_are_always_errors<br>`packages/engine/tests/test_fill.py` test_every_proposal_passes_the_validator<br>`packages/engine/tests/test_fill.py` test_every_suggestion_passes_the_validator_with_the_plan<br>`packages/engine/tests/test_recompute.py` test_every_recalculated_plan_passes_the_validator<br>`packages/validator/tests/test_geometry.py` test_every_overlap_is_detected_and_only_overlaps<br>`packages/validator/tests/test_geometry.py` test_every_unit_outside_the_cargo_space_is_detected<br>`packages/validator/tests/test_geometry.py` test_placed_boxes_agree_with_the_domain_for_every_rotation<br>`services/api/tests/test_plans.py` test_a_computed_plan_is_validated_stored_and_read_again<br>`services/api/tests/test_plans.py` test_a_faulty_engine_never_gets_a_plan_shown_as_valid<br>`services/api/tests/test_plans.py` test_a_stored_plan_changed_behind_the_api_is_read_as_refused |

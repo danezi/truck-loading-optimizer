@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Truck Loading Optimizer",
+    "notice": "Les plans de chargement sont une aide à la décision : une personne formée doit vérifier et approuver chaque plan et son arrimage avant le chargement."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "plans": "Plans de chargement",
+    "settings": "Paramètres"
+  },
+  "plans": {
+    "title": "Plans de chargement",
+    "emptyTitle": "Aucun plan de chargement",
+    "emptyBody": "Les plans de chargement calculés apparaîtront ici."
+  },
+  "api": {
+    "checking": "Connexion au serveur…",
+    "online": "Serveur connecté (version {{version}})",
+    "offline": "Serveur indisponible",
+    "offlineDetail": "Calculer et enregistrer des plans nécessite une connexion ; l'application réessaie d'elle-même."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "units": "Unités",
+    "metric": "Métriques (cm, kg)",
+    "imperial": "Impériales (po, lb)",
+    "theme": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Comme l'appareil",
+    "example": "Exemple : {{length}}, {{mass}}"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "body": "Cette adresse n'existe pas.",
+    "back": "Retour aux plans de chargement"
+  },
+  "language": {
+    "en": "English",
+    "de": "Deutsch",
+    "fr": "Français"
+  }
+}
