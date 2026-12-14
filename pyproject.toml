@@ -34,6 +34,8 @@ dev = [
     # Documentation site (make docs).
     "mkdocs-material>=9.8.2",
     "types-openpyxl>=3.1",
+    "pypdf>=5.0",
+    "types-reportlab>=4.2",
 ]
 
 [tool.uv]

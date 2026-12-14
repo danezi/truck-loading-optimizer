@@ -1,0 +1,226 @@
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 1
+Load plan: truck-7t5-mixed
+INCOMPLETE: mandatory units are not loaded
+- 3 mandatory unit(s) not loaded
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing.
+Vehicle 7.5 t box truck
+Cargo space (L x W x H) 610 x 245 x 240 cm
+Units loaded 35 / 38
+Load mass 2550 kg
+Payload 2690 kg
+Volume used 29.4 %
+Computed by TLO engine 0.5.0, seed 1
+Views
+Top view (front wall on the left, doors on the right, left side at the bottom)
+1
+2
+3
+4
+5
+6
+13
+14
+15
+16
+17
+18
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+7
+8
+9
+10
+11
+12
+19
+20
+31
+32
+33
+34
+35
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 2
+Side view from the left (front wall on the left)
+6
+12
+18
+24 28
+5
+11
+17
+33
+4
+10
+16
+23 27
+3
+9
+15
+32 35
+22 26 30
+2
+8
+14
+20
+1
+7
+13
+19
+21 25 29
+31 34
+Loading steps
+Position: corner nearest to the front wall, the left wall and the floor, in cm from each. Load the units in this order.
+Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
+1 K1/1 Carton 60x40x40 - 0 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+2 K1/10 Carton 60x40x40 - 0 / 40 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+3 K1/11 Carton 60x40x40 - 0 / 80 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+4 K1/12 Carton 60x40x40 - 0 / 120 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+5 K1/13 Carton 60x40x40 - 0 / 160 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+6 K1/14 Carton 60x40x40 - 0 / 200 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+7 K1/15 Carton 60x40x40 - 0 / 0 / 40 upright, length along the vehicle
+(+L+W+H)
+step 1 -
+8 K1/16 Carton 60x40x40 - 0 / 40 / 40 upright, length along the vehicle
+(+L+W+H)
+step 2 -
+9 K1/17 Carton 60x40x40 - 0 / 80 / 40 upright, length along the vehicle
+(+L+W+H)
+step 3 K1/17: void of 60 cm towards the unit C1/10: use wooden
+bracing, empty pallets or fill material
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 3
+Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
+10 K1/18 Carton 60x40x40 - 0 / 120 / 40 upright, length along the vehicle
+(+L+W+H)
+step 4 K1/18: void of 60 cm towards the unit C1/2: use wooden
+bracing, empty pallets or fill material
+11 K1/19 Carton 60x40x40 - 0 / 160 / 40 upright, length along the vehicle
+(+L+W+H)
+step 5 K1/19: void of 60 cm towards the unit C1/2: use wooden
+bracing, empty pallets or fill material
+12 K1/2 Carton 60x40x40 - 0 / 200 / 40 upright, length along the vehicle
+(+L+W+H)
+step 6 K1/2: void of 60 cm towards the unit C1/3: use wooden
+bracing, empty pallets or fill material
+13 K1/20 Carton 60x40x40 - 60 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+14 K1/3 Carton 60x40x40 - 60 / 40 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+15 K1/4 Carton 60x40x40 - 60 / 80 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+16 K1/5 Carton 60x40x40 - 60 / 120 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+17 K1/6 Carton 60x40x40 - 60 / 160 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+18 K1/7 Carton 60x40x40 - 60 / 200 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+19 K1/8 Carton 60x40x40 - 60 / 0 / 40 upright, length along the vehicle
+(+L+W+H)
+step 13 -
+20 K1/9 Carton 60x40x40 - 60 / 40 / 40 upright, length along the vehicle
+(+L+W+H)
+step 14 K1/9: void of 165 cm towards the right wall: use repositioning,
+or fill material and bracing
+21 C1/1 Tool crate - 120 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+22 C1/10 Tool crate - 120 / 60 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+23 C1/2 Tool crate - 120 / 120 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+24 C1/3 Tool crate - 120 / 180 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+25 C1/4 Tool crate - 200 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+26 C1/5 Tool crate - 200 / 60 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+27 C1/6 Tool crate - 200 / 120 / 0 upright, length along the vehicle
+(+L+W+H)
+floor C1/6: void of 80 cm towards the unit E1/2: use repositioning,
+or fill material and bracing
+28 C1/7 Tool crate - 200 / 180 / 0 upright, length along the vehicle
+(+L+W+H)
+floor C1/7: void of 80 cm towards the unit E1/3: use repositioning,
+or fill material and bracing
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 4
+Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
+29 C1/8 Tool crate - 280 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+30 C1/9 Tool crate - 280 / 60 / 0 upright, length along the vehicle
+(+L+W+H)
+floor C1/9: void of 125 cm towards the right wall: use repositioning,
+or fill material and bracing
+31 E1/1 Euro pallet of drinks - 360 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+32 E1/2 Euro pallet of drinks - 360 / 80 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+33 E1/3 Euro pallet of drinks - 360 / 160 / 0 upright, length along the vehicle
+(+L+W+H)
+floor E1/3: void of 130 cm towards the rear wall: use a timber beam
+bracing across the body; E1/3: void of 80 cm towards the unit
+C1/6: use repositioning, or fill material and bracing
+34 E1/4 Euro pallet of drinks - 480 / 0 / 0 upright, length along the vehicle
+(+L+W+H)
+floor -
+35 E1/5 Euro pallet of drinks - 480 / 80 / 0 upright, length along the vehicle
+(+L+W+H)
+floor E1/5: void of 85 cm towards the right wall: use repositioning,
+or fill material and bracing
+Units not loaded
+Unit Item Reason
+E1/6 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: no_space 38, stacking 36, payload 1, tipping 1)
+E1/7 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: no_space 38, stacking 36, payload 1, tipping 1)
+E1/8 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: no_space 38, stacking 36, payload 1, tipping 1)
+Estimated or missing data
+None: all sizes and weights were given.
+Securing hints
+- K1/17: void of 60 cm towards the unit C1/10: use wooden bracing, empty pallets or fill material
+- K1/18: void of 60 cm towards the unit C1/2: use wooden bracing, empty pallets or fill material
+- K1/19: void of 60 cm towards the unit C1/2: use wooden bracing, empty pallets or fill material
+- K1/2: void of 60 cm towards the unit C1/3: use wooden bracing, empty pallets or fill material
+- K1/9: void of 165 cm towards the right wall: use repositioning, or fill material and bracing
+- C1/6: void of 80 cm towards the unit E1/2: use repositioning, or fill material and bracing
+- C1/7: void of 80 cm towards the unit E1/3: use repositioning, or fill material and bracing
+- C1/9: void of 125 cm towards the right wall: use repositioning, or fill material and bracing
+- E1/3: void of 130 cm towards the rear wall: use a timber beam bracing across the body
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 5
+- E1/3: void of 80 cm towards the unit C1/6: use repositioning, or fill material and bracing
+- E1/5: void of 85 cm towards the right wall: use repositioning, or fill material and bracing
+The number of lashing straps is not computed yet: dimension the lashing according to EN 12195-1.
+Validator warnings
+- centre_of_gravity: full load: the load's centre of gravity lies up to 17.2 cm off the centre line, more than 3% of the width (7.3 cm)
+- blocking_capacity: the left wall holds 1055 daN but the load against it needs 1250 daN: not safe without additional securing of 195 daN (or a floor friction coefficient of at least 0.10) (AR-02)
+- blocking_capacity: the headboard holds 1319 daN but the load against it needs 1702 daN: not safe without additional securing of 383 daN (or a floor friction coefficient of at least 0.24) (AR-02)

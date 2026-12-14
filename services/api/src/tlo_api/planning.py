@@ -56,6 +56,7 @@ from tlo_validator import (
     check_securing,
     check_stacking,
 )
+from tlo_validator.securing import Hint
 
 from tlo_api.errors import ApiError
 
@@ -150,6 +151,8 @@ class Checked:
     plan: LoadPlan
     status: PlanStatus
     findings: tuple[Violation, ...]
+    #: Securing measures the validator proposes for the voids (AR-03, DO-03).
+    hints: tuple[Hint, ...] = ()
 
 
 def check(plan: LoadPlan, rules: RuleSet) -> Checked:
@@ -161,13 +164,14 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         ``validated``; the findings in check order (warnings such as voids included).
     """
     data = reference()
+    securing = check_securing(plan, rules)
     found = (
         *check_geometry(plan),
         *check_stacking(plan, rules, data.compatibility),
         *check_loads(plan, rules, data.compatibility),
         *check_axles(plan, rules),
         *check_cargo(plan, data.compatibility, data.adr),
-        *check_securing(plan, rules).violations,
+        *securing.violations,
     )
     if any(v.severity is Severity.ERROR for v in found):
         status = PlanStatus.REFUSED
@@ -175,7 +179,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         status = PlanStatus.INCOMPLETE
     else:
         status = PlanStatus.VALIDATED
-    return Checked(plan, status, tuple(found))
+    return Checked(plan, status, tuple(found), securing.hints)
 
 
 class Planner:
@@ -252,6 +256,8 @@ class _Job:
     created: float
     finished: float | None = None
     error: ApiError | None = field(default=None)
+    #: Nobody will poll the result: the job is forgotten as soon as it ends.
+    discard: bool = False
 
 
 class Jobs:
@@ -308,14 +314,23 @@ class Jobs:
         try:
             return work()
         except ApiError as error:
-            self._job(job_id).error = error
+            with self._lock:
+                job = self._jobs.get(job_id)
+                if job is not None:
+                    job.error = error
             raise
         except Exception:
             # Logged without the data (it may hold customer content); the job says "failed".
             logger.exception("plan job failed", extra={"job_id": str(job_id)})
             raise
         finally:
-            self._job(job_id).finished = time.monotonic()
+            # Atomic with ``run``'s discard; the job may be gone already (its client left).
+            with self._lock:
+                job = self._jobs.get(job_id)
+                if job is not None:
+                    job.finished = time.monotonic()
+                    if job.discard:
+                        del self._jobs[job_id]
 
     def _job(self, job_id: uuid.UUID) -> _Job:
         with self._lock:
@@ -345,8 +360,11 @@ class Jobs:
         return JobState.DONE, job.future.result(), None
 
     async def run(self, tenant_id: uuid.UUID, owner: uuid.UUID, work: Callable[[], Any],
-                  wait_s: float) -> tuple[uuid.UUID, Any | None]:  # fmt: skip
+                  wait_s: float, *, keep: bool = True) -> tuple[uuid.UUID, Any | None]:  # fmt: skip
         """Submit ``work`` and wait up to ``wait_s`` for it.
+
+        With ``keep=False`` a job still running after the wait is forgotten when it ends (its
+        result cannot be polled, e.g. a document).
 
         Returns:
             ``(job_id, result)``; the result is ``None`` when the job is still running.
@@ -360,12 +378,28 @@ class Jobs:
             # Shielded: the wait may end, the computation goes on and its job stays pollable.
             result = await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(future)), wait_s)
         except TimeoutError:
-            return job_id, None  # still running: the job stays pollable
+            if not keep:
+                self._discard(job_id)
+            return job_id, None  # still running: pollable unless discarded
         except BaseException:
-            self._forget(job_id)  # failed (its error is the answer) or the client left
+            if future.done():
+                self._forget(job_id)  # failed: its error is the answer
+            else:
+                # The client left: the work goes on and still counts against the quotas
+                # until it ends, then nobody needs it (T17).
+                self._discard(job_id)
             raise
         self._forget(job_id)  # answered within the request: nothing to poll
         return job_id, result
+
+    def _discard(self, job_id: uuid.UUID) -> None:
+        """Forget a job as soon as it ends (now if it already has)."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is not None:
+                job.discard = True
+                if job.finished is not None:  # ended in between
+                    del self._jobs[job_id]
 
     def shutdown(self) -> None:
         """Stop accepting work; running computations finish."""

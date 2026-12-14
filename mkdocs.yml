@@ -127,6 +127,7 @@ nav:
       - adr/0029-load-list-import.md
       - adr/0030-plan-api-and-recalculation.md
       - adr/0031-ai-ports.md
+      - adr/0032-pdf-load-plan.md
   - Development:
       - development.md
       - testing.md
