@@ -1,0 +1,81 @@
+/*
+ * Design tokens of the Truck Loading Optimizer (CLAUDE.md section 8c). The single place for
+ * colours, typography, radius, shadows and motion: components use the Tailwind names mapped in
+ * index.css, never raw values. Light is the default; `.dark` on <html> switches the theme.
+ * Colours are OKLCH: an industrial, calm neutral scale with one strong colour for actions.
+ *
+ * Names follow shadcn/ui so its components work unchanged: `primary` is the action colour,
+ * `accent` the subtle hover/focus background, `input` the border of form controls (at least 3:1
+ * against `surface`, WCAG 1.4.11), `border` decorative dividers only. `surface` plays shadcn's
+ * `card`, `danger` its `destructive`. Text colours reach 4.5:1 on `surface` and `background`.
+ */
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0.002 247);
+  --foreground: oklch(0.21 0.02 255);
+  --surface: oklch(1 0 0);
+  --surface-foreground: oklch(0.21 0.02 255);
+  --muted: oklch(0.955 0.004 247);
+  --muted-foreground: oklch(0.47 0.02 255);
+  --border: oklch(0.91 0.006 247);
+  --input: oklch(0.64 0.012 255);
+  --ring: oklch(0.52 0.17 255);
+  --primary: oklch(0.52 0.17 255);
+  --primary-hover: oklch(0.47 0.16 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.955 0.012 255);
+  --accent-foreground: oklch(0.21 0.02 255);
+  --warning: oklch(0.53 0.15 55);
+  --warning-foreground: oklch(0.99 0 0);
+  --danger: oklch(0.55 0.2 27);
+  --danger-foreground: oklch(0.99 0 0);
+  --success: oklch(0.55 0.13 150);
+  --success-foreground: oklch(0.99 0 0);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --shadow-sm: 0 1px 2px oklch(0.21 0.02 255 / 0.06);
+  --shadow-md: 0 4px 12px oklch(0.21 0.02 255 / 0.08);
+
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.17 0.012 255);
+  --foreground: oklch(0.95 0.005 247);
+  --surface: oklch(0.21 0.014 255);
+  --surface-foreground: oklch(0.95 0.005 247);
+  --muted: oklch(0.25 0.014 255);
+  --muted-foreground: oklch(0.72 0.015 255);
+  --border: oklch(0.3 0.014 255);
+  --input: oklch(0.53 0.014 255);
+  --ring: oklch(0.7 0.14 255);
+  --primary: oklch(0.68 0.15 255);
+  --primary-hover: oklch(0.74 0.13 255);
+  --primary-foreground: oklch(0.15 0.01 255);
+  --accent: oklch(0.27 0.02 255);
+  --accent-foreground: oklch(0.95 0.005 247);
+  --warning: oklch(0.75 0.15 65);
+  --warning-foreground: oklch(0.17 0.012 255);
+  --danger: oklch(0.68 0.18 27);
+  --danger-foreground: oklch(0.15 0.01 255);
+  --success: oklch(0.7 0.13 150);
+  --success-foreground: oklch(0.15 0.01 255);
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+}

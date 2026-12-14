@@ -45,6 +45,15 @@ Material privacy plugin and served from the site itself. The only exception is a
 script (ResizeObserver polyfill) that the theme fetches from unpkg.com on very old browsers that
 lack this standard feature; current browsers never load it.
 
+## Web app
+
+The web app keeps three display preferences in the browser's local storage under
+`tlo.preferences`: language, unit system (metric or imperial) and theme. They are not personal
+data, are never sent to the server and disappear with the browser's site data; as strictly
+necessary preference storage they need no consent banner. The session token is held in memory
+only, never in local or session storage. Fonts and icons are bundled with the app, so the browser
+makes no request to a third party (see [assets](assets.md)).
+
 ## Development
 
 - Never put production data (customer names, addresses, shipment contents) in issues, tests or

@@ -1,0 +1,59 @@
+import { useQuery } from "@tanstack/react-query";
+import { CircleCheck, CloudOff, LoaderCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
+import { useServices } from "./context";
+
+/** How often the server is asked again while it does not answer (ms). */
+export const HEALTH_RETRY_MS = 30_000;
+
+/**
+ * Whether the server answers (`GET /health`). The app keeps working when it does not (degraded
+ * mode, CLAUDE.md 2.5); the badge says so with an icon and text, never colour alone, and it
+ * recovers by itself when the server comes back.
+ *
+ * @returns The status badge.
+ */
+export function ApiStatus() {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const health = useQuery({
+    queryKey: ["health"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/health");
+      if (error !== undefined) {
+        throw new Error("health check failed");
+      }
+      return data;
+    },
+    refetchInterval: (query) => (query.state.status === "error" ? HEALTH_RETRY_MS : false),
+  });
+  let tone = "text-muted-foreground";
+  let icon = (
+    <LoaderCircle aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+  );
+  let label = t("api.checking");
+  let detail: string | undefined;
+  if (health.isError) {
+    tone = "text-warning";
+    icon = <CloudOff aria-hidden="true" className="size-4 shrink-0" />;
+    label = t("api.offline");
+    detail = t("api.offlineDetail");
+  } else if (health.isSuccess) {
+    tone = "text-success";
+    icon = <CircleCheck aria-hidden="true" className="size-4 shrink-0" />;
+    label = t("api.online", { version: health.data.version });
+  }
+  // One persistent live region: screen readers announce changes of its content, not new regions.
+  return (
+    <span
+      role="status"
+      title={detail}
+      className={`flex min-w-0 items-center gap-2 text-sm ${tone}`}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+      {detail !== undefined && <span className="sr-only">{detail}</span>}
+    </span>
+  );
+}

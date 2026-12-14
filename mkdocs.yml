@@ -129,6 +129,7 @@ nav:
       - adr/0031-ai-ports.md
       - adr/0032-pdf-load-plan.md
       - adr/0033-load-distribution-plan.md
+      - adr/0034-web-app-foundation.md
   - Development:
       - development.md
       - testing.md
@@ -136,6 +137,7 @@ nav:
       - security.md
       - threat-model.md
       - privacy.md
+      - assets.md
   - User guide:
       - English: user-guide/en.md
       - Français: user-guide/fr.md

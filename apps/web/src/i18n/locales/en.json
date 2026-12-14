@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Truck Loading Optimizer",
+    "notice": "Load plans are decision support only: a trained person must check and approve every plan and its load securing before loading."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "plans": "Load plans",
+    "settings": "Settings"
+  },
+  "plans": {
+    "title": "Load plans",
+    "emptyTitle": "No load plan yet",
+    "emptyBody": "Load plans you compute will appear here."
+  },
+  "api": {
+    "checking": "Connecting to the server…",
+    "online": "Server connected (version {{version}})",
+    "offline": "Server unavailable",
+    "offlineDetail": "Computing and saving plans needs a connection; the app retries by itself."
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "units": "Units",
+    "metric": "Metric (cm, kg)",
+    "imperial": "Imperial (in, lb)",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Same as the device",
+    "example": "Example: {{length}}, {{mass}}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address does not exist.",
+    "back": "Back to the load plans"
+  },
+  "language": {
+    "en": "English",
+    "de": "Deutsch",
+    "fr": "Français"
+  }
+}
