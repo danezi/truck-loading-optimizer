@@ -375,6 +375,43 @@ gravity is found by sorting the masses along the axis and trying every split.
 Legal limits and thresholds come from the rule sets (`EU-96-53`, `TLO-DEFAULTS`); all are
 secondary sources or project assumptions, flagged unverified (risk R1).
 
+## Load distribution plan (P1.33, ADR-0033)
+
+`tlo_validator.distribution.LoadDistribution(vehicle, tractor, rules)` gives, for each position
+`x` of the load's centre of gravity, the admissible payload (DO-02, VDI 2700 sheet 4). It
+treats the payload as one mass `P` at `x` and runs the axle checks above on it. `P` is
+admissible when they find no error. Every limit is linear in `P`, so the admissible masses at
+`x` form an interval `[min_kg, max_kg]`, found by bisection to 0.5 kg on the admissible side.
+
+For a rigid truck with front axle A, rear axle B and wheelbase `L = x_B - x_A`, the bounds
+are the closed forms of the lever model:
+
+```text
+front axle:    tare_A + P (x_B - x) / L <= max_A
+rear axle:     tare_B + P (x - x_A) / L <= max_B
+steering axle: tare_A + P (x_B - x) / L >= share x (tare + P)
+payload:       P <= payload
+```
+
+The minimum coupling load of a centre-axle trailer, `min(share x mass, cap)`, is the one limit
+that is not linear: the curve requires the cap alone when the share can exceed it
+(conservative; ADR-0033). The tests compare the curve with these formulas, and with the
+tractor's drive axle for a semi-trailer. Property tests check two things:
+
+- `admits(x, P)` equals "`check_axles` finds no error" for a plan with that mass as one unit;
+- every mass between `min_kg` and `max_kg` is admitted, also between the samples of the
+  drawn steps.
+
+The PDF draws:
+
+- the curve over the cargo space, in steps that never exceed it between samples;
+- the axles as triangles;
+- the load's centre of gravity in full and after each stop, flagged "OUTSIDE" (and "!") when
+  it is not admissible;
+- the spans of positions with the limit that applies there;
+- what it does not cover (liftable axle, towing vehicle, container carrier, estimated tare)
+  and the vehicle data it is built from.
+
 ## Validator: delivery order, dangerous goods, food and temperature (P1.14, ADR-0016)
 
 `tlo_validator.check_cargo(plan, compatibility, adr)` uses the shared definitions below.

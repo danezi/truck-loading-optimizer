@@ -75,6 +75,67 @@ _EN: Final = {
     "hint": "{unit}: void of {size} cm towards the {towards}: use {measure}",
     "findings": "Validator warnings",
     "findings.none": "None.",
+    "distribution": "Load distribution plan (based on VDI 2700 Part 4)",
+    "distribution.legend": (
+        "Admissible load mass by the position of the load's centre of gravity, from the vehicle "
+        "data and the rule set. Shaded: admissible area, drawn in steps that never exceed the "
+        "computed limit. Numbered dots: the load's centre of gravity, full and after each "
+        "stop, with the highest declared masses; the check itself uses the full mass ranges. "
+        "Triangles: axles, kingpin or coupling. Example messages treat the load as a single "
+        "mass at that position."
+    ),
+    "distribution.none": "The load distribution plan cannot be drawn: {reason}",
+    "distribution.no_rules": "the plan was checked without its rule set",
+    "distribution.nothing": "no admissible load",
+    "distribution.x": "Distance of the load's centre of gravity from the front wall (cm)",
+    "distribution.y": "Load mass (kg)",
+    "distribution.min": (
+        "Dashed lower line: the vehicle needs at least this load mass there (minimum axle "
+        "load), e.g. {detail}"
+    ),
+    "distribution.data": "Data used for the plan",
+    "distribution.weights": (
+        "Payload {payload} kg, gross vehicle weight {gross} kg, tare {tare} kg ({source}). "
+        "Operating masses are taken at their worst case. Rule sets: {rules}."
+    ),
+    "caveat.liftable": (
+        "A liftable axle is drawn lowered; with the axle lifted the distribution differs and "
+        "is not shown."
+    ),
+    "caveat.towing": (
+        "The towing vehicle and its coupling limits are not included: check them separately."
+    ),
+    "caveat.coupling": (
+        "The diagram requires the minimum coupling load cap at every mass, stricter than the "
+        "check (minimum of 4 % of the mass and the cap): a load the check admits can lie "
+        "outside the drawn area."
+    ),
+    "caveat.carrier": "The vehicle carrying this container or swap body is not included.",
+    "caveat.tare": "The tare is estimated: the whole plan rests on an estimate.",
+    "col.bearing": "Support",
+    "col.x": "Position (cm)",
+    "col.tare_load": "Empty load (kg)",
+    "col.max_load": "Rated load (kg)",
+    "col.min_load": "Minimum load",
+    "col.state": "Load",
+    "col.mass": "Mass",
+    "col.cog": "Centre of gravity",
+    "col.admissible": "Admissible there",
+    "col.check": "Result",
+    "state.full": "full load",
+    "state.after": "after stop {stop}",
+    "state.estimated": "(contains estimated masses)",
+    "state.inside": "inside the admissible area",
+    "state.outside": "OUTSIDE the admissible area",
+    "limits": "What limits the load",
+    "col.span": "Centre of gravity at",
+    "col.limit": "Limit",
+    "col.example": "Example a little above the limit (validator)",
+    "limit.payload": "payload or permissible gross vehicle or combination weight",
+    "limit.axle_overload": "permissible axle, kingpin or fifth-wheel load",
+    "limit.axle_underload": "minimum axle load (steering or drive axle, coupling, lift-off)",
+    "limit.load_curve": "manufacturer's load curve",
+    "limit.none": "no limit reached",
     "page": "Page",
     "towards.headboard": "front wall",
     "towards.rear wall": "rear wall",
@@ -161,6 +222,69 @@ _DE: Final = {
     "hint": "{unit}: Lücke von {size} cm zur {towards}: {measure} verwenden",
     "findings": "Warnungen des Prüfers",
     "findings.none": "Keine.",
+    "distribution": "Lastverteilungsplan (nach VDI 2700 Blatt 4)",
+    "distribution.legend": (
+        "Zulässige Ladungsmasse je nach Lage des Ladungsschwerpunkts, aus den Fahrzeugdaten "
+        "und dem Regelwerk. Schattiert: zulässiger Bereich, in Stufen gezeichnet, die die "
+        "berechnete Grenze nie überschreiten. Nummerierte Punkte: Schwerpunkt der Ladung, voll "
+        "beladen und nach jedem Stopp, mit den höchsten angegebenen Massen; die Prüfung selbst "
+        "nutzt die vollen Massenbereiche. Dreiecke: Achsen, Königszapfen oder Zugöse. Die "
+        "Beispielmeldungen behandeln die Ladung als eine Masse an dieser Stelle."
+    ),
+    "distribution.none": "Der Lastverteilungsplan kann nicht gezeichnet werden: {reason}",
+    "distribution.no_rules": "der Plan wurde ohne sein Regelwerk geprüft",
+    "distribution.nothing": "keine zulässige Ladungsmasse",
+    "distribution.x": "Abstand des Ladungsschwerpunkts von der Stirnwand (cm)",
+    "distribution.y": "Ladungsmasse (kg)",
+    "distribution.min": (
+        "Gestrichelte untere Linie: Das Fahrzeug braucht dort mindestens diese Ladungsmasse "
+        "(Mindestachslast), z. B. {detail}"
+    ),
+    "distribution.data": "Grundlagen des Plans",
+    "distribution.weights": (
+        "Nutzlast {payload} kg, zulässige Gesamtmasse {gross} kg, Leergewicht {tare} kg "
+        "({source}). Betriebsmassen im ungünstigsten Fall. Regelwerke: {rules}."
+    ),
+    "caveat.liftable": (
+        "Eine Liftachse ist abgesenkt gerechnet; bei angehobener Achse ist die Verteilung "
+        "anders und nicht dargestellt."
+    ),
+    "caveat.towing": (
+        "Das Zugfahrzeug und seine Kupplungsgrenzen sind nicht enthalten: getrennt prüfen."
+    ),
+    "caveat.coupling": (
+        "Das Diagramm verlangt bei jeder Masse die volle Mindeststützlast (Obergrenze), "
+        "strenger als die Prüfung (kleinerer Wert aus 4 % der Masse und Obergrenze): eine "
+        "Ladung, die die Prüfung zulässt, kann außerhalb der Fläche liegen."
+    ),
+    "caveat.carrier": (
+        "Das Trägerfahrzeug dieses Containers oder Wechselbehälters ist nicht enthalten."
+    ),
+    "caveat.tare": "Das Leergewicht ist geschätzt: der ganze Plan beruht auf einer Schätzung.",
+    "col.bearing": "Auflager",
+    "col.x": "Lage (cm)",
+    "col.tare_load": "Leer (kg)",
+    "col.max_load": "Zulässig (kg)",
+    "col.min_load": "Mindestlast",
+    "col.state": "Ladung",
+    "col.mass": "Masse",
+    "col.cog": "Schwerpunkt",
+    "col.admissible": "Dort zulässig",
+    "col.check": "Ergebnis",
+    "state.full": "voll beladen",
+    "state.after": "nach Stopp {stop}",
+    "state.estimated": "(enthält geschätzte Massen)",
+    "state.inside": "im zulässigen Bereich",
+    "state.outside": "AUSSERHALB des zulässigen Bereichs",
+    "limits": "Was die Ladungsmasse begrenzt",
+    "col.span": "Schwerpunkt bei",
+    "col.limit": "Grenze",
+    "col.example": "Beispiel knapp über der Grenze (Prüfer)",
+    "limit.payload": "Nutzlast oder zulässige Gesamtmasse (Fahrzeug oder Zug)",
+    "limit.axle_overload": "zulässige Achs-, Königszapfen- oder Sattellast",
+    "limit.axle_underload": "Mindestachslast (Lenk- oder Antriebsachse, Stützlast, Abheben)",
+    "limit.load_curve": "Nutzlastkurve des Herstellers",
+    "limit.none": "keine Grenze erreicht",
     "page": "Seite",
     "towards.headboard": "Stirnwand",
     "towards.rear wall": "Rückwand",
@@ -248,6 +372,70 @@ _FR: Final = {
     "hint": "{unit} : vide de {size} cm vers {towards} : utiliser {measure}",
     "findings": "Avertissements du contrôleur",
     "findings.none": "Aucun.",
+    "distribution": "Plan de répartition des charges (d'après VDI 2700 feuille 4)",
+    "distribution.legend": (
+        "Masse de chargement admissible selon la position du centre de gravité du chargement, "
+        "d'après les données du véhicule et le jeu de règles. Zone grisée : zone admissible, "
+        "tracée en paliers qui ne dépassent jamais la limite calculée. Points numérotés : centre "
+        "de gravité du chargement, complet et après chaque arrêt, avec les masses déclarées les "
+        "plus hautes ; la vérification utilise les plages de masse complètes. Triangles : "
+        "essieux, pivot d'attelage ou anneau d'attelage. Les messages d'exemple traitent le "
+        "chargement comme une seule masse à cet endroit."
+    ),
+    "distribution.none": "Le plan de répartition des charges ne peut pas être tracé : {reason}",
+    "distribution.no_rules": "le plan a été vérifié sans son jeu de règles",
+    "distribution.nothing": "aucune masse de chargement admissible",
+    "distribution.x": "Distance du centre de gravité à la paroi avant (cm)",
+    "distribution.y": "Masse de chargement (kg)",
+    "distribution.min": (
+        "Ligne inférieure en tirets : le véhicule a besoin d'au moins cette masse à cet endroit "
+        "(charge minimale d'essieu), par exemple {detail}"
+    ),
+    "distribution.data": "Données utilisées pour le plan",
+    "distribution.weights": (
+        "Charge utile {payload} kg, PTAC {gross} kg, tare {tare} kg ({source}). Masses "
+        "d'exploitation prises au cas le plus défavorable. Jeux de règles : {rules}."
+    ),
+    "caveat.liftable": (
+        "Un essieu relevable est calculé abaissé ; essieu relevé, la répartition diffère et "
+        "n'est pas montrée."
+    ),
+    "caveat.towing": (
+        "Le véhicule tracteur et ses limites d'attelage ne sont pas inclus : les vérifier à part."
+    ),
+    "caveat.coupling": (
+        "Le diagramme exige à chaque masse la charge d'attelage minimale plafonnée, plus "
+        "strict que la vérification (le plus petit de 4 % de la masse et du plafond) : un "
+        "chargement admis par la vérification peut se trouver hors de la zone tracée."
+    ),
+    "caveat.carrier": (
+        "Le véhicule porteur de ce conteneur ou de cette caisse mobile n'est pas inclus."
+    ),
+    "caveat.tare": "La tare est estimée : tout le plan repose sur une estimation.",
+    "col.bearing": "Appui",
+    "col.x": "Position (cm)",
+    "col.tare_load": "À vide (kg)",
+    "col.max_load": "Admissible (kg)",
+    "col.min_load": "Charge minimale",
+    "col.state": "Chargement",
+    "col.mass": "Masse",
+    "col.cog": "Centre de gravité",
+    "col.admissible": "Admissible à cet endroit",
+    "col.check": "Résultat",
+    "state.full": "chargement complet",
+    "state.after": "après l'arrêt {stop}",
+    "state.estimated": "(contient des masses estimées)",
+    "state.inside": "dans la zone admissible",
+    "state.outside": "HORS de la zone admissible",
+    "limits": "Ce qui limite la masse de chargement",
+    "col.span": "Centre de gravité à",
+    "col.limit": "Limite",
+    "col.example": "Exemple juste au-dessus de la limite (validateur)",
+    "limit.payload": "charge utile ou PTAC / PTRA",
+    "limit.axle_overload": "charge admissible sur l'essieu, le pivot d'attelage ou la sellette",
+    "limit.axle_underload": "charge minimale d'essieu (directeur ou moteur, attelage, décollement)",
+    "limit.load_curve": "courbe de charge du constructeur",
+    "limit.none": "aucune limite atteinte",
     "page": "Page",
     "towards.headboard": "la paroi avant",
     "towards.rear wall": "la paroi arrière",

@@ -33,6 +33,7 @@ from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.errors import ApiError
 from tlo_api.planning import Checked, Jobs, PlanStatus, check
 from tlo_domain.plan import DECISION_SUPPORT_NOTICE, LoadPlan
+from tlo_domain.vehicle import TareSource
 
 ROOT = Path(__file__).resolve().parents[3]
 GOLDEN = Path(__file__).parent / "golden" / "truck-7t5-mixed-en.txt"
@@ -471,3 +472,147 @@ def test_a_document_not_ready_in_time_answers_503_with_retry_after(
     late = acme.client.get(f"/v1/plans/{plan['id']}/document.pdf", headers=planner)
     assert late.status_code == 503
     assert late.headers["retry-after"] == "5"
+
+
+# --- load distribution plan (P1.33) ------------------------------------------------------------
+
+
+def scenario_data(name: str) -> dict[str, Any]:
+    """A golden scenario as JSON data."""
+    data: dict[str, Any] = json.loads((golden.SCENARIO_DIR / f"{name}.json").read_text("utf-8"))
+    return data
+
+
+@pytest.mark.req("DO-02", "RE-01")
+@pytest.mark.parametrize("language", list(Language))
+def test_the_pdf_draws_the_load_distribution_plan_with_the_load_inside(language: Language
+                                                                       ) -> None:  # fmt: skip
+    checked = reference()
+    doc = plan_document(checked, language)
+    dist, texts = doc.distribution, TEXTS[language]
+    assert dist.reason is None
+    assert dist.points[0].x_cm == 0.0
+    assert dist.points[-1].x_cm == checked.plan.vehicle.interior.length_cm
+    assert [s.label for s in dist.states] == [texts["state.full"]]
+    assert all(s.inside for s in dist.states)
+    # Spans cover the cargo space in order and say what limits the payload.
+    assert dist.limits[0].start_cm == 0.0
+    assert dist.limits[-1].end_cm == dist.length_cm
+    assert {span.limit for span in dist.limits} <= {v for k, v in texts.items()
+                                                    if k.startswith("limit.")}  # fmt: skip
+    text = "\n".join(pdf_text(render_pdf(doc)))
+    for key in ("distribution", "distribution.x", "state.full", "state.inside", "limits"):
+        assert texts[key] in text, key
+    assert texts["state.outside"] not in text
+
+
+@pytest.mark.req("DO-02", "RE-01")
+def test_the_states_after_each_stop_are_drawn_and_named_by_their_stop() -> None:
+    checked = planned(scenario_data("multi-stop"))
+    assert checked.status is not PlanStatus.REFUSED
+    doc = plan_document(checked)
+    states = doc.distribution.states
+    stops = sorted(checked.plan.load_list.stops, key=lambda s: s.sequence)
+    assert len(states) > 1
+    assert states[0].label == "full load"
+    assert all(s.label.startswith("after stop ") for s in states[1:])
+    assert [s.number for s in states] == list(range(1, len(states) + 1))
+    assert any(str(stop.sequence) in states[1].label for stop in stops)
+
+
+@pytest.mark.req("DO-02", "RE-01")
+@pytest.mark.parametrize("language", list(Language))
+def test_a_load_outside_the_admissible_area_is_flagged(language: Language) -> None:
+    # The same load on a vehicle with a smaller payload: its centre of gravity lies outside.
+    checked = reference()
+    vehicle = checked.plan.vehicle
+    weights = vehicle.weights.model_copy(update={"payload_kg": 2000.0})
+    plan = checked.plan.model_copy(
+        update={"vehicle": vehicle.model_copy(update={"weights": weights})})  # fmt: skip
+    doc = plan_document(dataclasses.replace(checked, plan=plan), language)
+    state = doc.distribution.states[0]
+    assert state.mass_kg > 2000.0
+    assert not state.inside
+    assert state.admissible.endswith(" - 2000 kg")
+    text = "\n".join(pdf_text(render_pdf(doc)))
+    assert TEXTS[language]["state.outside"] in text
+    assert "1 !" in text  # the mark in the diagram, not only its colour
+
+
+@pytest.mark.req("DO-02", "DM-03")
+def test_a_plan_without_its_rule_set_says_why_there_is_no_distribution_plan() -> None:
+    doc = plan_document(dataclasses.replace(reference(), rules=None))
+    assert doc.distribution.reason == "the plan was checked without its rule set"
+    assert doc.distribution.points == ()
+    text = "\n".join(pdf_text(render_pdf(doc)))
+    assert "The load distribution plan cannot be drawn: the plan was checked without" in text
+
+
+@pytest.mark.req("DO-02", "DM-03")
+def test_a_vehicle_the_model_cannot_compute_gives_the_reason_in_the_document() -> None:
+    checked = reference()
+    vehicle = checked.plan.vehicle
+    supports = (*vehicle.supports, vehicle.supports[-1].model_copy(
+        update={"label": "tag", "x_cm": vehicle.supports[-1].x_cm + 100}))  # fmt: skip
+    plan = checked.plan.model_copy(
+        update={"vehicle": vehicle.model_copy(update={"supports": supports})})  # fmt: skip
+    doc = plan_document(dataclasses.replace(checked, plan=plan))
+    assert doc.distribution.reason is not None
+    assert "statically indeterminate" in doc.distribution.reason
+    assert doc.distribution.states == ()
+
+
+@pytest.mark.req("DO-02")
+def test_the_minimum_payload_line_is_explained_when_the_vehicle_needs_load() -> None:
+    checked = reference()
+    vehicle = checked.plan.vehicle
+    rear = vehicle.supports[-1]
+    needy = rear.model_copy(update={"min_load_kg": (rear.tare_load_kg or 0.0) + 300.0})
+    plan = checked.plan.model_copy(update={"vehicle": vehicle.model_copy(
+        update={"supports": (*vehicle.supports[:-1], needy)})})  # fmt: skip
+    doc = plan_document(dataclasses.replace(checked, plan=plan))
+    assert any((p.min_kg or 0.0) > 0 for p in doc.distribution.points)
+    text = "\n".join(pdf_text(render_pdf(doc)))
+    assert TEXTS[Language.EN]["distribution.min"][:40] in text
+
+
+@pytest.mark.req("DO-02", "DM-02", "RE-04")
+def test_the_caveats_and_the_data_used_are_printed_next_to_the_plan() -> None:
+    checked = reference(estimated=True)
+    vehicle = checked.plan.vehicle
+    rear = vehicle.supports[-1].model_copy(update={"liftable": True})
+    weights = vehicle.weights.model_copy(update={"tare_source": TareSource.ESTIMATED})
+    plan = checked.plan.model_copy(update={"vehicle": vehicle.model_copy(
+        update={"supports": (*vehicle.supports[:-1], rear), "weights": weights})})  # fmt: skip
+    doc = plan_document(dataclasses.replace(checked, plan=plan), Language.DE)
+    texts = TEXTS[Language.DE]
+    assert doc.distribution.caveats == (texts["caveat.liftable"], texts["caveat.tare"])
+    assert [row[0] for row in doc.distribution.data] == [s.label for s in vehicle.supports]
+    assert doc.distribution.states[0].label.endswith(texts["state.estimated"])
+    assert "EU-96-53@" in doc.distribution.weights
+    text = "\n".join(pdf_text(render_pdf(doc))).replace("\n", " ")
+    for key in ("caveat.liftable", "distribution.data", "col.bearing"):
+        assert texts[key][:30] in text, key
+
+
+@pytest.mark.req("DO-02", "FL-03")
+def test_a_centre_axle_trailer_says_its_diagram_is_stricter_than_the_check() -> None:
+    from tlo_domain.vehicle import Vehicle
+
+    checked = reference()
+    trailer = Vehicle.model_validate({
+        "name": "Centre-axle", "kind": "centre_axle_trailer", "body_type": "box",
+        "interior": {"length_cm": 610, "width_cm": 245, "height_cm": 250},
+        "openings": [{"wall": "rear", "width_cm": 245, "height_cm": 250}],
+        "weights": {"gross_vehicle_weight_kg": 10000, "tare_kg": 2500, "payload_kg": 7500},
+        "supports": [{"label": "coupling", "kind": "drawbar_coupling", "x_cm": -150,
+                      "max_load_kg": 1000, "tare_load_kg": 100},
+                     {"label": "axle", "kind": "axle_group", "x_cm": 300, "max_load_kg": 10000,
+                      "tare_load_kg": 2400, "axle_count": 2, "axle_spacing_cm": 135}],
+    })  # fmt: skip
+    plan = checked.plan.model_copy(update={"vehicle": trailer})
+    doc = plan_document(dataclasses.replace(checked, plan=plan))
+    texts = TEXTS[Language.EN]
+    assert doc.distribution.reason is None
+    assert texts["caveat.coupling"] in doc.distribution.caveats
+    assert texts["caveat.towing"] in doc.distribution.caveats

@@ -22,6 +22,7 @@ Requirements CA-01, CA-07, OP-03, OP-07, QL-02, LI-06, RP-01 to RP-03, LO-02.
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
@@ -497,7 +498,7 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
         checked = check(record.plan, rules_for(rules_of(record.plan)))
         if checked.status.value != record.status:
             # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
-            checked = Checked(checked.plan, PlanStatus.REFUSED, checked.findings)
+            checked = dataclasses.replace(checked, status=PlanStatus.REFUSED, hints=())
         return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
                        validation=list(checked.findings))  # fmt: skip
 

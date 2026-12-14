@@ -153,6 +153,8 @@ class Checked:
     findings: tuple[Violation, ...]
     #: Securing measures the validator proposes for the voids (AR-03, DO-03).
     hints: tuple[Hint, ...] = ()
+    #: The rule set the plan was checked with (for the load distribution plan, DO-02).
+    rules: RuleSet | None = None
 
 
 def check(plan: LoadPlan, rules: RuleSet) -> Checked:
@@ -179,7 +181,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         status = PlanStatus.INCOMPLETE
     else:
         status = PlanStatus.VALIDATED
-    return Checked(plan, status, tuple(found), securing.hints)
+    return Checked(plan, status, tuple(found), securing.hints, rules)
 
 
 class Planner:

@@ -996,9 +996,9 @@ steps:
       - The plan's centre of gravity is drawn and flagged when outside the admissible area
     requirement_ids: [DO-02, RE-01]
     depends_on: [P1.32]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-14
+    pr: 54
 
   # Web app ---------------------------------------------------------------------------------------
   - id: P1.34

@@ -165,6 +165,7 @@ class _State:
 
     label: str
     units: tuple[_Mass, ...]
+    stop_id: str | None = None
 
 
 def _states(plan: LoadPlan) -> list[_State]:
@@ -184,7 +185,7 @@ def _states(plan: LoadPlan) -> list[_State]:
     for sequence, stop_id in stops:
         left = tuple(m for m, seq, _ in units if seq is None or seq > sequence)
         if left:
-            states.append(_State(f"after stop {stop_id}", left))
+            states.append(_State(f"after stop {stop_id}", left, stop_id))
     return states
 
 
@@ -439,6 +440,7 @@ class _Report:
 
     def __init__(self) -> None:
         self._found: dict[tuple[ViolationCode, str], Violation] = {}
+        self.gaps: list[str] = []
 
     def add(self, code: ViolationCode, message: str, *, severity: Severity = Severity.ERROR,
             measured: float | None = None, limit: float | None = None, unit: str = "kg"
@@ -450,6 +452,12 @@ class _Report:
             self._found[(code, message)] = Violation.model_validate(
                 {"code": code, "severity": severity, "message": message, **values}
             )
+
+    def gap(self, code: ViolationCode, message: str) -> None:
+        """Report a check that the data do not allow (DM-03): an error, never a pass."""
+        self.add(code, message)
+        if message not in self.gaps:
+            self.gaps.append(message)
 
     def violations(self) -> tuple[Violation, ...]:
         return tuple(self._found.values())
@@ -508,7 +516,7 @@ def _overload_limit(report: _Report, item: _Support, rules: RuleSet, tractor: Tr
         legal = _legal(rules, name) if name is not None else None
         if legal is None:
             gap = reason or f"the rule set defines no {name}"
-            report.add(ViolationCode.AXLE_OVERLOAD,
+            report.gap(ViolationCode.AXLE_OVERLOAD,
                        f"{body.owner} {support.label}: the legal axle load cannot be checked: "
                        f"{gap} (DM-03)")  # fmt: skip
         elif legal.value < limit:
@@ -562,7 +570,7 @@ def _check_coupling(report: _Report, item: _Support, ranges: Ranges, rules: Rule
     share = _legal(rules, "min_coupling_load_share")
     cap = _legal(rules, "min_coupling_load_cap_kg")
     if share is None or cap is None:
-        report.add(ViolationCode.AXLE_UNDERLOAD,
+        report.gap(ViolationCode.AXLE_UNDERLOAD,
                    f"{item.body.owner} {item.support.label}: the minimum coupling load cannot "
                    "be checked: the rule set defines no min_coupling_load_share or "
                    "min_coupling_load_cap_kg (DM-03)")  # fmt: skip
@@ -595,7 +603,7 @@ def _check_shares(report: _Report, loads: _Loads, state: str, rules: RuleSet) ->
         for kind, name, base in rules_to_apply:
             value = _legal(rules, name)
             if value is None:
-                report.add(ViolationCode.AXLE_UNDERLOAD,
+                report.gap(ViolationCode.AXLE_UNDERLOAD,
                            f"{owner}: the minimum {kind} axle load cannot be checked: the rule "
                            f"set defines no {name} (DM-03)")  # fmt: skip
                 continue
@@ -635,13 +643,13 @@ def _articulated_gross_field(vehicle: Vehicle, tractor: Tractor) -> tuple[str | 
                   "semi-trailer axle spacing")  # fmt: skip
 
 
-def _check_weights(report: _Report, loads: _Loads, plan: LoadPlan, rules: RuleSet) -> None:
+def _check_weights(report: _Report, loads: _Loads, vehicle: Vehicle, tractor: Tractor | None,
+                   rules: RuleSet) -> None:  # fmt: skip
     """Payload and gross weights of the full load, which only fall at each stop (RG-01, FL-03).
 
     The tractor's own gross weight carries the kingpin load, which can grow when units behind
     the axles leave: it is checked in every state by :func:`_check_tractor_weight`.
     """
-    vehicle, tractor = plan.vehicle, plan.tractor
     weights, ranges = vehicle.weights, loads.ranges
     _at_most(report, ViolationCode.PAYLOAD, loads.payload, weights.payload_kg, ranges,
              "the load weighs up to {value}, above the payload of {limit}")  # fmt: skip
@@ -667,6 +675,19 @@ def _check_weights(report: _Report, loads: _Loads, plan: LoadPlan, rules: RuleSe
            ranges)  # fmt: skip
 
 
+def _check_unsupported_weights(report: _Report, vehicle: Vehicle, state: _State) -> None:
+    """Payload and maximum gross mass when the axle loads are not computed (container, gaps)."""
+    operating = _operating(vehicle.operating_masses, "vehicle")
+    payload = _sum(state.units)
+    total = _sum(state.units + operating, vehicle.weights.tare_kg)
+    ranges = _ranges(state.units + operating)
+    _at_most(report, ViolationCode.PAYLOAD, payload, vehicle.weights.payload_kg, ranges,
+             "the load weighs up to {value}, above the payload of {limit}")  # fmt: skip
+    _at_most(report, ViolationCode.PAYLOAD, total, vehicle.weights.gross_vehicle_weight_kg,
+             ranges, "the loaded unit weighs up to {value}, above its maximum gross mass of "
+             "{limit}")  # fmt: skip
+
+
 def _check_tractor_weight(report: _Report, loads: _Loads, state: str, tractor: Tractor | None
                           ) -> None:  # fmt: skip
     """The tractor with the kingpin load against its gross vehicle weight, in every state."""
@@ -682,7 +703,7 @@ def _gross(report: _Report, rules: RuleSet, name: str | None, reason: str, what:
     value = _legal(rules, name) if name is not None else None
     if value is None:
         gap = reason or f"the rule set defines no {name}"
-        report.add(
+        report.gap(
             ViolationCode.PAYLOAD,
             f"the legal gross weight of {what} cannot be checked: {gap} (DM-03)",
         )
@@ -906,36 +927,52 @@ def check_axles(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
             report.add(ViolationCode.AXLE_OVERLOAD, f"the axle loads cannot be checked: {error}")
             carrier = None
     for index, state in enumerate(states):
-        if carrier is not None:
-            loads = _state_loads(state, carrier, tractor, tractor_body)
-            if index == 0:
-                _check_weights(report, loads, plan, rules)
-            _check_tractor_weight(report, loads, state.label, tractor)
-            _check_overload(report, loads, state.label, rules, tractor)
-            _check_underload(report, loads, state.label, rules)
-            _check_shares(report, loads, state.label, rules)
-        elif index == 0:
-            operating = _operating(vehicle.operating_masses, "vehicle")
-            payload = _sum(state.units)
-            total = _sum(state.units + operating, vehicle.weights.tare_kg)
-            ranges = _ranges(state.units + operating)
-            _at_most(
-                report,
-                ViolationCode.PAYLOAD,
-                payload,
-                vehicle.weights.payload_kg,
-                ranges,
-                "the load weighs up to {value}, above the payload of {limit}",
-            )
-            _at_most(report, ViolationCode.PAYLOAD, total,
-                     vehicle.weights.gross_vehicle_weight_kg, ranges,
-                     "the loaded unit weighs up to {value}, above its maximum gross mass of "
-                     "{limit}")  # fmt: skip
+        _check_state(report, state, _Context(vehicle, tractor, carrier, tractor_body, rules),
+                     full=index == 0)  # fmt: skip
+    return report.violations()
+
+
+@dataclass(frozen=True)
+class _Context:
+    """The vehicle, its tractor, their statics and the rule set of one check."""
+
+    vehicle: Vehicle
+    tractor: Tractor | None
+    carrier: _Body | None
+    tractor_body: _Body | None
+    rules: RuleSet
+
+
+def _check_state(report: _Report, state: _State, ctx: _Context, *, full: bool) -> _Loads | None:
+    """Every check of one load state (RE-01), for the plan check and the distribution plan.
+
+    The single path of both (ADR-0033): a new axle or weight check belongs here.
+
+    ``full`` marks the full load, where the payload and gross weights are checked. A state
+    without mass (the empty vehicle of the distribution plan) has no centre of gravity: the
+    load curve and the centre-of-gravity checks need one, so they are skipped for it.
+
+    Returns:
+        The state's loads, or ``None`` when the axle loads are not computed.
+    """
+    vehicle, tractor, rules = ctx.vehicle, ctx.tractor, ctx.rules
+    loads = None
+    if ctx.carrier is not None:
+        loads = _state_loads(state, ctx.carrier, tractor, ctx.tractor_body)
+        if full:
+            _check_weights(report, loads, vehicle, tractor, rules)
+        _check_tractor_weight(report, loads, state.label, tractor)
+        _check_overload(report, loads, state.label, rules, tractor)
+        _check_underload(report, loads, state.label, rules)
+        _check_shares(report, loads, state.label, rules)
+    elif full:
+        _check_unsupported_weights(report, vehicle, state)
+    if sum(m.high for m in state.units) > 0:
         if not vehicle.supports:
             _check_halves(report, vehicle, state, rules)
         _check_curve(report, vehicle, state)
         _check_centre(report, vehicle, state, rules)
-    return report.violations()
+    return loads
 
 
 @dataclass(frozen=True)
@@ -944,6 +981,7 @@ class LoadState:
 
     Attributes:
         label: ``full load`` or ``after stop <id>``.
+        stop_id: The stop after which this load is left, ``None`` for the full load.
         unit_ids: The units on board, in loading order.
         mass_kg: Their total high mass (kg).
         centre_of_gravity_cm: Centre of gravity of the load with high masses, vehicle frame.
@@ -957,6 +995,7 @@ class LoadState:
     mass_kg: float
     centre_of_gravity_cm: tuple[float, float, float]
     support_loads_kg: tuple[tuple[str, float], ...]
+    stop_id: str | None = None
 
 
 def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
@@ -993,5 +1032,5 @@ def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
             supports = tuple((f"{i.body.owner} {i.support.label}", i.load.at(heavy))
                              for i in loads.supports)  # fmt: skip
         result.append(LoadState(state.label, tuple(m.name for m in state.units), mass,
-                                (cog[0], cog[1], cog[2]), supports))  # fmt: skip
+                                (cog[0], cog[1], cog[2]), supports, state.stop_id))  # fmt: skip
     return tuple(result)

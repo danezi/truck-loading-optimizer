@@ -76,6 +76,37 @@ Side view from the left (front wall on the left)
 19
 21 25 29
 31 34
+Load distribution plan (based on VDI 2700 Part 4)
+0
+500
+1000
+1500
+2000
+2500
+3000
+-100 0 100 200 300 400 500 600
+front rear
+1
+Load mass (kg)
+Distance of the load's centre of gravity from the front wall (cm)
+Admissible load mass by the position of the load's centre of gravity, from the vehicle data and the rule set. Shaded: admissible area, drawn in steps that never exceed the computed limit. Numbered dots: the load's centre of gravity, full and after
+each stop, with the highest declared masses; the check itself uses the full mass ranges. Triangles: axles, kingpin or coupling. Example messages treat the load as a single mass at that position.
+Step Load Mass Centre of gravity Admissible there Result
+1 full load 2550 kg 392.5 cm 0 - 2690 kg inside the admissible area
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 3
+What limits the load
+Centre of gravity at Limit Example a little above the limit (validator)
+0 - 289.8 cm permissible axle, kingpin or fifth-wheel load centre of gravity at 0 cm: vehicle front carries up to 3308 kg, above its limit of 3300 kg (manufacturer)
+289.8 - 523.6 cm payload or permissible gross vehicle or combination
+weight
+the load weighs up to 2744 kg, above the payload of 2690 kg
+523.6 - 610 cm permissible axle, kingpin or fifth-wheel load centre of gravity at 524 cm: vehicle rear carries up to 5572 kg, above its limit of 5500 kg (manufacturer)
+Data used for the plan
+Support Position (cm) Empty load (kg) Rated load (kg) Minimum load
+front -120 2900 3300 -
+rear 360 1900 5500 -
+Payload 2690 kg, gross vehicle weight 7490 kg, tare 4800 kg (registration). Operating masses are taken at their worst case. Rule sets: EU-96-53@2026.1, TLO-DEFAULTS@2026.1, EN-12195-1@2026.1,
+VDI-2700@2026.1, EN-12642@2026.1, ISO-1496@2026.1.
 Loading steps
 Position: corner nearest to the front wall, the left wall and the floor, in cm from each. Load the units in this order.
 Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
@@ -107,12 +138,12 @@ step 2 -
 (+L+W+H)
 step 3 K1/17: void of 60 cm towards the unit C1/10: use wooden
 bracing, empty pallets or fill material
-Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 3
-Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
 10 K1/18 Carton 60x40x40 - 0 / 120 / 40 upright, length along the vehicle
 (+L+W+H)
 step 4 K1/18: void of 60 cm towards the unit C1/2: use wooden
 bracing, empty pallets or fill material
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 4
+Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
 11 K1/19 Carton 60x40x40 - 0 / 160 / 40 upright, length along the vehicle
 (+L+W+H)
 step 5 K1/19: void of 60 cm towards the unit C1/2: use wooden
@@ -172,11 +203,11 @@ or fill material and bracing
 (+L+W+H)
 floor C1/7: void of 80 cm towards the unit E1/3: use repositioning,
 or fill material and bracing
-Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 4
-Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
 29 C1/8 Tool crate - 280 / 0 / 0 upright, length along the vehicle
 (+L+W+H)
 floor -
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 5
+Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
 30 C1/9 Tool crate - 280 / 60 / 0 upright, length along the vehicle
 (+L+W+H)
 floor C1/9: void of 125 cm towards the right wall: use repositioning,
@@ -216,9 +247,9 @@ Securing hints
 - C1/7: void of 80 cm towards the unit E1/3: use repositioning, or fill material and bracing
 - C1/9: void of 125 cm towards the right wall: use repositioning, or fill material and bracing
 - E1/3: void of 130 cm towards the rear wall: use a timber beam bracing across the body
-Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 5
 - E1/3: void of 80 cm towards the unit C1/6: use repositioning, or fill material and bracing
 - E1/5: void of 85 cm towards the right wall: use repositioning, or fill material and bracing
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 6
 The number of lashing straps is not computed yet: dimension the lashing according to EN 12195-1.
 Validator warnings
 - centre_of_gravity: full load: the load's centre of gravity lies up to 17.2 cm off the centre line, more than 3% of the width (7.3 cm)
