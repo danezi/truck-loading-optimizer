@@ -1,0 +1,186 @@
+import { useTranslation } from "react-i18next";
+
+import { usePreferences } from "../../app/context";
+import { LoadGauge } from "../../components/ui/load-gauge";
+import { TONES } from "../../components/ui/tone";
+import { formatLoadShare, formatMass, formatSize } from "../../lib/units";
+import { cn } from "../../lib/utils";
+import { axleName } from "./axle-name";
+import { axleShare, isOutdated, type FindingGroup, type PlanLine, type PlanView } from "./model";
+
+/** Id of the heading of the findings, the target of the refusal message. */
+export const FINDINGS_ID = "findings-title";
+
+/** Props of {@link PlanDetails}. */
+export interface PlanDetailsProps {
+  /** The plan with its figures and findings. */
+  view: PlanView;
+  /** The selected line, or `null`. */
+  line: PlanLine | null;
+}
+
+/**
+ * The inspector: the selected item, every axle load against its limit (RE-02) and the findings
+ * of the check.
+ *
+ * @param props - The plan and the selected line.
+ * @returns The panel's content.
+ */
+export function PlanDetails({ view, line }: PlanDetailsProps) {
+  const { t } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const units = usePreferences((p) => p.units);
+  // What forbids the load comes before everything else about it.
+  const refused = view.answer.status === "refused";
+  const outdated = isOutdated(view);
+  const { axles, units_loaded: loaded } = view.answer.figures;
+  const { icon: DangerIcon, text: danger } = TONES.danger;
+  const axlesPart = (
+    <section key="axles" aria-labelledby="axles-title" className="space-y-4">
+      <h3 id="axles-title" className="font-semibold">
+        {t("details.axles")}
+      </h3>
+      {axles.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t(loaded === 0 ? "figures.nothing" : "figures.noAxles")}
+        </p>
+      )}
+      {axles.map((axle, index) => {
+        const share = axleShare(axle);
+        const load = formatMass(Math.ceil(axle.load_kg), units, language);
+        return (
+          <LoadGauge
+            key={index}
+            label={axleName(axle, t, language)}
+            loadKg={axle.load_kg}
+            limitKg={axle.limit_kg}
+            valueText={share === null ? t("figures.unknown") : formatLoadShare(share, language)}
+            detail={
+              share === null || axle.limit_kg === null
+                ? load
+                : t("figures.ratio", {
+                    value: load,
+                    limit: formatMass(axle.limit_kg, units, language),
+                  })
+            }
+            levelText={{
+              ok: t("level.ok"),
+              near: t("level.near"),
+              over: t("level.over"),
+              lifted: t("level.lifted"),
+              unknown: t("level.unknown"),
+            }}
+          />
+        );
+      })}
+    </section>
+  );
+  const findingsPart = (
+    <section key="findings" aria-labelledby={FINDINGS_ID} className="space-y-3">
+      <h3 id={FINDINGS_ID} tabIndex={-1} className="focus-ring rounded-sm font-semibold">
+        {t("details.findings")}
+      </h3>
+      {outdated && (
+        <p className="flex items-start gap-3 text-sm font-medium">
+          <DangerIcon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", danger)} />
+          {t("plan.outdated")}
+        </p>
+      )}
+      {view.findings.length === 0 && !refused && (
+        <p className="text-sm text-muted-foreground">{t("details.noFindings")}</p>
+      )}
+      <ul className="space-y-3">
+        {view.findings.map((finding) => (
+          <Finding key={`${finding.severity} ${finding.code}`} finding={finding} />
+        ))}
+      </ul>
+    </section>
+  );
+  return (
+    <div className="space-y-5 px-2 [&>section+section]:border-t [&>section+section]:border-border [&>section+section]:pt-5">
+      <section aria-live="polite">
+        {line === null ? (
+          <p className="text-sm text-muted-foreground">{t("details.hint")}</p>
+        ) : (
+          <LineDetails line={line} />
+        )}
+      </section>
+      {refused ? [findingsPart, axlesPart] : [axlesPart, findingsPart]}
+    </div>
+  );
+}
+
+/**
+ * Data of one line of the load list.
+ *
+ * @param props - `line` of the plan.
+ * @returns Name and data.
+ */
+export function LineDetails({ line }: { line: PlanLine }) {
+  const { t } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const units = usePreferences((p) => p.units);
+  const rows: [string, string][] = [
+    [t("details.reference"), line.reference],
+    [t("details.size"), formatSize(line.sizeCm, units, language)],
+    [t("details.mass"), formatMass(line.massKg, units, language)],
+    [t("figures.units"), t("list.partly", { loaded: line.loaded, total: line.total })],
+  ];
+  if (line.ranks !== null) {
+    const [first, last] = line.ranks;
+    rows.push([
+      t("details.order"),
+      first === last ? String(first) : t("details.orderRange", { first, last }),
+    ]);
+  }
+  if (line.stop !== null) {
+    rows.push([
+      t("details.stop"),
+      line.stopName === null ? String(line.stop) : `${String(line.stop)}, ${line.stopName}`,
+    ]);
+  }
+  const { icon: Icon, text } = TONES.warning;
+  return (
+    <>
+      <h3 className="font-semibold break-words">{line.name}</h3>
+      <dl className="mt-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-4 py-1.5">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="ml-auto min-w-0 text-right break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {line.estimated && (
+        <p className={cn("mt-2 flex items-start gap-2 text-sm font-medium", text)}>
+          <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("details.estimated")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function Finding({ finding }: { finding: FindingGroup }) {
+  const { t } = useTranslation();
+  const { icon: Icon, text } = TONES[finding.severity === "error" ? "danger" : "warning"];
+  return (
+    <li className="flex items-start gap-3 text-sm">
+      <Icon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", text)} />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{t(`finding.${finding.code}`)}</p>
+        <details>
+          <summary className="focus-ring flex min-h-11 cursor-pointer items-center rounded-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            {t("details.more")}
+          </summary>
+          {/* The checker's own messages name units and limits; they exist in English only. */}
+          <ul lang="en" className="space-y-2 pb-2 break-words text-muted-foreground">
+            {finding.messages.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </li>
+  );
+}

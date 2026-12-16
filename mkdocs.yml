@@ -132,6 +132,7 @@ nav:
       - adr/0034-web-app-foundation.md
       - adr/0035-design-system-storybook.md
       - adr/0036-visual-direction.md
+      - adr/0037-application-shell.md
   - Design:
       - design/index.md
   - Development:

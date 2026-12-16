@@ -1,17 +1,20 @@
 /**
  * The app's services, provided once at the root so that components and tests can swap them:
- * the preferences store and the API client.
+ * the stores and the API client.
  */
 import { createContext, use, type ReactNode } from "react";
 import { useStore } from "zustand";
 
 import type { ApiClient } from "../api/client";
 import type { Preferences, PreferencesStore } from "../stores/preferences";
+import type { Workspace, WorkspaceStore } from "../stores/workspace";
 
 /** Services available to every component. */
 export interface Services {
   /** The preferences store. */
   preferences: PreferencesStore;
+  /** Arrangement of the plan workspace. */
+  workspace: WorkspaceStore;
   /** The typed API client. */
   api: ApiClient;
 }
@@ -56,4 +59,14 @@ export function useServices(): Services {
  */
 export function usePreferences<T>(selector: (preferences: Preferences) => T): T {
   return useStore(useServices().preferences, selector);
+}
+
+/**
+ * Select a value from the workspace arrangement.
+ *
+ * @param selector - Picks the value, e.g. `(w) => w.left.open`.
+ * @returns The selected value; the component re-renders when it changes.
+ */
+export function useWorkspace<T>(selector: (workspace: Workspace) => T): T {
+  return useStore(useServices().workspace, selector);
 }

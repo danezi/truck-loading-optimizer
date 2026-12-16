@@ -3,7 +3,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { openStory, STORY_IDS } from "./stories.ts";
 
 const CONTROLS =
-  "button, a[href], input:not([aria-hidden=true]), select, textarea, [role=checkbox], [role=radio], [role=switch], [role=tab]";
+  "button, a[href], input:not([aria-hidden=true]), select, textarea, [role=checkbox], [role=radio], [role=switch], [role=tab], [role=option], [role=separator][tabindex], summary";
 
 // Size of what reacts to a tap: the control, or the label around it. `null` when not shown.
 async function target(control: Locator): Promise<{ width: number; height: number } | null> {

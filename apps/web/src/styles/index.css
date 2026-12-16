@@ -40,6 +40,14 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-overlay: var(--overlay);
+  --color-stop-1: var(--stop-1);
+  --color-stop-2: var(--stop-2);
+  --color-stop-3: var(--stop-3);
+  --color-stop-4: var(--stop-4);
+  --color-stop-5: var(--stop-5);
+  --color-stop-6: var(--stop-6);
+  --color-stop-none: var(--stop-none);
+  --color-stop-foreground: var(--stop-foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --radius-sm: var(--radius-sm);
@@ -47,6 +55,7 @@
   --radius-lg: var(--radius-lg);
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
+  --shadow-panel: var(--shadow-panel);
   --ease-standard: var(--ease-standard);
   --animate-fade-in: fade-in var(--duration-normal) var(--ease-standard);
   --animate-travel: travel var(--duration-loop) ease-in-out infinite;
@@ -103,4 +112,15 @@
    screens: iOS zooms into smaller inputs. */
 @utility form-control {
   @apply focus-ring h-11 w-full rounded-md border border-input bg-surface px-3 text-base text-surface-foreground pointer-fine:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger;
+}
+
+/* The studio behind the floating panels (ADR-0036). */
+@utility studio-backdrop {
+  background-image: linear-gradient(var(--backdrop-top), var(--backdrop-bottom));
+}
+
+/* Colours that carry data (a gauge's fill, a stop's number): Windows high contrast would replace
+   every background with one system colour and hide them. */
+@utility data-colour {
+  forced-color-adjust: none;
 }

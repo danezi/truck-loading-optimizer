@@ -15,6 +15,9 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${String(PORT)}`,
     trace: "retain-on-failure",
   },
+  // One picture per name: they are made on Linux only (e2e/visual.spec.ts).
+  snapshotPathTemplate: "{testDir}/snapshots/{arg}{ext}",
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,

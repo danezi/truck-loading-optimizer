@@ -52,6 +52,7 @@ from tlo_api.documents.content import NotDocumentableError, plan_document
 from tlo_api.documents.pdf import DocumentLayoutError, render_pdf
 from tlo_api.documents.texts import Language
 from tlo_api.errors import ApiError, ErrorBody
+from tlo_api.figures import PlanFigures, plan_figures
 from tlo_api.planning import (
     DEFAULT_RULE_SETS,
     Checked,
@@ -106,16 +107,26 @@ class PlanRequest(BaseModel):
 
 
 class PlanOut(BaseModel):
-    """A stored plan, its validation status and the validator's findings."""
+    """A stored plan, its validation status, key figures and the validator's findings.
+
+    ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
+    ``refused``, possibly without an error finding, until it is computed again.
+    """
 
     id: uuid.UUID
     status: PlanStatus
+    outdated: bool = False
     plan: LoadPlan
+    figures: PlanFigures
     validation: list[Violation]
 
 
 class PlanSummaryOut(BaseModel):
-    """A plan in a listing."""
+    """A plan in a listing.
+
+    ``unplaced`` counts the units left out and the pieces of lines that could not be planned, so
+    ``placed + unplaced`` is ``figures.units_total`` of the plan.
+    """
 
     id: uuid.UUID
     name: str
@@ -386,7 +397,7 @@ def _store(engine: Engine, principal: Principal, checked: Checked,
         plan_id = repo.add_plan(checked.plan, vehicle_id=vehicle_id, load_list_id=load_list_id)
         repo.set_plan_status(plan_id, checked.status.value)
     return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
-                   validation=list(checked.findings))  # fmt: skip
+                   figures=plan_figures(checked), validation=list(checked.findings))  # fmt: skip
 
 
 def _suggestion(s: Suggestion) -> SuggestionOut:
@@ -496,10 +507,12 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
         with _repository(engine, principal) as repo:
             record = _plan(repo, principal, plan_id, write=False)
         checked = check(record.plan, rules_for(rules_of(record.plan)))
-        if checked.status.value != record.status:
+        outdated = checked.status.value != record.status
+        if outdated:
             # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
             checked = dataclasses.replace(checked, status=PlanStatus.REFUSED, hints=())
-        return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
+        return PlanOut(id=plan_id, status=checked.status, outdated=outdated, plan=checked.plan,
+                       figures=plan_figures(checked),
                        validation=list(checked.findings))  # fmt: skip
 
     return await _answer(request, principal, work)

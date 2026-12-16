@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, CloudOff, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { cn } from "../lib/utils";
 import { useServices } from "./context";
 
 /** How often the server is asked again while it does not answer (ms). */
@@ -12,9 +13,11 @@ export const HEALTH_RETRY_MS = 30_000;
  * mode, CLAUDE.md 2.5); the badge says so with an icon and text, never colour alone, and it
  * recovers by itself when the server comes back.
  *
+ * @param props - `compact` shows the badge only while there is something to say; screen readers
+ *   always hear it.
  * @returns The status badge.
  */
-export function ApiStatus() {
+export function ApiStatus({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const { api } = useServices();
   const health = useQuery({
@@ -49,10 +52,14 @@ export function ApiStatus() {
     <span
       role="status"
       title={detail}
-      className={`flex min-w-0 items-center gap-2 text-sm ${tone}`}
+      className={cn(
+        "flex min-w-0 items-center gap-2 px-2 text-sm",
+        tone,
+        compact && !health.isError && "sr-only",
+      )}
     >
       {icon}
-      <span className="truncate">{label}</span>
+      <span className="truncate max-sm:sr-only">{label}</span>
       {detail !== undefined && <span className="sr-only">{detail}</span>}
     </span>
   );

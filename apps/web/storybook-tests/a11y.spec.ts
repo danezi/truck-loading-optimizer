@@ -9,6 +9,21 @@ test("the Storybook build has stories", () => {
   expect(STORY_IDS).toContain("components-layers-and-panels--tooltip-open");
 });
 
+// Contrast axe cannot measure but tokens.test.ts computes: text on the gradient, and the stop
+// numbers in the drawings.
+function computedElsewhere(node: { html: string; any: { data?: unknown }[] }): boolean {
+  if (node.html.startsWith("<text")) {
+    return true;
+  }
+  const data = node.any[0]?.data;
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "messageKey" in data &&
+    data.messageKey === "bgGradient"
+  );
+}
+
 for (const theme of THEMES) {
   for (const id of STORY_IDS) {
     test(`[ER-04] ${id} has no accessibility violation (${theme})`, async ({ page }) => {
@@ -18,7 +33,11 @@ for (const theme of THEMES) {
       const { violations, incomplete } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
-      const problems = [...violations, ...incomplete.filter((r) => r.id === "color-contrast")];
+      const unmeasured = incomplete
+        .filter((rule) => rule.id === "color-contrast")
+        .map((rule) => ({ ...rule, nodes: rule.nodes.filter((node) => !computedElsewhere(node)) }))
+        .filter((rule) => rule.nodes.length > 0);
+      const problems = [...violations, ...unmeasured];
       expect(
         problems.map(
           (r) => `${r.impact ?? "?"} ${r.id}: ${r.nodes.map((n) => n.html).join(" | ")}`,

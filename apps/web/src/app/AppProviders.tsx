@@ -3,18 +3,25 @@ import type { i18n } from "i18next";
 import { useEffect, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 
+import { TooltipProvider } from "../components/ui/tooltip";
 import { ServicesProvider, usePreferences, type Services } from "./context";
 
 /**
  * A TanStack Query client with the app's defaults: one retry, data fresh for 30 s, no refetch on
- * window focus (a loading-bay tablet switches apps often).
+ * window focus (a loading-bay tablet switches apps often). Queries also run while the browser says it
+ * is offline: they then fail and the screen says so, instead of showing a skeleton for ever.
  *
  * @returns The query client.
  */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
-      queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false },
+      queries: {
+        retry: 1,
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+        networkMode: "always",
+      },
     },
   });
 }
@@ -66,7 +73,7 @@ export function AppProviders({ services, i18n, queryClient, children }: AppProvi
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <PreferenceEffects i18n={i18n} />
-          {children}
+          <TooltipProvider>{children}</TooltipProvider>
         </QueryClientProvider>
       </I18nextProvider>
     </ServicesProvider>

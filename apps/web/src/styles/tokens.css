@@ -38,6 +38,20 @@
   /* Backdrop behind dialogs. */
   --overlay: oklch(0.21 0.02 255 / 0.5);
 
+  /* The studio behind the floating panels (ADR-0036): a soft gradient, top to bottom. */
+  --backdrop-top: oklch(0.915 0.008 250);
+  --backdrop-bottom: oklch(0.97 0.003 250);
+
+  /* Delivery stops. A stop always shows its number too; after six stops the colours repeat. */
+  --stop-1: oklch(0.55 0.16 42);
+  --stop-2: oklch(0.5 0.16 258);
+  --stop-3: oklch(0.5 0.09 185);
+  --stop-4: oklch(0.48 0.17 310);
+  --stop-5: oklch(0.5 0.1 115);
+  --stop-6: oklch(0.5 0.18 355);
+  --stop-none: oklch(0.47 0.02 255);
+  --stop-foreground: oklch(0.99 0 0);
+
   /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -48,6 +62,8 @@
 
   --shadow-sm: 0 1px 2px oklch(0.21 0.02 255 / 0.06);
   --shadow-md: 0 4px 12px oklch(0.21 0.02 255 / 0.08);
+  /* Panels floating over the studio. */
+  --shadow-panel: 0 1px 2px oklch(0.21 0.02 255 / 0.08), 0 12px 32px oklch(0.21 0.02 255 / 0.1);
 
   --duration-fast: 120ms;
   --duration-normal: 200ms;
@@ -88,8 +104,20 @@
   --info: oklch(0.74 0.11 235);
   --info-foreground: oklch(0.15 0.01 255);
   --overlay: oklch(0 0 0 / 0.65);
+  --backdrop-top: oklch(0.175 0.014 255);
+  --backdrop-bottom: oklch(0.13 0.01 255);
+  --stop-1: oklch(0.74 0.14 50);
+  --stop-2: oklch(0.72 0.13 255);
+  --stop-3: oklch(0.75 0.1 185);
+  --stop-4: oklch(0.74 0.13 310);
+  --stop-5: oklch(0.77 0.12 115);
+  --stop-6: oklch(0.73 0.14 355);
+  --stop-none: oklch(0.72 0.015 255);
+  --stop-foreground: oklch(0.15 0.01 255);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
+  /* Shadows hardly show on dark ground: a thin edge lifts the panel. */
+  --shadow-panel: 0 0 0 1px oklch(0.3 0.014 255), 0 12px 32px oklch(0 0 0 / 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

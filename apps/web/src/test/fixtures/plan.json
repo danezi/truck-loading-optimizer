@@ -1,0 +1,1335 @@
+{
+  "id": "00000000-0000-4000-8000-000000000118",
+  "status": "validated",
+  "outdated": false,
+  "plan": {
+    "name": "Tour 118",
+    "vehicle": {
+      "name": "Truck",
+      "make": null,
+      "model_designation": null,
+      "registration": null,
+      "kind": "rigid_truck",
+      "body_type": "curtainsider",
+      "interior": {
+        "length_cm": 720.0,
+        "width_cm": 245.0,
+        "height_cm": 260.0
+      },
+      "openings": [
+        {
+          "wall": "rear",
+          "offset_cm": 0.0,
+          "sill_cm": 0.0,
+          "width_cm": 245.0,
+          "height_cm": 260.0
+        },
+        {
+          "wall": "left",
+          "offset_cm": 0.0,
+          "sill_cm": 0.0,
+          "width_cm": 720.0,
+          "height_cm": 260.0
+        }
+      ],
+      "weights": {
+        "gross_vehicle_weight_kg": 18000.0,
+        "tare_kg": 8000.0,
+        "payload_kg": 10000.0,
+        "tare_source": "registration"
+      },
+      "supports": [
+        {
+          "label": "front",
+          "kind": "axle_group",
+          "x_cm": -100.0,
+          "steering": true,
+          "driven": false,
+          "axle_count": 1,
+          "axle_spacing_cm": null,
+          "air_suspension": null,
+          "twin_tyres": null,
+          "liftable": false,
+          "max_load_kg": 7100.0,
+          "min_load_kg": 0.0,
+          "min_load_fraction": null,
+          "tare_load_kg": 4500.0
+        },
+        {
+          "label": "rear",
+          "kind": "axle_group",
+          "x_cm": 450.0,
+          "steering": false,
+          "driven": true,
+          "axle_count": 1,
+          "axle_spacing_cm": null,
+          "air_suspension": null,
+          "twin_tyres": null,
+          "liftable": false,
+          "max_load_kg": 11500.0,
+          "min_load_kg": 0.0,
+          "min_load_fraction": null,
+          "tare_load_kg": 3500.0
+        }
+      ],
+      "operating_masses": [],
+      "load_curve": null,
+      "track_width_cm": null,
+      "floor": {
+        "max_load_kg_per_m2": null,
+        "max_forklift_axle_load_kg": null,
+        "material": null,
+        "friction_coefficient": null,
+        "floor_height_above_ground_cm": null
+      },
+      "equipment": {
+        "lashing_points": [],
+        "has_rails": false,
+        "locking_bar_count": 0,
+        "has_double_deck": false,
+        "tail_lift_capacity_kg": null,
+        "body_certification": "EN12642_XL",
+        "certificate_conditions": null,
+        "headboard_strength_n": null,
+        "side_wall_strength_n": null,
+        "rear_wall_strength_n": null
+      },
+      "zones": [],
+      "atp_class": null,
+      "body_temperature_min_c": null,
+      "body_temperature_max_c": null,
+      "archived": false
+    },
+    "tractor": null,
+    "load_list": {
+      "name": "round",
+      "stops": [
+        {
+          "id": "S1",
+          "sequence": 1,
+          "name": "Kehl"
+        },
+        {
+          "id": "S2",
+          "sequence": 2,
+          "name": "Offenburg"
+        },
+        {
+          "id": "S3",
+          "sequence": 3,
+          "name": "Freiburg"
+        }
+      ],
+      "lines": [
+        {
+          "id": "KE-110",
+          "article": {
+            "reference": "KE-110",
+            "designation": "Drinks, Euro pallet",
+            "shape": {
+              "kind": "pallet",
+              "pallet_type": "eur",
+              "size": {
+                "length_cm": 120.0,
+                "width_cm": 80.0,
+                "height_cm": 125.0
+              },
+              "base_length_cm": null,
+              "base_width_cm": null,
+              "base_height_cm": null,
+              "fork_entry": null
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 480.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["food"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "none",
+              "flute": null,
+              "bct_n": null,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": true,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 3,
+          "stop_id": "S1",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        },
+        {
+          "id": "KE-130",
+          "article": {
+            "reference": "KE-130",
+            "designation": "Paper goods, carton",
+            "shape": {
+              "kind": "box",
+              "size": {
+                "length_cm": 60.0,
+                "width_cm": 40.0,
+                "height_cm": 40.0
+              }
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 11.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["general"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "double_wall_carton",
+              "flute": null,
+              "bct_n": 7000.0,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": false,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 16,
+          "stop_id": "S1",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        },
+        {
+          "id": "OF-210",
+          "article": {
+            "reference": "OF-210",
+            "designation": "Tiles, Euro pallet",
+            "shape": {
+              "kind": "pallet",
+              "pallet_type": "eur",
+              "size": {
+                "length_cm": 120.0,
+                "width_cm": 80.0,
+                "height_cm": 90.0
+              },
+              "base_length_cm": null,
+              "base_width_cm": null,
+              "base_height_cm": null,
+              "fork_entry": null
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 620.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["general"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "none",
+              "flute": null,
+              "bct_n": null,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": true,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 2,
+          "stop_id": "S2",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        },
+        {
+          "id": "OF-220",
+          "article": {
+            "reference": "OF-220",
+            "designation": "Pump parts, crate",
+            "shape": {
+              "kind": "box",
+              "size": {
+                "length_cm": 100.0,
+                "width_cm": 80.0,
+                "height_cm": 80.0
+              }
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 180.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["general"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "wooden_crate",
+              "flute": null,
+              "bct_n": null,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": false,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 3,
+          "stop_id": "S2",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        },
+        {
+          "id": "OF-230",
+          "article": {
+            "reference": "OF-230",
+            "designation": "Filters, carton",
+            "shape": {
+              "kind": "box",
+              "size": {
+                "length_cm": 60.0,
+                "width_cm": 40.0,
+                "height_cm": 40.0
+              }
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 9.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["general"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "double_wall_carton",
+              "flute": null,
+              "bct_n": 7000.0,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": false,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 10,
+          "stop_id": "S2",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        },
+        {
+          "id": "FR-310",
+          "article": {
+            "reference": "FR-310",
+            "designation": "Machine base, crate",
+            "shape": {
+              "kind": "box",
+              "size": {
+                "length_cm": 120.0,
+                "width_cm": 100.0,
+                "height_cm": 90.0
+              }
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 260.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["general"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "wooden_crate",
+              "flute": null,
+              "bct_n": null,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": false,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 4,
+          "stop_id": "S3",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        },
+        {
+          "id": "FR-330",
+          "article": {
+            "reference": "FR-330",
+            "designation": "Cable drums, carton",
+            "shape": {
+              "kind": "box",
+              "size": {
+                "length_cm": 80.0,
+                "width_cm": 60.0,
+                "height_cm": 50.0
+              }
+            },
+            "dimensions_source": "declared",
+            "gross_mass_kg": 22.0,
+            "mass_source": "declared",
+            "mass_low_kg": null,
+            "photos": [],
+            "contents": {
+              "categories": ["general"],
+              "fragility": "low",
+              "moisture_sensitive": null,
+              "emits_odour": false,
+              "odour_sensitive": false,
+              "soiling": false,
+              "temperature_min_c": null,
+              "temperature_max_c": null
+            },
+            "packaging": {
+              "type": "double_wall_carton",
+              "flute": null,
+              "bct_n": 7000.0,
+              "ect_n_per_cm": null,
+              "board_thickness_cm": null
+            },
+            "orientation": {
+              "this_side_up": false,
+              "allowed": null
+            },
+            "stacking": {
+              "may_rest_on_others": null,
+              "nothing_on_top": null,
+              "max_levels": null,
+              "max_load_on_top_kg": null
+            },
+            "underside_material": null,
+            "center_of_gravity": null,
+            "handling_points": [],
+            "lashing_points": [],
+            "dangerous_goods": null,
+            "handling_overrides": null
+          },
+          "quantity": 12,
+          "stop_id": "S3",
+          "group": null,
+          "priority": "mandatory",
+          "value": null,
+          "position_wishes": [],
+          "remarks": null,
+          "dismantled_parts": null
+        }
+      ]
+    },
+    "dismantled_lines": [],
+    "excluded_lines": [],
+    "placements": [
+      {
+        "unit_id": "FR-310/1",
+        "position": {
+          "x_cm": 0.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 1,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-310/2",
+        "position": {
+          "x_cm": 0.0,
+          "y_cm": 120.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 2,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-310/3",
+        "position": {
+          "x_cm": 90.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 3,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-310/4",
+        "position": {
+          "x_cm": 90.0,
+          "y_cm": 120.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 4,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/1",
+        "position": {
+          "x_cm": 0.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 5,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/10",
+        "position": {
+          "x_cm": 0.0,
+          "y_cm": 80.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 6,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/11",
+        "position": {
+          "x_cm": 0.0,
+          "y_cm": 160.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 7,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/12",
+        "position": {
+          "x_cm": 50.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 8,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/2",
+        "position": {
+          "x_cm": 50.0,
+          "y_cm": 80.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 9,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/3",
+        "position": {
+          "x_cm": 50.0,
+          "y_cm": 160.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 10,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/4",
+        "position": {
+          "x_cm": 100.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 11,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/5",
+        "position": {
+          "x_cm": 100.0,
+          "y_cm": 80.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 12,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/6",
+        "position": {
+          "x_cm": 100.0,
+          "y_cm": 160.0,
+          "z_cm": 100.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 13,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/7",
+        "position": {
+          "x_cm": 180.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 14,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/8",
+        "position": {
+          "x_cm": 180.0,
+          "y_cm": 80.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 15,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "FR-330/9",
+        "position": {
+          "x_cm": 180.0,
+          "y_cm": 160.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+H+L+W",
+        "loading_rank": 16,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-210/1",
+        "position": {
+          "x_cm": 230.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 17,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-210/2",
+        "position": {
+          "x_cm": 230.0,
+          "y_cm": 120.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 18,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-220/1",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 19,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-220/2",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 80.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 20,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-220/3",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 160.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 21,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/1",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 22,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/10",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 40.0,
+          "z_cm": 80.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 23,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/2",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 80.0,
+          "z_cm": 80.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 24,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/3",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 120.0,
+          "z_cm": 80.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 25,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/4",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 160.0,
+          "z_cm": 80.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 26,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/5",
+        "position": {
+          "x_cm": 310.0,
+          "y_cm": 200.0,
+          "z_cm": 80.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 27,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/6",
+        "position": {
+          "x_cm": 370.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 28,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/7",
+        "position": {
+          "x_cm": 370.0,
+          "y_cm": 60.0,
+          "z_cm": 80.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 29,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/8",
+        "position": {
+          "x_cm": 370.0,
+          "y_cm": 120.0,
+          "z_cm": 80.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 30,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "OF-230/9",
+        "position": {
+          "x_cm": 370.0,
+          "y_cm": 180.0,
+          "z_cm": 80.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 31,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-110/1",
+        "position": {
+          "x_cm": 410.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 32,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-110/2",
+        "position": {
+          "x_cm": 410.0,
+          "y_cm": 80.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 33,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-110/3",
+        "position": {
+          "x_cm": 410.0,
+          "y_cm": 160.0,
+          "z_cm": 0.0
+        },
+        "rotation": "+L+W+H",
+        "loading_rank": 34,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/1",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 35,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/10",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 60.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 36,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/11",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 120.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 37,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/12",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 180.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 38,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/13",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 0.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 39,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/14",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 60.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 40,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/15",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 120.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 41,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/16",
+        "position": {
+          "x_cm": 530.0,
+          "y_cm": 180.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 42,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/2",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 43,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/3",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 60.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 44,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/4",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 120.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 45,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/5",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 180.0,
+          "z_cm": 0.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 46,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/6",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 0.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 47,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/7",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 60.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 48,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/8",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 120.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 49,
+        "supported_by": [],
+        "received_load_n": null
+      },
+      {
+        "unit_id": "KE-130/9",
+        "position": {
+          "x_cm": 570.0,
+          "y_cm": 180.0,
+          "z_cm": 40.0
+        },
+        "rotation": "-W+L+H",
+        "loading_rank": 50,
+        "supported_by": [],
+        "received_load_n": null
+      }
+    ],
+    "unplaced": [],
+    "violations": [],
+    "provenance": {
+      "engine_version": "0.5.0",
+      "rule_set_id": "STRICTEST-aa68989b823300a3",
+      "rule_set_version": "2026.1",
+      "compatibility_id": "TLO-COMPATIBILITY",
+      "compatibility_version": "2026.1",
+      "seed": 1,
+      "objective": "volume",
+      "parameters": [
+        {
+          "name": "builder",
+          "value": "best"
+        },
+        {
+          "name": "builders_used",
+          "value": "mandatory:walls"
+        },
+        {
+          "name": "objective",
+          "value": "volume"
+        },
+        {
+          "name": "rule_sets",
+          "value": "EN-12195-1,EN-12642,EU-96-53,ISO-1496,TLO-DEFAULTS,VDI-2700"
+        },
+        {
+          "name": "shuffle_ties",
+          "value": "false"
+        }
+      ]
+    },
+    "notice": "Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing."
+  },
+  "figures": {
+    "units_loaded": 50,
+    "units_total": 50,
+    "mass_kg": 4790.0,
+    "payload_kg": 10000.0,
+    "volume_share": 0.369440083725798,
+    "axles": [
+      {
+        "tractor": false,
+        "label": "front",
+        "load_kg": 5763.272727272727,
+        "limit_kg": 7100.0
+      },
+      {
+        "tractor": false,
+        "label": "rear",
+        "load_kg": 7026.727272727272,
+        "limit_kg": 11500.0
+      }
+    ]
+  },
+  "validation": [
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 160 cm void rearward of FR-330/4 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+      "unit_ids": ["FR-330/4", "OF-230/1"],
+      "line_ids": [],
+      "measured": 160.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 160 cm void rearward of FR-330/5 (to the OF-230/2): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+      "unit_ids": ["FR-330/5", "OF-230/2"],
+      "line_ids": [],
+      "measured": 160.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 160 cm void rearward of FR-330/6 (to the OF-230/4): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+      "unit_ids": ["FR-330/6", "OF-230/4"],
+      "line_ids": [],
+      "measured": 160.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/2 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/2"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/3"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/4 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/4"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/5 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/5"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/6 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/6"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/7 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/7"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/8 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/8"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    },
+    {
+      "code": "void",
+      "severity": "warning",
+      "message": "a 110 cm void rearward of KE-130/9 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+      "unit_ids": ["KE-130/9"],
+      "line_ids": [],
+      "measured": 110.0,
+      "limit": 10.0,
+      "unit_of_measure": "cm"
+    }
+  ]
+}

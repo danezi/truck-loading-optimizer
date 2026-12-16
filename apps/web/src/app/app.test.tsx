@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { renderApp } from "../test/render";
@@ -12,18 +12,13 @@ describe("app shell", () => {
     expect(screen.getByText(/must check and approve every plan/)).toBeDefined();
     expect(await screen.findByText("Server connected (version 9.9.9)")).toBeDefined();
     expect(document.title).toBe("Load plans · Truck Loading Optimizer");
+    expect(await screen.findByText("No load plan yet")).toBeDefined();
   });
 
   it("keeps working when the server is unavailable (degraded mode)", async () => {
     renderApp({ fetch: offline });
-    const status = await screen.findByRole("status");
-    await waitFor(
-      () => {
-        expect(status.textContent).toContain("Server unavailable");
-      },
-      { timeout: 5000 },
-    );
-    expect(status.textContent).toContain("needs a connection");
+    const status = await screen.findByText("Server unavailable", {}, { timeout: 5000 });
+    expect(status.closest("[role=status]")?.textContent).toContain("needs a connection");
     expect(screen.getByRole("heading", { level: 1, name: "Load plans" })).toBeDefined();
   });
 

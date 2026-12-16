@@ -1,17 +1,22 @@
 {
   "app": {
     "name": "Truck Loading Optimizer",
-    "notice": "Les plans de chargement sont une aide à la décision : une personne formée doit vérifier et approuver chaque plan et son arrimage avant le chargement."
+    "notice": "Les plans de chargement sont une aide à la décision : une personne formée doit vérifier et approuver chaque plan et son arrimage avant le chargement.",
+    "skip": "Aller au contenu"
   },
   "nav": {
     "label": "Navigation principale",
     "plans": "Plans de chargement",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "home": "Truck Loading Optimizer, plans de chargement"
   },
   "plans": {
     "title": "Plans de chargement",
     "emptyTitle": "Aucun plan de chargement",
-    "emptyBody": "Les plans de chargement calculés apparaîtront ici."
+    "emptyBody": "Les plans de chargement calculés apparaîtront ici.",
+    "total": "{{loaded}} unités sur {{total}} planifiées",
+    "more": "Seuls les {{shown}} premiers plans sont affichés.",
+    "loading": "Chargement des plans…"
   },
   "api": {
     "checking": "Connexion au serveur…",
@@ -40,5 +45,152 @@
     "en": "English",
     "de": "Deutsch",
     "fr": "Français"
+  },
+  "status": {
+    "validated": "Règles respectées",
+    "incomplete": "Incomplet",
+    "refused": "Refusé",
+    "draft": "Non vérifié"
+  },
+  "problem": {
+    "signInTitle": "Vous n'êtes pas connecté",
+    "signInBody": "Les plans de chargement sont réservés aux personnes de votre entreprise.",
+    "notFoundTitle": "Aucun plan ici",
+    "notFoundBody": "Il n'existe pas, ou votre rôle ne couvre pas son site.",
+    "offlineTitle": "Pas de connexion au serveur",
+    "offlineBody": "L'application réessaie d'elle-même toutes les 30 secondes.",
+    "failedTitle": "Le serveur n'a pas pu répondre",
+    "failedBody": "Réessayez. Si le problème persiste, prévenez votre administrateur.",
+    "retry": "Réessayer",
+    "staleTitle": "Pas de connexion : voici le plan tel qu'il a été chargé",
+    "staleListTitle": "Pas de connexion : ce sont les plans du dernier chargement"
+  },
+  "plan": {
+    "title": "Plan de chargement",
+    "loading": "Chargement du plan…",
+    "refusedTitle": "Ne pas charger : le contrôle a refusé ce plan",
+    "emptyTitle": "Rien n'a pu être placé",
+    "emptyBody": "Aucun article de la liste n'a pu être placé dans ce véhicule. Les raisons figurent dans la liste de chargement.",
+    "parts": "Parties du plan",
+    "view": "Vue",
+    "showFindings": "Voir les constats",
+    "outdated": "Le contrôle ne donne plus le résultat enregistré avec ce plan. Recalculer le plan."
+  },
+  "figures": {
+    "space": "Espace utilisé",
+    "load": "Charge",
+    "axle": "Essieu le plus chargé",
+    "units": "Planifiées",
+    "of": "sur {{limit}}",
+    "ratio": "{{value}} sur {{limit}}",
+    "unknown": "Inconnu",
+    "noAxles": "Pas de données d'essieu",
+    "nothing": "Rien de planifié",
+    "fullLoad": "{{axle}}, chargement complet"
+  },
+  "level": {
+    "ok": "Dans la limite",
+    "near": "Proche de la limite",
+    "over": "Limite dépassée",
+    "unknown": "Limite inconnue",
+    "lifted": "Se soulève du sol"
+  },
+  "list": {
+    "title": "Liste de chargement",
+    "stop": "Arrêt {{stop}}",
+    "noStop": "Sans arrêt",
+    "leftOut": "Non planifié",
+    "pieces": "{{loaded}} pièces sur {{total}} planifiées",
+    "partly": "{{loaded}} sur {{total}}"
+  },
+  "details": {
+    "title": "Détails",
+    "hint": "Sélectionnez un article dans la liste pour voir ses détails.",
+    "reference": "Référence",
+    "size": "Dimensions d'une pièce",
+    "mass": "Poids d'une pièce",
+    "estimated": "Dimensions ou poids estimés",
+    "order": "Ordre de chargement",
+    "orderRange": "{{first}} à {{last}}",
+    "stop": "Arrêt",
+    "axles": "Essieux, chargement complet à bord",
+    "tractor": "Tracteur : {{label}}",
+    "findings": "Constats",
+    "noFindings": "Le contrôle n'a rien relevé.",
+    "more": "Détails du contrôle"
+  },
+  "view": {
+    "side": "Vue de côté",
+    "top": "Vue de dessus",
+    "front": "Avant",
+    "doors": "Portes",
+    "description": "{{view}} de {{vehicle}} avec {{units}} unités. Toutes les unités figurent dans la liste de chargement.",
+    "interior": "Espace de chargement {{size}}"
+  },
+  "panel": {
+    "hideList": "Masquer la liste de chargement",
+    "showList": "Afficher la liste de chargement",
+    "hideDetails": "Masquer les détails",
+    "showDetails": "Afficher les détails",
+    "listWidth": "Largeur de la liste de chargement",
+    "detailsWidth": "Largeur des détails"
+  },
+  "command": {
+    "title": "Commandes",
+    "open": "Rechercher ou lancer une commande",
+    "search": "Que voulez-vous faire ?",
+    "empty": "Aucune commande ne correspond.",
+    "goTo": "Aller à",
+    "view": "Affichage",
+    "resetPanels": "Réinitialiser les panneaux",
+    "control": "Ctrl",
+    "current": "{{name}}, actuel"
+  },
+  "finding": {
+    "overlap": "Des unités se chevauchent",
+    "out_of_bounds": "Une unité dépasse de l'espace de chargement",
+    "door": "Une unité ne passe pas par les portes",
+    "zone": "Une zone de chargement n'est pas respectée",
+    "rotation": "Une unité est orientée de façon non admise",
+    "nothing_on_top": "Une unité est posée sur une marchandise qui ne doit rien porter",
+    "stack_levels": "Trop de couches superposées",
+    "crush": "Un emballage porte une charge trop lourde",
+    "load_on_top": "Trop de charge sur une unité",
+    "support": "Une unité n'est pas bien appuyée",
+    "payload": "Charge utile dépassée",
+    "axle_overload": "Charge à l'essieu trop élevée",
+    "axle_underload": "Charge à l'essieu trop faible",
+    "centre_of_gravity": "Centre de gravité décentré",
+    "load_curve": "Hors de la courbe de répartition des charges",
+    "tipping": "Une unité peut basculer",
+    "delivery_order": "Des marchandises bloquent l'accès à une livraison antérieure",
+    "dangerous_goods": "Règle sur les marchandises dangereuses",
+    "food_separation": "Les aliments doivent être séparés",
+    "temperature": "Température non respectée",
+    "combination_not_checked": "Une partie de l'ensemble routier n'est pas vérifiée",
+    "estimated_data": "Dimensions ou masses estimées",
+    "mandatory_not_loaded": "Des marchandises obligatoires ne sont pas planifiées",
+    "adr_review_required": "Le conseiller à la sécurité doit vérifier",
+    "void": "Vides dans le chargement : les combler ou arrimer la charge",
+    "blocking_capacity": "Les parois risquent de ne pas retenir le chargement",
+    "dismantling_needed": "Un objet doit être démonté"
+  },
+  "reason": {
+    "no_space": "Plus de place",
+    "does_not_fit_vehicle": "Plus grand que l'espace de chargement",
+    "does_not_fit_door": "Ne passe pas par les portes",
+    "no_allowed_rotation": "Aucune orientation admise ne convient",
+    "payload": "Charge utile dépassée",
+    "axle_load": "Charge à l'essieu dépassée",
+    "packaging_strength": "Emballage trop faible pour la charge",
+    "stacking": "Règles de gerbage",
+    "support": "Appui insuffisant",
+    "tipping": "Risque de basculement",
+    "delivery_order": "Bloquerait une autre livraison",
+    "incompatible_goods": "Marchandises incompatibles",
+    "temperature": "Zone de température",
+    "zone": "Zone de chargement",
+    "missing_data": "Données manquantes",
+    "lower_priority": "Priorité inférieure"
   }
 }

@@ -1065,9 +1065,9 @@ steps:
       - Touch targets are at least 44 px (automated check)
     requirement_ids: [ER-01, ER-04]
     depends_on: [P1.36]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-16
+    pr: 58
 
   - id: P1.38
     phase: 1
@@ -1078,6 +1078,7 @@ steps:
     deliverables:
       - Screens, forms with Zod validation, e2e tests
     acceptance_criteria:
+      - A user signs in, stays signed in while the page is open and signs out (e2e; split from P1.37)
       - A user creates a load list and imports a CSV without errors in an e2e test
       - Suspicious data is shown before calculation with a fix action
       - Every vehicle catalog value is shown with its source or its "unverified" flag (split from P1.23)

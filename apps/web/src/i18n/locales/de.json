@@ -1,23 +1,28 @@
 {
   "app": {
     "name": "Truck Loading Optimizer",
-    "notice": "Ladepläne sind nur eine Entscheidungshilfe: Eine geschulte Person muss jeden Plan und seine Ladungssicherung vor dem Beladen prüfen und freigeben."
+    "notice": "Ladepläne sind nur eine Entscheidungshilfe: Eine geschulte Person muss jeden Plan und seine Ladungssicherung vor dem Beladen prüfen und freigeben.",
+    "skip": "Zum Inhalt springen"
   },
   "nav": {
     "label": "Hauptnavigation",
     "plans": "Ladepläne",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "home": "Truck Loading Optimizer, Ladepläne"
   },
   "plans": {
     "title": "Ladepläne",
     "emptyTitle": "Noch kein Ladeplan",
-    "emptyBody": "Berechnete Ladepläne erscheinen hier."
+    "emptyBody": "Berechnete Ladepläne erscheinen hier.",
+    "total": "{{loaded}} von {{total}} eingeplant",
+    "more": "Nur die ersten {{shown}} Pläne werden gezeigt.",
+    "loading": "Pläne werden geladen…"
   },
   "api": {
     "checking": "Verbindung zum Server…",
     "online": "Server verbunden (Version {{version}})",
     "offline": "Server nicht erreichbar",
-    "offlineDetail": "Pläne berechnen und speichern braucht eine Verbindung; die App versucht es selbst erneut."
+    "offlineDetail": "Zum Berechnen und Speichern von Plänen ist eine Verbindung nötig; die App versucht es automatisch erneut."
   },
   "settings": {
     "title": "Einstellungen",
@@ -40,5 +45,152 @@
     "en": "English",
     "de": "Deutsch",
     "fr": "Français"
+  },
+  "status": {
+    "validated": "Regeln erfüllt",
+    "incomplete": "Unvollständig",
+    "refused": "Abgelehnt",
+    "draft": "Nicht geprüft"
+  },
+  "problem": {
+    "signInTitle": "Sie sind nicht angemeldet",
+    "signInBody": "Ladepläne sehen nur Personen Ihrer Firma.",
+    "notFoundTitle": "Hier gibt es keinen Plan",
+    "notFoundBody": "Er existiert nicht, oder Ihre Rolle umfasst seinen Standort nicht.",
+    "offlineTitle": "Keine Verbindung zum Server",
+    "offlineBody": "Die App versucht es alle 30 Sekunden von selbst.",
+    "failedTitle": "Der Server konnte nicht antworten",
+    "failedBody": "Versuchen Sie es noch einmal. Passiert es wieder, informieren Sie Ihre Administration.",
+    "retry": "Erneut versuchen",
+    "staleTitle": "Keine Verbindung: Sie sehen den zuletzt geladenen Stand",
+    "staleListTitle": "Keine Verbindung: Das sind die Pläne vom letzten Laden"
+  },
+  "plan": {
+    "title": "Ladeplan",
+    "loading": "Plan wird geladen…",
+    "refusedTitle": "So nicht beladen: Die Prüfung hat diesen Plan abgelehnt",
+    "emptyTitle": "Nichts konnte eingeplant werden",
+    "emptyBody": "Kein Teil der Liste passt in dieses Fahrzeug. Die Gründe stehen in der Ladeliste.",
+    "parts": "Teile des Plans",
+    "view": "Ansicht",
+    "showFindings": "Befunde anzeigen",
+    "outdated": "Die Prüfung kommt nicht mehr zum gespeicherten Ergebnis dieses Plans. Den Plan neu berechnen."
+  },
+  "figures": {
+    "space": "Laderaum genutzt",
+    "load": "Ladung",
+    "axle": "Höchste Achslast",
+    "units": "Eingeplant",
+    "of": "von {{limit}}",
+    "ratio": "{{value}} von {{limit}}",
+    "unknown": "Unbekannt",
+    "noAxles": "Keine Achsdaten",
+    "nothing": "Nichts eingeplant",
+    "fullLoad": "{{axle}}, voll beladen"
+  },
+  "level": {
+    "ok": "Im zulässigen Bereich",
+    "near": "Knapp unter der Grenze",
+    "over": "Über der Grenze",
+    "unknown": "Grenze unbekannt",
+    "lifted": "Hebt vom Boden ab"
+  },
+  "list": {
+    "title": "Ladeliste",
+    "stop": "Stopp {{stop}}",
+    "noStop": "Ohne Stopp",
+    "leftOut": "Nicht eingeplant",
+    "pieces": "{{loaded}} von {{total}} Stück eingeplant",
+    "partly": "{{loaded}} von {{total}}"
+  },
+  "details": {
+    "title": "Details",
+    "hint": "Wählen Sie ein Teil in der Ladeliste, um seine Daten zu sehen.",
+    "reference": "Referenz",
+    "size": "Maße je Stück",
+    "mass": "Gewicht je Stück",
+    "estimated": "Maße oder Gewicht sind geschätzt",
+    "order": "Ladereihenfolge",
+    "orderRange": "{{first}} bis {{last}}",
+    "stop": "Stopp",
+    "axles": "Achsen, voll beladen",
+    "tractor": "Zugmaschine: {{label}}",
+    "findings": "Befunde",
+    "noFindings": "Die Prüfung hat nichts gefunden.",
+    "more": "Einzelheiten der Prüfung"
+  },
+  "view": {
+    "side": "Seitenansicht",
+    "top": "Draufsicht",
+    "front": "Vorn",
+    "doors": "Türen",
+    "description": "{{view}} von {{vehicle}} mit {{units}} Einheiten. Alle Teile stehen in der Ladeliste.",
+    "interior": "Laderaum {{size}}"
+  },
+  "panel": {
+    "hideList": "Ladeliste ausblenden",
+    "showList": "Ladeliste einblenden",
+    "hideDetails": "Details ausblenden",
+    "showDetails": "Details einblenden",
+    "listWidth": "Breite der Ladeliste",
+    "detailsWidth": "Breite der Details"
+  },
+  "command": {
+    "title": "Befehle",
+    "open": "Befehl suchen oder ausführen",
+    "search": "Was möchten Sie tun?",
+    "empty": "Kein passender Befehl.",
+    "goTo": "Gehe zu",
+    "view": "Ansicht",
+    "resetPanels": "Bereiche zurücksetzen",
+    "control": "Strg",
+    "current": "{{name}}, aktuell"
+  },
+  "finding": {
+    "overlap": "Ladeeinheiten überschneiden sich",
+    "out_of_bounds": "Eine Einheit ragt aus dem Laderaum",
+    "door": "Eine Einheit passt nicht durch die Türen",
+    "zone": "Eine Ladezone wird nicht eingehalten",
+    "rotation": "Eine Einheit ist unzulässig gedreht",
+    "nothing_on_top": "Auf Ware, die nichts tragen darf, steht etwas",
+    "stack_levels": "Zu viele Lagen übereinander",
+    "crush": "Eine Verpackung trägt zu viel",
+    "load_on_top": "Zu viel Last auf einer Einheit",
+    "support": "Eine Einheit liegt nicht sicher auf",
+    "payload": "Nutzlast überschritten",
+    "axle_overload": "Achslast zu hoch",
+    "axle_underload": "Achslast zu niedrig",
+    "centre_of_gravity": "Schwerpunkt nicht mittig",
+    "load_curve": "Außerhalb der Lastverteilungskurve",
+    "tipping": "Eine Einheit kann kippen",
+    "delivery_order": "Ware versperrt eine frühere Lieferung",
+    "dangerous_goods": "Gefahrgutregel",
+    "food_separation": "Lebensmittel müssen getrennt sein",
+    "temperature": "Temperatur nicht eingehalten",
+    "combination_not_checked": "Ein Teil der Fahrzeugkombination ist nicht geprüft",
+    "estimated_data": "Geschätzte Maße oder Gewichte",
+    "mandatory_not_loaded": "Pflichtware ist nicht eingeplant",
+    "adr_review_required": "Der Gefahrgutbeauftragte muss prüfen",
+    "void": "Lücken in der Ladung: ausfüllen oder die Ladung verzurren",
+    "blocking_capacity": "Die Wände halten die Ladung vielleicht nicht",
+    "dismantling_needed": "Ein Teil muss zerlegt werden"
+  },
+  "reason": {
+    "no_space": "Kein Platz mehr",
+    "does_not_fit_vehicle": "Größer als der Laderaum",
+    "does_not_fit_door": "Passt nicht durch die Türen",
+    "no_allowed_rotation": "Keine zulässige Ausrichtung passt",
+    "payload": "Nutzlast überschritten",
+    "axle_load": "Achslast überschritten",
+    "packaging_strength": "Verpackung trägt die Last nicht",
+    "stacking": "Stapelregeln",
+    "support": "Nicht genug Auflage",
+    "tipping": "Würde kippen",
+    "delivery_order": "Würde eine andere Lieferung blockieren",
+    "incompatible_goods": "Unverträgliche Güter",
+    "temperature": "Temperaturzone",
+    "zone": "Ladezone",
+    "missing_data": "Daten fehlen",
+    "lower_priority": "Niedrigere Priorität"
   }
 }

@@ -149,6 +149,8 @@ mypy_path = [
     "tools/scenarios",
     "tools/bench",
     "tools/api",
+    "tools/design",
+    "tools/web",
 ]
 explicit_package_bases = true
 files = [

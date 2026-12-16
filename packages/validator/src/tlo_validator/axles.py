@@ -55,8 +55,10 @@ __all__ = [
     "TOLERANCE_KG",
     "Affine",
     "LoadState",
+    "SupportLoad",
     "check_axles",
     "load_states",
+    "support_loads",
     "unit_centre_of_gravity",
 ]
 
@@ -1033,4 +1035,58 @@ def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
                              for i in loads.supports)  # fmt: skip
         result.append(LoadState(state.label, tuple(m.name for m in state.units), mass,
                                 (cog[0], cog[1], cog[2]), supports, state.stop_id))  # fmt: skip
+    return tuple(result)
+
+
+@dataclass(frozen=True)
+class SupportLoad:
+    """The highest load on one support with the full load, against its limit (RE-02).
+
+    Attributes:
+        tractor: True for a support of the tractor, False for one of the load carrier.
+        label: The support's label in the vehicle data, e.g. ``rear axle``.
+        load_kg: The highest load the mass ranges allow (kg), as :func:`check_axles` judges it.
+        limit_kg: The lower of the manufacturer's, the fifth wheel's and the legal limit (kg);
+            ``None`` when the legal limit cannot be determined (a blocking gap, DM-03).
+    """
+
+    tractor: bool
+    label: str
+    load_kg: float
+    limit_kg: float | None
+
+
+def support_loads(plan: LoadPlan, rules: RuleSet) -> tuple[SupportLoad, ...]:
+    """The loads of the full vehicle with the limits they are checked against (RE-01, RE-02).
+
+    The figures are those of the overload check of :func:`check_axles`: a load above its limit
+    here is an ``axle_overload`` error there. The load left after a stop and the minimum loads
+    are not covered: read the violations for them.
+
+    Args:
+        plan: The plan.
+        rules: The resolved rule set (legal axle loads).
+
+    Returns:
+        One entry per support, the load carrier's first; empty for a plan without placements
+        and for a vehicle whose axle loads cannot be computed.
+    """
+    state = _states(plan)[0]
+    vehicle, tractor = plan.vehicle, plan.tractor
+    if not state.units or not vehicle.supports:
+        return ()
+    try:
+        carrier = _carrier(vehicle)
+        tractor_body = _tractor(tractor) if tractor is not None else None
+    except _NotComputableError:
+        return ()
+    loads = _state_loads(state, carrier, tractor, tractor_body)
+    result = []
+    for item in loads.supports:
+        report = _Report()
+        limit, _ = _overload_limit(report, item, rules, tractor)
+        load = item.load + Affine(item.over)
+        result.append(SupportLoad(item.body is tractor_body, item.support.label,
+                                  load.at(_corner(load, loads.ranges, highest=True)),
+                                  None if report.gaps else limit))  # fmt: skip
     return tuple(result)

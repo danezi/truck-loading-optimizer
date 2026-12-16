@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { CM_PER_INCH, KG_PER_POUND, formatLength, formatMass } from "./units";
+import {
+  CM_PER_INCH,
+  KG_PER_POUND,
+  formatLength,
+  formatLoadShare,
+  formatMass,
+  formatShare,
+  formatSize,
+} from "./units";
 
 describe("[ER-03] metric and imperial units", () => {
   it("shows centimetres and kilograms in the language's number format", () => {
@@ -18,5 +26,22 @@ describe("[ER-03] metric and imperial units", () => {
   it("refuses values that are not finite", () => {
     expect(() => formatLength(Number.NaN, "metric", "en")).toThrow(RangeError);
     expect(() => formatMass(Number.POSITIVE_INFINITY, "imperial", "en")).toThrow(RangeError);
+  });
+});
+
+describe("[RE-02] shares and sizes", () => {
+  it("rounds a load up, so that a load above its limit never reads 100 %", () => {
+    expect(formatLoadShare(0.812, "en")).toBe("81.2%");
+    expect(formatLoadShare(1.00001, "en")).toBe("100.1%");
+    expect(formatLoadShare(1, "en")).toBe("100%");
+    expect(formatLoadShare(-0.00001, "en")).toBe("0%");
+    expect(formatShare(0.36944, "de")).toMatch(/^36,9\s%$/);
+    expect(() => formatShare(Number.NaN, "en")).toThrow(RangeError);
+  });
+
+  it("writes the three sides of a box with one unit", () => {
+    expect(formatSize([120, 80, 125], "metric", "en")).toBe("120 × 80 × 125 cm");
+    expect(formatSize([254, 127, 25.4], "imperial", "en")).toBe("100 × 50 × 10 in");
+    expect(() => formatSize([Number.NaN, 1, 1], "metric", "en")).toThrow(RangeError);
   });
 });

@@ -24,6 +24,17 @@ export const STORY_IDS = Object.values(index.entries)
 const SUBJECT: Record<string, string> = {
   "components-layers-and-panels--dialog-open": "[role=dialog]",
   "components-layers-and-panels--tooltip-open": "[role=tooltip]",
+  "components-workspace--command-palette-open": "[role=listbox]",
+  // Whole screens: wait for the state itself, not for the frame around it.
+  "screens--plan": "figure svg",
+  "screens--plan-refused": "[role=alert]",
+  "screens--plan-incomplete": "figure svg",
+  "screens--plan-empty": "main h2",
+  "screens--plan-not-found": "main [role=alert]",
+  "screens--plan-offline": "main [role=alert]",
+  "screens--plans": "main li",
+  "screens--plans-empty": "main h2",
+  "screens--plans-signed-out": "main [role=alert]",
 };
 
 /** Open one story and wait until it is rendered in the theme. */

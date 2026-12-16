@@ -1,17 +1,22 @@
 {
   "app": {
     "name": "Truck Loading Optimizer",
-    "notice": "Load plans are decision support only: a trained person must check and approve every plan and its load securing before loading."
+    "notice": "Load plans are decision support only: a trained person must check and approve every plan and its load securing before loading.",
+    "skip": "Skip to the content"
   },
   "nav": {
     "label": "Main navigation",
     "plans": "Load plans",
-    "settings": "Settings"
+    "settings": "Settings",
+    "home": "Truck Loading Optimizer, load plans"
   },
   "plans": {
     "title": "Load plans",
     "emptyTitle": "No load plan yet",
-    "emptyBody": "Load plans you compute will appear here."
+    "emptyBody": "Load plans you compute will appear here.",
+    "total": "{{loaded}} of {{total}} planned",
+    "more": "Only the first {{shown}} plans are shown.",
+    "loading": "Loading the plans…"
   },
   "api": {
     "checking": "Connecting to the server…",
@@ -40,5 +45,152 @@
     "en": "English",
     "de": "Deutsch",
     "fr": "Français"
+  },
+  "status": {
+    "validated": "Rules met",
+    "incomplete": "Incomplete",
+    "refused": "Refused",
+    "draft": "Not checked"
+  },
+  "problem": {
+    "signInTitle": "You are not signed in",
+    "signInBody": "Load plans are only shown to people of your company.",
+    "notFoundTitle": "There is no plan here",
+    "notFoundBody": "It does not exist, or your role does not cover its site.",
+    "offlineTitle": "No connection to the server",
+    "offlineBody": "The app tries again by itself every 30 seconds.",
+    "failedTitle": "The server could not answer",
+    "failedBody": "Try again. If it keeps happening, tell your administrator.",
+    "retry": "Try again",
+    "staleTitle": "No connection: this is the plan as last loaded",
+    "staleListTitle": "No connection: these are the plans as last loaded"
+  },
+  "plan": {
+    "title": "Load plan",
+    "loading": "Loading the plan…",
+    "refusedTitle": "Do not load: the check refused this plan",
+    "emptyTitle": "Nothing could be placed",
+    "emptyBody": "No item of the list could be placed in this vehicle. The reasons are in the load list.",
+    "parts": "Parts of the plan",
+    "view": "View",
+    "showFindings": "Show the findings",
+    "outdated": "The check no longer gives the result stored with this plan. Compute the plan again."
+  },
+  "figures": {
+    "space": "Space used",
+    "load": "Load",
+    "axle": "Highest axle load",
+    "units": "Planned",
+    "of": "of {{limit}}",
+    "ratio": "{{value}} of {{limit}}",
+    "unknown": "Unknown",
+    "noAxles": "No axle data",
+    "nothing": "Nothing planned",
+    "fullLoad": "{{axle}}, full load"
+  },
+  "level": {
+    "ok": "Within the limit",
+    "near": "Close to the limit",
+    "over": "Over the limit",
+    "unknown": "Limit unknown",
+    "lifted": "Lifts off the ground"
+  },
+  "list": {
+    "title": "Load list",
+    "stop": "Stop {{stop}}",
+    "noStop": "Without a stop",
+    "leftOut": "Not planned",
+    "pieces": "{{loaded}} of {{total}} pieces planned",
+    "partly": "{{loaded}} of {{total}}"
+  },
+  "details": {
+    "title": "Details",
+    "hint": "Select an item in the load list to see its details.",
+    "reference": "Reference",
+    "size": "Size of one piece",
+    "mass": "Weight of one piece",
+    "estimated": "Size or weight is an estimate",
+    "order": "Loading order",
+    "orderRange": "{{first}} to {{last}}",
+    "stop": "Stop",
+    "axles": "Axles, fully loaded",
+    "tractor": "Tractor: {{label}}",
+    "findings": "Findings",
+    "noFindings": "The check found nothing.",
+    "more": "Details of the check"
+  },
+  "view": {
+    "side": "Side view",
+    "top": "Top view",
+    "front": "Front",
+    "doors": "Doors",
+    "description": "{{view}} of {{vehicle}} with {{units}} units. Every unit is listed in the load list.",
+    "interior": "Cargo space {{size}}"
+  },
+  "panel": {
+    "hideList": "Hide the load list",
+    "showList": "Show the load list",
+    "hideDetails": "Hide the details",
+    "showDetails": "Show the details",
+    "listWidth": "Width of the load list",
+    "detailsWidth": "Width of the details"
+  },
+  "command": {
+    "title": "Commands",
+    "open": "Search or run a command",
+    "search": "What do you want to do?",
+    "empty": "No command matches.",
+    "goTo": "Go to",
+    "view": "View",
+    "resetPanels": "Reset the panels",
+    "control": "Ctrl",
+    "current": "{{name}}, current"
+  },
+  "finding": {
+    "overlap": "Units overlap",
+    "out_of_bounds": "A unit is outside the cargo space",
+    "door": "A unit does not pass the doors",
+    "zone": "A loading zone is not respected",
+    "rotation": "A unit is turned in a way that is not allowed",
+    "nothing_on_top": "Something stands on goods that must stay free on top",
+    "stack_levels": "Too many layers",
+    "crush": "Packaging carries too much",
+    "load_on_top": "Too much load on top of a unit",
+    "support": "A unit does not rest safely",
+    "payload": "Payload exceeded",
+    "axle_overload": "Axle load too high",
+    "axle_underload": "Axle load too low",
+    "centre_of_gravity": "Centre of gravity off centre",
+    "load_curve": "Outside the load distribution curve",
+    "tipping": "A unit can tip over",
+    "delivery_order": "Goods block an earlier delivery",
+    "dangerous_goods": "Dangerous goods rule",
+    "food_separation": "Food must be kept apart",
+    "temperature": "Temperature not respected",
+    "combination_not_checked": "Part of the vehicle combination is not checked",
+    "estimated_data": "Estimated sizes or weights",
+    "mandatory_not_loaded": "Goods that must go are not planned",
+    "adr_review_required": "The dangerous goods safety adviser must check",
+    "void": "Gaps between the goods: fill them or lash the load",
+    "blocking_capacity": "The walls may not hold the load",
+    "dismantling_needed": "An item must be taken apart"
+  },
+  "reason": {
+    "no_space": "No space left",
+    "does_not_fit_vehicle": "Larger than the cargo space",
+    "does_not_fit_door": "Does not pass the doors",
+    "no_allowed_rotation": "No allowed orientation fits",
+    "payload": "Payload exceeded",
+    "axle_load": "Axle load exceeded",
+    "packaging_strength": "Packaging too weak to carry the load",
+    "stacking": "Stacking rules",
+    "support": "Not enough support",
+    "tipping": "Would tip over",
+    "delivery_order": "Would block another delivery",
+    "incompatible_goods": "Incompatible goods",
+    "temperature": "Temperature zone",
+    "zone": "Loading zone",
+    "missing_data": "Data missing",
+    "lower_priority": "Lower priority"
   }
 }

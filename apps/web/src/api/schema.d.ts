@@ -878,6 +878,24 @@ export interface components {
       truncated: boolean;
     };
     /**
+     * AxleFigure
+     * @description The highest load on an axle group, kingpin or coupling with the full load (RE-02).
+     *
+     *     ``limit_kg`` is the lower of the manufacturer's and the legal limit; ``null`` when the legal
+     *     limit is unknown (the plan is then refused). ``load_kg`` is negative when the support lifts
+     *     off.
+     */
+    AxleFigure: {
+      /** Label */
+      label: string;
+      /** Limit Kg */
+      limit_kg: number | null;
+      /** Load Kg */
+      load_kg: number;
+      /** Tractor */
+      tractor: boolean;
+    };
+    /**
      * BagShape
      * @description A bag or big bag: a deformable box that lies on its full base.
      */
@@ -2214,15 +2232,47 @@ export interface components {
       unit_id: string;
     };
     /**
+     * PlanFigures
+     * @description What the top bar of a plan shows (CF-06).
+     *
+     *     ``units_total`` counts the loaded and the unloaded units and the pieces of lines that could
+     *     not be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.
+     *     ``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).
+     *     ``axles`` is empty when the vehicle has no axle data or nothing is loaded.
+     */
+    PlanFigures: {
+      /** Axles */
+      axles: components["schemas"]["AxleFigure"][];
+      /** Mass Kg */
+      mass_kg: number;
+      /** Payload Kg */
+      payload_kg: number;
+      /** Units Loaded */
+      units_loaded: number;
+      /** Units Total */
+      units_total: number;
+      /** Volume Share */
+      volume_share: number;
+    };
+    /**
      * PlanOut
-     * @description A stored plan, its validation status and the validator's findings.
+     * @description A stored plan, its validation status, key figures and the validator's findings.
+     *
+     *     ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
+     *     ``refused``, possibly without an error finding, until it is computed again.
      */
     PlanOut: {
+      figures: components["schemas"]["PlanFigures"];
       /**
        * Id
        * Format: uuid
        */
       id: string;
+      /**
+       * Outdated
+       * @default false
+       */
+      outdated: boolean;
       plan: components["schemas"]["LoadPlan"];
       status: components["schemas"]["PlanStatus"];
       /** Validation */
@@ -2282,6 +2332,9 @@ export interface components {
     /**
      * PlanSummaryOut
      * @description A plan in a listing.
+     *
+     *     ``unplaced`` counts the units left out and the pieces of lines that could not be planned, so
+     *     ``placed + unplaced`` is ``figures.units_total`` of the plan.
      */
     PlanSummaryOut: {
       /**

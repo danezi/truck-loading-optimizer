@@ -8,6 +8,7 @@ import { AppProviders, createQueryClient } from "./app/AppProviders";
 import { ROUTES } from "./app/routes";
 import { createI18n, initialLanguage } from "./i18n";
 import { browserStorage, createPreferences, storedLanguage } from "./stores/preferences";
+import { createWorkspace } from "./stores/workspace";
 import "./styles/index.css";
 
 const rootElement = document.getElementById("root");
@@ -18,6 +19,7 @@ if (rootElement === null) {
 const language = initialLanguage(storedLanguage(browserStorage()), navigator.languages);
 const services = {
   preferences: createPreferences(language),
+  workspace: createWorkspace(),
   // The API is served under /api by the web server (VITE_API_URL overrides it in development).
   api: createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? "/api" }),
 };

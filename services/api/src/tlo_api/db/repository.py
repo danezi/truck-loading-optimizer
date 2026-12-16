@@ -71,7 +71,10 @@ class PlanRecord:
 
 @dataclass(frozen=True)
 class PlanSummary:
-    """A stored plan in a listing: counted in SQL, never loaded (threat T17)."""
+    """A stored plan in a listing: counted in SQL, never loaded (threat T17).
+
+    ``unplaced`` counts the units left out and the pieces of the lines that were not planned.
+    """
 
     id: uuid.UUID
     name: str
@@ -357,10 +360,15 @@ class Repository:
             limit: Most records returned.
             offset: Records skipped first (pagination).
         """
+        line = func.jsonb_array_elements(
+            func.coalesce(PlanRow.data["excluded_lines"], func.jsonb_build_array())
+        ).table_valued(column("value", JSONB), name="excluded_line")
+        excluded = (select(func.coalesce(func.sum(line.c.value["quantity"].as_integer()), 0))
+                    .select_from(line).correlate(PlanRow).scalar_subquery())  # fmt: skip
         query = (select(PlanRow.id, PlanRow.name, PlanRow.status, PlanRow.vehicle_id,
                         PlanRow.load_list_id,
                         func.jsonb_array_length(PlanRow.data["placements"]),
-                        func.jsonb_array_length(PlanRow.data["unplaced"]))
+                        func.jsonb_array_length(PlanRow.data["unplaced"]) + excluded)
                  .outerjoin(VehicleRow, (VehicleRow.id == PlanRow.vehicle_id)
                             & (VehicleRow.tenant_id == PlanRow.tenant_id))
                  .where(PlanRow.tenant_id == self.tenant_id))  # fmt: skip

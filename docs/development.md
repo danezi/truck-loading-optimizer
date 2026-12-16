@@ -123,7 +123,9 @@ list it cannot carry without loss (ADR-0029).
 
 `POST /v1/plans` computes a plan for a stored load list in a fleet vehicle; the independent
 validator re-checks it before it is stored and answered as `validated`, `incomplete` (the
-validator accepts it but a mandatory unit is left out) or `refused` (never shown as valid). A
+validator accepts it but a mandatory unit is left out) or `refused` (never shown as valid). The
+answer's `figures` hold the units, mass, share of space and the axle loads with their limits, as the
+validator judged them (ADR-0037). A
 computation longer than `TLO_PLAN_WAIT_S` answers 202 with a job to poll at
 `GET /v1/plan-jobs/{id}` (by the account that started it). After the list changed,
 `POST /v1/plans/{id}/recompute` keeps what still holds (`incremental`) or computes anew
@@ -147,7 +149,9 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Components | shadcn/ui pattern (Radix, class-variance-authority), documented in Storybook (ADR-0035) | `src/components/ui/` |
 | Routing | React Router | `src/app/routes.tsx` (one table for the app and the tests) |
 | Server state | TanStack Query | `src/app/AppProviders.tsx` |
-| UI state | Zustand (preferences: language, units, theme) | `src/stores/` |
+| Shell | Top bar, plan workspace, command palette (ADR-0037) | `src/app/` |
+| Plan screens | Reading model, load list, details, drawings | `src/features/plan/` |
+| UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
 
@@ -161,6 +165,13 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 - **Add a text:** add the key to `en.json`, `de.json` and `fr.json`. `t()` keys are typed against
   English, so an unknown key fails `pnpm typecheck`. `src/i18n/i18n.test.ts` fails when a
   language misses a key, adds one or changes a `{{placeholder}}`.
+- **Add a command or shortcut:** call `useCommands` with a memoised list in the page that offers it
+  (`src/app/commands.tsx`). It appears in the palette (Ctrl+K) while the page is open. A shortcut
+  always needs Ctrl or Cmd.
+- **Plan figures:** show `figures` of the plan answer. Never compute an axle load in the browser.
+- **Test data:** `src/test/fixtures/plan.json` is a real plan answer. After a change of the API's plan
+  format run `uv run python tools/web/plan_fixture.py` and `make format`; a test fails when it is out
+  of date. Whole screens in every state are in Storybook under "Screens".
 - **Units (ER-03):** keep cm and kg everywhere; format for display with `formatLength` and
   `formatMass` in `src/lib/units.ts`, which follow the user's metric or imperial choice.
 - **API changes:** `make api-docs` regenerates the OpenAPI document and
