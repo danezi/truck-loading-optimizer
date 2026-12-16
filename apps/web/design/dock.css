@@ -1,0 +1,584 @@
+/* Direction B, "Dock": road signs and dock markings. Town signs, big figures, big buttons. */
+:root {
+  --ground: #dfe4e8;
+  --panel: #ffffff;
+  --ink: #10181f;
+  --soft: #46525c;
+  --rule: #d3dade;
+  --blue: #0b4ea2;
+  --yellow: #ffc400;
+  --go: #00753a;
+  --on-go: #ffffff;
+  --hint: #00753a;
+}
+[data-theme="dark"] {
+  --ground: #1b242b;
+  --panel: #27323a;
+  --ink: #f3f6f8;
+  --soft: #b3c0ca;
+  --rule: #3d4b55;
+  --blue: #0b3f84;
+  --go: #2fbf71;
+  --on-go: #05130b;
+  --hint: #4fd68d;
+}
+body {
+  font-family: Barlow, sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  background: var(--ground);
+  color: var(--ink);
+}
+b,
+h1,
+h2,
+.num {
+  font-family: "Barlow Semi Condensed", sans-serif;
+  font-weight: 700;
+}
+small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.page {
+  height: 100%;
+  display: grid;
+}
+.planner .page,
+.step .page {
+  grid: 92px 1fr 104px / 332px 1fr 300px;
+}
+.control .page {
+  grid: 92px 1fr 150px / 1fr 420px;
+}
+.band {
+  grid-column: 1 / -1;
+  background: var(--blue);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  padding: 0 20px;
+}
+.route {
+  font-size: 34px;
+  line-height: 1;
+  border: 3px solid #fff;
+  border-radius: 8px;
+  padding: 8px 14px 10px;
+}
+.band dl {
+  display: flex;
+  gap: 34px;
+}
+.band dt {
+  font-size: 14px;
+}
+.band dd {
+  font:
+    700 30px/1.05 "Barlow Semi Condensed",
+    sans-serif;
+}
+.band dd i {
+  font: 500 16px Barlow;
+}
+.big {
+  height: 60px;
+  padding: 0 28px;
+  border-radius: 8px;
+  font:
+    700 21px "Barlow Semi Condensed",
+    sans-serif;
+  background: var(--yellow);
+  color: #10181f;
+}
+.band .big {
+  margin-left: auto;
+}
+.big.go-on {
+  background: var(--go);
+  color: var(--on-go);
+}
+.big.plain {
+  background: var(--panel);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+.side {
+  background: var(--panel);
+  overflow: hidden;
+  padding: 14px;
+}
+/* Town sign: yellow plate, black frame. */
+.town {
+  background: var(--yellow);
+  color: #10181f;
+  border: 2.5px solid #10181f;
+  border-radius: 7px;
+  outline: 2px solid var(--yellow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 12px 6px;
+  margin: 2px;
+}
+.town b {
+  font-size: 26px;
+  line-height: 1.1;
+  flex: 1;
+}
+.town > span:not(.cube) {
+  font-weight: 600;
+  font-size: 14px;
+}
+.cube {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid #10181f;
+  border-radius: 4px;
+  font:
+    700 22px "Barlow Semi Condensed",
+    sans-serif;
+  color: #10181f;
+}
+.goods {
+  margin: 6px 0 14px;
+}
+.goods li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.goods li:last-child {
+  border: 0;
+}
+.goods .num {
+  font-size: 20px;
+  width: 38px;
+}
+.goods small {
+  display: block;
+}
+.goods .on {
+  box-shadow: inset 0 0 0 3px var(--hint);
+  border-radius: 6px;
+}
+.side h2 {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+.side section + section {
+  margin-top: 22px;
+}
+.axle {
+  margin-bottom: 14px;
+}
+.axle p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.axle .num {
+  font-size: 22px;
+}
+.track {
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 2px;
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 1px;
+}
+.facts-b {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px;
+}
+.facts-b dt {
+  color: var(--soft);
+}
+.facts-b dd {
+  text-align: right;
+  font-weight: 600;
+}
+.warn {
+  background: var(--yellow);
+  color: #10181f;
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  font-weight: 600;
+}
+.strip {
+  grid-column: 1 / -1;
+  background: var(--panel);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.order {
+  flex: 1;
+}
+.order ol {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.order li {
+  flex: 1;
+  height: 30px;
+  border-radius: 3px;
+}
+.order .now {
+  box-shadow: 0 0 0 4px var(--hint);
+}
+.order .done {
+  opacity: 0.42;
+}
+.order div {
+  display: flex;
+}
+.side-btn {
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.lead {
+  font:
+    700 36px/1.05 "Barlow Semi Condensed",
+    sans-serif;
+}
+.where-b {
+  font-size: 19px;
+  line-height: 1.35;
+}
+.measure {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--hint);
+}
+.measure b {
+  font-size: 60px;
+  line-height: 1;
+}
+.tests li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.tests b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.ok {
+  color: var(--hint);
+}
+.tasks {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 380px;
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+}
+.task {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 0 18px;
+  justify-content: flex-start;
+  gap: 16px;
+  font:
+    700 20px/1.2 "Barlow Semi Condensed",
+    sans-serif;
+  white-space: normal;
+  text-align: left;
+}
+.task.ticked {
+  background: var(--go);
+  border-color: var(--go);
+  color: var(--on-go);
+}
+.task .hole {
+  width: 40px;
+  height: 40px;
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  flex: none;
+}
+.locked {
+  background: var(--ground);
+  border-radius: 10px;
+  flex-direction: column;
+  gap: 2px;
+  font:
+    700 24px/1.2 "Barlow Semi Condensed",
+    sans-serif;
+  color: var(--soft);
+}
+.locked span {
+  font: 500 15px Barlow;
+}
+
+/* Tablet at the dock */
+.tablet .page {
+  grid: 104px 1fr 136px / 1fr 388px;
+}
+.tablet .town {
+  grid-column: 1 / -1;
+  margin: 10px;
+  border-width: 4px;
+  outline-width: 4px;
+  border-radius: 12px;
+  padding: 0 20px;
+  gap: 20px;
+}
+.tablet .town b {
+  font-size: 54px;
+}
+.tablet .town .cube {
+  width: 62px;
+  height: 62px;
+  font-size: 44px;
+  border-width: 3px;
+}
+.tablet .town > span.step-of:not(.cube) {
+  font:
+    700 40px "Barlow Semi Condensed",
+    sans-serif;
+}
+.tablet .side {
+  padding: 22px;
+}
+.tablet .lead {
+  font-size: 42px;
+}
+.tablet .where-b {
+  font-size: 25px;
+}
+.tablet .measure b {
+  font-size: 112px;
+}
+.tablet .measure {
+  font-size: 25px;
+  margin: 22px 0 8px;
+}
+.tablet .keys {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 136px 290px 1fr;
+  gap: 14px;
+  padding: 16px;
+  background: var(--panel);
+}
+.tablet .keys .big {
+  height: 100%;
+  font-size: 28px;
+  border-radius: 12px;
+}
+.tablet .keys .go-on {
+  font-size: 38px;
+}
+
+/* Phones */
+body.mobile {
+  background: #b9c4cc;
+}
+.phone {
+  background: var(--panel);
+}
+.phone header {
+  background: var(--blue);
+  color: #fff;
+  padding: 34px 20px 18px;
+}
+.phone h1 {
+  font-size: 32px;
+  line-height: 1.05;
+}
+.things {
+  padding: 6px 14px 0;
+}
+.things li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--rule);
+}
+.things b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.things .mark {
+  width: 40px;
+  color: var(--blue);
+}
+.things .count {
+  display: flex;
+  align-items: center;
+}
+.things .count button {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  background: var(--ground);
+}
+.things .count b {
+  width: 34px;
+  text-align: center;
+  font-size: 22px;
+}
+.quiet {
+  height: 52px;
+  margin: 12px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.phone footer {
+  margin-top: auto;
+  padding: 14px 18px 24px;
+  display: grid;
+  gap: 12px;
+}
+.go {
+  background: var(--go);
+  color: var(--on-go);
+  height: 64px;
+  border-radius: 10px;
+  font:
+    700 23px "Barlow Semi Condensed",
+    sans-serif;
+}
+.back {
+  height: 64px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font:
+    700 20px "Barlow Semi Condensed",
+    sans-serif;
+}
+.phone .pair {
+  grid-template-columns: 104px 1fr;
+}
+.card {
+  margin: 16px 18px 0;
+  border: 3px solid var(--rule);
+  border-radius: 12px;
+  padding: 14px;
+}
+.card.yes {
+  border-color: var(--go);
+}
+.card h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 23px;
+  margin-bottom: 12px;
+}
+.card p {
+  margin-top: 10px;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  background: var(--go);
+  color: var(--on-go);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.no .state {
+  background: #c01f1f;
+  color: #fff;
+}
+.bed {
+  width: 100%;
+}
+.bed rect {
+  stroke: #10181f;
+  stroke-width: 2;
+}
+.bed .body {
+  fill: var(--ground);
+  stroke-width: 3;
+}
+.bed text {
+  font-weight: 700;
+  fill: #10181f;
+}
+.phone .stage {
+  background: var(--ground);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  padding: 12px 20px;
+}
+.facts dd {
+  font:
+    700 28px/1.1 "Barlow Semi Condensed",
+    sans-serif;
+}
+.phone .note {
+  margin: 0 18px;
+  background: var(--yellow);
+  color: #10181f;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  gap: 10px;
+  font-weight: 600;
+}
+.phone .next {
+  padding: 14px 20px 0;
+  font-size: 17px;
+}
+.steps header p:last-child {
+  font-size: 18px;
+  margin-top: 8px;
+}
+.notice {
+  background: var(--ground);
+  padding: 2px 6px;
+  left: 14px;
+}
+.bed .gap {
+  fill: var(--panel);
+  stroke: none;
+}
+.before {
+  margin: 10px 2px 0;
+  color: var(--soft);
+}
+.tablet .side {
+  display: flex;
+  flex-direction: column;
+}
+.advice {
+  margin-top: auto;
+  font-size: 17px;
+}
+.phone .note + .note {
+  margin-top: 8px;
+}

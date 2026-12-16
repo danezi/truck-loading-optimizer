@@ -1,5 +1,7 @@
 /* Tailwind entry: the tokens of tokens.css become Tailwind theme names (bg-surface, text-muted-foreground, ...). */
 @import "tailwindcss";
+/* The mock-ups of plan step P1.36 are not part of the app: their class names add no utilities. */
+@source not "../../design";
 @import "@fontsource-variable/inter";
 @import "./tokens.css";
 
