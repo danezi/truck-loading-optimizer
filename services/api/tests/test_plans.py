@@ -201,8 +201,10 @@ def test_a_computed_plan_is_validated_stored_and_read_again(engines: tuple[Engin
     assert body["status"] == "validated"
     assert not [v for v in body["validation"] if v["severity"] == "error"]
     assert len(body["plan"]["placements"]) == 9
+    assert (body["figures"]["units_loaded"], body["figures"]["units_total"]) == (9, 9)
     read = acme.client.get(f"/v1/plans/{body['id']}", headers=planner).json()
     assert (read["status"], read["plan"]) == ("validated", body["plan"])
+    assert read["figures"] == body["figures"]
     listing = acme.client.get("/v1/plans", headers=planner).json()
     assert [(p["id"], p["status"], p["placed"]) for p in listing] == [(body["id"], "validated", 9)]
 

@@ -37,6 +37,7 @@ from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.securing import Hint
 
 from tlo_api.documents.texts import TEXTS, Language
+from tlo_api.figures import volume_share
 from tlo_api.planning import Checked, PlanStatus
 
 __all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
@@ -295,7 +296,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
     return PlanDocument(
         language=language, texts=texts, plan_name=plan.name, vehicle=plan.vehicle.name,
         interior_cm=interior, status=checked.status,
-        summary=_summary(plan, boxes, texts), steps=tuple(steps), unloaded=unloaded, errors=errors,
+        summary=_summary(plan, texts), steps=tuple(steps), unloaded=unloaded, errors=errors,
         flags=flags, securing=tuple(t for s in steps for t in hints.get(s.unit_id, ())),
         findings=findings,
         boxes=tuple(Box2(rank[u], low, high, u in estimated) for u, (low, high) in boxes.items()),
@@ -334,14 +335,11 @@ def _support(unit_id: str,
     return f"{texts['steps.on']} {', '.join(str(r) for r in below)}" if below else "-"
 
 
-def _summary(plan: LoadPlan,
-             boxes: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]],
-             texts: dict[str, str]) -> tuple[tuple[str, str], ...]:  # fmt: skip
+def _summary(plan: LoadPlan, texts: dict[str, str]) -> tuple[tuple[str, str], ...]:
     """Vehicle, cargo space, units, mass, payload, volume used and the engine version."""
     units = Counter(plan.unit(p.unit_id).article.gross_mass_kg for p in plan.placements)
     mass = sum(m * n for m, n in units.items())
     length, width, height = plan.vehicle.interior.as_tuple()
-    used = sum((h[0] - lo[0]) * (h[1] - lo[1]) * (h[2] - lo[2]) for lo, h in boxes.values())
     total = len(plan.placements) + len(plan.unplaced)
     return (
         (texts["vehicle"], plan.vehicle.name),
@@ -349,7 +347,7 @@ def _summary(plan: LoadPlan,
         (texts["loaded"], f"{len(plan.placements)} / {total}"),
         (texts["mass"], f"{number(mass)} kg"),
         (texts["payload"], f"{number(plan.vehicle.weights.payload_kg)} kg"),
-        (texts["fill"], f"{100 * used / (length * width * height):.1f} %"),
+        (texts["fill"], f"{100 * volume_share(plan):.1f} %"),
         (texts["engine"], f"TLO engine {plan.provenance.engine_version}, "
                           f"seed {plan.provenance.seed}"),
     )  # fmt: skip

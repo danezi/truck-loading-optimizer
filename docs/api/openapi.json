@@ -358,6 +358,43 @@
         "title": "AssistantOut",
         "type": "object"
       },
+      "AxleFigure": {
+        "description": "The highest load on an axle group, kingpin or coupling with the full load (RE-02).\n\n``limit_kg`` is the lower of the manufacturer's and the legal limit; ``null`` when the legal\nlimit is unknown (the plan is then refused). ``load_kg`` is negative when the support lifts\noff.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limit_kg": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Kg"
+          },
+          "load_kg": {
+            "title": "Load Kg",
+            "type": "number"
+          },
+          "tractor": {
+            "title": "Tractor",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tractor",
+          "label",
+          "load_kg",
+          "limit_kg"
+        ],
+        "title": "AxleFigure",
+        "type": "object"
+      },
       "BagShape": {
         "additionalProperties": false,
         "description": "A bag or big bag: a deformable box that lies on its full base.",
@@ -3272,9 +3309,57 @@
         "title": "Placement",
         "type": "object"
       },
-      "PlanOut": {
-        "description": "A stored plan, its validation status and the validator's findings.",
+      "PlanFigures": {
+        "description": "What the top bar of a plan shows (CF-06).\n\n``units_total`` counts the loaded and the unloaded units and the pieces of lines that could\nnot be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.\n``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).\n``axles`` is empty when the vehicle has no axle data or nothing is loaded.",
         "properties": {
+          "axles": {
+            "items": {
+              "$ref": "#/components/schemas/AxleFigure"
+            },
+            "title": "Axles",
+            "type": "array"
+          },
+          "mass_kg": {
+            "minimum": 0.0,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "payload_kg": {
+            "minimum": 0.0,
+            "title": "Payload Kg",
+            "type": "number"
+          },
+          "units_loaded": {
+            "title": "Units Loaded",
+            "type": "integer"
+          },
+          "units_total": {
+            "title": "Units Total",
+            "type": "integer"
+          },
+          "volume_share": {
+            "minimum": 0.0,
+            "title": "Volume Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "units_loaded",
+          "units_total",
+          "mass_kg",
+          "payload_kg",
+          "volume_share",
+          "axles"
+        ],
+        "title": "PlanFigures",
+        "type": "object"
+      },
+      "PlanOut": {
+        "description": "A stored plan, its validation status, key figures and the validator's findings.",
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/PlanFigures"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3298,6 +3383,7 @@
           "id",
           "status",
           "plan",
+          "figures",
           "validation"
         ],
         "title": "PlanOut",

@@ -27,6 +27,7 @@ from tlo_validator.axles import (
     _tare_split,
     check_axles,
     load_states,
+    support_loads,
     unit_centre_of_gravity,
 )
 
@@ -723,7 +724,7 @@ def test_a_declared_centre_at_the_box_centre_changes_nothing() -> None:
 # --- determinism and monotone safety --------------------------------------------------------
 
 
-def test_an_empty_plan_has_no_violations() -> None:
+def test_an_empty_plan_has_no_violations_and_no_loads() -> None:
     empty = LoadPlan.model_validate({
         "name": "p", "vehicle": VAN,
         "load_list": {"name": "l", "lines": [{"id": "L0", "article": box(10),
@@ -733,6 +734,7 @@ def test_an_empty_plan_has_no_violations() -> None:
     })  # fmt: skip
     assert check_axles(empty, RULES) == ()
     assert load_states(empty) == ()
+    assert support_loads(empty, RULES) == ()
 
 
 @pytest.mark.req("RE-01")
@@ -941,3 +943,53 @@ def test_the_centre_of_gravity_range_is_exact(masses: list[tuple[int, int, int]]
     low, high = _centroid_range(items, 0)
     assert low == pytest.approx(min(means))
     assert high == pytest.approx(max(means))
+
+
+# --- support loads with their limits ---------------------------------------------------------
+
+
+@pytest.mark.req("RE-02")
+def test_support_loads_carry_the_limit_they_are_checked_against() -> None:
+    strong = vehicle_with(RIGID, supports=[
+        axle("front", -100, 9000, 3500, steering=True),
+        axle("rear", 400, 13000, 4500, driven=True)])  # fmt: skip
+    front, rear = support_loads(plan([unit(box(1000), 100, Y_TRUCK)], strong), RULES)
+    # 1 t at x = 150 cm, halfway between the axles; single axles may carry 10 t and 11.5 t.
+    assert (front.label, front.tractor, front.load_kg, front.limit_kg) == (
+        "front", False, pytest.approx(4000), 9000)  # fmt: skip
+    assert (rear.load_kg, rear.limit_kg) == (pytest.approx(5000), 11500)
+
+
+@pytest.mark.req("RE-02")
+def test_the_tractors_axles_follow_the_trailers_supports() -> None:
+    found = support_loads(plan(_trailer_units(12500), TRAILER, TRACTOR), RULES)
+    assert [(s.tractor, s.label) for s in found] == [
+        (False, "kingpin"), (False, "tridem"), (True, "front"), (True, "drive")]  # fmt: skip
+
+
+@pytest.mark.req("RE-02", "RG-01")
+def test_an_unknown_legal_limit_is_reported_as_unknown_never_as_the_technical_one() -> None:
+    heavy = vehicle_with(VAN, weights={"gross_vehicle_weight_kg": 4100, "tare_kg": 2300,
+                                       "payload_kg": 1800})  # fmt: skip
+    found = support_loads(plan([unit(box(1000), 100, Y_VAN)], heavy), ONLY_DEFAULTS)
+    assert [s.limit_kg for s in found] == [None, None]
+
+
+@pytest.mark.req("RE-02")
+def test_no_support_loads_without_a_computable_vehicle() -> None:
+    unsplit = vehicle_with(VAN, supports=[
+        axle("f", -150, 1850, None, steering=True, driven=True),
+        axle("r", 250, 2300, None)])  # fmt: skip
+    assert support_loads(plan([unit(box(100), 100, Y_VAN)], unsplit), RULES) == ()
+
+
+@pytest.mark.req("RE-02")
+@given(units=trailer_sequences())
+def test_a_support_above_its_limit_is_always_an_overload_error(units: list[dict[str, Any]]) -> None:
+    loaded = plan(units, TRAILER, TRACTOR)
+    over = {s.label for s in support_loads(loaded, RULES)
+            if s.limit_kg is not None and s.load_kg > s.limit_kg + 1e-6}  # fmt: skip
+    errors = " ".join(v.message for v in check_axles(loaded, RULES)
+                      if v.code is ViolationCode.AXLE_OVERLOAD
+                      and v.message.startswith("full load"))  # fmt: skip
+    assert {x for x in ("kingpin", "tridem", "front", "drive") if f" {x} carries" in errors} == over

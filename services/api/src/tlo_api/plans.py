@@ -52,6 +52,7 @@ from tlo_api.documents.content import NotDocumentableError, plan_document
 from tlo_api.documents.pdf import DocumentLayoutError, render_pdf
 from tlo_api.documents.texts import Language
 from tlo_api.errors import ApiError, ErrorBody
+from tlo_api.figures import PlanFigures, plan_figures
 from tlo_api.planning import (
     DEFAULT_RULE_SETS,
     Checked,
@@ -106,11 +107,12 @@ class PlanRequest(BaseModel):
 
 
 class PlanOut(BaseModel):
-    """A stored plan, its validation status and the validator's findings."""
+    """A stored plan, its validation status, key figures and the validator's findings."""
 
     id: uuid.UUID
     status: PlanStatus
     plan: LoadPlan
+    figures: PlanFigures
     validation: list[Violation]
 
 
@@ -386,7 +388,7 @@ def _store(engine: Engine, principal: Principal, checked: Checked,
         plan_id = repo.add_plan(checked.plan, vehicle_id=vehicle_id, load_list_id=load_list_id)
         repo.set_plan_status(plan_id, checked.status.value)
     return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
-                   validation=list(checked.findings))  # fmt: skip
+                   figures=plan_figures(checked), validation=list(checked.findings))  # fmt: skip
 
 
 def _suggestion(s: Suggestion) -> SuggestionOut:
@@ -500,6 +502,7 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
             # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
             checked = dataclasses.replace(checked, status=PlanStatus.REFUSED, hints=())
         return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
+                       figures=plan_figures(checked),
                        validation=list(checked.findings))  # fmt: skip
 
     return await _answer(request, principal, work)
