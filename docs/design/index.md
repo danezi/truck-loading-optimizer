@@ -1,8 +1,9 @@
 # Three visual directions
 
-Plan step P1.36 asks for three different looks before the screens are built. One of them will be
-chosen; the choice is recorded in an ADR and then drives the design tokens, the 3D scene and
-every screen of Phase 1.
+Plan step P1.36 asks for three different looks before the screens are built. The
+recommended mix (C with parts of A and B) was taken, see
+[ADR-0036](../adr/0036-visual-direction.md). It drives the design tokens, the 3D scene and every
+screen of Phase 1.
 
 All pictures show the same two loads: a round with 50 pieces for three stops on an 18 t truck, and
 a private move with 20 items. Each direction also brings ideas of its own, such as the dimensioned
