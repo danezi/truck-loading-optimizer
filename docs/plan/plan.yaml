@@ -1031,9 +1031,9 @@ steps:
       - axe reports zero serious issues on every story in both themes
     requirement_ids: [ER-01, ER-04]
     depends_on: [P1.34]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-16
+    pr: 56
 
   - id: P1.36
     phase: 1
