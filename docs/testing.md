@@ -12,6 +12,7 @@ gate locally exactly as CI does.
 | Golden scenarios | pytest | Reference loads in `tests/scenarios/` with expected metrics; a lower fill rate or a new violation fails the build |
 | Architecture | import-linter | The validator never imports the engine; pure packages stay pure |
 | End-to-end | Playwright | The production build of the web app in Chromium |
+| Accessibility | Playwright with axe | Every Storybook story: WCAG 2.2 A and AA in both themes, touch targets of at least 44 px |
 | Repository | pytest | Workflows pinned and least-privilege, hygiene files, plan generator, authorship checks |
 
 ## Coverage gates
@@ -26,6 +27,7 @@ make test       # Python and web tests with coverage
 make test-py    # Python only
 make test-web   # Vitest only
 make e2e        # Playwright against the production build
+make storybook-test  # axe on every Storybook story, light and dark
 make check      # everything CI runs
 ```
 

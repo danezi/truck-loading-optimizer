@@ -59,3 +59,5 @@ makes no request to a third party (see [assets](assets.md)).
 - Never put production data (customer names, addresses, shipment contents) in issues, tests or
   fixtures; use synthetic data.
 - Secrets and personal configuration stay in `.env`, which is never committed.
+- Storybook telemetry and its version check are off. Its development interface may still fetch
+  the public news feed of storybook.js.org, without project data.

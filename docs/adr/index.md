@@ -41,3 +41,4 @@ a safety rule needs a new ADR.
 | [0032](0032-pdf-load-plan.md) | PDF load plan: reportlab in invariant mode, built from a checked plan only | accepted |
 | [0033](0033-load-distribution-plan.md) | Load distribution plan from the validator's own axle model | accepted |
 | [0034](0034-web-app-foundation.md) | Web app foundation: React Router, i18next, openapi-fetch with generated types, Tailwind tokens | accepted |
+| [0035](0035-design-system-storybook.md) | Design system: token-only colours, Radix components and axe on every story | accepted |

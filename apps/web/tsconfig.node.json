@@ -3,7 +3,17 @@
   "compilerOptions": {
     "lib": ["es2023"],
     "types": ["node"],
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["e2e", "scripts", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "e2e",
+    "eslint-rules",
+    "scripts",
+    "storybook-tests",
+    ".storybook/main.ts",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.storybook.config.ts"
+  ]
 }

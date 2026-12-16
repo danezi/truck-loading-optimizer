@@ -2,4 +2,5 @@ dist
 coverage
 playwright-report
 test-results
+storybook-static
 node_modules

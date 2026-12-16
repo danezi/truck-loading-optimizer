@@ -16,15 +16,24 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.ts"],
     environment: "jsdom",
+    // Without this, importing the token files as text (tokens.test.ts) gives an empty string.
+    css: true,
     setupFiles: ["src/test/setup.ts"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       // main.tsx only mounts React into the page; it is covered by the Playwright smoke test.
       // schema.d.ts is generated types only.
-      exclude: ["src/**/*.test.{ts,tsx}", "src/main.tsx", "src/test/**", "src/**/*.d.ts"],
+      // Stories are checked with axe in a real browser (pnpm storybook:test).
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.stories.tsx",
+        "src/main.tsx",
+        "src/test/**",
+        "src/**/*.d.ts",
+      ],
       reporter: ["text", "lcov"],
       // CLAUDE.md section 7: at least 70 % outside the core Python packages.
       thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },

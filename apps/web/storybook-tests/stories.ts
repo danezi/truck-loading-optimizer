@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+
+import { expect, type Page } from "@playwright/test";
+
+interface StoryIndex {
+  entries: Record<string, { id: string; type: "story" | "docs" }>;
+}
+
+/** Both themes of the design system. */
+export const THEMES = ["light", "dark"] as const;
+
+// The story list of the build: a new story is checked without touching the tests.
+const index = JSON.parse(
+  readFileSync(new URL("../storybook-static/index.json", import.meta.url), "utf-8"),
+) as StoryIndex;
+
+/** Ids of all stories of the Storybook build. */
+export const STORY_IDS = Object.values(index.entries)
+  .filter((entry) => entry.type === "story")
+  .map((entry) => entry.id);
+
+// Stories whose subject is drawn outside the story root: without this, a dialog that no longer
+// opens would pass with its trigger alone.
+const SUBJECT: Record<string, string> = {
+  "components-layers-and-panels--dialog-open": "[role=dialog]",
+  "components-layers-and-panels--tooltip-open": "[role=tooltip]",
+};
+
+/** Open one story and wait until it is rendered in the theme. */
+export async function openStory(page: Page, id: string, theme: "light" | "dark"): Promise<void> {
+  // a11y.manual stops the accessibility addon from running axe at the same time as the test.
+  const globals = `theme:${theme};a11y.manual:!true`;
+  await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=${globals}`);
+  await expect(page.locator("body.sb-show-main")).toBeAttached();
+  await expect(page.locator(SUBJECT[id] ?? "#storybook-root > *").first()).toBeAttached();
+  const html = page.locator("html");
+  await (theme === "dark"
+    ? expect(html).toHaveClass(/dark/)
+    : expect(html).not.toHaveClass(/dark/));
+}

@@ -1,2 +1,7 @@
 packages:
   - "apps/*"
+
+# Dependency install scripts stay off (supply chain, threat model). esbuild (a Storybook
+# dependency) works without its script: the binary comes from its optional platform package.
+allowBuilds:
+  esbuild: false
