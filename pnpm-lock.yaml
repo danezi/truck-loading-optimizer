@@ -240,6 +240,18 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@fontsource-variable/ibm-plex-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/barlow':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/barlow-semi-condensed':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/ibm-plex-sans-condensed':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.1
@@ -303,6 +315,9 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -654,8 +669,20 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/ibm-plex-sans@5.3.1':
+    resolution: {integrity: sha512-q1+RXYULMId4Bi579nef8g5v1frmpfniMguOQrVzENha/xDrXlwP2WNl6hkZuNm0lLfHKHIaxVpZX85TKnaoyw==}
+
   '@fontsource-variable/inter@5.3.2':
     resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource/barlow-semi-condensed@5.3.1':
+    resolution: {integrity: sha512-Yhp9eZeIW1jqcDDjxipJgK6PoVu0yk80TJbQQR45NEdJny9A9EanULALvAQoh3IKKk/67HTUDkFVl63QHZh89A==}
+
+  '@fontsource/barlow@5.3.1':
+    resolution: {integrity: sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA==}
+
+  '@fontsource/ibm-plex-sans-condensed@5.3.1':
+    resolution: {integrity: sha512-l/vFET9CuIZoKRcFivJPWr1iqnWlj+aKrArsdPFkNgNBSOnjlaPvBRAv5A+z639ePA32Fnhf6/tScqO4rfo6tA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2957,6 +2984,9 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
+
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
@@ -3526,7 +3556,15 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/ibm-plex-sans@5.3.1': {}
+
   '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource/barlow-semi-condensed@5.3.1': {}
+
+  '@fontsource/barlow@5.3.1': {}
+
+  '@fontsource/ibm-plex-sans-condensed@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -5733,6 +5771,8 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
+
+  three@0.187.0: {}
 
   tinybench@6.2.5: {}
 

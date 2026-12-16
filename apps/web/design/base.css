@@ -1,0 +1,113 @@
+/* Shared by the three directions: reset, 3D stage and phone frames. */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+#root {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  padding: 0;
+  text-align: left;
+  font-weight: inherit;
+}
+svg {
+  display: block;
+  flex: none;
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+.stage > canvas,
+.stage > svg.over {
+  position: absolute;
+  inset: 0;
+}
+.tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.phones {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+}
+.phone {
+  width: 390px;
+  height: 844px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 36px;
+}
+.phone .stage {
+  flex: 1;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.notice {
+  position: absolute;
+  z-index: 1;
+  left: 20px;
+  bottom: 14px;
+  font-size: 13px;
+}
+.tablet .notice,
+.tablet .legal {
+  font-size: 16px;
+  color: var(--ink);
+}
+.phone .pair small {
+  grid-column: 1 / -1;
+}
+.bed .span {
+  stroke: var(--ink);
+  stroke-width: 2;
+  fill: none;
+}

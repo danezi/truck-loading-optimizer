@@ -19,6 +19,8 @@ export default tseslint.config(
       "test-results",
       "src/api/schema.d.ts",
       "public",
+      // Mock-ups for the choice of a visual direction: plain scripts with palettes of their own.
+      "design",
     ],
   },
   js.configs.recommended,

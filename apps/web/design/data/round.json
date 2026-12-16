@@ -1,0 +1,1311 @@
+{
+  "name": "round",
+  "vehicle": {
+    "name": "Truck",
+    "kind": "rigid_truck",
+    "body_type": "curtainsider",
+    "interior": {
+      "length_cm": 720.0,
+      "width_cm": 245.0,
+      "height_cm": 260.0
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "offset_cm": 0.0,
+        "sill_cm": 0.0,
+        "width_cm": 245.0,
+        "height_cm": 260.0
+      },
+      {
+        "wall": "left",
+        "offset_cm": 0.0,
+        "sill_cm": 0.0,
+        "width_cm": 720.0,
+        "height_cm": 260.0
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 18000.0,
+      "tare_kg": 8000.0,
+      "payload_kg": 10000.0,
+      "tare_source": "registration"
+    },
+    "supports": [
+      {
+        "label": "front",
+        "kind": "axle_group",
+        "x_cm": -100.0,
+        "steering": true,
+        "driven": false,
+        "axle_count": 1,
+        "liftable": false,
+        "max_load_kg": 7100.0,
+        "min_load_kg": 0.0,
+        "tare_load_kg": 4500.0
+      },
+      {
+        "label": "rear",
+        "kind": "axle_group",
+        "x_cm": 450.0,
+        "steering": false,
+        "driven": true,
+        "axle_count": 1,
+        "liftable": false,
+        "max_load_kg": 11500.0,
+        "min_load_kg": 0.0,
+        "tare_load_kg": 3500.0
+      }
+    ],
+    "operating_masses": [],
+    "floor": {},
+    "equipment": {
+      "lashing_points": [],
+      "has_rails": false,
+      "locking_bar_count": 0,
+      "has_double_deck": false,
+      "body_certification": "EN12642_XL"
+    },
+    "zones": [],
+    "archived": false
+  },
+  "stops": [
+    {
+      "id": "S1",
+      "sequence": 1,
+      "name": "Kehl"
+    },
+    {
+      "id": "S2",
+      "sequence": 2,
+      "name": "Offenburg"
+    },
+    {
+      "id": "S3",
+      "sequence": 3,
+      "name": "Freiburg"
+    }
+  ],
+  "units": [
+    {
+      "id": "FR-310/1",
+      "line": "FR-310",
+      "name": "Machine base, crate",
+      "rank": 1,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 260.0,
+      "position_cm": [0.0, 0.0, 0.0],
+      "article_cm": [120.0, 100.0, 90.0],
+      "size_cm": [90.0, 120.0, 100.0]
+    },
+    {
+      "id": "FR-310/2",
+      "line": "FR-310",
+      "name": "Machine base, crate",
+      "rank": 2,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 260.0,
+      "position_cm": [0.0, 120.0, 0.0],
+      "article_cm": [120.0, 100.0, 90.0],
+      "size_cm": [90.0, 120.0, 100.0]
+    },
+    {
+      "id": "FR-310/3",
+      "line": "FR-310",
+      "name": "Machine base, crate",
+      "rank": 3,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 260.0,
+      "position_cm": [90.0, 0.0, 0.0],
+      "article_cm": [120.0, 100.0, 90.0],
+      "size_cm": [90.0, 120.0, 100.0]
+    },
+    {
+      "id": "FR-310/4",
+      "line": "FR-310",
+      "name": "Machine base, crate",
+      "rank": 4,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 260.0,
+      "position_cm": [90.0, 120.0, 0.0],
+      "article_cm": [120.0, 100.0, 90.0],
+      "size_cm": [90.0, 120.0, 100.0]
+    },
+    {
+      "id": "FR-330/1",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 5,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [0.0, 0.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/10",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 6,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [0.0, 80.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/11",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 7,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [0.0, 160.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/12",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 8,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [50.0, 0.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/2",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 9,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [50.0, 80.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/3",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 10,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [50.0, 160.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/4",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 11,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [100.0, 0.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/5",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 12,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [100.0, 80.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/6",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 13,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [100.0, 160.0, 100.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/7",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 14,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [180.0, 0.0, 0.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/8",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 15,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [180.0, 80.0, 0.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "FR-330/9",
+      "line": "FR-330",
+      "name": "Cable drums, carton",
+      "rank": 16,
+      "stop": "S3",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 22.0,
+      "position_cm": [180.0, 160.0, 0.0],
+      "article_cm": [80.0, 60.0, 50.0],
+      "size_cm": [50.0, 80.0, 60.0]
+    },
+    {
+      "id": "OF-210/1",
+      "line": "OF-210",
+      "name": "Tiles, Euro pallet",
+      "rank": 17,
+      "stop": "S2",
+      "kind": "pallet",
+      "packaging": "none",
+      "mass_kg": 620.0,
+      "position_cm": [230.0, 0.0, 0.0],
+      "article_cm": [120.0, 80.0, 90.0],
+      "size_cm": [80.0, 120.0, 90.0]
+    },
+    {
+      "id": "OF-210/2",
+      "line": "OF-210",
+      "name": "Tiles, Euro pallet",
+      "rank": 18,
+      "stop": "S2",
+      "kind": "pallet",
+      "packaging": "none",
+      "mass_kg": 620.0,
+      "position_cm": [230.0, 120.0, 0.0],
+      "article_cm": [120.0, 80.0, 90.0],
+      "size_cm": [80.0, 120.0, 90.0]
+    },
+    {
+      "id": "OF-220/1",
+      "line": "OF-220",
+      "name": "Pump parts, crate",
+      "rank": 19,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 180.0,
+      "position_cm": [310.0, 0.0, 0.0],
+      "article_cm": [100.0, 80.0, 80.0],
+      "size_cm": [100.0, 80.0, 80.0]
+    },
+    {
+      "id": "OF-220/2",
+      "line": "OF-220",
+      "name": "Pump parts, crate",
+      "rank": 20,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 180.0,
+      "position_cm": [310.0, 80.0, 0.0],
+      "article_cm": [100.0, 80.0, 80.0],
+      "size_cm": [100.0, 80.0, 80.0]
+    },
+    {
+      "id": "OF-220/3",
+      "line": "OF-220",
+      "name": "Pump parts, crate",
+      "rank": 21,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "wooden_crate",
+      "mass_kg": 180.0,
+      "position_cm": [310.0, 160.0, 0.0],
+      "article_cm": [100.0, 80.0, 80.0],
+      "size_cm": [100.0, 80.0, 80.0]
+    },
+    {
+      "id": "OF-230/1",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 22,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [310.0, 0.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [60.0, 40.0, 40.0]
+    },
+    {
+      "id": "OF-230/10",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 23,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [310.0, 40.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [60.0, 40.0, 40.0]
+    },
+    {
+      "id": "OF-230/2",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 24,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [310.0, 80.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [60.0, 40.0, 40.0]
+    },
+    {
+      "id": "OF-230/3",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 25,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [310.0, 120.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [60.0, 40.0, 40.0]
+    },
+    {
+      "id": "OF-230/4",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 26,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [310.0, 160.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [60.0, 40.0, 40.0]
+    },
+    {
+      "id": "OF-230/5",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 27,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [310.0, 200.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [60.0, 40.0, 40.0]
+    },
+    {
+      "id": "OF-230/6",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 28,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [370.0, 0.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "OF-230/7",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 29,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [370.0, 60.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "OF-230/8",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 30,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [370.0, 120.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "OF-230/9",
+      "line": "OF-230",
+      "name": "Filters, carton",
+      "rank": 31,
+      "stop": "S2",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 9.0,
+      "position_cm": [370.0, 180.0, 80.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-110/1",
+      "line": "KE-110",
+      "name": "Drinks, Euro pallet",
+      "rank": 32,
+      "stop": "S1",
+      "kind": "pallet",
+      "packaging": "none",
+      "mass_kg": 480.0,
+      "position_cm": [410.0, 0.0, 0.0],
+      "article_cm": [120.0, 80.0, 125.0],
+      "size_cm": [120.0, 80.0, 125.0]
+    },
+    {
+      "id": "KE-110/2",
+      "line": "KE-110",
+      "name": "Drinks, Euro pallet",
+      "rank": 33,
+      "stop": "S1",
+      "kind": "pallet",
+      "packaging": "none",
+      "mass_kg": 480.0,
+      "position_cm": [410.0, 80.0, 0.0],
+      "article_cm": [120.0, 80.0, 125.0],
+      "size_cm": [120.0, 80.0, 125.0]
+    },
+    {
+      "id": "KE-110/3",
+      "line": "KE-110",
+      "name": "Drinks, Euro pallet",
+      "rank": 34,
+      "stop": "S1",
+      "kind": "pallet",
+      "packaging": "none",
+      "mass_kg": 480.0,
+      "position_cm": [410.0, 160.0, 0.0],
+      "article_cm": [120.0, 80.0, 125.0],
+      "size_cm": [120.0, 80.0, 125.0]
+    },
+    {
+      "id": "KE-130/1",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 35,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 0.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/10",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 36,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 60.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/11",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 37,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 120.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/12",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 38,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 180.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/13",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 39,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 0.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/14",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 40,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 60.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/15",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 41,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 120.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/16",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 42,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [530.0, 180.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/2",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 43,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 0.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/3",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 44,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 60.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/4",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 45,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 120.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/5",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 46,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 180.0, 0.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/6",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 47,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 0.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/7",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 48,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 60.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/8",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 49,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 120.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    },
+    {
+      "id": "KE-130/9",
+      "line": "KE-130",
+      "name": "Paper goods, carton",
+      "rank": 50,
+      "stop": "S1",
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 11.0,
+      "position_cm": [570.0, 180.0, 40.0],
+      "article_cm": [60.0, 40.0, 40.0],
+      "size_cm": [40.0, 60.0, 40.0]
+    }
+  ],
+  "steps": [
+    {
+      "mass_kg": 260.0,
+      "centre_of_gravity_cm": [45.0, 60.0, 50.0],
+      "axles_kg": {
+        "vehicle front": 4691,
+        "vehicle rear": 3569
+      }
+    },
+    {
+      "mass_kg": 520.0,
+      "centre_of_gravity_cm": [45.0, 120.0, 50.0],
+      "axles_kg": {
+        "vehicle front": 4883,
+        "vehicle rear": 3637
+      }
+    },
+    {
+      "mass_kg": 780.0,
+      "centre_of_gravity_cm": [75.0, 100.0, 50.0],
+      "axles_kg": {
+        "vehicle front": 5032,
+        "vehicle rear": 3748
+      }
+    },
+    {
+      "mass_kg": 1040.0,
+      "centre_of_gravity_cm": [90.0, 120.0, 50.0],
+      "axles_kg": {
+        "vehicle front": 5181,
+        "vehicle rear": 3859
+      }
+    },
+    {
+      "mass_kg": 1062.0,
+      "centre_of_gravity_cm": [88.7, 118.3, 51.7],
+      "axles_kg": {
+        "vehicle front": 5198,
+        "vehicle rear": 3864
+      }
+    },
+    {
+      "mass_kg": 1084.0,
+      "centre_of_gravity_cm": [87.4, 118.4, 53.2],
+      "axles_kg": {
+        "vehicle front": 5215,
+        "vehicle rear": 3869
+      }
+    },
+    {
+      "mass_kg": 1106.0,
+      "centre_of_gravity_cm": [86.1, 120.0, 54.8],
+      "axles_kg": {
+        "vehicle front": 5232,
+        "vehicle rear": 3874
+      }
+    },
+    {
+      "mass_kg": 1128.0,
+      "centre_of_gravity_cm": [85.9, 118.4, 56.2],
+      "axles_kg": {
+        "vehicle front": 5247,
+        "vehicle rear": 3881
+      }
+    },
+    {
+      "mass_kg": 1150.0,
+      "centre_of_gravity_cm": [85.7, 118.5, 57.7],
+      "axles_kg": {
+        "vehicle front": 5262,
+        "vehicle rear": 3888
+      }
+    },
+    {
+      "mass_kg": 1172.0,
+      "centre_of_gravity_cm": [85.5, 120.0, 59.0],
+      "axles_kg": {
+        "vehicle front": 5277,
+        "vehicle rear": 3895
+      }
+    },
+    {
+      "mass_kg": 1194.0,
+      "centre_of_gravity_cm": [86.2, 118.5, 60.3],
+      "axles_kg": {
+        "vehicle front": 5290,
+        "vehicle rear": 3904
+      }
+    },
+    {
+      "mass_kg": 1216.0,
+      "centre_of_gravity_cm": [86.9, 118.6, 61.6],
+      "axles_kg": {
+        "vehicle front": 5303,
+        "vehicle rear": 3913
+      }
+    },
+    {
+      "mass_kg": 1238.0,
+      "centre_of_gravity_cm": [87.6, 120.0, 62.8],
+      "axles_kg": {
+        "vehicle front": 5316,
+        "vehicle rear": 3922
+      }
+    },
+    {
+      "mass_kg": 1260.0,
+      "centre_of_gravity_cm": [89.7, 118.6, 62.2],
+      "axles_kg": {
+        "vehicle front": 5326,
+        "vehicle rear": 3934
+      }
+    },
+    {
+      "mass_kg": 1282.0,
+      "centre_of_gravity_cm": [91.6, 118.6, 61.7],
+      "axles_kg": {
+        "vehicle front": 5335,
+        "vehicle rear": 3947
+      }
+    },
+    {
+      "mass_kg": 1304.0,
+      "centre_of_gravity_cm": [93.5, 120.0, 61.1],
+      "axles_kg": {
+        "vehicle front": 5345,
+        "vehicle rear": 3959
+      }
+    },
+    {
+      "mass_kg": 1924.0,
+      "centre_of_gravity_cm": [150.4, 100.7, 55.9],
+      "axles_kg": {
+        "vehicle front": 5548,
+        "vehicle rear": 4376
+      }
+    },
+    {
+      "mass_kg": 2544.0,
+      "centre_of_gravity_cm": [179.6, 120.0, 53.3],
+      "axles_kg": {
+        "vehicle front": 5751,
+        "vehicle rear": 4793
+      }
+    },
+    {
+      "mass_kg": 2724.0,
+      "centre_of_gravity_cm": [191.5, 114.7, 52.4],
+      "axles_kg": {
+        "vehicle front": 5780,
+        "vehicle rear": 4944
+      }
+    },
+    {
+      "mass_kg": 2904.0,
+      "centre_of_gravity_cm": [201.9, 115.0, 51.6],
+      "axles_kg": {
+        "vehicle front": 5810,
+        "vehicle rear": 5094
+      }
+    },
+    {
+      "mass_kg": 3084.0,
+      "centre_of_gravity_cm": [211.1, 120.0, 50.9],
+      "axles_kg": {
+        "vehicle front": 5839,
+        "vehicle rear": 5245
+      }
+    },
+    {
+      "mass_kg": 3093.0,
+      "centre_of_gravity_cm": [211.5, 119.7, 51.1],
+      "axles_kg": {
+        "vehicle front": 5841,
+        "vehicle rear": 5252
+      }
+    },
+    {
+      "mass_kg": 3102.0,
+      "centre_of_gravity_cm": [211.9, 119.5, 51.2],
+      "axles_kg": {
+        "vehicle front": 5843,
+        "vehicle rear": 5259
+      }
+    },
+    {
+      "mass_kg": 3111.0,
+      "centre_of_gravity_cm": [212.3, 119.5, 51.4],
+      "axles_kg": {
+        "vehicle front": 5845,
+        "vehicle rear": 5266
+      }
+    },
+    {
+      "mass_kg": 3120.0,
+      "centre_of_gravity_cm": [212.6, 119.5, 51.5],
+      "axles_kg": {
+        "vehicle front": 5847,
+        "vehicle rear": 5273
+      }
+    },
+    {
+      "mass_kg": 3129.0,
+      "centre_of_gravity_cm": [213.0, 119.7, 51.7],
+      "axles_kg": {
+        "vehicle front": 5848,
+        "vehicle rear": 5281
+      }
+    },
+    {
+      "mass_kg": 3138.0,
+      "centre_of_gravity_cm": [213.4, 120.0, 51.8],
+      "axles_kg": {
+        "vehicle front": 5850,
+        "vehicle rear": 5288
+      }
+    },
+    {
+      "mass_kg": 3147.0,
+      "centre_of_gravity_cm": [213.9, 119.7, 51.9],
+      "axles_kg": {
+        "vehicle front": 5851,
+        "vehicle rear": 5296
+      }
+    },
+    {
+      "mass_kg": 3156.0,
+      "centre_of_gravity_cm": [214.4, 119.7, 52.1],
+      "axles_kg": {
+        "vehicle front": 5852,
+        "vehicle rear": 5304
+      }
+    },
+    {
+      "mass_kg": 3165.0,
+      "centre_of_gravity_cm": [214.9, 119.7, 52.2],
+      "axles_kg": {
+        "vehicle front": 5853,
+        "vehicle rear": 5312
+      }
+    },
+    {
+      "mass_kg": 3174.0,
+      "centre_of_gravity_cm": [215.4, 120.0, 52.3],
+      "axles_kg": {
+        "vehicle front": 5854,
+        "vehicle rear": 5320
+      }
+    },
+    {
+      "mass_kg": 3654.0,
+      "centre_of_gravity_cm": [248.8, 109.5, 53.7],
+      "axles_kg": {
+        "vehicle front": 5837,
+        "vehicle rear": 5817
+      }
+    },
+    {
+      "mass_kg": 4134.0,
+      "centre_of_gravity_cm": [274.5, 110.7, 54.7],
+      "axles_kg": {
+        "vehicle front": 5819,
+        "vehicle rear": 6315
+      }
+    },
+    {
+      "mass_kg": 4614.0,
+      "centre_of_gravity_cm": [294.8, 120.0, 55.5],
+      "axles_kg": {
+        "vehicle front": 5802,
+        "vehicle rear": 6812
+      }
+    },
+    {
+      "mass_kg": 4625.0,
+      "centre_of_gravity_cm": [295.4, 119.8, 55.4],
+      "axles_kg": {
+        "vehicle front": 5800,
+        "vehicle rear": 6825
+      }
+    },
+    {
+      "mass_kg": 4636.0,
+      "centre_of_gravity_cm": [296.0, 119.7, 55.3],
+      "axles_kg": {
+        "vehicle front": 5798,
+        "vehicle rear": 6838
+      }
+    },
+    {
+      "mass_kg": 4647.0,
+      "centre_of_gravity_cm": [296.6, 119.8, 55.3],
+      "axles_kg": {
+        "vehicle front": 5796,
+        "vehicle rear": 6851
+      }
+    },
+    {
+      "mass_kg": 4658.0,
+      "centre_of_gravity_cm": [297.2, 120.0, 55.2],
+      "axles_kg": {
+        "vehicle front": 5794,
+        "vehicle rear": 6864
+      }
+    },
+    {
+      "mass_kg": 4669.0,
+      "centre_of_gravity_cm": [297.8, 119.8, 55.2],
+      "axles_kg": {
+        "vehicle front": 5792,
+        "vehicle rear": 6877
+      }
+    },
+    {
+      "mass_kg": 4680.0,
+      "centre_of_gravity_cm": [298.4, 119.7, 55.2],
+      "axles_kg": {
+        "vehicle front": 5790,
+        "vehicle rear": 6890
+      }
+    },
+    {
+      "mass_kg": 4691.0,
+      "centre_of_gravity_cm": [299.0, 119.8, 55.2],
+      "axles_kg": {
+        "vehicle front": 5788,
+        "vehicle rear": 6903
+      }
+    },
+    {
+      "mass_kg": 4702.0,
+      "centre_of_gravity_cm": [299.6, 120.0, 55.2],
+      "axles_kg": {
+        "vehicle front": 5786,
+        "vehicle rear": 6916
+      }
+    },
+    {
+      "mass_kg": 4713.0,
+      "centre_of_gravity_cm": [300.3, 119.8, 55.1],
+      "axles_kg": {
+        "vehicle front": 5783,
+        "vehicle rear": 6930
+      }
+    },
+    {
+      "mass_kg": 4724.0,
+      "centre_of_gravity_cm": [301.0, 119.7, 55.1],
+      "axles_kg": {
+        "vehicle front": 5780,
+        "vehicle rear": 6944
+      }
+    },
+    {
+      "mass_kg": 4735.0,
+      "centre_of_gravity_cm": [301.6, 119.8, 55.0],
+      "axles_kg": {
+        "vehicle front": 5777,
+        "vehicle rear": 6958
+      }
+    },
+    {
+      "mass_kg": 4746.0,
+      "centre_of_gravity_cm": [302.3, 120.0, 54.9],
+      "axles_kg": {
+        "vehicle front": 5774,
+        "vehicle rear": 6972
+      }
+    },
+    {
+      "mass_kg": 4757.0,
+      "centre_of_gravity_cm": [303.0, 119.8, 54.9],
+      "axles_kg": {
+        "vehicle front": 5772,
+        "vehicle rear": 6985
+      }
+    },
+    {
+      "mass_kg": 4768.0,
+      "centre_of_gravity_cm": [303.6, 119.7, 54.9],
+      "axles_kg": {
+        "vehicle front": 5769,
+        "vehicle rear": 6999
+      }
+    },
+    {
+      "mass_kg": 4779.0,
+      "centre_of_gravity_cm": [304.3, 119.8, 54.9],
+      "axles_kg": {
+        "vehicle front": 5766,
+        "vehicle rear": 7013
+      }
+    },
+    {
+      "mass_kg": 4790.0,
+      "centre_of_gravity_cm": [304.9, 120.0, 54.9],
+      "axles_kg": {
+        "vehicle front": 5763,
+        "vehicle rear": 7027
+      }
+    }
+  ],
+  "free_spaces": [
+    {
+      "box": {
+        "origin": {
+          "x_cm": 150.0,
+          "y_cm": 0.0,
+          "z_cm": 125.0
+        },
+        "size": {
+          "length_cm": 570.0,
+          "width_cm": 245.0,
+          "height_cm": 135.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.0,
+      "admissible_load_kg": 0.0,
+      "load_area": null,
+      "rank": 1
+    },
+    {
+      "box": {
+        "origin": {
+          "x_cm": 0.0,
+          "y_cm": 0.0,
+          "z_cm": 160.0
+        },
+        "size": {
+          "length_cm": 720.0,
+          "width_cm": 245.0,
+          "height_cm": 100.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.20408163265306123,
+      "admissible_load_kg": 0.0,
+      "load_area": null,
+      "rank": 2
+    },
+    {
+      "box": {
+        "origin": {
+          "x_cm": 150.0,
+          "y_cm": 0.0,
+          "z_cm": 120.0
+        },
+        "size": {
+          "length_cm": 260.0,
+          "width_cm": 245.0,
+          "height_cm": 140.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.37676609105180536,
+      "admissible_load_kg": 0.0,
+      "load_area": null,
+      "rank": 3
+    },
+    {
+      "box": {
+        "origin": {
+          "x_cm": 530.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0
+        },
+        "size": {
+          "length_cm": 190.0,
+          "width_cm": 245.0,
+          "height_cm": 180.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.41245972073039744,
+      "admissible_load_kg": 6.7,
+      "load_area": {
+        "origin": {
+          "x_cm": 530.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0
+        },
+        "size": {
+          "length_cm": 40.0,
+          "width_cm": 60.0,
+          "height_cm": 180.0
+        }
+      },
+      "rank": 4
+    },
+    {
+      "box": {
+        "origin": {
+          "x_cm": 610.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "size": {
+          "length_cm": 110.0,
+          "width_cm": 245.0,
+          "height_cm": 260.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "floor",
+      "supported_fraction": 1.0,
+      "admissible_load_kg": 3002.1000000000004,
+      "load_area": {
+        "origin": {
+          "x_cm": 610.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0
+        },
+        "size": {
+          "length_cm": 110.0,
+          "width_cm": 245.0,
+          "height_cm": 260.0
+        }
+      },
+      "rank": 5
+    },
+    {
+      "box": {
+        "origin": {
+          "x_cm": 150.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0
+        },
+        "size": {
+          "length_cm": 160.0,
+          "width_cm": 245.0,
+          "height_cm": 160.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.1836734693877551,
+      "admissible_load_kg": 111.9,
+      "load_area": {
+        "origin": {
+          "x_cm": 150.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0
+        },
+        "size": {
+          "length_cm": 30.0,
+          "width_cm": 120.0,
+          "height_cm": 160.0
+        }
+      },
+      "rank": 6
+    }
+  ],
+  "volumes_cm3": {
+    "body": 45864000.0,
+    "loaded": 16944000.0,
+    "remaining": 28567000.0,
+    "unusable": 353000.0
+  },
+  "warnings": ["void"]
+}
