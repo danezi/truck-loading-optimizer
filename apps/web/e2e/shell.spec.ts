@@ -9,6 +9,15 @@ const CONTROLS =
 
 // The skip link is off the screen until it has the focus; everything else counts.
 async function smallTargets(page: Page): Promise<string[]> {
+  // While something pops in it is drawn a little smaller.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   const small: string[] = [];
   for (const control of await page.locator(CONTROLS).all()) {
     const box = (await control.isVisible()) ? await control.boundingBox() : null;
