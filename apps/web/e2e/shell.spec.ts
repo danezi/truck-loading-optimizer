@@ -99,6 +99,36 @@ test.describe("[ER-04] keyboard", () => {
   });
 });
 
+test("[ER-04] the keyboard focus is never lost", async ({ page }) => {
+  await serve(page);
+  await page.goto("/");
+  const main = page.getByRole("main");
+
+  // From the list into a plan: the focus waits at the content, also when the plan arrives.
+  const link = page.getByRole("link", { name: /Tour 118/ });
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Tour 118" })).toBeVisible();
+  await expect(main).toBeFocused();
+
+  // A shortcut hides the panel the focus is in.
+  const list = page.getByRole("complementary", { name: "Load list" });
+  await list.getByRole("button", { name: /Drinks, Euro pallet/ }).focus();
+  await page.keyboard.press("Control+b");
+  await expect(list).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show the load list" })).toBeFocused();
+
+  // A command to another page that keeps the button the palette was opened with.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Search or run a command" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("settings");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(main).toBeFocused();
+});
+
 test("panels are resized by dragging and keep their width after a reload", async ({ page }) => {
   await serve(page);
   await openPlan(page);

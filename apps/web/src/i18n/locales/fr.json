@@ -14,7 +14,7 @@
     "title": "Plans de chargement",
     "emptyTitle": "Aucun plan de chargement",
     "emptyBody": "Les plans de chargement calculés apparaîtront ici.",
-    "total": "{{loaded}} sur {{total}} chargées",
+    "total": "{{loaded}} unités sur {{total}} planifiées",
     "more": "Seuls les {{shown}} premiers plans sont affichés.",
     "loading": "Chargement des plans…"
   },
@@ -62,40 +62,45 @@
     "failedTitle": "Le serveur n'a pas pu répondre",
     "failedBody": "Réessayez. Si le problème persiste, prévenez votre administrateur.",
     "retry": "Réessayer",
-    "staleTitle": "Pas de connexion : voici le plan tel qu'il a été chargé"
+    "staleTitle": "Pas de connexion : voici le plan tel qu'il a été chargé",
+    "staleListTitle": "Pas de connexion : ce sont les plans du dernier chargement"
   },
   "plan": {
     "title": "Plan de chargement",
     "loading": "Chargement du plan…",
     "refusedTitle": "Ne pas charger : le contrôle a refusé ce plan",
-    "refusedBody": "Les raisons figurent sous Constats.",
-    "emptyTitle": "Rien n'est chargé",
+    "emptyTitle": "Rien n'a pu être placé",
     "emptyBody": "Aucun article de la liste n'a pu être placé dans ce véhicule. Les raisons figurent dans la liste de chargement.",
     "parts": "Parties du plan",
-    "view": "Vue"
+    "view": "Vue",
+    "showFindings": "Voir les constats",
+    "outdated": "Le contrôle ne donne plus le résultat enregistré avec ce plan. Recalculer le plan."
   },
   "figures": {
     "space": "Espace utilisé",
     "load": "Charge",
     "axle": "Essieu le plus chargé",
-    "units": "Chargées",
+    "units": "Planifiées",
     "of": "sur {{limit}}",
     "ratio": "{{value}} sur {{limit}}",
     "unknown": "Inconnu",
-    "noAxles": "Pas de données d'essieu"
+    "noAxles": "Pas de données d'essieu",
+    "nothing": "Rien de planifié",
+    "fullLoad": "{{axle}}, chargement complet"
   },
   "level": {
     "ok": "Dans la limite",
     "near": "Proche de la limite",
     "over": "Limite dépassée",
-    "unknown": "Limite inconnue"
+    "unknown": "Limite inconnue",
+    "lifted": "Se soulève du sol"
   },
   "list": {
     "title": "Liste de chargement",
     "stop": "Arrêt {{stop}}",
     "noStop": "Sans arrêt",
-    "leftOut": "Non chargé",
-    "pieces": "{{loaded}} pièces chargées sur {{total}}",
+    "leftOut": "Non planifié",
+    "pieces": "{{loaded}} pièces sur {{total}} planifiées",
     "partly": "{{loaded}} sur {{total}}"
   },
   "details": {
@@ -108,7 +113,7 @@
     "order": "Ordre de chargement",
     "orderRange": "{{first}} à {{last}}",
     "stop": "Arrêt",
-    "axles": "Essieux, à pleine charge",
+    "axles": "Essieux, chargement complet à bord",
     "tractor": "Tracteur : {{label}}",
     "findings": "Constats",
     "noFindings": "Le contrôle n'a rien relevé.",
@@ -138,7 +143,8 @@
     "goTo": "Aller à",
     "view": "Affichage",
     "resetPanels": "Réinitialiser les panneaux",
-    "control": "Ctrl"
+    "control": "Ctrl",
+    "current": "{{name}}, actuel"
   },
   "finding": {
     "overlap": "Des unités se chevauchent",
@@ -146,7 +152,7 @@
     "door": "Une unité ne passe pas par les portes",
     "zone": "Une zone de chargement n'est pas respectée",
     "rotation": "Une unité est orientée de façon non admise",
-    "nothing_on_top": "Une marchandise à ne pas charger porte une autre unité",
+    "nothing_on_top": "Une unité est posée sur une marchandise qui ne doit rien porter",
     "stack_levels": "Trop de couches superposées",
     "crush": "Un emballage porte une charge trop lourde",
     "load_on_top": "Trop de charge sur une unité",
@@ -157,15 +163,15 @@
     "centre_of_gravity": "Centre de gravité décentré",
     "load_curve": "Hors de la courbe de répartition des charges",
     "tipping": "Une unité peut basculer",
-    "delivery_order": "Des marchandises bloquent une livraison précédente",
+    "delivery_order": "Des marchandises bloquent l'accès à une livraison antérieure",
     "dangerous_goods": "Règle sur les marchandises dangereuses",
     "food_separation": "Les aliments doivent être séparés",
     "temperature": "Température non respectée",
     "combination_not_checked": "Une partie de l'ensemble routier n'est pas vérifiée",
     "estimated_data": "Dimensions ou masses estimées",
-    "mandatory_not_loaded": "Des marchandises obligatoires ne sont pas chargées",
+    "mandatory_not_loaded": "Des marchandises obligatoires ne sont pas planifiées",
     "adr_review_required": "Le conseiller à la sécurité doit vérifier",
-    "void": "Des vides dans le chargement : les combler ou arrimer",
+    "void": "Vides dans le chargement : les combler ou arrimer la charge",
     "blocking_capacity": "Les parois risquent de ne pas retenir le chargement",
     "dismantling_needed": "Un objet doit être démonté"
   },

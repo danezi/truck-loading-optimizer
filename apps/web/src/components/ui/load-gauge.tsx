@@ -9,39 +9,49 @@ const SCALE_END = 1.25;
 /** From this share of the limit the load counts as near the limit. */
 const NEAR_LIMIT = 0.95;
 
+/** Covers rounding only; the validator allows the same (kg). */
+const TOLERANCE_KG = 1e-6;
+
 /** How a load stands to its limit. */
-export type LoadLevel = "ok" | "near" | "over" | "unknown";
+export type LoadLevel = "ok" | "near" | "over" | "lifted" | "unknown";
 
 const LEVEL_TONE: Readonly<Record<LoadLevel, Tone | null>> = {
   ok: null,
   near: "warning",
   over: "danger",
+  lifted: "danger",
   unknown: "danger",
 };
 
 /**
- * Compare a load with its limit.
+ * Compare a load with its limit, as the validator does.
  *
- * @param share - Load over limit (1 = at the limit), or `null` when the limit is unknown.
- * @returns `over` above the limit, `near` from 95 %, `unknown` without a limit, else `ok`.
+ * @param loadKg - The load (kg); below zero when the axle lifts off.
+ * @param limitKg - Its limit (kg), or `null` when unknown.
+ * @returns `lifted` below zero, `unknown` without a limit, `over` above it, `near` from 95 %, else
+ *   `ok`.
  */
-export function loadLevel(share: number | null): LoadLevel {
-  if (share === null) {
+export function loadLevel(loadKg: number, limitKg: number | null): LoadLevel {
+  if (loadKg < -TOLERANCE_KG) {
+    return "lifted";
+  }
+  if (limitKg === null) {
     return "unknown";
   }
-  // One millionth covers rounding only, as in the validator.
-  if (share > 1 + 1e-6) {
+  if (loadKg > limitKg + TOLERANCE_KG) {
     return "over";
   }
-  return share >= NEAR_LIMIT ? "near" : "ok";
+  return loadKg >= NEAR_LIMIT * limitKg ? "near" : "ok";
 }
 
 /** Props of {@link LoadGauge}. */
 export interface LoadGaugeProps {
   /** What carries the load, e.g. "Front axle". */
   label: string;
-  /** Load over limit (1 = at the limit), or `null` when the limit is unknown. */
-  share: number | null;
+  /** The load (kg); below zero when the axle lifts off. */
+  loadKg: number;
+  /** Its limit (kg), or `null` when unknown. */
+  limitKg: number | null;
   /** The share as text, e.g. "81 %". */
   valueText: string;
   /** Load and limit as text, e.g. "5,763 of 7,100 kg". */
@@ -54,16 +64,24 @@ export interface LoadGaugeProps {
  * A payload or axle load against its limit. The scale goes on past the limit mark, so an
  * overload never looks like a full but legal load (the reason it is not a progress bar).
  *
- * @param props - Label, share and texts.
+ * @param props - Label, load, limit and texts.
  * @returns The gauge.
  */
-export function LoadGauge({ label, share, valueText, detail, levelText }: LoadGaugeProps) {
+export function LoadGauge(props: LoadGaugeProps) {
+  const { label, loadKg, limitKg, valueText, detail, levelText } = props;
   const id = useId();
-  const level = loadLevel(share);
+  const level = loadLevel(loadKg, limitKg);
   const tone = LEVEL_TONE[level];
   const Icon = tone === null ? null : TONES[tone].icon;
-  const position = share === null ? 0 : Math.min(Math.max(share, 0), SCALE_END) / SCALE_END;
-  const fill = { ok: "bg-foreground", near: "bg-warning", over: "bg-danger", unknown: "" }[level];
+  const share = limitKg ? loadKg / limitKg : 0;
+  const position = Math.min(Math.max(share, 0), SCALE_END) / SCALE_END;
+  const fill = {
+    ok: "bg-foreground",
+    near: "bg-warning",
+    over: "bg-danger",
+    lifted: "",
+    unknown: "",
+  }[level];
   return (
     <div className="space-y-1.5 text-sm">
       <div className="flex items-baseline justify-between gap-3">

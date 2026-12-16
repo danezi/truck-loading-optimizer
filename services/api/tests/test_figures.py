@@ -11,9 +11,12 @@ import sys
 from pathlib import Path
 
 import pytest
+from tlo_api.documents.content import _summary
+from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.figures import plan_figures, volume_share
 from tlo_api.planning import Checked, PlanStatus
 from tlo_api.plans import PlanOut
+from tlo_domain.plan import ExcludedLine
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "web"))
@@ -61,6 +64,16 @@ def test_unloaded_units_count_in_the_total(stored: PlanOut) -> None:
     # Without the rule set the limits are unknown: no axle figure rather than an unchecked one.
     assert shorter.axles == []
     assert volume_share(plan) < stored.figures.volume_share
+
+
+@pytest.mark.req("CA-06", "RG-03")
+def test_pieces_with_missing_data_count_in_the_total_everywhere(stored: PlanOut) -> None:
+    line = ExcludedLine.model_validate({"line_id": "X", "designation": "Unknown crate",
+                                        "quantity": 4, "priority": "mandatory",
+                                        "reason": "missing_data"})  # fmt: skip
+    plan = stored.plan.model_copy(update={"excluded_lines": (line,)})
+    assert plan_figures(Checked(plan, PlanStatus.INCOMPLETE, ())).units_total == 54
+    assert ("Units loaded", "50 / 54") in _summary(plan, TEXTS[Language.EN])
 
 
 @pytest.mark.req("CF-06")

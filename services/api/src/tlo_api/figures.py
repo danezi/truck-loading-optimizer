@@ -16,7 +16,7 @@ from tlo_validator.axles import load_states, support_loads
 
 from tlo_api.planning import Checked
 
-__all__ = ["AxleFigure", "PlanFigures", "plan_figures", "volume_share"]
+__all__ = ["AxleFigure", "PlanFigures", "plan_figures", "units_total", "volume_share"]
 
 Kilograms = Annotated[float, Field(ge=0)]
 
@@ -52,6 +52,20 @@ class PlanFigures(BaseModel):
     axles: list[AxleFigure]
 
 
+def units_total(plan: LoadPlan) -> int:
+    """Units of the whole load list: loaded, left out, and pieces of lines never planned.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        The number the loaded units are compared with, so missing data never looks like a
+        complete load (CA-06).
+    """
+    excluded = sum(line.quantity for line in plan.excluded_lines)
+    return len(plan.placements) + len(plan.unplaced) + excluded
+
+
 def volume_share(plan: LoadPlan) -> float:
     """Volume of the placed units' bounding boxes over the interior volume of the vehicle.
 
@@ -82,9 +96,7 @@ def plan_figures(checked: Checked) -> PlanFigures:
     axles = support_loads(plan, checked.rules) if checked.rules is not None else ()
     return PlanFigures(
         units_loaded=len(plan.placements),
-        units_total=len(plan.placements)
-        + len(plan.unplaced)
-        + sum(line.quantity for line in plan.excluded_lines),
+        units_total=units_total(plan),
         mass_kg=states[0].mass_kg if states else 0.0,
         payload_kg=plan.vehicle.weights.payload_kg,
         volume_share=volume_share(plan),

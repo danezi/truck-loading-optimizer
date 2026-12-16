@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { usePreferences } from "../app/context";
 import { usePageTitle } from "../app/usePageTitle";
-import { Problem } from "../components/problem";
+import { Problem, StaleNote } from "../components/problem";
 import { EmptyState } from "../components/ui/empty-state";
 import { Skeleton } from "../components/ui/skeleton";
 import { PLANS_SHOWN, usePlans } from "../features/plan/queries";
@@ -34,12 +34,8 @@ function PlanList() {
   const plans = usePlans();
   const number = new Intl.NumberFormat(language);
   if (plans.data === undefined) {
-    return plans.isError ? (
-      <Problem
-        error={plans.error}
-        onRetry={() => void plans.refetch()}
-        retrying={plans.isFetching}
-      />
+    return plans.error !== null ? (
+      <Problem error={plans.error} onRetry={plans.retry} retrying={plans.retrying} />
     ) : (
       <div aria-busy="true" className="space-y-3">
         <p role="status" className="sr-only">
@@ -51,13 +47,24 @@ function PlanList() {
       </div>
     );
   }
+  const stale = plans.error !== null && (
+    <StaleNote
+      title={t("problem.staleListTitle")}
+      onRetry={plans.retry}
+      retrying={plans.retrying}
+    />
+  );
   if (plans.data.length === 0) {
     return (
-      <EmptyState icon={PackageOpen} title={t("plans.emptyTitle")} body={t("plans.emptyBody")} />
+      <>
+        {stale}
+        <EmptyState icon={PackageOpen} title={t("plans.emptyTitle")} body={t("plans.emptyBody")} />
+      </>
     );
   }
   return (
     <>
+      {stale}
       <ul className="divide-y divide-border overflow-hidden rounded-lg bg-surface text-surface-foreground shadow-panel">
         {plans.data.map((plan) => (
           <li key={plan.id}>

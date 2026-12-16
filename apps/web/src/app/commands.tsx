@@ -25,6 +25,8 @@ export interface Command {
   group: string;
   /** Translated name, e.g. "Settings". */
   label: string;
+  /** Whether this choice is the one in use, e.g. the current theme. */
+  current?: boolean;
   /** Its shortcut, if any. */
   shortcut?: Shortcut;
   /** Does it. */

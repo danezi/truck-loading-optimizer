@@ -1,19 +1,21 @@
 import { PackageX } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { flushSync } from "react-dom";
 import { useParams } from "react-router";
 
+import { useMediaQuery, WORKSPACE_QUERY } from "../../app/media";
 import { usePageTitle } from "../../app/usePageTitle";
-import { Workspace } from "../../app/Workspace";
-import { Problem } from "../../components/problem";
+import { useShowPanel, Workspace } from "../../app/Workspace";
+import { Problem, StaleNote } from "../../components/problem";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
 import { FlatView } from "./FlatView";
 import { LoadList } from "./LoadList";
-import type { PlanView } from "./model";
-import { PlanDetails } from "./PlanDetails";
+import { isOutdated, type PlanView } from "./model";
+import { FINDINGS_ID, PlanDetails } from "./PlanDetails";
 import { PlanFigures, PlanFiguresSkeleton } from "./PlanFigures";
 import { usePlan } from "./queries";
 import { StatusBadge } from "./StatusBadge";
@@ -25,81 +27,47 @@ import { StatusBadge } from "./StatusBadge";
  * @returns The screen.
  */
 export function PlanPage() {
-  const { t } = useTranslation();
   const { planId = "" } = useParams();
-  const query = usePlan(planId);
-  usePageTitle(query.data?.answer.plan.name ?? t("plan.title"));
-  const retry = () => void query.refetch();
-  if (query.data !== undefined) {
-    return (
-      <LoadedPlan
-        // Another plan starts without a selection.
-        key={planId}
-        view={query.data}
-        {...(query.isError ? { onRetry: retry, retrying: query.isFetching } : {})}
-      />
-    );
-  }
-  if (query.isError) {
-    return (
-      <Workspace title={t("plan.title")}>
-        <Problem error={query.error} onRetry={retry} retrying={query.isFetching} />
+  // Another plan starts without a selection.
+  return <PlanScreen key={planId} planId={planId} />;
+}
+
+// One workspace for every state: it keeps its place in the page, and with it the keyboard focus.
+function PlanScreen({ planId }: { planId: string }) {
+  const { t } = useTranslation();
+  const { data: view, error, retry, retrying } = usePlan(planId);
+  const name = view?.answer.plan.name ?? t("plan.title");
+  usePageTitle(name);
+  const wide = useMediaQuery(WORKSPACE_QUERY);
+  const [selected, setSelected] = useState<string | null>(null);
+  if (view === undefined) {
+    return error === null ? (
+      <Workspace
+        title={name}
+        figures={<PlanFiguresSkeleton />}
+        list={<PanelSkeleton />}
+        details={<PanelSkeleton />}
+      >
+        <ViewSkeleton />
+      </Workspace>
+    ) : (
+      <Workspace title={name}>
+        <Problem error={error} onRetry={retry} retrying={retrying} />
       </Workspace>
     );
   }
-  return (
-    <Workspace
-      title={t("plan.title")}
-      figures={<PlanFiguresSkeleton />}
-      list={<PanelSkeleton />}
-      details={<PanelSkeleton />}
-    >
-      <div aria-busy="true" className="mx-auto w-full max-w-4xl space-y-6">
-        <p role="status" className="text-center text-sm">
-          {t("plan.loading")}
-        </p>
-        <Skeleton className="h-40 w-full bg-surface" />
-        <Skeleton className="h-40 w-full bg-surface" />
-      </div>
-    </Workspace>
-  );
-}
-
-interface LoadedPlanProps {
-  view: PlanView;
-  onRetry?: () => void;
-  retrying?: boolean;
-}
-
-function LoadedPlan({ view, onRetry, retrying = false }: LoadedPlanProps) {
-  const { t } = useTranslation();
-  const [selected, setSelected] = useState<string | null>(null);
-  const { plan, status, figures } = view.answer;
-  const { length_cm, width_cm, height_cm } = plan.vehicle.interior;
   const line =
     view.stops.flatMap((stop) => stop.lines).find((entry) => entry.id === selected) ?? null;
   return (
     <Workspace
-      title={plan.name}
-      status={<StatusBadge status={status} />}
-      figures={<PlanFigures figures={figures} />}
+      title={name}
+      status={<StatusBadge status={view.answer.status} />}
+      figures={<PlanFigures figures={view.answer.figures} />}
       message={
         <>
-          {status === "refused" && (
-            <Alert tone="danger" title={t("plan.refusedTitle")}>
-              {t("plan.refusedBody")}
-            </Alert>
-          )}
-          {onRetry && (
-            <Alert
-              tone="warning"
-              title={t("problem.staleTitle")}
-              action={
-                <Button variant="secondary" onClick={onRetry} loading={retrying}>
-                  {t("problem.retry")}
-                </Button>
-              }
-            />
+          {view.answer.status === "refused" && <RefusedAlert view={view} />}
+          {error !== null && (
+            <StaleNote title={t("problem.staleTitle")} onRetry={retry} retrying={retrying} />
           )}
         </>
       }
@@ -109,21 +77,69 @@ function LoadedPlan({ view, onRetry, retrying = false }: LoadedPlanProps) {
           leftOut={view.leftOut}
           selected={selected}
           onSelect={setSelected}
+          inline={!wide}
         />
       }
-      details={<PlanDetails line={line} axles={figures.axles} findings={view.findings} />}
+      details={<PlanDetails view={view} line={line} />}
     >
-      {view.boxes.length === 0 ? (
-        <EmptyState icon={PackageX} title={t("plan.emptyTitle")} body={t("plan.emptyBody")} />
-      ) : (
-        <FlatView
-          vehicle={plan.vehicle.name}
-          interior={[length_cm, width_cm, height_cm]}
-          boxes={view.boxes}
-          selected={selected}
-        />
-      )}
+      <LoadDrawing view={view} selected={selected} />
     </Workspace>
+  );
+}
+
+function LoadDrawing({ view, selected }: { view: PlanView; selected: string | null }) {
+  const { t } = useTranslation();
+  const { vehicle } = view.answer.plan;
+  const { length_cm, width_cm, height_cm } = vehicle.interior;
+  return view.boxes.length === 0 ? (
+    <EmptyState icon={PackageX} title={t("plan.emptyTitle")} body={t("plan.emptyBody")} />
+  ) : (
+    <FlatView
+      vehicle={vehicle.name}
+      interior={[length_cm, width_cm, height_cm]}
+      boxes={view.boxes}
+      selected={selected}
+    />
+  );
+}
+
+function RefusedAlert({ view }: { view: PlanView }) {
+  const { t } = useTranslation();
+  const show = useShowPanel();
+  return (
+    <Alert
+      tone="danger"
+      title={t("plan.refusedTitle")}
+      action={
+        <Button
+          variant="secondary"
+          onClick={() => {
+            // The heading must exist before it can take the focus.
+            flushSync(() => {
+              show("right");
+            });
+            document.getElementById(FINDINGS_ID)?.focus();
+          }}
+        >
+          {t("plan.showFindings")}
+        </Button>
+      }
+    >
+      {isOutdated(view) ? t("plan.outdated") : null}
+    </Alert>
+  );
+}
+
+function ViewSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div aria-busy="true" className="mx-auto w-full max-w-4xl space-y-6">
+      <p role="status" className="text-center text-sm">
+        {t("plan.loading")}
+      </p>
+      <Skeleton className="h-40 w-full bg-surface" />
+      <Skeleton className="h-40 w-full bg-surface" />
+    </div>
   );
 }
 

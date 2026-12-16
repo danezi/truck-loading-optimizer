@@ -1,10 +1,14 @@
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
+import { useElementSize } from "../../app/media";
 import { stopFill } from "../../components/ui/stop-mark";
 import { formatSize } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import type { PlacedBox, Vector } from "./model";
+
+// Smallest size of a stop number on the screen.
+const MIN_FONT_PX = 11;
 
 /** Props of {@link FlatView}. */
 export interface FlatViewProps {
@@ -29,8 +33,14 @@ export function FlatView({ vehicle, interior, boxes, selected }: FlatViewProps) 
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
+  const [length, width, height] = interior;
+  // Both drawings get the width at which the taller one still fits: one scale, aligned doors.
+  const ratio = length / Math.max(width, height);
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div
+      className="mx-auto flex w-full flex-col gap-6"
+      style={{ maxWidth: `min(56rem, calc(36cqh * ${String(ratio)}))` }}
+    >
       <Drawing view="side" {...{ vehicle, interior, boxes, selected }} />
       <Drawing view="top" {...{ vehicle, interior, boxes, selected }} />
       <p className="text-center text-sm text-foreground">
@@ -48,6 +58,7 @@ function Drawing({
   selected,
 }: FlatViewProps & { view: "side" | "top" }) {
   const { t } = useTranslation();
+  const [ref, size] = useElementSize();
   const [length, width, height] = interior;
   // Seen from the left wall, or from above with the left wall at the bottom: both drawings have
   // the same left and right. The axis drawn upwards, and the axis the eye looks along.
@@ -57,7 +68,15 @@ function Drawing({
   const far = (box: PlacedBox) =>
     view === "side" ? box.origin[depth] : -(box.origin[depth] + box.size[depth]);
   const sorted = [...boxes].sort((a, b) => far(b) - far(a));
-  const font = length / 42;
+  const flat = (box: PlacedBox) => ({
+    x: box.origin[0],
+    y: top - box.origin[up] - box.size[up],
+    w: box.size[0],
+    h: box.size[up],
+  });
+  // Pixels per centimetre as drawn: the numbers stay readable on a small screen too.
+  const scale = size === null ? null : Math.min(size.width / length, size.height / top);
+  const font = Math.max(length / 42, scale ? MIN_FONT_PX / scale : 0);
   const line = length / 500;
   return (
     <figure>
@@ -67,6 +86,7 @@ function Drawing({
         <span>{t("view.doors")}</span>
       </figcaption>
       <svg
+        ref={ref}
         role="img"
         aria-label={t("view.description", {
           view: t(`view.${view}`),
@@ -74,22 +94,21 @@ function Drawing({
           units: boxes.length,
         })}
         viewBox={`${String(-line)} ${String(-line)} ${String(length + 2 * line)} ${String(top + 2 * line)}`}
-        className="data-colour block max-h-[30dvh] w-full"
+        className="data-colour block w-full"
       >
         <rect width={length} height={top} className="fill-surface" />
         {sorted.map((box) => {
-          const [w, h] = [box.size[0], box.size[up]];
-          const [x, y] = [box.origin[0], top - box.origin[up] - h];
-          const on = selected === box.lineId;
+          const { x, y, w, h } = flat(box);
+          const faded = selected !== null && selected !== box.lineId;
           return (
-            <g key={box.id} className={cn(selected !== null && !on && "opacity-35")}>
+            <g key={box.id}>
               <rect
                 x={x}
                 y={y}
                 width={w}
                 height={h}
-                strokeWidth={on ? line * 2.5 : line}
-                className={cn(stopFill(box.stop), on ? "stroke-foreground" : "stroke-surface")}
+                strokeWidth={line}
+                className={cn(stopFill(box.stop), "stroke-surface")}
               />
               {box.stop !== null && Math.min(w, h) > font * 1.2 && (
                 <text
@@ -103,9 +122,28 @@ function Drawing({
                   {box.stop}
                 </text>
               )}
+              {/* A veil, not transparency: units behind must not shine through. */}
+              {faded && <rect x={x} y={y} width={w} height={h} className="fill-surface/65" />}
             </g>
           );
         })}
+        {/* Outlines on top: a selected unit may be hidden behind others. */}
+        {boxes
+          .filter((box) => box.lineId === selected)
+          .map((box) => {
+            const { x, y, w, h } = flat(box);
+            return (
+              <rect
+                key={box.id}
+                x={x}
+                y={y}
+                width={w}
+                height={h}
+                strokeWidth={line * 2.5}
+                className="fill-none stroke-foreground"
+              />
+            );
+          })}
         {/* The walls last, so that no unit's edge covers them. */}
         <rect width={length} height={top} strokeWidth={line} className="fill-none stroke-input" />
       </svg>

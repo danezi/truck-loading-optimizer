@@ -5,7 +5,17 @@ import {
   PanelRightOpen,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../components/ui/button";
@@ -34,8 +44,33 @@ const ICONS: Readonly<Record<PanelSide, { open: LucideIcon; closed: LucideIcon }
 
 // Neither panel may take more than this share of the window: the view in the middle stays usable.
 const PANEL_SHARE = 0.32;
+const PANEL_SHARE_SMALL = 0.25;
+const SMALL_WINDOW_PX = 1280;
+
+// There is one workspace at a time.
+const PANEL_ID: Readonly<Record<PanelSide, string>> = { left: "panel-left", right: "panel-right" };
+const TOGGLE_ID: Readonly<Record<PanelSide, string>> = {
+  left: "panel-left-toggle",
+  right: "panel-right-toggle",
+};
 
 type View = "view" | PanelSide;
+
+const ShowPanelContext = createContext<((side: PanelSide) => void) | null>(null);
+
+/**
+ * For messages inside the {@link Workspace}: bring a panel, or its tab, on screen.
+ *
+ * @returns The function; the panel is on screen when it returns inside `flushSync`.
+ * @throws {Error} If no workspace is above the component.
+ */
+export function useShowPanel(): (side: PanelSide) => void {
+  const show = use(ShowPanelContext);
+  if (show === null) {
+    throw new Error("useShowPanel needs a Workspace above it");
+  }
+  return show;
+}
 
 /** Props of {@link Workspace}. */
 export interface WorkspaceProps {
@@ -68,7 +103,19 @@ export function Workspace(props: WorkspaceProps) {
   const parts = props.list !== undefined && props.details !== undefined;
   const wide = useMediaQuery(WORKSPACE_QUERY);
   const [view, setView] = useState<View>("view");
+  const openPanel = useWorkspace((w) => w.open);
+  const show = useCallback(
+    (side: PanelSide) => {
+      if (wide) {
+        openPanel(side);
+      } else {
+        setView(side);
+      }
+    },
+    [wide, openPanel],
+  );
   usePanelCommands(parts, wide, setView);
+  useFocusAfterChange(parts ? (wide ? "panels" : "tabs") : "message");
   let content: ReactNode;
   if (!parts) {
     content = (
@@ -98,11 +145,24 @@ export function Workspace(props: WorkspaceProps) {
           {figures}
         </div>
       </TopBar>
-      {message}
+      <ShowPanelContext value={show}>{message}</ShowPanelContext>
       {content}
       <Notice />
     </div>
   );
+}
+
+// Another arrangement is another main region: a focus that was inside it goes to the new one.
+function useFocusAfterChange(arrangement: string): void {
+  const last = useRef(arrangement);
+  useEffect(() => {
+    if (last.current !== arrangement) {
+      last.current = arrangement;
+      if (document.activeElement === document.body) {
+        document.getElementById(MAIN_ID)?.focus();
+      }
+    }
+  }, [arrangement]);
 }
 
 function usePanelCommands(parts: boolean, wide: boolean, setView: (view: View) => void): void {
@@ -117,10 +177,17 @@ function usePanelCommands(parts: boolean, wide: boolean, setView: (view: View) =
     }
     const group = t("command.view");
     const show = (side: PanelSide) => () => {
-      if (wide) {
-        toggle(side);
-      } else {
+      if (!wide) {
         setView(side);
+        return;
+      }
+      const inside = document.getElementById(PANEL_ID[side])?.contains(document.activeElement);
+      flushSync(() => {
+        toggle(side);
+      });
+      // The focus cannot stay in a panel that has gone.
+      if (inside) {
+        document.getElementById(TOGGLE_ID[side])?.focus();
       }
     };
     return [
@@ -150,17 +217,18 @@ const PANEL =
 
 function Panels({ list, details, children }: WorkspaceProps) {
   const { t } = useTranslation();
-  const ids = { left: useId(), right: useId() };
   const left = useWorkspace((w) => w.left);
   const right = useWorkspace((w) => w.right);
   const setWidth = useWorkspace((w) => w.setWidth);
-  const max = Math.min(PANEL_WIDTH.max, Math.floor(useWindowWidth() * PANEL_SHARE));
+  const windowWidth = useWindowWidth();
+  const share = windowWidth < SMALL_WINDOW_PX ? PANEL_SHARE_SMALL : PANEL_SHARE;
+  const max = Math.min(PANEL_WIDTH.max, Math.floor(windowWidth * share));
   const panel = (side: PanelSide) => {
     const state = side === "left" ? left : right;
     const title = side === "left" ? t("list.title") : t("details.title");
     return state.open ? (
       <aside
-        id={ids[side]}
+        id={PANEL_ID[side]}
         aria-label={title}
         // A scrollable region must be reachable without a mouse.
         tabIndex={0}
@@ -183,7 +251,7 @@ function Panels({ list, details, children }: WorkspaceProps) {
       >
         <ResizeHandle
           side={side}
-          controls={ids[side]}
+          controls={PANEL_ID[side]}
           label={side === "left" ? t("panel.listWidth") : t("panel.detailsWidth")}
           width={Math.min(state.width, max)}
           min={PANEL_WIDTH.min}
@@ -204,8 +272,8 @@ function Panels({ list, details, children }: WorkspaceProps) {
         className="relative flex min-w-0 flex-1 flex-col outline-none"
       >
         <div className="flex justify-between">
-          <PanelToggle side="left" open={left.open} controls={ids.left} />
-          <PanelToggle side="right" open={right.open} controls={ids.right} />
+          <PanelToggle side="left" open={left.open} controls={PANEL_ID.left} />
+          <PanelToggle side="right" open={right.open} controls={PANEL_ID.right} />
         </div>
         {handle("left")}
         {handle("right")}
@@ -214,7 +282,7 @@ function Panels({ list, details, children }: WorkspaceProps) {
           role="group"
           aria-label={t("plan.view")}
           tabIndex={0}
-          className="focus-ring flex min-h-0 flex-1 flex-col overflow-y-auto rounded-lg px-8 pb-4"
+          className="focus-ring flex min-h-0 flex-1 flex-col overflow-y-auto rounded-lg px-4 pb-4 [container-type:size] xl:px-8"
         >
           {/* Centred by its margins: centring the flex box would cut off the top when it scrolls. */}
           <div className="my-auto">{children}</div>
@@ -246,8 +314,10 @@ function PanelToggle({
   return (
     <Tooltip text={`${label} (${shortcut})`}>
       <Button
+        id={TOGGLE_ID[side]}
         variant="ghost"
         size="icon"
+        className="text-muted-foreground"
         aria-label={label}
         {...(open ? { "aria-controls": controls } : {})}
         onClick={() => {

@@ -4,30 +4,98 @@ import { usePreferences } from "../../app/context";
 import { LoadGauge } from "../../components/ui/load-gauge";
 import { TONES } from "../../components/ui/tone";
 import { formatLoadShare, formatMass, formatSize } from "../../lib/units";
-import { capitalised, cn } from "../../lib/utils";
-import type { FindingGroup, PlanAnswer, PlanLine } from "./model";
+import { cn } from "../../lib/utils";
+import { axleName } from "./axle-name";
+import { axleShare, isOutdated, type FindingGroup, type PlanLine, type PlanView } from "./model";
+
+/** Id of the heading of the findings, the target of the refusal message. */
+export const FINDINGS_ID = "findings-title";
 
 /** Props of {@link PlanDetails}. */
 export interface PlanDetailsProps {
+  /** The plan with its figures and findings. */
+  view: PlanView;
   /** The selected line, or `null`. */
   line: PlanLine | null;
-  /** The server's axle figures. */
-  axles: PlanAnswer["figures"]["axles"];
-  /** What the check found. */
-  findings: readonly FindingGroup[];
 }
 
 /**
  * The inspector: the selected item, every axle load against its limit (RE-02) and the findings
  * of the check.
  *
- * @param props - Selected line, axles and findings.
+ * @param props - The plan and the selected line.
  * @returns The panel's content.
  */
-export function PlanDetails({ line, axles, findings }: PlanDetailsProps) {
+export function PlanDetails({ view, line }: PlanDetailsProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
+  // What forbids the load comes before everything else about it.
+  const refused = view.answer.status === "refused";
+  const outdated = isOutdated(view);
+  const { axles, units_loaded: loaded } = view.answer.figures;
+  const { icon: DangerIcon, text: danger } = TONES.danger;
+  const axlesPart = (
+    <section key="axles" aria-labelledby="axles-title" className="space-y-4">
+      <h3 id="axles-title" className="font-semibold">
+        {t("details.axles")}
+      </h3>
+      {axles.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t(loaded === 0 ? "figures.nothing" : "figures.noAxles")}
+        </p>
+      )}
+      {axles.map((axle, index) => {
+        const share = axleShare(axle);
+        const load = formatMass(Math.ceil(axle.load_kg), units, language);
+        return (
+          <LoadGauge
+            key={index}
+            label={axleName(axle, t, language)}
+            loadKg={axle.load_kg}
+            limitKg={axle.limit_kg}
+            valueText={share === null ? t("figures.unknown") : formatLoadShare(share, language)}
+            detail={
+              share === null || axle.limit_kg === null
+                ? load
+                : t("figures.ratio", {
+                    value: load,
+                    limit: formatMass(axle.limit_kg, units, language),
+                  })
+            }
+            levelText={{
+              ok: t("level.ok"),
+              near: t("level.near"),
+              over: t("level.over"),
+              lifted: t("level.lifted"),
+              unknown: t("level.unknown"),
+            }}
+          />
+        );
+      })}
+    </section>
+  );
+  const findingsPart = (
+    <section key="findings" aria-labelledby={FINDINGS_ID} className="space-y-3">
+      <h3 id={FINDINGS_ID} tabIndex={-1} className="focus-ring rounded-sm font-semibold">
+        {t("details.findings")}
+      </h3>
+      {outdated && (
+        <p className="flex items-start gap-3 text-sm font-medium">
+          <DangerIcon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", danger)} />
+          {t("plan.outdated")}
+        </p>
+      )}
+      {view.findings.length === 0 && !refused && (
+        <p className="text-sm text-muted-foreground">{t("details.noFindings")}</p>
+      )}
+      <ul className="space-y-3">
+        {view.findings.map((finding) => (
+          <Finding key={`${finding.severity} ${finding.code}`} finding={finding} />
+        ))}
+      </ul>
+    </section>
+  );
   return (
     <div className="space-y-5 px-2 [&>section+section]:border-t [&>section+section]:border-border [&>section+section]:pt-5">
       <section aria-live="polite">
@@ -37,60 +105,18 @@ export function PlanDetails({ line, axles, findings }: PlanDetailsProps) {
           <LineDetails line={line} />
         )}
       </section>
-      <section aria-labelledby="axles-title" className="space-y-4">
-        <h3 id="axles-title" className="font-semibold">
-          {t("details.axles")}
-        </h3>
-        {axles.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t("figures.noAxles")}</p>
-        )}
-        {axles.map((axle, index) => {
-          const known = axle.limit_kg !== null && axle.limit_kg > 0;
-          const share = known ? axle.load_kg / (axle.limit_kg ?? 1) : null;
-          return (
-            <LoadGauge
-              key={index}
-              label={
-                axle.tractor
-                  ? t("details.tractor", { label: axle.label })
-                  : capitalised(axle.label, language)
-              }
-              share={share}
-              valueText={share === null ? t("figures.unknown") : formatLoadShare(share, language)}
-              detail={t("figures.ratio", {
-                value: formatMass(Math.ceil(axle.load_kg), units, language),
-                limit: known
-                  ? formatMass(axle.limit_kg ?? 0, units, language)
-                  : t("figures.unknown"),
-              })}
-              levelText={{
-                ok: t("level.ok"),
-                near: t("level.near"),
-                over: t("level.over"),
-                unknown: t("level.unknown"),
-              }}
-            />
-          );
-        })}
-      </section>
-      <section aria-labelledby="findings-title" className="space-y-3">
-        <h3 id="findings-title" className="font-semibold">
-          {t("details.findings")}
-        </h3>
-        {findings.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t("details.noFindings")}</p>
-        )}
-        <ul className="space-y-3">
-          {findings.map((finding) => (
-            <Finding key={`${finding.severity} ${finding.code}`} finding={finding} />
-          ))}
-        </ul>
-      </section>
+      {refused ? [findingsPart, axlesPart] : [axlesPart, findingsPart]}
     </div>
   );
 }
 
-function LineDetails({ line }: { line: PlanLine }) {
+/**
+ * Data of one line of the load list.
+ *
+ * @param props - `line` of the plan.
+ * @returns Name and data.
+ */
+export function LineDetails({ line }: { line: PlanLine }) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);

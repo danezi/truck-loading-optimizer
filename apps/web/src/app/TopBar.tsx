@@ -15,15 +15,15 @@ const CONTROL =
   "duration-[var(--duration-fast)] ease-standard hover:bg-accent hover:text-accent-foreground " +
   "active:bg-accent";
 
-function navClass({ isActive }: { isActive: boolean }): string {
-  return cn(
-    CONTROL,
-    // Not colour alone: the active page is marked by a bar.
-    isActive &&
-      "text-foreground after:absolute after:inset-x-3 after:bottom-0 " +
-        "after:h-0.5 after:rounded-full after:bg-primary",
-  );
-}
+// Not colour alone: the active page is marked by a bar. Plain classes, not the function NavLink
+// also takes: a tooltip around the link cannot merge a function.
+const NAV_LINK = cn(
+  CONTROL,
+  "aria-[current=page]:text-foreground aria-[current=page]:after:absolute",
+  "aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-0",
+  "aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full",
+  "aria-[current=page]:after:bg-primary",
+);
 
 /** Props of {@link TopBar}. */
 export interface TopBarProps {
@@ -55,14 +55,25 @@ export function TopBar({ children }: TopBarProps) {
         {!compact && <span className="hidden md:inline">{t("app.name")}</span>}
       </Link>
       <nav aria-label={t("nav.label")} className="flex shrink-0">
-        <NavLink to="/" end className={navClass}>
-          <Layers aria-hidden="true" className="size-4 shrink-0" />
-          <span className={label}>{t("nav.plans")}</span>
-        </NavLink>
-        <NavLink to="/settings" className={navClass}>
-          <Settings aria-hidden="true" className="size-4 shrink-0" />
-          <span className={label}>{t("nav.settings")}</span>
-        </NavLink>
+        {[
+          { to: "/", icon: Layers, name: t("nav.plans") },
+          { to: "/settings", icon: Settings, name: t("nav.settings") },
+        ].map(({ to, icon: Icon, name }) => {
+          const link = (
+            <NavLink key={to} to={to} end className={NAV_LINK}>
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              <span className={label}>{name}</span>
+            </NavLink>
+          );
+          // Icons alone need their name on hover and focus.
+          return compact ? (
+            <Tooltip key={to} text={name}>
+              {link}
+            </Tooltip>
+          ) : (
+            link
+          );
+        })}
       </nav>
       {children}
       <div className="ml-auto flex min-w-0 items-center gap-1">
@@ -71,7 +82,7 @@ export function TopBar({ children }: TopBarProps) {
           <button type="button" aria-haspopup="dialog" onClick={openPalette} className={CONTROL}>
             <Search aria-hidden="true" className="size-4 shrink-0" />
             <span className="sr-only">{t("command.open")}</span>
-            <kbd className="hidden font-sans text-xs sm:inline">{shortcut}</kbd>
+            <kbd className="hidden font-sans text-xs pointer-fine:sm:inline">{shortcut}</kbd>
           </button>
         </Tooltip>
       </div>

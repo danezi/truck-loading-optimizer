@@ -2257,6 +2257,9 @@ export interface components {
     /**
      * PlanOut
      * @description A stored plan, its validation status, key figures and the validator's findings.
+     *
+     *     ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
+     *     ``refused``, possibly without an error finding, until it is computed again.
      */
     PlanOut: {
       figures: components["schemas"]["PlanFigures"];
@@ -2265,6 +2268,11 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Outdated
+       * @default false
+       */
+      outdated: boolean;
       plan: components["schemas"]["LoadPlan"];
       status: components["schemas"]["PlanStatus"];
       /** Validation */
@@ -2324,6 +2332,9 @@ export interface components {
     /**
      * PlanSummaryOut
      * @description A plan in a listing.
+     *
+     *     ``unplaced`` counts the units left out and the pieces of lines that could not be planned, so
+     *     ``placed + unplaced`` is ``figures.units_total`` of the plan.
      */
     PlanSummaryOut: {
       /**

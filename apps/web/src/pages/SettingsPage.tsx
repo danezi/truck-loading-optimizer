@@ -32,7 +32,7 @@ export function SettingsPage() {
       <h1 id="settings-title" className="text-2xl font-semibold tracking-tight">
         {t("settings.title")}
       </h1>
-      <Card>
+      <Card className="shadow-panel">
         <Field label={t("settings.language")}>
           {(control) => (
             <Select
@@ -53,7 +53,7 @@ export function SettingsPage() {
           )}
         </Field>
       </Card>
-      <Card className="space-y-2">
+      <Card className="space-y-2 shadow-panel">
         <RadioGroup
           label={t("settings.units")}
           options={UNIT_SYSTEMS.map((system) => ({
@@ -70,7 +70,7 @@ export function SettingsPage() {
           })}
         </p>
       </Card>
-      <Card>
+      <Card className="shadow-panel">
         <RadioGroup
           label={t("settings.theme")}
           options={THEMES.map((value) => ({ value, label: t(`settings.${value}`) }))}

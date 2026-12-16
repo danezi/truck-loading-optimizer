@@ -3355,7 +3355,7 @@
         "type": "object"
       },
       "PlanOut": {
-        "description": "A stored plan, its validation status, key figures and the validator's findings.",
+        "description": "A stored plan, its validation status, key figures and the validator's findings.\n\n``outdated`` is true when a fresh check no longer gives the stored status: the plan is then\n``refused``, possibly without an error finding, until it is computed again.",
         "properties": {
           "figures": {
             "$ref": "#/components/schemas/PlanFigures"
@@ -3364,6 +3364,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "outdated": {
+            "default": false,
+            "title": "Outdated",
+            "type": "boolean"
           },
           "plan": {
             "$ref": "#/components/schemas/LoadPlan"
@@ -3467,7 +3472,7 @@
         "type": "string"
       },
       "PlanSummaryOut": {
-        "description": "A plan in a listing.",
+        "description": "A plan in a listing.\n\n``unplaced`` counts the units left out and the pieces of lines that could not be planned, so\n``placed + unplaced`` is ``figures.units_total`` of the plan.",
         "properties": {
           "id": {
             "format": "uuid",

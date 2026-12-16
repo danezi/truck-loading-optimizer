@@ -28,6 +28,8 @@ export interface Workspace {
   right: PanelState;
   /** Show or hide a panel. */
   toggle: (side: PanelSide) => void;
+  /** Show a panel. */
+  open: (side: PanelSide) => void;
   /** Change a panel's width; values outside the limits are moved to the limit. */
   setWidth: (side: PanelSide, width: number) => void;
   /** Both panels open at their first widths. */
@@ -70,6 +72,9 @@ export function createWorkspace() {
         ...initial(),
         toggle: (side) => {
           set((state) => ({ [side]: { ...state[side], open: !state[side].open } }));
+        },
+        open: (side) => {
+          set((state) => ({ [side]: { ...state[side], open: true } }));
         },
         setWidth: (side, width) => {
           set((state) => ({ [side]: { ...state[side], width: limited(width) } }));

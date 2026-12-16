@@ -104,8 +104,8 @@
   --info: oklch(0.74 0.11 235);
   --info-foreground: oklch(0.15 0.01 255);
   --overlay: oklch(0 0 0 / 0.65);
-  --backdrop-top: oklch(0.25 0.018 255);
-  --backdrop-bottom: oklch(0.17 0.012 255);
+  --backdrop-top: oklch(0.175 0.014 255);
+  --backdrop-bottom: oklch(0.13 0.01 255);
   --stop-1: oklch(0.74 0.14 50);
   --stop-2: oklch(0.72 0.13 255);
   --stop-3: oklch(0.75 0.1 185);
@@ -116,7 +116,8 @@
   --stop-foreground: oklch(0.15 0.01 255);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
-  --shadow-panel: 0 12px 32px oklch(0 0 0 / 0.4);
+  /* Shadows hardly show on dark ground: a thin edge lifts the panel. */
+  --shadow-panel: 0 0 0 1px oklch(0.3 0.014 255), 0 12px 32px oklch(0 0 0 / 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

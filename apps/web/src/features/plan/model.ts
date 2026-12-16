@@ -272,30 +272,53 @@ export function planView(answer: PlanAnswer): PlanView {
   };
 }
 
-/** The axle that is nearest to its limit, or beyond it. */
-export interface HighestAxle {
-  /** Label from the vehicle data. */
-  label: string;
-  /** Load over limit, or `null` when a limit is unknown. */
-  share: number | null;
+/**
+ * Whether the plan must be computed again before anything is said about it: the check no longer
+ * confirms the stored status, or refuses the plan without naming an error (CLAUDE.md 2.4).
+ *
+ * @param view - The plan.
+ * @returns `true` if so.
+ */
+export function isOutdated(view: PlanView): boolean {
+  const { answer, findings } = view;
+  return (
+    answer.status === "refused" &&
+    (answer.outdated || !findings.some((finding) => finding.severity === "error"))
+  );
+}
+
+/** Load and limit of one axle, as the server answers them. */
+export type AxleFigure = PlanAnswer["figures"]["axles"][number];
+
+/**
+ * Share of the limit an axle carries.
+ *
+ * @param axle - The server's figure.
+ * @returns Load over limit (1 = at the limit), or `null` when the limit is unknown.
+ */
+export function axleShare(axle: AxleFigure): number | null {
+  const { load_kg, limit_kg } = axle;
+  return limit_kg === null || limit_kg <= 0 ? null : load_kg / limit_kg;
 }
 
 /**
  * The axle to show in the top bar.
  *
  * @param axles - The server's axle figures.
- * @returns An axle with an unknown limit first (nothing is worse than not knowing), else the one
- *   with the highest share; `null` without axle figures.
+ * @returns The one furthest beyond its limit, else one with an unknown limit, else the one with the
+ *   highest share; `null` without axle figures.
  */
-export function highestAxle(axles: PlanAnswer["figures"]["axles"]): HighestAxle | null {
-  let highest: HighestAxle | null = null;
-  for (const { label, load_kg, limit_kg } of axles) {
-    if (limit_kg === null || limit_kg <= 0) {
-      return { label, share: null };
-    }
-    const share = load_kg / limit_kg;
-    if (highest?.share == null || share > highest.share) {
-      highest = { label, share };
+export function highestAxle(axles: readonly AxleFigure[]): AxleFigure | null {
+  // A known overload is worse than an unknown limit, which is worse than any load within one.
+  const rank = (axle: AxleFigure) => axleShare(axle) ?? 1;
+  let highest: AxleFigure | null = null;
+  for (const axle of axles) {
+    const worse =
+      highest === null ||
+      rank(axle) > rank(highest) ||
+      (rank(axle) === rank(highest) && axleShare(axle) === null);
+    if (worse) {
+      highest = axle;
     }
   }
   return highest;

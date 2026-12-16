@@ -230,11 +230,13 @@ describe("Storybook", () => {
 
 describe("[RE-02] LoadGauge", () => {
   it("judges a load against its limit", () => {
-    expect(loadLevel(0.949)).toBe("ok");
-    expect(loadLevel(0.95)).toBe("near");
-    expect(loadLevel(1)).toBe("near");
-    expect(loadLevel(1.001)).toBe("over");
-    expect(loadLevel(null)).toBe("unknown");
+    expect(loadLevel(949, 1000)).toBe("ok");
+    expect(loadLevel(950, 1000)).toBe("near");
+    expect(loadLevel(1000, 1000)).toBe("near");
+    // The validator's tolerance is a millionth of a kilogram, whatever the limit.
+    expect(loadLevel(11_500.005, 11_500)).toBe("over");
+    expect(loadLevel(100, null)).toBe("unknown");
+    expect(loadLevel(-1, 1000)).toBe("lifted");
   });
 });
 

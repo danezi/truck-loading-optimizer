@@ -47,6 +47,7 @@ export function problemKind(error: unknown): ProblemKind {
  * @returns `true` once, and only when no answer came or the server was overloaded.
  */
 export function retryOnce(failures: number, error: unknown): boolean {
-  const noAnswer = error instanceof ApiProblem ? error.status >= 500 : true;
+  const noAnswer =
+    error instanceof ApiProblem ? error.status >= 500 : problemKind(error) === "offline";
   return failures < 1 && noAnswer;
 }

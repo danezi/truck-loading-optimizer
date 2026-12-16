@@ -6,13 +6,13 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { Stat } from "../../components/ui/stat";
 import { TONES, type Tone } from "../../components/ui/tone";
 import { formatLoadShare, formatMass, formatShare } from "../../lib/units";
-import { capitalised } from "../../lib/utils";
-import { highestAxle, type PlanAnswer } from "./model";
+import { axleName } from "./axle-name";
+import { axleShare, highestAxle, type PlanAnswer } from "./model";
 
 // A figure beyond or close to its limit, in words: the top bar has no room for a gauge.
-function LevelNote({ share }: { share: number | null }) {
+function LevelNote({ loadKg, limitKg }: { loadKg: number; limitKg: number | null }) {
   const { t } = useTranslation();
-  const level = loadLevel(share);
+  const level = loadLevel(loadKg, limitKg);
   if (level === "ok") {
     return null;
   }
@@ -40,6 +40,7 @@ export function PlanFigures({ figures }: { figures: PlanAnswer["figures"] }) {
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
   const axle = highestAxle(figures.axles);
+  const share = axle === null ? null : axleShare(axle);
   const mass = (kg: number) => formatMass(Math.ceil(kg), units, language);
   const number = new Intl.NumberFormat(language);
   return (
@@ -54,7 +55,7 @@ export function PlanFigures({ figures }: { figures: PlanAnswer["figures"] }) {
         label={t("figures.load")}
         value={mass(figures.mass_kg)}
         detail={t("figures.of", { limit: formatMass(figures.payload_kg, units, language) })}
-        status={<LevelNote share={figures.mass_kg / figures.payload_kg} />}
+        status={<LevelNote loadKg={figures.mass_kg} limitKg={figures.payload_kg} />}
       />
       <Stat
         compact
@@ -62,12 +63,16 @@ export function PlanFigures({ figures }: { figures: PlanAnswer["figures"] }) {
         value={
           axle === null
             ? "–"
-            : axle.share === null
+            : share === null
               ? t("figures.unknown")
-              : formatLoadShare(axle.share, language)
+              : formatLoadShare(share, language)
         }
-        detail={axle === null ? t("figures.noAxles") : capitalised(axle.label, language)}
-        status={axle !== null && <LevelNote share={axle.share} />}
+        detail={
+          axle === null
+            ? t(figures.units_loaded === 0 ? "figures.nothing" : "figures.noAxles")
+            : t("figures.fullLoad", { axle: axleName(axle, t, language) })
+        }
+        status={axle !== null && <LevelNote loadKg={axle.load_kg} limitKg={axle.limit_kg} />}
       />
       <Stat
         compact

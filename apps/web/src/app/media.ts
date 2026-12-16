@@ -1,5 +1,5 @@
 /** What the browser window allows, as React state. */
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 /** Wide enough for the load list, the view and the details side by side. */
 export const WORKSPACE_QUERY = "(min-width: 1024px) and (min-height: 560px)";
@@ -38,4 +38,31 @@ function subscribeResize(onChange: () => void): () => void {
  */
 export function useWindowWidth(): number {
   return useSyncExternalStore(subscribeResize, () => window.innerWidth);
+}
+
+/**
+ * Size of an element on the screen.
+ *
+ * @returns A callback ref for the element and its size in px, `null` until it is measured.
+ */
+export function useElementSize(): [
+  (element: Element | null) => (() => void) | undefined,
+  { width: number; height: number } | null,
+] {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const ref = useCallback((element: Element | null) => {
+    if (element === null) {
+      return undefined;
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry !== undefined) {
+        setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+      }
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return [ref, size];
 }

@@ -983,13 +983,48 @@ def test_no_support_loads_without_a_computable_vehicle() -> None:
     assert support_loads(plan([unit(box(100), 100, Y_VAN)], unsplit), RULES) == ()
 
 
+def _assert_figures_are_those_of_the_check(loaded: LoadPlan) -> set[str]:
+    """Every figure above its limit is an overload error with the same load and limit."""
+    figures = {s.label: (s.load_kg, s.limit_kg) for s in support_loads(loaded, RULES)
+               if s.limit_kg is not None and s.load_kg > s.limit_kg + 1e-6}  # fmt: skip
+    errors = {v.message.split(" carries")[0].split()[-1]: (v.measured, v.limit)
+              for v in check_axles(loaded, RULES)
+              if v.code is ViolationCode.AXLE_OVERLOAD
+              and v.message.startswith("full load") and " carries" in v.message}  # fmt: skip
+    assert errors.keys() == figures.keys()
+    for label, judged in errors.items():
+        assert figures[label] == pytest.approx(judged)
+    return set(figures)
+
+
+@pytest.mark.req("RE-02", "RE-01")
+def test_the_figures_include_the_unassigned_tare() -> None:
+    # 50 kg of the tare are on no axle: they may all sit on the rear one (950 + 1000 + 50 kg).
+    short = vehicle_with(VAN, supports=[axle("f", -150, 1850, 1300, steering=True, driven=True),
+                                        axle("r", 250, 1950, 950)])  # fmt: skip
+    loaded = plan([unit(box(1000), 200, Y_VAN)], short)
+    assert [s.load_kg for s in support_loads(loaded, RULES)] == [pytest.approx(1350),
+                                                                 pytest.approx(2000)]  # fmt: skip
+    assert _assert_figures_are_those_of_the_check(loaded) == {"r"}
+
+
+@pytest.mark.req("RE-02", "DM-02")
+def test_the_figures_take_the_worst_mass_of_an_estimated_unit() -> None:
+    # A unit behind the rear axle relieves the front one, the less the lighter it is:
+    # 3500 + 0.7 x 6000 - 0.4 x 1000 kg = 7300 kg (6900 kg with the high mass of 2000 kg).
+    units = [unit(box(6000), 0, Y_TRUCK),
+             unit(box(2000, mass_source="estimated", mass_low_kg=1000), 550, Y_TRUCK)]  # fmt: skip
+    loaded = plan(units, RIGID)
+    assert support_loads(loaded, RULES)[0].load_kg == pytest.approx(7300)
+    assert "front" in _assert_figures_are_those_of_the_check(loaded)
+
+
 @pytest.mark.req("RE-02")
-@given(units=trailer_sequences())
-def test_a_support_above_its_limit_is_always_an_overload_error(units: list[dict[str, Any]]) -> None:
-    loaded = plan(units, TRAILER, TRACTOR)
-    over = {s.label for s in support_loads(loaded, RULES)
-            if s.limit_kg is not None and s.load_kg > s.limit_kg + 1e-6}  # fmt: skip
-    errors = " ".join(v.message for v in check_axles(loaded, RULES)
-                      if v.code is ViolationCode.AXLE_OVERLOAD
-                      and v.message.startswith("full load"))  # fmt: skip
-    assert {x for x in ("kingpin", "tridem", "front", "drive") if f" {x} carries" in errors} == over
+@given(units=trailer_sequences(), spare_kg=st.sampled_from([0, 350]))
+def test_a_support_above_its_limit_is_always_an_overload_error(
+    units: list[dict[str, Any]], spare_kg: int
+) -> None:
+    trailer = vehicle_with(TRAILER, weights={
+        "gross_vehicle_weight_kg": 39000, "tare_kg": 7000 + spare_kg,
+        "payload_kg": 32000 - spare_kg})  # fmt: skip
+    _assert_figures_are_those_of_the_check(plan(units, trailer, TRACTOR))

@@ -209,6 +209,34 @@ def test_a_computed_plan_is_validated_stored_and_read_again(engines: tuple[Engin
     assert [(p["id"], p["status"], p["placed"]) for p in listing] == [(body["id"], "validated", 9)]
 
 
+@pytest.mark.req("CA-06", "OP-07")
+def test_the_list_counts_unplanned_pieces_and_an_outdated_status_is_said(
+    engines: tuple[Engine, Engine],
+) -> None:
+    from sqlalchemy import text
+    from tlo_api.db.session import tenant_session
+
+    acme = Tenant(engines)
+    planner = acme.user("planner-1", "planner")
+    plan = acme.compute(planner, acme.vehicle(), acme.load_list()).json()
+    assert plan["outdated"] is False
+    excluded = [
+        {"line_id": f"X{n}", "designation": "Crate", "quantity": n, "priority": "optional",
+         "reason": "missing_data", "detail": None}
+        for n in (3, 4)
+    ]  # fmt: skip
+    with tenant_session(engines[1], acme.id, "test") as session:
+        session.execute(text("UPDATE plans SET status = 'refused', data = "
+                             "jsonb_set(data, '{excluded_lines}', CAST(:lines AS jsonb)) "
+                             "WHERE id = :id"),
+                        {"id": plan["id"], "lines": json.dumps(excluded)})  # fmt: skip
+    listed = acme.client.get("/v1/plans", headers=planner).json()
+    assert [(p["placed"], p["unplaced"]) for p in listed] == [(9, 7)]
+    read = acme.client.get(f"/v1/plans/{plan['id']}", headers=planner).json()
+    assert (read["status"], read["outdated"]) == ("refused", True)
+    assert read["figures"]["units_total"] == 16
+
+
 @pytest.mark.req("OP-07", "QL-02")
 def test_a_faulty_engine_never_gets_a_plan_shown_as_valid(engines: tuple[Engine, Engine]) -> None:
     acme = Tenant(engines, planner=FaultyPlanner())

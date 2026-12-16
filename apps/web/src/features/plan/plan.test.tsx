@@ -6,6 +6,7 @@ import {
   EMPTY,
   INCOMPLETE,
   json,
+  OUTDATED,
   PLAN,
   PLAN_LIST,
   PLAN_PAGE,
@@ -96,7 +97,7 @@ describe("plan model", () => {
     expect([...(box?.size ?? [])].sort((a, b) => a - b)).toEqual([40, 40, 60]);
   });
 
-  it("[RE-02] an unknown limit counts as the worst axle, never as a free one", () => {
+  it("[RE-02] an unknown limit counts as worse than a load within its limit", () => {
     const axle = (label: string, load_kg: number, limit_kg: number | null) => ({
       tractor: false,
       label,
@@ -104,14 +105,14 @@ describe("plan model", () => {
       limit_kg,
     });
     expect(highestAxle([])).toBeNull();
-    expect(highestAxle([axle("a", 50, 100), axle("b", 90, 100), axle("c", 10, 100)])).toEqual({
-      label: "b",
-      share: 0.9,
-    });
-    expect(highestAxle([axle("a", 99, 100), axle("b", 1, null)])).toEqual({
-      label: "b",
-      share: null,
-    });
+    const highest = (...axles: ReturnType<typeof axle>[]) => highestAxle(axles)?.label;
+    expect(highest(axle("a", 50, 100), axle("b", 90, 100), axle("c", 10, 100))).toBe("b");
+    const unknown = axle("b", 1, null);
+    expect(highest(axle("a", 99, 100), unknown)).toBe("b");
+    // But it never hides a known overload.
+    const over = axle("a", 106, 100);
+    expect(highest(over, unknown)).toBe("a");
+    expect(highest(unknown, over)).toBe("a");
   });
 });
 
@@ -130,10 +131,12 @@ describe("plan screen", () => {
 
     tab("Load list");
     const drinks = screen.getByRole("button", {
-      name: /^Drinks, Euro pallet ?3 of 3 pieces loaded$/,
+      name: /^Drinks, Euro pallet ?3 of 3 pieces planned$/,
     });
     fireEvent.click(drinks);
     expect(drinks.getAttribute("aria-pressed")).toBe("true");
+    // On a narrow screen the details open right there.
+    expect(screen.getByText("KE-110")).toBeDefined();
     tab("Details");
     expect(screen.getByRole("heading", { name: "Drinks, Euro pallet" })).toBeDefined();
     expect(screen.getByText("120 × 80 × 125 cm")).toBeDefined();
@@ -152,7 +155,9 @@ describe("plan screen", () => {
     expect(screen.getByText("Refused")).toBeDefined();
     expect(screen.queryByText("Rules met")).toBeNull();
     expect(screen.getByText("Over the limit")).toBeDefined();
-    tab("Details");
+    // The banner leads to the reasons.
+    fireEvent.click(screen.getByRole("button", { name: "Show the findings" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Findings" }));
     const findings = screen.getByRole("region", { name: "Findings" });
     expect(within(findings).getAllByRole("listitem")[0]?.textContent).toContain(
       "Axle load too high",
@@ -166,16 +171,16 @@ describe("plan screen", () => {
     expect(await screen.findByText("Unvollständig")).toBeDefined();
     tab("Ladeliste");
     expect(screen.getByText("1 von 3")).toBeDefined();
-    const section = screen.getByRole("heading", { name: "Nicht verladen" }).closest("section");
+    const section = screen.getByRole("heading", { name: "Nicht eingeplant" }).closest("section");
     expect(section?.textContent).toContain("Kein Platz mehr");
     tab("Details");
-    expect(screen.getByText("Pflichtware ist nicht verladen")).toBeDefined();
+    expect(screen.getByText("Pflichtware ist nicht eingeplant")).toBeDefined();
   });
 
   it("says when nothing could be loaded", async () => {
     open(EMPTY);
-    expect(await screen.findByRole("heading", { name: "Nothing is loaded" })).toBeDefined();
-    expect(screen.getByText("No axle data")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Nothing could be placed" })).toBeDefined();
+    expect(screen.getByText("Nothing planned")).toBeDefined();
   });
 
   it("waits for the check of a large plan", async () => {
@@ -230,6 +235,79 @@ describe("plan screen", () => {
     expect(screen.getByText("36.9%")).toBeDefined();
   });
 
+  it.each([
+    [401, "You are not signed in"],
+    [404, "There is no plan here"],
+    [500, "The server could not answer"],
+  ])("[OP-07] takes a loaded plan off the screen after a %i answer", async (status, title) => {
+    const answer = vi.fn(() => json(PLAN));
+    const { queryClient } = renderApp({
+      path: PLAN_PAGE,
+      fetch: server({ [PLAN_PATH]: answer }),
+    });
+    await screen.findByText("Rules met");
+    answer.mockImplementation(() => json({ error: {} }, status));
+    await act(() => queryClient.invalidateQueries());
+    expect(await screen.findByRole("heading", { name: title }, { timeout: 5000 })).toBeDefined();
+    expect(screen.queryByText("Rules met")).toBeNull();
+    expect(screen.queryByText(/No connection/)).toBeNull();
+  });
+
+  it("[OP-07] takes a loaded plan off the screen when a newer answer cannot be read", async () => {
+    const answer = vi.fn(() => json(PLAN));
+    const { queryClient } = renderApp({
+      path: PLAN_PAGE,
+      fetch: server({ [PLAN_PATH]: answer }),
+    });
+    await screen.findByText("Rules met");
+    const odd = planWith((plan) => {
+      const first = plan.plan.placements[0];
+      if (first) {
+        first.unit_id = "not-in-the-list/1";
+      }
+    });
+    answer.mockImplementation(() => json(odd));
+    await act(() => queryClient.invalidateQueries());
+    expect(
+      await screen.findByRole("heading", { name: "The server could not answer" }),
+    ).toBeDefined();
+    expect(screen.queryByText("Rules met")).toBeNull();
+  });
+
+  it("[OP-07] says why a plan without an error finding is refused", async () => {
+    open(OUTDATED);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Compute the plan again");
+    fireEvent.click(within(alert).getByRole("button", { name: "Show the findings" }));
+    const findings = screen.getByRole("region", { name: "Findings" });
+    expect(findings.textContent).toContain("Compute the plan again");
+    expect(screen.queryByText("The check found nothing.")).toBeNull();
+  });
+
+  it("[ER-04] keeps the message and the button while it asks again", async () => {
+    const answer = vi.fn((): Response | Promise<Response> => json({ error: {} }, 500));
+    renderApp({ path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: answer }) });
+    const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 });
+    let respond: (response: Response) => void = () => undefined;
+    answer.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          respond = resolve;
+        }),
+    );
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(retry.getAttribute("aria-busy")).toBe("true");
+    });
+    expect(document.activeElement).toBe(retry);
+    expect(screen.queryByText("Loading the plan…")).toBeNull();
+    respond(json(PLAN));
+    await screen.findByRole("heading", { level: 1, name: "Tour 118" });
+    // The button is gone: the focus moves on to the content, not to nowhere.
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+  });
+
   it("sorts errors by what the user can do", () => {
     expect(problemKind(new TypeError("fetch failed"))).toBe("offline");
     expect(problemKind(new DOMException("timed out", "TimeoutError"))).toBe("offline");
@@ -242,9 +320,26 @@ describe("plan list", () => {
   it("[OP-07] lists the plans with their status and links to them", async () => {
     renderApp({ fetch: server({ "/v1/plans": () => json(PLAN_LIST) }) });
     const link = await screen.findByRole("link", { name: /Tour 119/ });
-    expect(link.textContent).toContain("31 of 35 loaded");
+    expect(link.textContent).toContain("31 of 35 planned");
     expect(link.textContent).toContain("Incomplete");
     expect(link.getAttribute("href")).toBe("/plans/00000000-0000-4000-8000-000000000119");
+  });
+
+  it("[NF-04] says when the list is from before the connection was lost", async () => {
+    const answer = vi.fn((): Promise<Response> => Promise.resolve(json(PLAN_LIST)));
+    const { queryClient } = renderApp({ fetch: server({ "/v1/plans": answer }) });
+    await screen.findByRole("link", { name: /Tour 119/ });
+    answer.mockImplementation(() => Promise.reject(new TypeError("network down")));
+    await act(() => queryClient.invalidateQueries());
+    expect(
+      await screen.findByText(/these are the plans as last loaded/, {}, { timeout: 5000 }),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: /Tour 119/ })).toBeDefined();
+    // Signed out: the list is no longer for these eyes.
+    answer.mockImplementation(() => Promise.resolve(json({ error: {} }, 401)));
+    await act(() => queryClient.invalidateQueries());
+    expect(await screen.findByRole("heading", { name: "You are not signed in" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: /Tour 119/ })).toBeNull();
   });
 
   it("shows an unknown status as not checked", async () => {

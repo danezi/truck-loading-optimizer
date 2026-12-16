@@ -70,12 +70,17 @@ export function ResizeHandle(props: ResizeHandleProps) {
       aria-valuemax={max}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
+        // A right click opens the context menu, which keeps the release to itself.
+        if (event.button !== 0) {
+          return;
+        }
         event.currentTarget.setPointerCapture(event.pointerId);
         start.current = { x: event.clientX, width };
       }}
       onPointerMove={onPointerMove}
       onPointerUp={stop}
       onPointerCancel={stop}
+      onLostPointerCapture={stop}
       className={cn(
         "focus-ring group flex h-22 w-11 cursor-col-resize touch-none items-center rounded-md",
         side === "left" ? "justify-start pl-1" : "justify-end pr-1",

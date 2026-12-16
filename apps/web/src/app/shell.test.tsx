@@ -113,14 +113,14 @@ describe("[ER-04] workspace panels", () => {
     const grip = screen.getByRole("separator", { name: "Width of the load list" });
     const width = () => services.workspace.getState().left.width;
     expect(width()).toBe(296);
-    fireEvent.keyDown(grip, { key: "ArrowRight" });
-    expect(width()).toBe(312);
     fireEvent.keyDown(grip, { key: "Home" });
     expect(width()).toBe(240);
-    // jsdom's window is 1024 px wide: a panel takes at most 32 % of it.
+    fireEvent.keyDown(grip, { key: "ArrowRight" });
+    expect(width()).toBe(256);
+    // jsdom's window is 1024 px wide: a panel takes at most a quarter of it.
     fireEvent.keyDown(grip, { key: "End" });
-    expect(width()).toBe(327);
-    expect(localStorage.getItem("tlo.workspace")).toContain("327");
+    expect(width()).toBe(256);
+    expect(localStorage.getItem("tlo.workspace")).toContain("256");
     press("k");
     fireEvent.click(screen.getByRole("option", { name: "View: Reset the panels" }));
     expect(services.workspace.getState().right.open).toBe(true);

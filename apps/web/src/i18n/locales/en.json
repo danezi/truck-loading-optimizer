@@ -14,7 +14,7 @@
     "title": "Load plans",
     "emptyTitle": "No load plan yet",
     "emptyBody": "Load plans you compute will appear here.",
-    "total": "{{loaded}} of {{total}} loaded",
+    "total": "{{loaded}} of {{total}} planned",
     "more": "Only the first {{shown}} plans are shown.",
     "loading": "Loading the plans…"
   },
@@ -62,40 +62,45 @@
     "failedTitle": "The server could not answer",
     "failedBody": "Try again. If it keeps happening, tell your administrator.",
     "retry": "Try again",
-    "staleTitle": "No connection: this is the plan as last loaded"
+    "staleTitle": "No connection: this is the plan as last loaded",
+    "staleListTitle": "No connection: these are the plans as last loaded"
   },
   "plan": {
     "title": "Load plan",
     "loading": "Loading the plan…",
     "refusedTitle": "Do not load: the check refused this plan",
-    "refusedBody": "The reasons are listed under Findings.",
-    "emptyTitle": "Nothing is loaded",
+    "emptyTitle": "Nothing could be placed",
     "emptyBody": "No item of the list could be placed in this vehicle. The reasons are in the load list.",
     "parts": "Parts of the plan",
-    "view": "View"
+    "view": "View",
+    "showFindings": "Show the findings",
+    "outdated": "The check no longer gives the result stored with this plan. Compute the plan again."
   },
   "figures": {
     "space": "Space used",
     "load": "Load",
     "axle": "Highest axle load",
-    "units": "Loaded",
+    "units": "Planned",
     "of": "of {{limit}}",
     "ratio": "{{value}} of {{limit}}",
     "unknown": "Unknown",
-    "noAxles": "No axle data"
+    "noAxles": "No axle data",
+    "nothing": "Nothing planned",
+    "fullLoad": "{{axle}}, full load"
   },
   "level": {
     "ok": "Within the limit",
     "near": "Close to the limit",
     "over": "Over the limit",
-    "unknown": "Limit unknown"
+    "unknown": "Limit unknown",
+    "lifted": "Lifts off the ground"
   },
   "list": {
     "title": "Load list",
     "stop": "Stop {{stop}}",
     "noStop": "Without a stop",
-    "leftOut": "Not loaded",
-    "pieces": "{{loaded}} of {{total}} pieces loaded",
+    "leftOut": "Not planned",
+    "pieces": "{{loaded}} of {{total}} pieces planned",
     "partly": "{{loaded}} of {{total}}"
   },
   "details": {
@@ -138,7 +143,8 @@
     "goTo": "Go to",
     "view": "View",
     "resetPanels": "Reset the panels",
-    "control": "Ctrl"
+    "control": "Ctrl",
+    "current": "{{name}}, current"
   },
   "finding": {
     "overlap": "Units overlap",
@@ -163,7 +169,7 @@
     "temperature": "Temperature not respected",
     "combination_not_checked": "Part of the vehicle combination is not checked",
     "estimated_data": "Estimated sizes or weights",
-    "mandatory_not_loaded": "Goods that must go are not loaded",
+    "mandatory_not_loaded": "Goods that must go are not planned",
     "adr_review_required": "The dangerous goods safety adviser must check",
     "void": "Gaps between the goods: fill them or lash the load",
     "blocking_capacity": "The walls may not hold the load",

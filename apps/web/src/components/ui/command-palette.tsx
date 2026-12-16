@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { Dialog as Primitive } from "radix-ui";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -12,6 +12,8 @@ export interface PaletteItem {
   group: string;
   /** What it does, e.g. "Settings". */
   label: string;
+  /** Whether this choice is the one in use; marked with a tick. */
+  current?: boolean;
   /** Its shortcut as text, e.g. "Ctrl B". */
   shortcut?: string;
   /** Does it. */
@@ -34,6 +36,8 @@ export interface CommandPaletteProps {
     search: string;
     /** Shown when nothing matches. */
     empty: string;
+    /** Name of the choice in use, e.g. "Dark, current". */
+    current: (name: string) => string;
   };
 }
 
@@ -95,7 +99,14 @@ export function CommandPalette({ open, onOpenChange, items, texts }: CommandPale
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (focusedBefore.current instanceof HTMLElement && focusedBefore.current.isConnected) {
+            // Not when the command has moved the focus, e.g. to a new page.
+            const free =
+              document.activeElement === null || document.activeElement === document.body;
+            if (
+              free &&
+              focusedBefore.current instanceof HTMLElement &&
+              focusedBefore.current.isConnected
+            ) {
               focusedBefore.current.focus();
             }
           }}
@@ -206,7 +217,7 @@ function PaletteBody({
                 role="option"
                 aria-selected={position === index}
                 // The group is part of the name: "Theme: Dark" says more than "Dark".
-                aria-label={`${name}: ${item.label}`}
+                aria-label={`${name}: ${item.current ? texts.current(item.label) : item.label}`}
                 onPointerMove={() => {
                   setActive(position);
                 }}
@@ -219,6 +230,7 @@ function PaletteBody({
                 )}
               >
                 {item.label}
+                {item.current && <Check aria-hidden="true" className="size-4 shrink-0" />}
                 {item.shortcut !== undefined && (
                   <kbd className="rounded-sm border border-border bg-surface px-1.5 py-0.5 font-sans text-xs text-muted-foreground">
                     {item.shortcut}

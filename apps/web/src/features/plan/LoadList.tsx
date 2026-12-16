@@ -5,6 +5,7 @@ import { StopMark } from "../../components/ui/stop-mark";
 import { formatMass } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import type { LeftOut, PlanLine, PlanStop } from "./model";
+import { LineDetails } from "./PlanDetails";
 
 /** Props of {@link LoadList}. */
 export interface LoadListProps {
@@ -16,6 +17,8 @@ export interface LoadListProps {
   selected: string | null;
   /** Called with the line the user selects, or `null` to clear the selection. */
   onSelect: (lineId: string | null) => void;
+  /** Whether the details of the selected line open below it (no inspector beside the list). */
+  inline?: boolean;
 }
 
 /**
@@ -24,7 +27,7 @@ export interface LoadListProps {
  * @param props - Stops, pieces left out and the selection.
  * @returns The list.
  */
-export function LoadList({ stops, leftOut, selected, onSelect }: LoadListProps) {
+export function LoadList({ stops, leftOut, selected, onSelect, inline = false }: LoadListProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -49,6 +52,11 @@ export function LoadList({ stops, leftOut, selected, onSelect }: LoadListProps) 
                     onSelect(line.id === selected ? null : line.id);
                   }}
                 />
+                {inline && line.id === selected && (
+                  <div className="py-3 pr-2 pl-11">
+                    <LineDetails line={line} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

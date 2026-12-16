@@ -22,6 +22,7 @@ const LEVELS: LoadGaugeProps["levelText"] = {
   ok: "Within the limit",
   near: "Close to the limit",
   over: "Over the limit",
+  lifted: "Lifts off the ground",
   unknown: "Limit unknown",
 };
 
@@ -30,30 +31,42 @@ export const LoadGauges: Story = {
     <Card className="max-w-xs space-y-5">
       <LoadGauge
         label="Front axle"
-        share={0.812}
+        loadKg={5764}
+        limitKg={7100}
         valueText="81.2%"
         detail="5,764 kg of 7,100 kg"
         levelText={LEVELS}
       />
       <LoadGauge
         label="Rear axle"
-        share={0.97}
+        loadKg={11155}
+        limitKg={11500}
         valueText="97%"
         detail="11,155 kg of 11,500 kg"
         levelText={LEVELS}
       />
       <LoadGauge
         label="Rear axle, overloaded"
-        share={1.06}
+        loadKg={12190}
+        limitKg={11500}
         valueText="106%"
         detail="12,190 kg of 11,500 kg"
         levelText={LEVELS}
       />
       <LoadGauge
         label="Tandem"
-        share={null}
+        loadKg={14200}
+        limitKg={null}
         valueText="Unknown"
-        detail="14,200 kg of unknown"
+        detail="14,200 kg"
+        levelText={LEVELS}
+      />
+      <LoadGauge
+        label="Front axle, lifting off"
+        loadKg={-120}
+        limitKg={7100}
+        valueText="-1.6%"
+        detail="-120 kg of 7,100 kg"
         levelText={LEVELS}
       />
     </Card>
@@ -105,7 +118,7 @@ function Palette({ open: initial }: { open: boolean }) {
     { group: "View", label: "Hide the details", shortcut: "Ctrl Alt B" },
     { group: "Go to", label: "Load plans" },
     { group: "Go to", label: "Settings" },
-    { group: "Theme", label: "Dark" },
+    { group: "Theme", label: "Dark", current: true },
   ].map((item) => ({ ...item, id: item.label, run: () => undefined }));
   return (
     <>
@@ -124,6 +137,7 @@ function Palette({ open: initial }: { open: boolean }) {
           title: "Commands",
           search: "What do you want to do?",
           empty: "No command matches.",
+          current: (name) => `${name}, current`,
         }}
       />
     </>

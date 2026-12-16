@@ -33,6 +33,8 @@ export function Shell() {
 function useAppCommands(): Command[] {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const theme = usePreferences((p) => p.theme);
+  const language = usePreferences((p) => p.language);
   const setTheme = usePreferences((p) => p.setTheme);
   const setLanguage = usePreferences((p) => p.setLanguage);
   return useMemo(
@@ -49,24 +51,26 @@ function useAppCommands(): Command[] {
         label: t("nav.settings"),
         run: () => void navigate("/settings"),
       },
-      ...THEMES.map((theme) => ({
-        id: `theme.${theme}`,
+      ...THEMES.map((value) => ({
+        id: `theme.${value}`,
         group: t("settings.theme"),
-        label: t(`settings.${theme}`),
+        label: t(`settings.${value}`),
+        current: value === theme,
         run: () => {
-          setTheme(theme);
+          setTheme(value);
         },
       })),
-      ...LANGUAGES.map((language) => ({
-        id: `language.${language}`,
+      ...LANGUAGES.map((value) => ({
+        id: `language.${value}`,
         group: t("settings.language"),
-        label: t(`language.${language}`),
+        label: t(`language.${value}`),
+        current: value === language,
         run: () => {
-          setLanguage(language);
+          setLanguage(value);
         },
       })),
     ],
-    [t, navigate, setTheme, setLanguage],
+    [t, navigate, theme, language, setTheme, setLanguage],
   );
 }
 
@@ -131,6 +135,7 @@ function ShellFrame() {
           title: t("command.title"),
           search: t("command.search"),
           empty: t("command.empty"),
+          current: (name) => t("command.current", { name }),
         }}
       />
     </ShellContext>

@@ -15,6 +15,7 @@ import {
   PLAN_LIST,
   PLAN_PAGE,
   PLAN_PATH,
+  OUTDATED,
   REFUSED,
   server,
 } from "../test/plans";
@@ -73,6 +74,7 @@ const plan = (answer: unknown) => server({ [PLAN_PATH]: () => json(answer) });
 
 export const Plan: Story = { args: { path: PLAN_PAGE, fetch: plan(PLAN) } };
 export const PlanRefused: Story = { args: { path: PLAN_PAGE, fetch: plan(REFUSED) } };
+export const PlanOutdated: Story = { args: { path: PLAN_PAGE, fetch: plan(OUTDATED) } };
 export const PlanIncomplete: Story = { args: { path: PLAN_PAGE, fetch: plan(INCOMPLETE) } };
 export const PlanEmpty: Story = { args: { path: PLAN_PAGE, fetch: plan(EMPTY) } };
 export const PlanLoading: Story = {

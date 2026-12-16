@@ -37,7 +37,7 @@ from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.securing import Hint
 
 from tlo_api.documents.texts import TEXTS, Language
-from tlo_api.figures import volume_share
+from tlo_api.figures import units_total, volume_share
 from tlo_api.planning import Checked, PlanStatus
 
 __all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
@@ -340,11 +340,10 @@ def _summary(plan: LoadPlan, texts: dict[str, str]) -> tuple[tuple[str, str], ..
     units = Counter(plan.unit(p.unit_id).article.gross_mass_kg for p in plan.placements)
     mass = sum(m * n for m, n in units.items())
     length, width, height = plan.vehicle.interior.as_tuple()
-    total = len(plan.placements) + len(plan.unplaced)
     return (
         (texts["vehicle"], plan.vehicle.name),
         (texts["interior"], f"{number(length)} x {number(width)} x {number(height)} cm"),
-        (texts["loaded"], f"{len(plan.placements)} / {total}"),
+        (texts["loaded"], f"{len(plan.placements)} / {units_total(plan)}"),
         (texts["mass"], f"{number(mass)} kg"),
         (texts["payload"], f"{number(plan.vehicle.weights.payload_kg)} kg"),
         (texts["fill"], f"{100 * volume_share(plan):.1f} %"),

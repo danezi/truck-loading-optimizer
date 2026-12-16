@@ -107,17 +107,26 @@ class PlanRequest(BaseModel):
 
 
 class PlanOut(BaseModel):
-    """A stored plan, its validation status, key figures and the validator's findings."""
+    """A stored plan, its validation status, key figures and the validator's findings.
+
+    ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
+    ``refused``, possibly without an error finding, until it is computed again.
+    """
 
     id: uuid.UUID
     status: PlanStatus
+    outdated: bool = False
     plan: LoadPlan
     figures: PlanFigures
     validation: list[Violation]
 
 
 class PlanSummaryOut(BaseModel):
-    """A plan in a listing."""
+    """A plan in a listing.
+
+    ``unplaced`` counts the units left out and the pieces of lines that could not be planned, so
+    ``placed + unplaced`` is ``figures.units_total`` of the plan.
+    """
 
     id: uuid.UUID
     name: str
@@ -498,10 +507,11 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
         with _repository(engine, principal) as repo:
             record = _plan(repo, principal, plan_id, write=False)
         checked = check(record.plan, rules_for(rules_of(record.plan)))
-        if checked.status.value != record.status:
+        outdated = checked.status.value != record.status
+        if outdated:
             # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
             checked = dataclasses.replace(checked, status=PlanStatus.REFUSED, hints=())
-        return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
+        return PlanOut(id=plan_id, status=checked.status, outdated=outdated, plan=checked.plan,
                        figures=plan_figures(checked),
                        validation=list(checked.findings))  # fmt: skip
 

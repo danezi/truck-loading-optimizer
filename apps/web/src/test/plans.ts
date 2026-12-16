@@ -33,6 +33,13 @@ export const REFUSED = planWith((answer) => {
   });
 });
 
+// The rules have changed since: refused without an error finding until it is computed again.
+export const OUTDATED = planWith((answer) => {
+  answer.status = "refused";
+  answer.outdated = true;
+  answer.validation = [];
+});
+
 // Two pallets of drinks stay behind.
 export const INCOMPLETE = planWith((answer) => {
   const out = answer.plan.placements.filter((p) => ["KE-110/2", "KE-110/3"].includes(p.unit_id));

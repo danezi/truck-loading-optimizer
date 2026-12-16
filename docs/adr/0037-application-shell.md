@@ -35,7 +35,10 @@ Chosen option: "figures from the API, own components, tabs on narrow screens".
   a figure above its limit always goes with a refused plan (property test). An unknown legal limit
   is `null` and shown as "Limit unknown", never replaced by the manufacturer's. The browser adds up
   masses per stop and nothing else.
-- **What the figures do not say.** They describe the full vehicle. Overloads after a stop, and axles
+- **Units listed** include the pieces of lines that were never planned because data is missing. The
+  plan list, the plan screen and the PDF count them the same way, so a gap never looks like a full
+  load.
+- **What the figures do not say.** They describe the full vehicle, and the top bar says so. Overloads after a stop, and axles
   with too little load, are in the findings, as before.
 - **Gauges** go on past the limit mark to 125 %, so an overload never looks like a full bar.
   Percentages of a limit are rounded up: 100.01 % never reads "100 %".
@@ -49,9 +52,13 @@ Chosen option: "figures from the API, own components, tabs on narrow screens".
   panels are remembered in the browser. Below that the three parts are tabs, also at 200 % zoom.
 - **The view** shows the load to scale from the side and from above until the 3D scene (P1.39)
   takes its place. It stays as the view for devices without 3D graphics.
+- **Refused plans.** The message leads to the findings. When a fresh check no longer gives the
+  stored status, the answer says so (`outdated`) and the screen asks to compute the plan again: a
+  refusal always has a reason.
 - **States.** Errors are sorted by what the user can do: sign in, no such plan, no connection, server
-  error. Only the last two offer a retry. A plan that was loaded stays on screen without a connection,
-  with a note.
+  error. Only the last two offer a retry. Plans that were loaded stay on screen only without a
+  connection, with a note; after any other error they are taken off, because they may be deleted or
+  no longer allowed to be read. The app waits three minutes at most for the check of a large plan.
 - **Messages of the check** have a translated title per kind of finding. The precise text of the
   validator stays English and is marked as such (`lang="en"`).
 - **Pictures.** Playwright compares pictures of the screens on Linux only, because fonts are drawn
@@ -59,7 +66,7 @@ Chosen option: "figures from the API, own components, tabs on narrow screens".
 
 ### Consequences
 
-- Good, because the top bar, the PDF and the validator agree: they read the same figures.
+- Good, because the top bar, the PDF and the validator agree: they use the same loads, limits and counts.
 - Good, because the bundle grows by own code only.
 - Bad, because the palette and the grip are ours to maintain.
 - Bad, because nobody can sign in yet: the sign-in screen comes with the first forms in P1.38. Until
