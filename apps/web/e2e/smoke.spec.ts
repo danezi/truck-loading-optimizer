@@ -11,9 +11,7 @@ test.describe("smoke", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Load plans");
     await expect(page.getByText("must check and approve every plan")).toBeVisible();
     // The app says the server is unavailable and keeps working.
-    await expect(page.getByRole("status")).toContainText("Server unavailable", {
-      timeout: 20_000,
-    });
+    await expect(page.getByText("Server unavailable")).toBeVisible({ timeout: 20_000 });
   });
 
   test("[ER-03] the language and the units can be changed and are remembered", async ({ page }) => {

@@ -2,6 +2,7 @@
 import type { Preview } from "@storybook/react-vite";
 import { useLayoutEffect } from "react";
 
+import { TooltipProvider } from "../src/components/ui/tooltip";
 import "../src/styles/index.css";
 
 const preview: Preview = {
@@ -33,7 +34,11 @@ const preview: Preview = {
       useLayoutEffect(() => {
         document.documentElement.classList.toggle("dark", dark);
       }, [dark]);
-      return <Story />;
+      return (
+        <TooltipProvider>
+          <Story />
+        </TooltipProvider>
+      );
     },
   ],
 };

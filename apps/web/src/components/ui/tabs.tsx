@@ -17,6 +17,10 @@ export interface TabsProps {
   label: string;
   /** The tabs; the first one is open at the start. */
   items: readonly [TabItem, ...TabItem[]];
+  /** The open tab (controlled use); leave it out to let the tabs remember it themselves. */
+  value?: string;
+  /** Called with the tab the user opens. */
+  onValueChange?: (value: string) => void;
 }
 
 /**
@@ -25,9 +29,12 @@ export interface TabsProps {
  * @param props - Name and tabs.
  * @returns The tab list and the open panel.
  */
-export function Tabs({ label, items }: TabsProps) {
+export function Tabs({ label, items, value, onValueChange }: TabsProps) {
   return (
-    <Primitive.Root defaultValue={items[0].value}>
+    <Primitive.Root
+      {...(value === undefined ? { defaultValue: items[0].value } : { value })}
+      {...(onValueChange ? { onValueChange } : {})}
+    >
       <Primitive.List
         aria-label={label}
         className="flex gap-1 overflow-x-auto border-b border-border"

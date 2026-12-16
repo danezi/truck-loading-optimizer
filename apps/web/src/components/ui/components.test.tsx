@@ -8,8 +8,10 @@ import { Checkbox } from "./checkbox";
 import { Dialog, DialogClose } from "./dialog";
 import { Field } from "./field";
 import { Input } from "./input";
+import { loadLevel } from "./load-gauge";
 import { Progress } from "./progress";
 import { RadioGroup } from "./radio-group";
+import { ResizeHandle } from "./resize-handle";
 import { Switch } from "./switch";
 import { Tabs } from "./tabs";
 
@@ -223,5 +225,45 @@ describe("Storybook", () => {
       .map((path) => path.replace(".tsx", ""));
     expect(components.length).toBeGreaterThan(10);
     expect(components.filter((path) => !stories.includes(`from "${path}"`))).toEqual([]);
+  });
+});
+
+describe("[RE-02] LoadGauge", () => {
+  it("judges a load against its limit", () => {
+    expect(loadLevel(0.949)).toBe("ok");
+    expect(loadLevel(0.95)).toBe("near");
+    expect(loadLevel(1)).toBe("near");
+    expect(loadLevel(1.001)).toBe("over");
+    expect(loadLevel(null)).toBe("unknown");
+  });
+});
+
+describe("[ER-04] ResizeHandle", () => {
+  it("follows the pointer outwards and stops at its limits", () => {
+    const onWidthChange = vi.fn();
+    render(
+      <ResizeHandle
+        side="right"
+        controls="panel"
+        label="Width"
+        width={300}
+        min={240}
+        max={400}
+        onWidthChange={onWidthChange}
+      />,
+    );
+    const grip = screen.getByRole("separator", { name: "Width" });
+    // jsdom has no pointer capture.
+    grip.setPointerCapture = () => undefined;
+    fireEvent.pointerMove(grip, { clientX: 400 });
+    expect(onWidthChange).not.toHaveBeenCalled();
+    fireEvent.pointerDown(grip, { clientX: 500, pointerId: 1 });
+    fireEvent.pointerMove(grip, { clientX: 460 });
+    expect(onWidthChange).toHaveBeenLastCalledWith(340);
+    fireEvent.pointerMove(grip, { clientX: 0 });
+    expect(onWidthChange).toHaveBeenLastCalledWith(400);
+    fireEvent.pointerUp(grip);
+    fireEvent.pointerMove(grip, { clientX: 500 });
+    expect(onWidthChange).toHaveBeenCalledTimes(2);
   });
 });

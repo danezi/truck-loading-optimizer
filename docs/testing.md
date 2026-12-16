@@ -12,6 +12,7 @@ gate locally exactly as CI does.
 | Golden scenarios | pytest | Reference loads in `tests/scenarios/` with expected metrics; a lower fill rate or a new violation fails the build |
 | Architecture | import-linter | The validator never imports the engine; pure packages stay pure |
 | End-to-end | Playwright | The production build of the web app in Chromium |
+| Visual | Playwright screenshots | Plan, list, palette and offline screens in both themes, compared on Linux |
 | Accessibility | Playwright with axe | Every Storybook story: WCAG 2.2 A and AA in both themes, touch targets of at least 44 px |
 | Repository | pytest | Workflows pinned and least-privilege, hygiene files, plan generator, authorship checks |
 
@@ -121,3 +122,18 @@ stop the test run.
   step that delivers it is done, and at the latest when its phase is over. At the gate of a
   phase, every must-have requirement of the phase is therefore due;
 - `docs/traceability.md` is out of date: run `make traceability` and commit it with the tests.
+
+## Visual snapshots
+
+`apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in
+`apps/web/e2e/snapshots/`. Fonts are drawn differently on each system, so the test runs on Linux only
+(CI and the devcontainer) and is skipped elsewhere.
+
+After a wanted change of the look, update the pictures in the devcontainer:
+
+```sh
+pnpm --filter @tlo/web exec playwright test visual --update-snapshots
+```
+
+Without a devcontainer, take the `*-actual.png` files from the `playwright-report` artifact of the
+failed CI run. Look at every picture before committing it.

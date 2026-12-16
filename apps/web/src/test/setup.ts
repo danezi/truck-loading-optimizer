@@ -1,4 +1,4 @@
-// Test setup: jsdom lacks matchMedia, which the theme effect uses.
+// Test setup: jsdom lacks matchMedia (theme, layout) and scrollIntoView (command palette).
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
@@ -11,6 +11,8 @@ Object.defineProperty(window, "matchMedia", {
     removeEventListener: () => undefined,
   }),
 });
+
+Element.prototype.scrollIntoView = () => undefined;
 
 afterEach(() => {
   cleanup();

@@ -40,7 +40,10 @@ function contrast(tokens: Tokens, one: string, other: string): number {
 }
 
 const TEXT_ON = ["background", "surface"];
+// The ends of the gradient behind the panels: axe cannot measure text on it.
+const GRADIENT = ["backdrop-top", "backdrop-bottom"];
 const TEXT = ["foreground", "muted-foreground", "warning", "danger", "success", "info", "primary"];
+const STOPS = ["stop-1", "stop-2", "stop-3", "stop-4", "stop-5", "stop-6", "stop-none"];
 const FILLS = ["primary", "warning", "danger", "success", "info", "accent", "surface"];
 
 describe.each([
@@ -58,6 +61,22 @@ describe.each([
 
   it.each(FILLS)("text on a %s fill reaches 4.5:1", (fill) => {
     expect(contrast(tokens, `${fill}-foreground`, fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(GRADIENT)(
+    "plain and secondary text, the focus ring and the notice's icon on %s",
+    (on) => {
+      // Other text colours belong on panels: they are too pale for the upper end.
+      expect(contrast(tokens, "foreground", on)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens, "muted-foreground", on)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens, "ring", on)).toBeGreaterThanOrEqual(3);
+      expect(contrast(tokens, "warning", on)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(STOPS)("the number on %s reaches 4.5:1, its unit stands out from the floor", (stop) => {
+    expect(contrast(tokens, "stop-foreground", stop)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokens, stop, "surface")).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the hover fill, secondary text on muted, control borders and focus ring readable", () => {
