@@ -41,6 +41,7 @@ make check
 | `make typecheck` | mypy `--strict` and `tsc` |
 | `make lint-imports` | Architecture contracts (the validator never imports the engine) |
 | `make e2e` | Playwright end-to-end tests against the production build |
+| `make storybook` / `make storybook-test` | Show the design system on :6006 / check every story with axe and for 44 px touch targets |
 | `make hooks` | Every pre-commit hook on all files, including the secret scan |
 | `make plan` | Render `docs/plan/plan.yaml` to `docs/plan/PROJECT_PLAN.docx` |
 | `make traceability` / `make trace-check` | Write the traceability matrix / check that every due must-have requirement has a test |
@@ -143,13 +144,20 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Concern | Tool | Where |
 | --- | --- | --- |
 | Styles | Tailwind CSS 4 with design tokens | `src/styles/tokens.css` (the only place for colours, radius, shadows, motion), mapped in `src/styles/index.css` |
-| Components | shadcn/ui pattern (Radix, class-variance-authority) | `src/components/ui/` |
+| Components | shadcn/ui pattern (Radix, class-variance-authority), documented in Storybook (ADR-0035) | `src/components/ui/` |
 | Routing | React Router | `src/app/routes.tsx` (one table for the app and the tests) |
 | Server state | TanStack Query | `src/app/AppProviders.tsx` |
 | UI state | Zustand (preferences: language, units, theme) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
 
+- **Design system:** `make storybook` shows every token and component on port 6006, with a light
+  and dark switch in the toolbar. Colours come from tokens only (`bg-surface`, `var(--danger)`);
+  the lint rule `tlo/no-raw-colour` rejects any other colour.
+- **Add a component:** create it in `src/components/ui/` with its texts as props, and a story for
+  each state (normal, error, disabled, loading). `make storybook-test` (part of `make check-web`)
+  checks every story with axe in both themes and measures its touch targets (ER-01); a component
+  without a story fails the unit tests.
 - **Add a text:** add the key to `en.json`, `de.json` and `fr.json`. `t()` keys are typed against
   English, so an unknown key fails `pnpm typecheck`. `src/i18n/i18n.test.ts` fails when a
   language misses a key, adds one or changes a `{{placeholder}}`.

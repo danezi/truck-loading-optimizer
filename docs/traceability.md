@@ -14,9 +14,9 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 94 of 172 |
-| Must-have requirements with a test | 78 of 109 |
-| Must-have requirements due now | 75 |
+| Requirements with at least one test | 96 of 172 |
+| Must-have requirements with a test | 79 of 109 |
+| Must-have requirements due now | 76 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -188,10 +188,10 @@ has no test. See [testing](testing.md#requirement-traceability).
 | IA-02 | Individual indicators only after a prior legal analysis and informing the staff representatives | M | 2 |  | - |
 | IA-03 | Transparency: users know when they talk to an AI and which data comes from an AI estimate | M | 1 | yes | `services/api/tests/test_ai.py` test_a_photo_measurement_is_an_estimate_and_checked_when_unsure<br>`services/api/tests/test_ai.py` test_every_feature_is_usable_with_ai_switched_off<br>`services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai<br>`services/api/tests/test_ai.py` test_values_from_the_assistant_are_marked_as_ai_estimates |
 | IA-04 | Train users in the use of AI (AI literacy obligation) | S | 2 |  | - |
-| ER-01 | Usable with gloves: touch targets of at least 44 px, high contrast, readable in sunlight and in a dark dock | M | 1 |  | - |
+| ER-01 | Usable with gloves: touch targets of at least 44 px, high contrast, readable in sunlight and in a dark dock | M | 1 | yes | `apps/web/storybook-tests/touch.spec.ts` ${id} has touch targets of at least 44 px<br>`apps/web/storybook-tests/touch.spec.ts` a tap beside the small control still toggles it<br>`apps/web/storybook-tests/touch.spec.ts` dock mode buttons are at least 56 px high |
 | ER-02 | A new user makes a simple plan without training in under 10 minutes (user test) | M | 1 |  | - |
 | ER-03 | Interface translated into the sites' languages; metric and imperial units | S | 1 |  | `apps/web/e2e/smoke.spec.ts` the language and the units can be changed and are remembered<br>`apps/web/src/app/app.test.tsx` settings<br>`apps/web/src/i18n/i18n.test.ts` initial language<br>`apps/web/src/i18n/i18n.test.ts` translations<br>`apps/web/src/lib/units.test.ts` metric and imperial units<br>`apps/web/src/stores/preferences.test.ts` preferences |
-| ER-04 | WCAG 2.2 level AA compliance for desktop screens | S | 1 |  | - |
+| ER-04 | WCAG 2.2 level AA compliance for desktop screens | S | 1 |  | `apps/web/eslint-rules/no-raw-colour.test.ts` no hard-coded colour lint rule<br>`apps/web/src/components/ui/components.test.tsx` Button<br>`apps/web/src/components/ui/components.test.tsx` dialog and tabs<br>`apps/web/src/components/ui/components.test.tsx` feedback<br>`apps/web/src/components/ui/components.test.tsx` form controls<br>`apps/web/src/styles/tokens.test.ts` contrast of the %s theme<br>`apps/web/storybook-tests/a11y.spec.ts` ${id} has no accessibility violation (${theme}) |
 | QL-01 | Automated test coverage of the engine ≥ 85 %, reference cases replayed for every version | M | 1 | yes | `tests/scenarios/test_golden.py` test_a_golden_scenario_does_not_regress<br>`tools/scenarios/tests/test_golden_tool.py` test_a_regression_or_a_new_violation_is_reported |
 | QL-02 | Every plan is re-checked by a validator independent of the engine | M | 1 | yes | `packages/domain/tests/test_plan.py` test_hard_constraint_violations_are_always_errors<br>`packages/engine/tests/test_fill.py` test_every_proposal_passes_the_validator<br>`packages/engine/tests/test_fill.py` test_every_suggestion_passes_the_validator_with_the_plan<br>`packages/engine/tests/test_recompute.py` test_every_recalculated_plan_passes_the_validator<br>`packages/validator/tests/test_geometry.py` test_every_overlap_is_detected_and_only_overlaps<br>`packages/validator/tests/test_geometry.py` test_every_unit_outside_the_cargo_space_is_detected<br>`packages/validator/tests/test_geometry.py` test_placed_boxes_agree_with_the_domain_for_every_rotation<br>`services/api/tests/test_plans.py` test_a_computed_plan_is_validated_stored_and_read_again<br>`services/api/tests/test_plans.py` test_a_faulty_engine_never_gets_a_plan_shown_as_valid<br>`services/api/tests/test_plans.py` test_a_stored_plan_changed_behind_the_api_is_read_as_refused |
 | QL-03 | Versioning of rules and engine: an archived plan can be recomputed identically | S | 1 |  | `packages/domain/tests/test_plan.py` test_objective_and_parameters_are_recorded<br>`packages/domain/tests/test_plan.py` test_provenance_is_complete<br>`packages/domain/tests/test_plan.py` test_serialising_the_same_plan_twice_gives_identical_bytes<br>`packages/domain/tests/test_rotation.py` test_every_rotation_round_trips_through_json<br>`packages/domain/tests/test_rules.py` test_a_combination_records_every_component_with_a_short_stable_id<br>`services/api/tests/test_documents.py` test_the_same_plan_always_gives_the_same_pdf_bytes |

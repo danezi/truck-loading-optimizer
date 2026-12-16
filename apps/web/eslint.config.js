@@ -6,6 +6,8 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { noRawColour } from "./eslint-rules/no-raw-colour.ts";
+
 export default tseslint.config(
   // public/theme-init.js is a 15-line classic script served as is (no TypeScript project).
   {
@@ -13,6 +15,7 @@ export default tseslint.config(
       "dist",
       "coverage",
       "playwright-report",
+      "storybook-static",
       "test-results",
       "src/api/schema.d.ts",
       "public",
@@ -44,11 +47,23 @@ export default tseslint.config(
           message: "No raw HTML (threat T29): render text through React.",
         },
         {
+          // The same property spread into an element: <div {...{ dangerouslySetInnerHTML }} />.
+          selector: "Property[key.name='dangerouslySetInnerHTML']",
+          message: "No raw HTML (threat T29): render text through React.",
+        },
+        {
           selector: "MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]",
           message: "No HTML sinks (threat T29): render text through React.",
         },
       ],
     },
+  },
+  {
+    // Colours come from the design tokens only (CLAUDE.md 8c: no hard-coded colours).
+    files: ["src/**/*.{ts,tsx}", ".storybook/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    plugins: { tlo: { rules: { "no-raw-colour": noRawColour } } },
+    rules: { "tlo/no-raw-colour": "error" },
   },
   {
     // Public API documentation: every exported function, class, interface, type alias and
@@ -79,7 +94,7 @@ export default tseslint.config(
   {
     // React components take one destructured props object, documented on its interface: the
     // TSDoc says `@param props`, not one tag per property.
-    files: ["**/*.tsx"],
+    files: ["src/**/*.tsx"],
     rules: {
       "jsdoc/require-param": ["error", { checkDestructured: false }],
       "jsdoc/check-param-names": ["error", { checkDestructured: false }],
@@ -87,7 +102,13 @@ export default tseslint.config(
   },
   {
     // Tests document themselves through describe/it names.
-    files: ["src/**/*.test.{ts,tsx}", "src/test/**", "e2e/**/*.ts"],
+    files: [
+      "src/**/*.test.{ts,tsx}",
+      "src/**/*.stories.tsx",
+      "src/test/**",
+      "e2e/**/*.ts",
+      "storybook-tests/**/*.ts",
+    ],
     rules: { "jsdoc/require-jsdoc": "off" },
   },
   {

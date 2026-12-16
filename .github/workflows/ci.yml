@@ -130,7 +130,7 @@ jobs:
       - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @tlo/web exec playwright install-deps chromium
-      - name: Lint, format check, types, unit tests, build, e2e
+      - name: Lint, format check, types, unit tests, build, e2e, Storybook checks
         run: make check-web
       - name: Upload Playwright report
         if: failure()

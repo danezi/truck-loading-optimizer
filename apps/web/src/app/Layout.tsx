@@ -9,11 +9,11 @@ function navClass({ isActive }: { isActive: boolean }): string {
   return cn(
     "relative inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium " +
       "text-muted-foreground transition-colors duration-[var(--duration-fast)] ease-standard " +
-      "hover:bg-accent hover:text-accent-foreground " +
-      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    // Not colour alone: the active page is bold and underlined by a bar.
+      "hover:bg-accent hover:text-accent-foreground active:bg-accent " +
+      "focus-ring",
+    // Not colour alone: the active page is marked by a bar.
     isActive &&
-      "font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-0 " +
+      "text-foreground after:absolute after:inset-x-3 after:bottom-0 " +
         "after:h-0.5 after:rounded-full after:bg-primary",
   );
 }
@@ -32,7 +32,7 @@ export function Layout() {
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2 rounded-md font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex shrink-0 items-center gap-2 rounded-md font-semibold focus-ring"
           >
             <Truck aria-hidden="true" className="size-5 text-primary" />
             <span className="hidden sm:inline">{t("app.name")}</span>

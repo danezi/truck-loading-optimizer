@@ -20,7 +20,8 @@ as valid.
 | --- | --- |
 | Locked dependencies (`uv.lock`, `pnpm-lock.yaml`), pinned tool versions | repository |
 | Every GitHub Action pinned to a full commit SHA, minimal `permissions` | `.github/workflows`, tested |
-| Dependency review on every pull request | `security.yml`, required check |
+| Dependency review on every pull request, with a licence allow-list | `security.yml`, required check |
+| Install scripts of web dependencies blocked | `pnpm-workspace.yaml` (`allowBuilds`) |
 | CodeQL analysis (Python, TypeScript, workflows) | `security.yml` |
 | Secret scanning with gitleaks (pre-commit and CI) | `.pre-commit-config.yaml`, `security.yml` |
 | CycloneDX SBOM for every build; provenance and SBOM attestations on release images | `security.yml`, `release.yml` |

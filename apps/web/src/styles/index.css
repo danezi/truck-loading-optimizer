@@ -5,6 +5,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Tailwind's own colours, radii and shadows are removed: a class such as bg-red-500 or shadow-xl
+   has no effect, only tokens do. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -23,16 +31,46 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
   --color-danger-foreground: var(--danger-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-overlay: var(--overlay);
   --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --ease-standard: var(--ease-standard);
+  --animate-fade-in: fade-in var(--duration-normal) var(--ease-standard);
+  --animate-travel: travel var(--duration-loop) ease-in-out infinite;
+  --animate-pop-in: pop-in var(--duration-normal) var(--ease-standard);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes travel {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 300%;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
 }
 
 @layer base {
@@ -49,4 +87,18 @@
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
   }
+}
+
+/* One keyboard focus ring for every control. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Shared look of Input and Select: 44 px high (ER-01), border at least 3:1. 16 px text on touch
+   screens: iOS zooms into smaller inputs. */
+@utility form-control {
+  @apply focus-ring h-11 w-full rounded-md border border-input bg-surface px-3 text-base text-surface-foreground pointer-fine:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger;
 }

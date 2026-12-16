@@ -29,11 +29,18 @@
   --warning: oklch(0.53 0.15 55);
   --warning-foreground: oklch(0.99 0 0);
   --danger: oklch(0.55 0.2 27);
+  --danger-hover: oklch(0.5 0.19 27);
   --danger-foreground: oklch(0.99 0 0);
-  --success: oklch(0.55 0.13 150);
+  --success: oklch(0.52 0.13 150);
   --success-foreground: oklch(0.99 0 0);
+  --info: oklch(0.5 0.12 240);
+  --info-foreground: oklch(0.99 0 0);
+  /* Backdrop behind dialogs. */
+  --overlay: oklch(0.21 0.02 255 / 0.5);
 
+  /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
@@ -44,7 +51,15 @@
 
   --duration-fast: 120ms;
   --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  /* One pass of an endless progress bar; switched off, not shortened, for reduced motion. */
+  --duration-loop: 1400ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Stacking order, lowest first. */
+  --layer-overlay: 40;
+  --layer-dialog: 50;
+  --layer-tooltip: 60;
 }
 
 .dark {
@@ -66,9 +81,13 @@
   --warning: oklch(0.75 0.15 65);
   --warning-foreground: oklch(0.17 0.012 255);
   --danger: oklch(0.68 0.18 27);
+  --danger-hover: oklch(0.73 0.16 27);
   --danger-foreground: oklch(0.15 0.01 255);
   --success: oklch(0.7 0.13 150);
   --success-foreground: oklch(0.15 0.01 255);
+  --info: oklch(0.74 0.11 235);
+  --info-foreground: oklch(0.15 0.01 255);
+  --overlay: oklch(0 0 0 / 0.65);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
 }
@@ -77,5 +96,6 @@
   :root {
     --duration-fast: 0ms;
     --duration-normal: 0ms;
+    --duration-slow: 0ms;
   }
 }
