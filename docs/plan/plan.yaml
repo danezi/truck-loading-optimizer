@@ -1065,7 +1065,7 @@ steps:
       - Touch targets are at least 44 px (automated check)
     requirement_ids: [ER-01, ER-04]
     depends_on: [P1.36]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
