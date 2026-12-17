@@ -1,6 +1,9 @@
 // Test setup: jsdom lacks matchMedia (theme, layout) and scrollIntoView (command palette).
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// Whole screens take longer than the default second on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,

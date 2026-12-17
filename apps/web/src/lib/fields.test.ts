@@ -47,7 +47,8 @@ describe("[ER-03] number fields", () => {
 
   it("keeps the exact value behind a rounded figure until it is edited", () => {
     const field = numberValue(120, "length", "imperial", "de");
-    expect(field.text).toBe("47,244");
+    // Not 47,244, which could also mean 47244.
+    expect(field.text).toBe("47,2440");
     expect(optionalNumber(inches).parse(field)).toBe(120);
     expect(optionalNumber(inches).parse({ ...field, text: "47,25" })).toBeCloseTo(120.015);
   });
