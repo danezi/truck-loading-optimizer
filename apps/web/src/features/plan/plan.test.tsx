@@ -200,9 +200,9 @@ describe("plan screen", () => {
   });
 
   it.each([
-    [401, "You are not signed in"],
-    [403, "There is no plan here"],
-    [404, "There is no plan here"],
+    [401, "Sign in"],
+    [403, "There is nothing here"],
+    [404, "There is nothing here"],
   ])("explains a %i answer without a useless retry", async (status, title) => {
     const answer = () => json({ error: { code: "x", message: "x", details: [] } }, status);
     renderApp({ path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: answer }) });
@@ -236,8 +236,8 @@ describe("plan screen", () => {
   });
 
   it.each([
-    [401, "You are not signed in"],
-    [404, "There is no plan here"],
+    [401, "Sign in"],
+    [404, "There is nothing here"],
     [500, "The server could not answer"],
   ])("[OP-07] takes a loaded plan off the screen after a %i answer", async (status, title) => {
     const answer = vi.fn(() => json(PLAN));
@@ -249,7 +249,11 @@ describe("plan screen", () => {
     answer.mockImplementation(() => json({ error: {} }, status));
     await act(() => queryClient.invalidateQueries());
     expect(await screen.findByRole("heading", { name: title }, { timeout: 5000 })).toBeDefined();
-    expect(screen.queryByText("Rules met")).toBeNull();
+    // After a 401 the page is hidden, not removed: what the user has entered is still there.
+    const plan = screen.queryByText("Rules met");
+    const hidden = plan?.closest("[style*='display: none']") ?? null;
+    expect(hidden !== null).toBe(status === 401);
+    expect(plan !== null).toBe(status === 401);
     expect(screen.queryByText(/No connection/)).toBeNull();
   });
 
@@ -332,13 +336,13 @@ describe("plan list", () => {
     answer.mockImplementation(() => Promise.reject(new TypeError("network down")));
     await act(() => queryClient.invalidateQueries());
     expect(
-      await screen.findByText(/these are the plans as last loaded/, {}, { timeout: 5000 }),
+      await screen.findByText(/this is what was loaded last/, {}, { timeout: 5000 }),
     ).toBeDefined();
     expect(screen.getByRole("link", { name: /Tour 119/ })).toBeDefined();
     // Signed out: the list is no longer for these eyes.
     answer.mockImplementation(() => Promise.resolve(json({ error: {} }, 401)));
     await act(() => queryClient.invalidateQueries());
-    expect(await screen.findByRole("heading", { name: "You are not signed in" })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
     expect(screen.queryByRole("link", { name: /Tour 119/ })).toBeNull();
   });
 

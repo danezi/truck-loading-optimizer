@@ -3,16 +3,18 @@ import { useState } from "react";
 
 import { Checkbox } from "./checkbox";
 import { Field } from "./field";
+import { FieldNotes, noteIds } from "./field-notes";
 import { Input } from "./input";
 import { RadioGroup } from "./radio-group";
 import { Select } from "./select";
 import { Switch } from "./switch";
+import { Textarea } from "./textarea";
 
 /** Form controls. `Field` links the label, the hint and the error to any control. */
 const meta: Meta = {
   title: "Components/Form",
   component: Field,
-  subcomponents: { Input, Select, Checkbox, Switch, RadioGroup },
+  subcomponents: { Input, Textarea, Select, Checkbox, Switch, RadioGroup, FieldNotes },
   decorators: [
     (Story) => (
       <div className="max-w-sm space-y-6">
@@ -43,6 +45,37 @@ export const InputWithHint: Story = {
       {(control) => <Input {...control} inputMode="decimal" defaultValue="144" />}
     </Field>
   ),
+};
+export const InputWithUnit: Story = {
+  render: () => (
+    <Field label="Length">
+      {(control) => <Input {...control} unit="cm" inputMode="decimal" defaultValue="120" />}
+    </Field>
+  ),
+};
+export const SeveralLines: Story = {
+  render: () => (
+    <Field label="Remarks" optional="optional">
+      {(control) => <Textarea {...control} defaultValue="Ring at the side door." />}
+    </Field>
+  ),
+};
+/** For a control that is not inside a `Field`. */
+export const Notes: Story = {
+  render: () => {
+    const notes = { id: "pieces", hint: "From 1 to 10000.", error: "Enter a whole number." };
+    return (
+      <div className="space-y-2">
+        <Input
+          aria-label="Pieces"
+          aria-describedby={noteIds(notes)}
+          aria-invalid
+          defaultValue="1.5"
+        />
+        <FieldNotes {...notes} />
+      </div>
+    );
+  },
 };
 export const InputWithError: Story = {
   render: () => (
@@ -91,6 +124,11 @@ export const Checkboxes: Story = {
       <Checkbox label="Keep upright" />
       <Checkbox label="All items (some are chosen)" checked="indeterminate" />
       <Checkbox label="Dangerous goods (not available)" disabled />
+      <Checkbox
+        label="I have compared these values with the papers"
+        hint="Two values are not verified."
+        error="Check the values and confirm."
+      />
     </div>
   ),
 };

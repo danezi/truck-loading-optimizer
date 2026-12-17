@@ -1,0 +1,1546 @@
+{
+  "sites": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Depot North"
+    }
+  ],
+  "catalogue": [
+    {
+      "id": "container-20-gp",
+      "kind": "standard_model",
+      "name": "20' general purpose container",
+      "vehicle_kind": "container",
+      "body_type": "container",
+      "example_models": null,
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 589.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 5.90 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 235.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 2.35 m"
+        },
+        {
+          "field": "interior_height_cm",
+          "value": 236.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.39 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "value": 224.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints 2.33 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "value": 226.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 2.28 m; smaller of the two sources (conservative)"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "value": 23930.0,
+          "status": "derived",
+          "source": "tare_kg + payload_kg of this entry",
+          "note": "the CSC plate of the actual container gives the real maximum gross mass"
+        },
+        {
+          "field": "tare_kg",
+          "value": 2230.0,
+          "status": "unverified",
+          "source": "Shapiro, Ocean container specifications, https://www.shapiro.com/resources/ocean-container-specifications (read 2026-12-06)",
+          "note": "Mainfreight prints no tare; tare varies by container"
+        },
+        {
+          "field": "payload_kg",
+          "value": 21700.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints the same 21,700 kg; the CSC plate of the actual container may allow more"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": 33.0,
+          "status": "unverified",
+          "source": "Mainfreight, Shipping container specifications, https://www.mainfreight.com/australia/en-nz/au-services/au-air-ocean/shipping-container-specifications (read 2026-12-06)",
+          "note": "Shapiro prints 33.2 m3"
+        },
+        {
+          "field": "pallet_spaces",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": null
+        }
+      ],
+      "licence": {
+        "category": null,
+        "status": "missing",
+        "source": null,
+        "note": "a container is carried by another vehicle; the licence depends on that vehicle"
+      }
+    },
+    {
+      "id": "semi-trailer-standard",
+      "kind": "standard_model",
+      "name": "Curtainsider semi-trailer, standard",
+      "vehicle_kind": "semi_trailer",
+      "body_type": "curtainsider",
+      "example_models": "Schmitz Cargobull S.CS UNIVERSAL or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": 1362.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS UNIVERSAL SMART technical data, https://cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-universal (read 2026-12-06)",
+          "note": "13.62 m is the shortest of the printed lengths (13.62 / 15 m)"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": 248.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS UNIVERSAL SMART technical data, https://cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-universal (read 2026-12-06)",
+          "note": null
+        },
+        {
+          "field": "interior_height_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "the page prints only 'up to 3,050 mm', depending on coupling height and legal conditions: enter the actual height"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "not printed"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "not printed"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "tare_kg",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "payload_kg",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": null
+        },
+        {
+          "field": "pallet_spaces",
+          "value": 34.0,
+          "status": "unverified",
+          "source": "Schmitz Cargobull, S.CS UNIVERSAL SMART technical data, https://cargobull.com/uk/products/curtainsider/curtainsider-semi-trailer/s-cs-universal (read 2026-12-06)",
+          "note": "34 Euro pallets for the 13.62 m body"
+        }
+      ],
+      "licence": {
+        "category": "CE",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "a semi-trailer is drawn by a category C tractor with a trailer above 750 kg"
+      }
+    },
+    {
+      "id": "rigid-7t5",
+      "kind": "standard_model",
+      "name": "Rigid truck 7.5 t with box body",
+      "vehicle_kind": "rigid_truck",
+      "body_type": "box",
+      "example_models": null,
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "interior_width_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "interior_height_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "tare_kg",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "payload_kg",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "load_volume_m3",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        },
+        {
+          "field": "pallet_spaces",
+          "value": null,
+          "status": "missing",
+          "source": null,
+          "note": "no source found for a standard model: enter the values of the actual vehicle"
+        }
+      ],
+      "licence": {
+        "category": "C1",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "category C1 covers a maximum authorised mass above 3,500 kg and up to 7,500 kg"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "moving-box",
+      "name": "Moving box",
+      "length_cm": 60.0,
+      "width_cm": 40.0,
+      "height_cm": 40.0,
+      "gross_mass_kg": 15.0,
+      "categories": ["general"],
+      "fragility": "low",
+      "dimensions_source": "estimated",
+      "mass_source": "estimated"
+    },
+    {
+      "id": "book-box",
+      "name": "Book box",
+      "length_cm": 40.0,
+      "width_cm": 30.0,
+      "height_cm": 30.0,
+      "gross_mass_kg": 15.0,
+      "categories": ["general"],
+      "fragility": "low",
+      "dimensions_source": "estimated",
+      "mass_source": "estimated"
+    },
+    {
+      "id": "wardrobe-box",
+      "name": "Wardrobe box",
+      "length_cm": 50.0,
+      "width_cm": 50.0,
+      "height_cm": 120.0,
+      "gross_mass_kg": 12.0,
+      "categories": ["textile"],
+      "fragility": "low",
+      "dimensions_source": "estimated",
+      "mass_source": "estimated"
+    },
+    {
+      "id": "washing-machine",
+      "name": "Washing machine",
+      "length_cm": 60.0,
+      "width_cm": 60.0,
+      "height_cm": 85.0,
+      "gross_mass_kg": 70.0,
+      "categories": ["electronics"],
+      "fragility": "medium",
+      "dimensions_source": "estimated",
+      "mass_source": "estimated"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "archived": false,
+      "site_id": "00000000-0000-4000-8000-000000000001",
+      "catalogue_entry": "rigid-7t5",
+      "vehicle": {
+        "name": "Truck 7.5 t, no. 4",
+        "make": null,
+        "model_designation": null,
+        "registration": "B-TL 1204",
+        "kind": "rigid_truck",
+        "body_type": "box",
+        "interior": {
+          "length_cm": 620.0,
+          "width_cm": 245.0,
+          "height_cm": 240.0
+        },
+        "openings": [
+          {
+            "wall": "rear",
+            "offset_cm": 2.5,
+            "sill_cm": 0.0,
+            "width_cm": 240.0,
+            "height_cm": 230.0
+          }
+        ],
+        "weights": {
+          "gross_vehicle_weight_kg": 7490.0,
+          "tare_kg": 4600.0,
+          "payload_kg": 2890.0,
+          "tare_source": "estimated"
+        },
+        "supports": [
+          {
+            "label": "Front axle",
+            "kind": "axle_group",
+            "x_cm": -110.0,
+            "steering": true,
+            "driven": false,
+            "axle_count": 1,
+            "axle_spacing_cm": null,
+            "air_suspension": null,
+            "twin_tyres": null,
+            "liftable": false,
+            "max_load_kg": 3200.0,
+            "min_load_kg": 0.0,
+            "min_load_fraction": null,
+            "tare_load_kg": null
+          },
+          {
+            "label": "Rear axle",
+            "kind": "axle_group",
+            "x_cm": 310.0,
+            "steering": false,
+            "driven": true,
+            "axle_count": 1,
+            "axle_spacing_cm": null,
+            "air_suspension": null,
+            "twin_tyres": null,
+            "liftable": false,
+            "max_load_kg": 5200.0,
+            "min_load_kg": 0.0,
+            "min_load_fraction": null,
+            "tare_load_kg": null
+          }
+        ],
+        "operating_masses": [],
+        "load_curve": null,
+        "track_width_cm": null,
+        "floor": {
+          "max_load_kg_per_m2": null,
+          "max_forklift_axle_load_kg": null,
+          "material": null,
+          "friction_coefficient": null,
+          "floor_height_above_ground_cm": null
+        },
+        "equipment": {
+          "lashing_points": [],
+          "has_rails": false,
+          "locking_bar_count": 0,
+          "has_double_deck": false,
+          "tail_lift_capacity_kg": null,
+          "body_certification": "unknown",
+          "certificate_conditions": null,
+          "headboard_strength_n": null,
+          "side_wall_strength_n": null,
+          "rear_wall_strength_n": null
+        },
+        "zones": [],
+        "atp_class": null,
+        "body_temperature_min_c": null,
+        "body_temperature_max_c": null,
+        "archived": false
+      }
+    }
+  ],
+  "articles": [
+    {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "archived": false,
+      "article": {
+        "reference": "KE-110",
+        "designation": "Drinks, Euro pallet",
+        "shape": {
+          "kind": "box",
+          "size": {
+            "length_cm": 120.0,
+            "width_cm": 80.0,
+            "height_cm": 125.0
+          }
+        },
+        "dimensions_source": "declared",
+        "gross_mass_kg": 480.0,
+        "mass_source": "declared",
+        "mass_low_kg": null,
+        "photos": [],
+        "contents": {
+          "categories": [],
+          "fragility": "none",
+          "moisture_sensitive": null,
+          "emits_odour": false,
+          "odour_sensitive": false,
+          "soiling": false,
+          "temperature_min_c": null,
+          "temperature_max_c": null
+        },
+        "packaging": {
+          "type": "unknown",
+          "flute": null,
+          "bct_n": null,
+          "ect_n_per_cm": null,
+          "board_thickness_cm": null
+        },
+        "orientation": {
+          "this_side_up": false,
+          "allowed": null
+        },
+        "stacking": {
+          "may_rest_on_others": null,
+          "nothing_on_top": null,
+          "max_levels": null,
+          "max_load_on_top_kg": null
+        },
+        "underside_material": null,
+        "center_of_gravity": null,
+        "handling_points": [],
+        "lashing_points": [],
+        "dangerous_goods": null,
+        "handling_overrides": null
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "archived": false,
+      "article": {
+        "reference": "BK-12",
+        "designation": "Books",
+        "shape": {
+          "kind": "box",
+          "size": {
+            "length_cm": 60.0,
+            "width_cm": 40.0,
+            "height_cm": 35.0
+          }
+        },
+        "dimensions_source": "declared",
+        "gross_mass_kg": 50.4,
+        "mass_source": "estimated",
+        "mass_low_kg": 8.4,
+        "photos": [],
+        "contents": {
+          "categories": [],
+          "fragility": "low",
+          "moisture_sensitive": null,
+          "emits_odour": false,
+          "odour_sensitive": false,
+          "soiling": false,
+          "temperature_min_c": null,
+          "temperature_max_c": null
+        },
+        "packaging": {
+          "type": "unknown",
+          "flute": null,
+          "bct_n": null,
+          "ect_n_per_cm": null,
+          "board_thickness_cm": null
+        },
+        "orientation": {
+          "this_side_up": false,
+          "allowed": null
+        },
+        "stacking": {
+          "may_rest_on_others": null,
+          "nothing_on_top": null,
+          "max_levels": null,
+          "max_load_on_top_kg": null
+        },
+        "underside_material": null,
+        "center_of_gravity": null,
+        "handling_points": [],
+        "lashing_points": [],
+        "dangerous_goods": null,
+        "handling_overrides": null
+      }
+    }
+  ],
+  "lists": [
+    {
+      "id": "00000000-0000-4000-8000-000000000401",
+      "load_list": {
+        "name": "Tour 118",
+        "stops": [
+          {
+            "id": "Market",
+            "sequence": 1,
+            "name": null
+          },
+          {
+            "id": "Riverside",
+            "sequence": 2,
+            "name": null
+          }
+        ],
+        "lines": [
+          {
+            "id": "L2",
+            "article": {
+              "reference": "L2",
+              "designation": "Drinks, Euro pallet",
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 120.0,
+                  "width_cm": 80.0,
+                  "height_cm": 125.0
+                }
+              },
+              "dimensions_source": "declared",
+              "gross_mass_kg": 480.0,
+              "mass_source": "declared",
+              "mass_low_kg": null,
+              "photos": [],
+              "contents": {
+                "categories": [],
+                "fragility": "none",
+                "moisture_sensitive": null,
+                "emits_odour": false,
+                "odour_sensitive": false,
+                "soiling": false,
+                "temperature_min_c": null,
+                "temperature_max_c": null
+              },
+              "packaging": {
+                "type": "unknown",
+                "flute": null,
+                "bct_n": null,
+                "ect_n_per_cm": null,
+                "board_thickness_cm": null
+              },
+              "orientation": {
+                "this_side_up": false,
+                "allowed": null
+              },
+              "stacking": {
+                "may_rest_on_others": null,
+                "nothing_on_top": null,
+                "max_levels": null,
+                "max_load_on_top_kg": null
+              },
+              "underside_material": null,
+              "center_of_gravity": null,
+              "handling_points": [],
+              "lashing_points": [],
+              "dangerous_goods": null,
+              "handling_overrides": null
+            },
+            "quantity": 3,
+            "stop_id": "Market",
+            "group": null,
+            "priority": "mandatory",
+            "value": null,
+            "position_wishes": [],
+            "remarks": null,
+            "dismantled_parts": null
+          },
+          {
+            "id": "L3",
+            "article": {
+              "reference": "L3",
+              "designation": "Cable drum",
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 80.0,
+                  "width_cm": 80.0,
+                  "height_cm": 60.0
+                }
+              },
+              "dimensions_source": "declared",
+              "gross_mass_kg": 145.5,
+              "mass_source": "declared",
+              "mass_low_kg": null,
+              "photos": [],
+              "contents": {
+                "categories": [],
+                "fragility": "low",
+                "moisture_sensitive": null,
+                "emits_odour": false,
+                "odour_sensitive": false,
+                "soiling": false,
+                "temperature_min_c": null,
+                "temperature_max_c": null
+              },
+              "packaging": {
+                "type": "unknown",
+                "flute": null,
+                "bct_n": null,
+                "ect_n_per_cm": null,
+                "board_thickness_cm": null
+              },
+              "orientation": {
+                "this_side_up": false,
+                "allowed": null
+              },
+              "stacking": {
+                "may_rest_on_others": null,
+                "nothing_on_top": null,
+                "max_levels": null,
+                "max_load_on_top_kg": null
+              },
+              "underside_material": null,
+              "center_of_gravity": null,
+              "handling_points": [],
+              "lashing_points": [],
+              "dangerous_goods": null,
+              "handling_overrides": null
+            },
+            "quantity": 2,
+            "stop_id": "Market",
+            "group": null,
+            "priority": "mandatory",
+            "value": null,
+            "position_wishes": [],
+            "remarks": null,
+            "dismantled_parts": null
+          },
+          {
+            "id": "L4",
+            "article": {
+              "reference": "L4",
+              "designation": "Window frames",
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 210.0,
+                  "width_cm": 80.0,
+                  "height_cm": 150.0
+                }
+              },
+              "dimensions_source": "declared",
+              "gross_mass_kg": 260.0,
+              "mass_source": "declared",
+              "mass_low_kg": null,
+              "photos": [],
+              "contents": {
+                "categories": [],
+                "fragility": "medium",
+                "moisture_sensitive": null,
+                "emits_odour": false,
+                "odour_sensitive": false,
+                "soiling": false,
+                "temperature_min_c": null,
+                "temperature_max_c": null
+              },
+              "packaging": {
+                "type": "unknown",
+                "flute": null,
+                "bct_n": null,
+                "ect_n_per_cm": null,
+                "board_thickness_cm": null
+              },
+              "orientation": {
+                "this_side_up": false,
+                "allowed": null
+              },
+              "stacking": {
+                "may_rest_on_others": null,
+                "nothing_on_top": null,
+                "max_levels": null,
+                "max_load_on_top_kg": null
+              },
+              "underside_material": null,
+              "center_of_gravity": null,
+              "handling_points": [],
+              "lashing_points": [],
+              "dangerous_goods": null,
+              "handling_overrides": null
+            },
+            "quantity": 1,
+            "stop_id": "Riverside",
+            "group": null,
+            "priority": "mandatory",
+            "value": null,
+            "position_wishes": [],
+            "remarks": null,
+            "dismantled_parts": null
+          },
+          {
+            "id": "L5",
+            "article": {
+              "reference": "L5",
+              "designation": "Fittings, crate",
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 60.0,
+                  "width_cm": 40.0,
+                  "height_cm": 30.0
+                }
+              },
+              "dimensions_source": "declared",
+              "gross_mass_kg": 35.0,
+              "mass_source": "declared",
+              "mass_low_kg": null,
+              "photos": [],
+              "contents": {
+                "categories": [],
+                "fragility": "none",
+                "moisture_sensitive": null,
+                "emits_odour": false,
+                "odour_sensitive": false,
+                "soiling": false,
+                "temperature_min_c": null,
+                "temperature_max_c": null
+              },
+              "packaging": {
+                "type": "unknown",
+                "flute": null,
+                "bct_n": null,
+                "ect_n_per_cm": null,
+                "board_thickness_cm": null
+              },
+              "orientation": {
+                "this_side_up": false,
+                "allowed": null
+              },
+              "stacking": {
+                "may_rest_on_others": null,
+                "nothing_on_top": null,
+                "max_levels": null,
+                "max_load_on_top_kg": null
+              },
+              "underside_material": null,
+              "center_of_gravity": null,
+              "handling_points": [],
+              "lashing_points": [],
+              "dangerous_goods": null,
+              "handling_overrides": null
+            },
+            "quantity": 4,
+            "stop_id": "Riverside",
+            "group": null,
+            "priority": "mandatory",
+            "value": null,
+            "position_wishes": [],
+            "remarks": null,
+            "dismantled_parts": null
+          }
+        ]
+      },
+      "findings": []
+    }
+  ],
+  "files": {
+    "tour": {
+      "content": "designation;quantity;length_cm;width_cm;height_cm;gross_mass_kg;fragility;stop;stop_sequence\nDrinks, Euro pallet;3;120;80;125;480;none;Market;1\nCable drum;2;80;80;60;145,5;low;Market;1\nWindow frames;1;210;80;150;260;medium;Riverside;2\nFittings, crate;4;60;40;30;35;none;Riverside;2\n",
+      "answer": {
+        "load_list": {
+          "name": "Imported list",
+          "stops": [
+            {
+              "id": "Market",
+              "sequence": 1,
+              "name": null
+            },
+            {
+              "id": "Riverside",
+              "sequence": 2,
+              "name": null
+            }
+          ],
+          "lines": [
+            {
+              "id": "L2",
+              "article": {
+                "reference": "L2",
+                "designation": "Drinks, Euro pallet",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 120.0,
+                    "width_cm": 80.0,
+                    "height_cm": 125.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 480.0,
+                "mass_source": "declared",
+                "mass_low_kg": null,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "none",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 3,
+              "stop_id": "Market",
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            },
+            {
+              "id": "L3",
+              "article": {
+                "reference": "L3",
+                "designation": "Cable drum",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 80.0,
+                    "width_cm": 80.0,
+                    "height_cm": 60.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 145.5,
+                "mass_source": "declared",
+                "mass_low_kg": null,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "low",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 2,
+              "stop_id": "Market",
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            },
+            {
+              "id": "L4",
+              "article": {
+                "reference": "L4",
+                "designation": "Window frames",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 210.0,
+                    "width_cm": 80.0,
+                    "height_cm": 150.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 260.0,
+                "mass_source": "declared",
+                "mass_low_kg": null,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "medium",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 1,
+              "stop_id": "Riverside",
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            },
+            {
+              "id": "L5",
+              "article": {
+                "reference": "L5",
+                "designation": "Fittings, crate",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 60.0,
+                    "width_cm": 40.0,
+                    "height_cm": 30.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 35.0,
+                "mass_source": "declared",
+                "mass_low_kg": null,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "none",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 4,
+              "stop_id": "Riverside",
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            }
+          ]
+        },
+        "excluded": [],
+        "incomplete": [],
+        "findings": []
+      }
+    },
+    "removal": {
+      "content": "designation;quantity;length_cm;width_cm;height_cm;gross_mass_kg;fragility\nWashing machine;1;;;;70;medium\nBooks;12;60;40;35;;low\nToolbox;1;4;3;3;12;\n",
+      "answer": {
+        "load_list": {
+          "name": "Imported list",
+          "stops": [],
+          "lines": [
+            {
+              "id": "L3",
+              "article": {
+                "reference": "L3",
+                "designation": "Books",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 60.0,
+                    "width_cm": 40.0,
+                    "height_cm": 35.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 50.4,
+                "mass_source": "estimated",
+                "mass_low_kg": 8.4,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "low",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 12,
+              "stop_id": null,
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            },
+            {
+              "id": "L4",
+              "article": {
+                "reference": "L4",
+                "designation": "Toolbox",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 4.0,
+                    "width_cm": 3.0,
+                    "height_cm": 3.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 12.0,
+                "mass_source": "declared",
+                "mass_low_kg": null,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": null,
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 1,
+              "stop_id": null,
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            }
+          ]
+        },
+        "excluded": [
+          {
+            "line_id": "L2",
+            "designation": "Washing machine",
+            "quantity": 1,
+            "priority": "mandatory",
+            "reason": "missing_data",
+            "detail": "Washing machine: dimensions missing; measure the item by photo or enter them"
+          }
+        ],
+        "incomplete": [
+          {
+            "id": "L2",
+            "designation": "Washing machine",
+            "reference": null,
+            "quantity": 1,
+            "length_cm": null,
+            "width_cm": null,
+            "height_cm": null,
+            "dimensions_source": "declared",
+            "gross_mass_kg": 70.0,
+            "mass_source": "declared",
+            "categories": [],
+            "fragility": "medium",
+            "stop_id": null,
+            "group": null,
+            "priority": "mandatory",
+            "remarks": null
+          }
+        ],
+        "findings": [
+          {
+            "code": "missing_dimensions",
+            "severity": "blocking",
+            "line_id": "L2",
+            "message": "Washing machine: dimensions missing; measure the item by photo or enter them"
+          },
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight estimated at 8.4 to 50.4 kg from the typical density of its content"
+          },
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight is estimated"
+          },
+          {
+            "code": "suspicious_density",
+            "severity": "warning",
+            "line_id": "L4",
+            "message": "Toolbox: density 333333.3 kg/m³ is implausible; check weight and dimensions"
+          },
+          {
+            "code": "unknown_fragility",
+            "severity": "warning",
+            "line_id": "L4",
+            "message": "Toolbox: fragility unknown; stacking is limited as a precaution"
+          }
+        ]
+      }
+    },
+    "wrong": {
+      "content": "designation;quantity;length_cm;width_cm;height_cm;gross_mass_kg\nWashing machine;one;60;60;85;70\nPiano;1;150;60;1.234;220\n",
+      "details": [
+        {
+          "path": "rows.2.quantity",
+          "message": "Input should be a valid integer",
+          "type": "import"
+        },
+        {
+          "path": "rows.3.height_cm",
+          "message": "ambiguous number: a thousands separator or a decimal? Write 1234 or 1.5",
+          "type": "import"
+        }
+      ]
+    }
+  },
+  "exchanges": [
+    {
+      "path": "/v1/load-lists/check",
+      "lines": ["L2", "L3", "L4", "L5"],
+      "answer": {
+        "findings": []
+      }
+    },
+    {
+      "path": "/v1/load-lists/complete",
+      "lines": ["L2", "L3"],
+      "answer": {
+        "load_list": {
+          "name": "-",
+          "stops": [],
+          "lines": [
+            {
+              "id": "L3",
+              "article": {
+                "reference": "L3",
+                "designation": "Books",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 60.0,
+                    "width_cm": 40.0,
+                    "height_cm": 35.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 50.4,
+                "mass_source": "estimated",
+                "mass_low_kg": 8.4,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "low",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 12,
+              "stop_id": null,
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            }
+          ]
+        },
+        "excluded": [
+          {
+            "line_id": "L2",
+            "designation": "Washing machine",
+            "quantity": 1,
+            "priority": "mandatory",
+            "reason": "missing_data",
+            "detail": "Washing machine: dimensions missing; measure the item by photo or enter them"
+          }
+        ],
+        "incomplete": [
+          {
+            "id": "L2",
+            "designation": "Washing machine",
+            "reference": null,
+            "quantity": 1,
+            "length_cm": null,
+            "width_cm": null,
+            "height_cm": null,
+            "dimensions_source": "declared",
+            "gross_mass_kg": 70.0,
+            "mass_source": "declared",
+            "categories": [],
+            "fragility": "medium",
+            "stop_id": null,
+            "group": null,
+            "priority": "mandatory",
+            "remarks": null
+          }
+        ],
+        "findings": [
+          {
+            "code": "missing_dimensions",
+            "severity": "blocking",
+            "line_id": "L2",
+            "message": "Washing machine: dimensions missing; measure the item by photo or enter them"
+          },
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight estimated at 8.4 to 50.4 kg from the typical density of its content"
+          },
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight is estimated"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/v1/load-lists/check",
+      "lines": ["L3", "L4"],
+      "answer": {
+        "findings": [
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight is estimated"
+          },
+          {
+            "code": "suspicious_density",
+            "severity": "warning",
+            "line_id": "L4",
+            "message": "Toolbox: density 333333.3 kg/m³ is implausible; check weight and dimensions"
+          },
+          {
+            "code": "unknown_fragility",
+            "severity": "warning",
+            "line_id": "L4",
+            "message": "Toolbox: fragility unknown; stacking is limited as a precaution"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/v1/load-lists/complete",
+      "lines": ["L3"],
+      "answer": {
+        "load_list": {
+          "name": "-",
+          "stops": [],
+          "lines": [
+            {
+              "id": "L3",
+              "article": {
+                "reference": "L3",
+                "designation": "Books",
+                "shape": {
+                  "kind": "box",
+                  "size": {
+                    "length_cm": 60.0,
+                    "width_cm": 40.0,
+                    "height_cm": 35.0
+                  }
+                },
+                "dimensions_source": "declared",
+                "gross_mass_kg": 50.4,
+                "mass_source": "estimated",
+                "mass_low_kg": 8.4,
+                "photos": [],
+                "contents": {
+                  "categories": [],
+                  "fragility": "low",
+                  "moisture_sensitive": null,
+                  "emits_odour": false,
+                  "odour_sensitive": false,
+                  "soiling": false,
+                  "temperature_min_c": null,
+                  "temperature_max_c": null
+                },
+                "packaging": {
+                  "type": "unknown",
+                  "flute": null,
+                  "bct_n": null,
+                  "ect_n_per_cm": null,
+                  "board_thickness_cm": null
+                },
+                "orientation": {
+                  "this_side_up": false,
+                  "allowed": null
+                },
+                "stacking": {
+                  "may_rest_on_others": null,
+                  "nothing_on_top": null,
+                  "max_levels": null,
+                  "max_load_on_top_kg": null
+                },
+                "underside_material": null,
+                "center_of_gravity": null,
+                "handling_points": [],
+                "lashing_points": [],
+                "dangerous_goods": null,
+                "handling_overrides": null
+              },
+              "quantity": 12,
+              "stop_id": null,
+              "group": null,
+              "priority": "mandatory",
+              "value": null,
+              "position_wishes": [],
+              "remarks": null,
+              "dismantled_parts": null
+            }
+          ]
+        },
+        "excluded": [],
+        "incomplete": [],
+        "findings": [
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight estimated at 8.4 to 50.4 kg from the typical density of its content"
+          },
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight is estimated"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/v1/load-lists/check",
+      "lines": ["L2", "L3", "L4"],
+      "answer": {
+        "findings": [
+          {
+            "code": "estimated_mass",
+            "severity": "warning",
+            "line_id": "L3",
+            "message": "Books: weight is estimated"
+          },
+          {
+            "code": "suspicious_density",
+            "severity": "warning",
+            "line_id": "L4",
+            "message": "Toolbox: density 333333.3 kg/m³ is implausible; check weight and dimensions"
+          },
+          {
+            "code": "unknown_fragility",
+            "severity": "warning",
+            "line_id": "L4",
+            "message": "Toolbox: fragility unknown; stacking is limited as a precaution"
+          }
+        ]
+      }
+    }
+  ]
+}

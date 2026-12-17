@@ -4,11 +4,16 @@ import { useId, type ComponentProps } from "react";
 
 import { cn } from "../../lib/utils";
 import { choiceRowClass } from "./choice-row";
+import { FieldNotes, noteIds } from "./field-notes";
 
 /** Props of {@link Checkbox}. */
 export type CheckboxProps = Omit<ComponentProps<typeof Primitive.Root>, "children" | "id"> & {
   /** Visible label; the whole 44 px row toggles the box. */
   label: string;
+  /** What the choice means. */
+  hint?: string | undefined;
+  /** What is wrong, e.g. a confirmation that is missing. */
+  error?: string | undefined;
 };
 
 /**
@@ -18,15 +23,17 @@ export type CheckboxProps = Omit<ComponentProps<typeof Primitive.Root>, "childre
  * @param props - Label and Radix checkbox props.
  * @returns The labelled checkbox.
  */
-export function Checkbox({ label, className, ...props }: CheckboxProps) {
+export function Checkbox({ label, hint, error, className, ...props }: CheckboxProps) {
   const id = useId();
-  return (
+  const box = (
     <label htmlFor={id} className={choiceRowClass}>
       <Primitive.Root
         id={id}
+        aria-describedby={noteIds({ id, hint, error })}
+        aria-invalid={error ? true : undefined}
         className={cn(
           "group focus-ring grid size-5 shrink-0 place-items-center rounded-sm border border-input " +
-            "bg-surface disabled:cursor-not-allowed disabled:opacity-50 " +
+            "bg-surface aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-50 " +
             "data-[state=checked]:border-primary data-[state=checked]:bg-primary " +
             "data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary",
           className,
@@ -48,5 +55,13 @@ export function Checkbox({ label, className, ...props }: CheckboxProps) {
       </Primitive.Root>
       {label}
     </label>
+  );
+  return hint || error ? (
+    <div className="space-y-1">
+      {box}
+      <FieldNotes id={id} hint={hint} error={error} />
+    </div>
+  ) : (
+    box
   );
 }

@@ -7,6 +7,7 @@ import { useStore } from "zustand";
 
 import type { ApiClient } from "../api/client";
 import type { Preferences, PreferencesStore } from "../stores/preferences";
+import type { Session, SessionStore } from "../stores/session";
 import type { Workspace, WorkspaceStore } from "../stores/workspace";
 
 /** Services available to every component. */
@@ -15,6 +16,8 @@ export interface Services {
   preferences: PreferencesStore;
   /** Arrangement of the plan workspace. */
   workspace: WorkspaceStore;
+  /** Who is signed in. */
+  session: SessionStore;
   /** The typed API client. */
   api: ApiClient;
 }
@@ -69,4 +72,14 @@ export function usePreferences<T>(selector: (preferences: Preferences) => T): T 
  */
 export function useWorkspace<T>(selector: (workspace: Workspace) => T): T {
   return useStore(useServices().workspace, selector);
+}
+
+/**
+ * Select a value from the session.
+ *
+ * @param selector - Picks the value, e.g. `(s) => s.status`.
+ * @returns The selected value; the component re-renders when it changes.
+ */
+export function useSession<T>(selector: (session: Session) => T): T {
+  return useStore(useServices().session, selector);
 }

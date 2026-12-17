@@ -2,6 +2,8 @@ import { X } from "lucide-react";
 import { Dialog as Primitive } from "radix-ui";
 import { useRef, type ReactElement, type ReactNode } from "react";
 
+import { cn } from "../../lib/utils";
+
 /** Props of {@link Dialog}. */
 export interface DialogProps {
   /** The button that opens the dialog; leave it out when `open` is controlled. */
@@ -10,6 +12,10 @@ export interface DialogProps {
   open?: boolean;
   /** Called when the dialog opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** `lg` for a form with fields side by side. */
+  size?: "md" | "lg";
+  /** CSS selector of the control that gets the focus first; the first control by default. */
+  initialFocus?: string;
   /** Title: the question or the task. */
   title: string;
   /** Consequence or instruction, read out with the title. */
@@ -34,6 +40,8 @@ export const DialogClose = Primitive.Close;
  */
 export function Dialog(props: DialogProps) {
   const { trigger, open, onOpenChange, title, description, closeLabel, children, actions } = props;
+  const { size = "md", initialFocus } = props;
+  const content = useRef<HTMLDivElement>(null);
   const focusedBefore = useRef<Element | null>(null);
   return (
     <Primitive.Root
@@ -44,8 +52,14 @@ export function Dialog(props: DialogProps) {
       <Primitive.Portal>
         <Primitive.Overlay className="fixed inset-0 z-(--layer-overlay) animate-fade-in bg-overlay" />
         <Primitive.Content
-          onOpenAutoFocus={() => {
+          ref={content}
+          onOpenAutoFocus={(event) => {
             focusedBefore.current = document.activeElement;
+            const first = initialFocus && content.current?.querySelector(initialFocus);
+            if (first instanceof HTMLElement) {
+              event.preventDefault();
+              first.focus();
+            }
           }}
           onCloseAutoFocus={(event) => {
             // Radix returns the focus to the trigger; without one it would be lost.
@@ -54,12 +68,13 @@ export function Dialog(props: DialogProps) {
               focusedBefore.current.focus();
             }
           }}
-          className={
+          className={cn(
             "fixed top-1/2 left-1/2 z-(--layer-dialog) max-h-[calc(100dvh-2rem)] " +
-            "w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 animate-pop-in " +
-            "flex flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-6 " +
-            "text-surface-foreground shadow-md"
-          }
+              "w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 animate-pop-in " +
+              "flex flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-6 " +
+              "text-surface-foreground shadow-md",
+            size === "lg" ? "max-w-3xl" : "max-w-lg",
+          )}
         >
           <div className="space-y-2 pr-10">
             <Primitive.Title className="text-lg font-semibold">{title}</Primitive.Title>

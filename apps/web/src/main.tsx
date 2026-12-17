@@ -8,6 +8,7 @@ import { AppProviders, createQueryClient } from "./app/AppProviders";
 import { ROUTES } from "./app/routes";
 import { createI18n, initialLanguage } from "./i18n";
 import { browserStorage, createPreferences, storedLanguage } from "./stores/preferences";
+import { createSession } from "./stores/session";
 import { createWorkspace } from "./stores/workspace";
 import "./styles/index.css";
 
@@ -17,11 +18,19 @@ if (rootElement === null) {
 }
 
 const language = initialLanguage(storedLanguage(browserStorage()), navigator.languages);
+const session = createSession();
 const services = {
   preferences: createPreferences(language),
   workspace: createWorkspace(),
+  session,
   // The API is served under /api by the web server (VITE_API_URL overrides it in development).
-  api: createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? "/api" }),
+  api: createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL ?? "/api",
+    token: () => session.getState().token,
+    onRefused: (token) => {
+      session.getState().expire(token);
+    },
+  }),
 };
 
 createRoot(rootElement).render(

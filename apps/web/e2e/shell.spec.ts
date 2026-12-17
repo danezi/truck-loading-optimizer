@@ -2,10 +2,10 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from "@playwright/test";
 
-import { openPlan, serve } from "./server.ts";
+import { DATA, open, openPlan, serve, signIn } from "./server.ts";
 
 const CONTROLS =
-  "button, a[href], input, select, summary, [role=tab], [role=option], [role=separator][tabindex]";
+  "button, a[href], input:not([aria-hidden=true]), select, textarea, summary, [role=tab], [role=option], [role=separator][tabindex]";
 
 // The skip link is off the screen until it has the focus; everything else counts.
 async function smallTargets(page: Page): Promise<string[]> {
@@ -20,12 +20,24 @@ async function smallTargets(page: Page): Promise<string[]> {
   );
   const small: string[] = [];
   for (const control of await page.locator(CONTROLS).all()) {
-    const box = (await control.isVisible()) ? await control.boundingBox() : null;
+    // A small control reacts to a tap anywhere on the label around it.
+    const label = control.locator("xpath=ancestor::label");
+    const target = (await label.count()) > 0 ? label.first() : control;
+    const box = (await control.isVisible()) ? await target.boundingBox() : null;
     if (box !== null && Math.min(box.width, box.height) < 44) {
       small.push(`${await control.ariaSnapshot()}: ${String(box.width)} x ${String(box.height)}`);
     }
   }
   return small;
+}
+
+// Every target is large enough and the page does not scroll sideways.
+async function fits(page: Page): Promise<void> {
+  expect(await smallTargets(page)).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, page.url()).toBe(0);
 }
 
 test.describe("[ER-04] keyboard", () => {
@@ -54,14 +66,14 @@ test.describe("[ER-04] keyboard", () => {
     await serve(page);
     await openPlan(page);
     // The first stop of the page is the way past the top bar.
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+    const skip = page.getByRole("link", { name: "Skip to the content" });
+    await skip.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("main")).toBeFocused();
 
     // Every control is reached with Tab, in reading order, and shows the focus.
-    await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Tour 118" })).toBeVisible();
+    await skip.focus();
+    await page.keyboard.press("Shift+Tab");
     const reached: string[] = [];
     for (let i = 0; i < 40; i += 1) {
       await page.keyboard.press("Tab");
@@ -82,8 +94,10 @@ test.describe("[ER-04] keyboard", () => {
     const inOrder = [
       "Skip to the content",
       "Load plans",
+      "Load lists",
+      "Settings",
       "Search or run a command",
-      "Load list",
+      "Sign out",
       "Drinks, Euro pallet",
       "Hide the load list",
       "Width of the load list",
@@ -110,7 +124,7 @@ test.describe("[ER-04] keyboard", () => {
 
 test("[ER-04] the keyboard focus is never lost", async ({ page }) => {
   await serve(page);
-  await page.goto("/");
+  await open(page, "/");
   const main = page.getByRole("main");
 
   // From the list into a plan: the focus waits at the content, also when the plan arrives.
@@ -128,7 +142,7 @@ test("[ER-04] the keyboard focus is never lost", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Show the load list" })).toBeFocused();
 
   // A command to another page that keeps the button the palette was opened with.
-  await page.goto("/");
+  await open(page, "/");
   await page.getByRole("button", { name: "Search or run a command" }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.type("settings");
@@ -153,6 +167,7 @@ test("panels are resized by dragging and keep their width after a reload", async
   await page.mouse.up();
   await expect(list).toHaveCSS("width", "360px");
   await page.reload();
+  await signIn(page);
   await expect(list).toHaveCSS("width", "360px");
 });
 
@@ -172,21 +187,53 @@ for (const [device, viewport] of Object.entries({
       if (part !== null) {
         await page.getByRole("tab", { name: part }).click();
       }
-      expect(await smallTargets(page)).toEqual([]);
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow).toBe(0);
+      await fits(page);
     }
     await page.keyboard.press("Control+k");
     await expect(page.getByRole("listbox")).toBeVisible();
     expect(await smallTargets(page)).toEqual([]);
   });
+
+  test(`[ER-01] the forms have large targets and nothing is cut off (${device})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await serve(page);
+    await page.goto("/lists/new");
+    await fits(page); // the sign-in form
+    await signIn(page);
+    await page.getByRole("button", { name: "Import a file" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await fits(page);
+    await page.getByLabel("CSV or Excel file").setInputFiles({
+      name: "removal.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(DATA.files.removal.content),
+    });
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Check the data" })).toBeVisible();
+    await fits(page);
+    await page.getByRole("button", { name: "Enter the size: Washing machine" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await fits(page);
+    for (const path of [
+      "/fleet",
+      "/fleet/new",
+      "/fleet/new?model=container-20-gp",
+      "/articles/new",
+    ]) {
+      await open(page, path);
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+      await fits(page);
+    }
+  });
 }
 
 test("the offline state says so and recovers by itself when asked again", async ({ page }) => {
+  await serve(page);
+  await open(page, "/lists");
   await serve(page, { offline: true });
-  await page.goto("/");
+  await page.getByRole("link", { name: "Load plans", exact: true }).click();
   await expect(page.getByRole("heading", { name: "No connection to the server" })).toBeVisible();
   await serve(page);
   await page.getByRole("button", { name: "Try again" }).click();

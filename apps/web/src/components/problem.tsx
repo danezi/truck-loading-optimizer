@@ -1,4 +1,4 @@
-import { CircleX, CloudOff, LockKeyhole, SearchX, type LucideIcon } from "lucide-react";
+import { CircleX, CloudOff, SearchX, type LucideIcon } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -9,7 +9,6 @@ import { Button } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
 
 const ICONS: Readonly<Record<ProblemKind, LucideIcon>> = {
-  signIn: LockKeyhole,
   notFound: SearchX,
   offline: CloudOff,
   failed: CircleX,
@@ -86,7 +85,7 @@ export function Problem({ error, onRetry, retrying }: ProblemProps) {
         icon={ICONS[kind]}
         title={t(`problem.${kind}Title`)}
         body={t(`problem.${kind}Body`)}
-        // Asking again changes nothing when signed out or when there is no such plan.
+        // Asking again changes nothing when there is no such record.
         {...(kind === "offline" || kind === "failed"
           ? {
               action: (

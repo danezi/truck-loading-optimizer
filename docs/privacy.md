@@ -50,7 +50,9 @@ lack this standard feature; current browsers never load it.
 The web app keeps three display preferences in the browser's local storage under
 `tlo.preferences`: language, unit system (metric or imperial) and theme. They are not personal
 data, are never sent to the server and disappear with the browser's site data; as strictly
-necessary preference storage they need no consent banner. The session token is held in memory
+necessary preference storage they need no consent banner. After signing in, the number of the company
+is kept under `tlo.company` so that nobody has to type it again; it identifies no person. The user
+name and the password are never stored. The session token is held in memory
 only, never in local or session storage. Fonts and icons are bundled with the app, so the browser
 makes no request to a third party (see [assets](assets.md)).
 

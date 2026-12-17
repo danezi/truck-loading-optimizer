@@ -5,6 +5,7 @@ import { Alert } from "./alert";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Card } from "./card";
+import { Disclosure } from "./disclosure";
 import { EmptyState } from "./empty-state";
 import { Progress } from "./progress";
 import { Skeleton } from "./skeleton";
@@ -14,7 +15,7 @@ import { Stat } from "./stat";
 const meta: Meta = {
   title: "Components/Feedback",
   component: Alert,
-  subcomponents: { Badge, Progress, Skeleton, EmptyState, Stat },
+  subcomponents: { Badge, Disclosure, Progress, Skeleton, EmptyState, Stat },
 };
 export default meta;
 
@@ -112,5 +113,12 @@ export const KeyFigures: Story = {
         status={<Badge tone="warning">Near limit: 99.8 %</Badge>}
       />
     </Card>
+  ),
+};
+export const Details: Story = {
+  render: () => (
+    <Disclosure summary="All values with their sources">
+      <p className="text-muted-foreground">Inner length: 589 cm, not verified.</p>
+    </Disclosure>
   ),
 };

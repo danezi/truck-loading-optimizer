@@ -7,8 +7,10 @@ import { AppProviders, createQueryClient } from "../app/AppProviders";
 import { ROUTES } from "../app/routes";
 import { createI18n, type Language } from "../i18n";
 import { createPreferences } from "../stores/preferences";
+import { createSession, type Account } from "../stores/session";
 import { createWorkspace } from "../stores/workspace";
 import { json, server } from "./plans";
+import { ADMIN } from "./account";
 
 /** Options of {@link renderApp}. */
 export interface RenderAppOptions {
@@ -18,6 +20,8 @@ export interface RenderAppOptions {
   language?: Language;
   /** Answers of the stub server. */
   fetch?: typeof globalThis.fetch;
+  /** Who is signed in: an administrator unless said otherwise, `null` for nobody. */
+  account?: Account | null;
 }
 
 // Nothing but `/health`, and an empty list of plans.
@@ -31,10 +35,23 @@ export const healthyFetch = server({ "/v1/plans": () => json([]) });
  */
 export function renderApp(options: RenderAppOptions = {}) {
   const language = options.language ?? "en";
+  const session = createSession();
+  const account = options.account === undefined ? ADMIN : options.account;
+  if (account !== null) {
+    session.getState().start("token-1", account);
+  }
   const services = {
     preferences: createPreferences(language),
     workspace: createWorkspace(),
-    api: createApiClient({ baseUrl: "http://api.test", fetch: options.fetch ?? healthyFetch }),
+    session,
+    api: createApiClient({
+      baseUrl: "http://api.test",
+      fetch: options.fetch ?? healthyFetch,
+      token: () => session.getState().token,
+      onRefused: (token) => {
+        session.getState().expire(token);
+      },
+    }),
   };
   const router = createMemoryRouter(ROUTES, { initialEntries: [options.path ?? "/"] });
   const queryClient = createQueryClient();

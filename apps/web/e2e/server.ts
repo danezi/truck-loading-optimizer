@@ -1,12 +1,30 @@
-/** Answers of a stub API for the end-to-end tests: the real plan of the unit tests' fixture. */
+/** Answers of a stub API for the end-to-end tests: the fixtures of the unit tests. */
 import { readFileSync } from "node:fs";
 
 import { expect, type Page } from "@playwright/test";
 
+import { masterDataAnswer, type MasterData } from "../src/test/master-data.ts";
+
+const read = (name: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../src/test/fixtures/${name}.json`, import.meta.url), "utf-8"));
+
 /** The plan answer written by tools/web/plan_fixture.py. */
-export const PLAN = JSON.parse(
-  readFileSync(new URL("../src/test/fixtures/plan.json", import.meta.url), "utf-8"),
-) as { id: string; status: string; figures: { units_loaded: number } };
+export const PLAN = read("plan") as {
+  id: string;
+  status: string;
+  figures: { units_loaded: number };
+};
+
+/** Vehicles, articles, lists and files written by tools/web/master_data_fixture.py. */
+export const DATA = read("master-data") as MasterData;
+
+/** Who signs in, with the only password the stub accepts. */
+export const USER = {
+  company: "00000000-0000-4000-8000-0000000000c0",
+  login: "planner",
+  password: "correct horse battery staple",
+};
+const TOKEN = "token-of-the-end-to-end-tests";
 
 const LIST = [
   {
@@ -20,28 +38,96 @@ const LIST = [
   },
 ];
 
-/** Answer the app's API calls without a server; with `offline` no call gets an answer. */
-export async function serve(page: Page, { offline = false } = {}): Promise<void> {
-  const answers: Record<string, unknown> = {
-    "/api/health": { status: "ok", version: "1.0.0", components: [] },
-    "/api/v1/plans": LIST,
-    [`/api/v1/plans/${PLAN.id}`]: PLAN,
+interface Answer {
+  status: number;
+  body: unknown;
+}
+const error = (status: number, code: string): Answer => ({
+  status,
+  body: { error: { code, message: code, details: [] } },
+});
+
+// Signing in and out; `undefined` for any other address.
+function session(method: string, path: string, body: string): Answer | undefined {
+  if (path === "/v1/auth/logout") {
+    return { status: 204, body: undefined };
+  }
+  if (path === "/v1/auth/me") {
+    const roles = [{ role: "admin", site_id: null }];
+    return { status: 200, body: { user_id: USER.company, tenant_id: USER.company, roles } };
+  }
+  if (`${method} ${path}` !== "POST /v1/auth/login") {
+    return undefined;
+  }
+  const { tenant, login, password } = JSON.parse(body) as Record<string, string>;
+  return tenant === USER.company && login === USER.login && password === USER.password
+    ? { status: 200, body: { token: TOKEN, expires_at: "", user_id: USER.company } }
+    : error(401, "unauthorized");
+}
+
+/** A request the stub answered. */
+export interface Asked {
+  method: string;
+  path: string;
+  token: string | null;
+  body: string;
+}
+
+/**
+ * Answer the app's API calls without a server; with `offline` no call gets an answer. Returns the
+ * requests as they come in.
+ */
+export async function serve(page: Page, { offline = false } = {}): Promise<Asked[]> {
+  const asked: Asked[] = [];
+  const plans: Record<string, unknown> = {
+    "/v1/plans": LIST,
+    [`/v1/plans/${PLAN.id}`]: PLAN,
   };
   await page.unroute("**/api/**");
   await page.route("**/api/**", async (route) => {
-    const answer = answers[new URL(route.request().url()).pathname];
     if (offline) {
       await route.abort();
-    } else if (answer === undefined) {
-      await route.fulfill({ status: 404, json: { error: { code: "not_found", message: "" } } });
-    } else {
-      await route.fulfill({ json: answer });
+      return;
     }
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api", "");
+    const method = request.method();
+    const body = request.postData() ?? "";
+    const token = (await request.headerValue("Authorization"))?.replace("Bearer ", "") ?? null;
+    asked.push({ method, path, token, body });
+    const answer: Answer =
+      path === "/health"
+        ? { status: 200, body: { status: "ok", version: "1.0.0", components: [] } }
+        : path !== "/v1/auth/login" && token !== TOKEN
+          ? error(401, "unauthorized")
+          : (session(method, path, body) ??
+            (path in plans ? { status: 200, body: plans[path] } : undefined) ??
+            masterDataAnswer(DATA, { method, path, body }) ??
+            error(404, "not_found"));
+    await (answer.status === 204
+      ? route.fulfill({ status: 204 })
+      : route.fulfill({ status: answer.status, json: answer.body }));
   });
+  return asked;
+}
+
+/** Fill in the sign-in form and send it; the page that was opened follows. */
+export async function signIn(page: Page): Promise<void> {
+  await page.getByLabel("Company number").fill(USER.company);
+  await page.getByLabel("User name").fill(USER.login);
+  await page.getByLabel("Password").fill(USER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toHaveCount(0);
+}
+
+/** Open an address as a signed-in user: every load of the page asks for the sign-in. */
+export async function open(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await signIn(page);
 }
 
 /** Open the plan screen and wait until the plan is drawn. */
 export async function openPlan(page: Page): Promise<void> {
-  await page.goto(`/plans/${PLAN.id}`);
+  await open(page, `/plans/${PLAN.id}`);
   await expect(page.getByRole("heading", { level: 1, name: "Tour 118" })).toBeVisible();
 }

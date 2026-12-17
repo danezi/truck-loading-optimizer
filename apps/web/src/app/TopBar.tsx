@@ -1,4 +1,4 @@
-import { Layers, Search, Settings, Truck } from "lucide-react";
+import { LogOut, Search, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
@@ -7,6 +7,8 @@ import { Tooltip } from "../components/ui/tooltip";
 import { cn } from "../lib/utils";
 import { ApiStatus } from "./ApiStatus";
 import { shortcutText } from "./commands";
+import { useSession } from "./context";
+import { navigation } from "./navigation";
 import { PALETTE_SHORTCUT, useShell } from "./shell-context";
 
 const CONTROL =
@@ -41,9 +43,11 @@ export interface TopBarProps {
 export function TopBar({ children }: TopBarProps) {
   const { t } = useTranslation();
   const { openPalette } = useShell();
+  const status = useSession((s) => s.status);
+  const account = useSession((s) => s.account);
   const compact = children !== undefined;
   const shortcut = shortcutText(PALETTE_SHORTCUT, t("command.control"), navigator.userAgent);
-  const label = compact ? "sr-only" : "max-sm:sr-only";
+  const label = compact ? "sr-only" : "max-lg:sr-only";
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-3 rounded-lg bg-surface px-3 py-2 text-surface-foreground shadow-panel">
       <Link
@@ -52,26 +56,22 @@ export function TopBar({ children }: TopBarProps) {
         className="focus-ring flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-md px-2 font-semibold"
       >
         <Truck aria-hidden="true" className="size-5 text-primary" />
-        {!compact && <span className="hidden md:inline">{t("app.name")}</span>}
+        {!compact && <span className="hidden xl:inline">{t("app.name")}</span>}
       </Link>
       <nav aria-label={t("nav.label")} className="flex shrink-0">
-        {[
-          { to: "/", icon: Layers, name: t("nav.plans") },
-          { to: "/settings", icon: Settings, name: t("nav.settings") },
-        ].map(({ to, icon: Icon, name }) => {
+        {navigation({ status, account }).map(({ to, icon: Icon, name: key }) => {
+          const name = t(`nav.${key}`);
           const link = (
-            <NavLink key={to} to={to} end className={NAV_LINK}>
+            <NavLink key={to} to={to} end={to === "/"} className={NAV_LINK}>
               <Icon aria-hidden="true" className="size-4 shrink-0" />
               <span className={label}>{name}</span>
             </NavLink>
           );
-          // Icons alone need their name on hover and focus.
-          return compact ? (
+          // Icons alone, here and on narrow screens, need their name on hover and focus.
+          return (
             <Tooltip key={to} text={name}>
               {link}
             </Tooltip>
-          ) : (
-            link
           );
         })}
       </nav>
@@ -85,6 +85,14 @@ export function TopBar({ children }: TopBarProps) {
             <kbd className="hidden font-sans text-xs pointer-fine:sm:inline">{shortcut}</kbd>
           </button>
         </Tooltip>
+        {status === "signedIn" && (
+          <Tooltip text={t("nav.signOutOf", { login: account?.login ?? "" })}>
+            <Link to="/sign-out" className={CONTROL}>
+              <LogOut aria-hidden="true" className="size-4 shrink-0" />
+              <span className="sr-only">{t("nav.signOut")}</span>
+            </Link>
+          </Tooltip>
+        )}
       </div>
     </header>
   );

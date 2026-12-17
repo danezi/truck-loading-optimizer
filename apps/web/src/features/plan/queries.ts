@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { ApiClient } from "../../api/client";
-import { ApiProblem, problemKind, retryOnce } from "../../api/problem";
+import { answered, ASK_AGAIN, retryOnce } from "../../api/problem";
 import type { components } from "../../api/schema";
 import { useLoaded } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
@@ -17,13 +17,7 @@ const MAX_WAIT_MS = 180_000;
 /** Answers in a row that may get lost while waiting. */
 const MAX_LOST_POLLS = 3;
 
-/** How often the server is asked again by itself while it does not answer (ms). */
-const RETRY_MS = 30_000;
-
 type Job = components["schemas"]["JobOut"];
-
-const retryWhenOffline = (query: { state: { error: unknown } }) =>
-  query.state.error !== null && problemKind(query.state.error) === "offline" ? RETRY_MS : false;
 
 // A job's result is untyped in the API schema: check the parts that tell a plan answer apart.
 function isPlanAnswer(value: unknown): value is PlanAnswer {
@@ -52,14 +46,9 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 async function poll(api: ApiClient, id: string, signal: AbortSignal): Promise<Job> {
-  const { data, response } = await api.GET("/v1/plan-jobs/{job_id}", {
-    params: { path: { job_id: id } },
-    signal,
-  });
-  if (data === undefined) {
-    throw new ApiProblem(response.status);
-  }
-  return data;
+  return answered(
+    await api.GET("/v1/plan-jobs/{job_id}", { params: { path: { job_id: id } }, signal }),
+  );
 }
 
 async function finished(api: ApiClient, first: Job, signal: AbortSignal): Promise<PlanAnswer> {
@@ -105,13 +94,9 @@ export async function readPlan(
   planId: string,
   signal: AbortSignal,
 ): Promise<PlanAnswer> {
-  const { data, response } = await api.GET("/v1/plans/{plan_id}", {
-    params: { path: { plan_id: planId } },
-    signal,
-  });
-  if (data === undefined) {
-    throw new ApiProblem(response.status);
-  }
+  const data = answered(
+    await api.GET("/v1/plans/{plan_id}", { params: { path: { plan_id: planId } }, signal }),
+  );
   return "state" in data ? finished(api, data, signal) : data;
 }
 
@@ -128,8 +113,7 @@ export function usePlan(planId: string) {
       queryKey: ["plan", planId],
       queryFn: ({ signal }) => readPlan(api, planId, signal),
       select: planView,
-      retry: retryOnce,
-      refetchInterval: retryWhenOffline,
+      ...ASK_AGAIN,
     }),
   );
 }
@@ -144,18 +128,9 @@ export function usePlans() {
   return useLoaded(
     useQuery({
       queryKey: ["plans"],
-      queryFn: async ({ signal }) => {
-        const { data, response } = await api.GET("/v1/plans", {
-          params: { query: { limit: PLANS_SHOWN } },
-          signal,
-        });
-        if (data === undefined) {
-          throw new ApiProblem(response.status);
-        }
-        return data;
-      },
-      retry: retryOnce,
-      refetchInterval: retryWhenOffline,
+      queryFn: async ({ signal }) =>
+        answered(await api.GET("/v1/plans", { params: { query: { limit: PLANS_SHOWN } }, signal })),
+      ...ASK_AGAIN,
     }),
   );
 }

@@ -7,8 +7,8 @@ test.describe("smoke", () => {
     // Force the offline state, whatever listens on the API port (preview proxies /api to it).
     await page.route("**/api/**", (route) => route.abort());
     await page.goto("/");
-    await expect(page).toHaveTitle("Load plans · Truck Loading Optimizer");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Load plans");
+    await expect(page).toHaveTitle("Sign in · Truck Loading Optimizer");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
     await expect(page.getByText("must check and approve every plan")).toBeVisible();
     // The app says the server is unavailable and keeps working.
     await expect(page.getByText("Server unavailable")).toBeVisible({ timeout: 20_000 });

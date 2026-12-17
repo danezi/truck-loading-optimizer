@@ -12,7 +12,8 @@ import {
   useShortcuts,
   type Command,
 } from "./commands";
-import { usePreferences } from "./context";
+import { usePreferences, useSession } from "./context";
+import { navigation } from "./navigation";
 import { MAIN_ID, PALETTE_SHORTCUT, ShellContext } from "./shell-context";
 
 const THEMES: readonly Theme[] = ["light", "dark", "system"];
@@ -33,24 +34,30 @@ export function Shell() {
 function useAppCommands(): Command[] {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const status = useSession((s) => s.status);
+  const account = useSession((s) => s.account);
   const theme = usePreferences((p) => p.theme);
   const language = usePreferences((p) => p.language);
   const setTheme = usePreferences((p) => p.setTheme);
   const setLanguage = usePreferences((p) => p.setLanguage);
   return useMemo(
     () => [
-      {
-        id: "go.plans",
+      ...navigation({ status, account }).map(({ to, name }) => ({
+        id: `go.${name}`,
         group: t("command.goTo"),
-        label: t("nav.plans"),
-        run: () => void navigate("/"),
-      },
-      {
-        id: "go.settings",
-        group: t("command.goTo"),
-        label: t("nav.settings"),
-        run: () => void navigate("/settings"),
-      },
+        label: t(`nav.${name}`),
+        run: () => void navigate(to),
+      })),
+      ...(status === "signedIn"
+        ? [
+            {
+              id: "sign-out",
+              group: t("command.session"),
+              label: t("nav.signOut"),
+              run: () => void navigate("/sign-out"),
+            },
+          ]
+        : []),
       ...THEMES.map((value) => ({
         id: `theme.${value}`,
         group: t("settings.theme"),
@@ -70,7 +77,7 @@ function useAppCommands(): Command[] {
         },
       })),
     ],
-    [t, navigate, theme, language, setTheme, setLanguage],
+    [t, navigate, status, account, theme, language, setTheme, setLanguage],
   );
 }
 

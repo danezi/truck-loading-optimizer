@@ -8,15 +8,18 @@
     "label": "Hauptnavigation",
     "plans": "Ladepläne",
     "settings": "Einstellungen",
-    "home": "Truck Loading Optimizer, Ladepläne"
+    "home": "Truck Loading Optimizer, Ladepläne",
+    "lists": "Ladelisten",
+    "fleet": "Fuhrpark",
+    "articles": "Artikel",
+    "signOut": "Abmelden",
+    "signOutOf": "{{login}} abmelden"
   },
   "plans": {
     "title": "Ladepläne",
     "emptyTitle": "Noch kein Ladeplan",
     "emptyBody": "Berechnete Ladepläne erscheinen hier.",
-    "total": "{{loaded}} von {{total}} eingeplant",
-    "more": "Nur die ersten {{shown}} Pläne werden gezeigt.",
-    "loading": "Pläne werden geladen…"
+    "total": "{{loaded}} von {{total}} eingeplant"
   },
   "api": {
     "checking": "Verbindung zum Server…",
@@ -53,17 +56,15 @@
     "draft": "Nicht geprüft"
   },
   "problem": {
-    "signInTitle": "Sie sind nicht angemeldet",
-    "signInBody": "Ladepläne sehen nur Personen Ihrer Firma.",
-    "notFoundTitle": "Hier gibt es keinen Plan",
-    "notFoundBody": "Er existiert nicht, oder Ihre Rolle umfasst seinen Standort nicht.",
+    "notFoundTitle": "Hier ist nichts",
+    "notFoundBody": "Es existiert nicht, oder Ihre Rolle umfasst es nicht.",
     "offlineTitle": "Keine Verbindung zum Server",
     "offlineBody": "Die App versucht es alle 30 Sekunden von selbst.",
     "failedTitle": "Der Server konnte nicht antworten",
     "failedBody": "Versuchen Sie es noch einmal. Passiert es wieder, informieren Sie Ihre Administration.",
     "retry": "Erneut versuchen",
     "staleTitle": "Keine Verbindung: Sie sehen den zuletzt geladenen Stand",
-    "staleListTitle": "Keine Verbindung: Das sind die Pläne vom letzten Laden"
+    "staleListTitle": "Keine Verbindung: Das ist der zuletzt geladene Stand"
   },
   "plan": {
     "title": "Ladeplan",
@@ -144,7 +145,8 @@
     "view": "Ansicht",
     "resetPanels": "Bereiche zurücksetzen",
     "control": "Strg",
-    "current": "{{name}}, aktuell"
+    "current": "{{name}}, aktuell",
+    "session": "Konto"
   },
   "finding": {
     "overlap": "Ladeeinheiten überschneiden sich",
@@ -192,5 +194,446 @@
     "zone": "Ladezone",
     "missing_data": "Daten fehlen",
     "lower_priority": "Niedrigere Priorität"
+  },
+  "signIn": {
+    "title": "Anmelden",
+    "company": "Firmennummer",
+    "companyHint": "Die lange Nummer mit Bindestrichen von Ihrer Administration. Dieses Gerät merkt sie sich.",
+    "login": "Benutzername",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "help": "Kein Konto oder Passwort vergessen? Fragen Sie die Administration Ihrer Firma.",
+    "expiredTitle": "Ihre Sitzung ist beendet",
+    "expiredBody": "Melden Sie sich wieder an, um dort weiterzumachen, wo Sie waren. Ihre Eingaben sind noch da.",
+    "refused": "Firmennummer, Benutzername oder Passwort ist falsch",
+    "tooMany": "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es dann erneut.",
+    "busy": "Der Server ist ausgelastet. Versuchen Sie es gleich noch einmal.",
+    "offline": "Keine Verbindung zum Server. Prüfen Sie das Netz und versuchen Sie es erneut.",
+    "failed": "Der Server konnte Sie nicht anmelden. Versuchen Sie es erneut. Passiert es wieder, sagen Sie Ihrer Administration Bescheid."
+  },
+  "form": {
+    "optional": "optional",
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "loading": "Wird geladen…",
+    "more": "Nur die ersten {{shown}} werden angezeigt.",
+    "readOnly": "Ihre Rolle darf das lesen, aber nicht ändern",
+    "showArchived": "Auch archivierte anzeigen",
+    "archive": "Archivieren",
+    "archived": "Archiviert",
+    "archivedNote": "Archiviert: bleibt für alte Pläne erhalten und kann nicht mehr geändert werden",
+    "archiveTitle": "{{name}} archivieren?",
+    "archiveBody": "Es erscheint nicht mehr beim Planen. Alte Pläne behalten es. Die App kann das nicht rückgängig machen.",
+    "leaveTitle": "Ohne Speichern verlassen?",
+    "leaveBody": "Ihre Änderungen auf dieser Seite gehen verloren.",
+    "stay": "Hier bleiben",
+    "leave": "Verlassen",
+    "unit": {
+      "metric": {
+        "length": "cm",
+        "mass": "kg"
+      },
+      "imperial": {
+        "length": "in",
+        "mass": "lb"
+      }
+    },
+    "error": {
+      "required": "Bitte ausfüllen.",
+      "number": "Geben Sie eine Zahl ein, z. B. 120 oder 47,5.",
+      "ambiguous": "Das kann zwei verschiedene Zahlen bedeuten. Lassen Sie den Tausenderpunkt weg oder ergänzen Sie eine Dezimalstelle: 1234 oder 1,2340.",
+      "whole": "Geben Sie eine ganze Zahl ein.",
+      "aboveZero": "Geben Sie eine Zahl über 0 ein.",
+      "tooSmall": "Diese Zahl ist zu klein.",
+      "tooLarge": "Diese Zahl ist zu groß.",
+      "tooLong": "Dieser Text ist zu lang.",
+      "company": "Eine Firmennummer hat 32 Ziffern und Buchstaben in fünf Gruppen mit Bindestrichen. Kopieren Sie sie vollständig.",
+      "login": "Ein Benutzername hat mindestens 3 Buchstaben, Ziffern oder die Zeichen . _ @ -",
+      "door": "Die Tür ist größer als der Laderaum. Prüfen Sie beide.",
+      "tare": "Das Leergewicht muss unter dem zulässigen Gesamtgewicht liegen.",
+      "payload": "Die Nutzlast ist größer als zulässiges Gesamtgewicht minus Leergewicht.",
+      "confirm": "Prüfen und bestätigen Sie die Werte, oder geben Sie eigene ein."
+    },
+    "problem": {
+      "signedOut": "Nicht gespeichert: Ihre Sitzung war beendet. Speichern Sie jetzt noch einmal.",
+      "forbidden": "Nicht gespeichert: Ihre Rolle darf das nicht ändern",
+      "gone": "Nicht gespeichert: Diesen Eintrag gibt es nicht mehr",
+      "refused": "Nicht gespeichert: Der Server hat etwas zu korrigieren gefunden",
+      "offline": "Nicht gespeichert: keine Verbindung zum Server. Ihre Eingaben sind noch da, versuchen Sie es erneut.",
+      "failed": "Nicht gespeichert: Der Server konnte nicht antworten. Ihre Eingaben sind noch da, versuchen Sie es erneut."
+    }
+  },
+  "articles": {
+    "add": "Neuer Artikel",
+    "new": "Neuer Artikel",
+    "emptyTitle": "Noch kein Artikel",
+    "emptyBody": "Artikel, die Sie oft laden, stehen hier mit Maßen und Gewicht für jede Ladeliste bereit."
+  },
+  "goods": {
+    "what": "Was es ist",
+    "designation": "Bezeichnung",
+    "reference": "Artikelnummer",
+    "shape": "Ladeeinheit",
+    "sizeAndWeight": "Maße und Gewicht eines Stücks",
+    "sizeHint": "Außenmaße mit Verpackung, Gewicht mit Verpackung.",
+    "length": "Länge",
+    "width": "Breite",
+    "height": "Höhe",
+    "diameter": "Durchmesser",
+    "axisLength": "Länge entlang der Achse",
+    "axis": "Liegt oder steht",
+    "palletType": "Palette",
+    "palletHeight": "Vom Boden bis zur Oberkante der Ladung",
+    "baseLength": "Länge der Palette",
+    "baseWidth": "Breite der Palette",
+    "mass": "Gewicht",
+    "massHint": "Bleibt es leer, wird das Gewicht aus Maßen und Inhalt geschätzt.",
+    "sizeSource": "Die Maße sind",
+    "massSource": "Das Gewicht ist",
+    "handling": "Handhabung",
+    "fragility": "Zerbrechlichkeit",
+    "fragilityHint": "Solange das unbekannt ist, wird vorsichtshalber nur begrenzt gestapelt.",
+    "packaging": "Verpackung",
+    "onTop": "Last obenauf",
+    "onTopHint": "Keine Angabe: Die Regeln entscheiden, vorsichtig.",
+    "maxOnTop": "Höchstens dieses Gewicht obenauf",
+    "upright": "Diese Seite oben: muss aufrecht bleiben",
+    "categories": "Inhalt",
+    "dangerousHint": "Gefahrgut kann hier noch nicht erfasst werden. Planen Sie es nicht als gewöhnliche Ware.",
+    "dangerous": "Gefahrgut, UN {{un}}. Das kann hier nicht geändert werden und bleibt erhalten.",
+    "noSize": "Maße fehlen",
+    "noMass": "Gewicht fehlt",
+    "estimatedMass": "{{low}} bis {{high}} (geschätzt)"
+  },
+  "shape": {
+    "box": "Kiste oder Karton",
+    "pallet": "Palette",
+    "cylinder": "Rolle, Coil oder Fass",
+    "long_goods": "Langgut",
+    "bag": "Sack oder Big Bag",
+    "ibc": "IBC-Container",
+    "machine": "Maschine",
+    "roll_cage": "Rollbehälter"
+  },
+  "pallet": {
+    "eur": "Europalette, 120 × 80 cm",
+    "industrial": "Industriepalette, 120 × 100 cm",
+    "half": "Halbpalette, 80 × 60 cm",
+    "custom": "Anderes Maß"
+  },
+  "axis": {
+    "any": "Darf stehen oder liegen",
+    "vertical": "Muss stehen",
+    "horizontal": "Muss liegen, Richtung egal",
+    "longitudinal": "Muss längs zum Fahrzeug liegen",
+    "transverse": "Muss quer zum Fahrzeug liegen"
+  },
+  "source": {
+    "declared": "Angegeben",
+    "measured": "Gemessen",
+    "estimated": "Geschätzt"
+  },
+  "fragility": {
+    "unknown": "Unbekannt",
+    "none": "Nicht zerbrechlich",
+    "low": "Gering",
+    "medium": "Mittel",
+    "high": "Hoch: nichts obenauf"
+  },
+  "packaging": {
+    "unknown": "Unbekannt",
+    "none": "Keine",
+    "single_wall_carton": "Karton, einwellig",
+    "double_wall_carton": "Karton, zweiwellig",
+    "triple_wall_carton": "Karton, dreiwellig",
+    "wooden_crate": "Holzkiste",
+    "plastic_container": "Kunststoffbehälter",
+    "drum": "Fass",
+    "film": "Folie",
+    "other": "Andere"
+  },
+  "onTop": {
+    "unstated": "Keine Angabe",
+    "nothing": "Nichts obenauf",
+    "allowed": "Kann Last tragen"
+  },
+  "category": {
+    "general": "Allgemeine Ware",
+    "glass": "Glas",
+    "liquid": "Flüssigkeit",
+    "electronics": "Elektronik",
+    "food": "Lebensmittel",
+    "animal_feed": "Futtermittel",
+    "pharmaceutical": "Arzneimittel",
+    "chemical": "Chemikalien",
+    "heavy_metal": "Metall",
+    "textile": "Textilien",
+    "furniture": "Möbel"
+  },
+  "fleet": {
+    "add": "Neues Fahrzeug",
+    "emptyTitle": "Noch kein Fahrzeug",
+    "emptyBody": "Kopieren Sie ein Modell aus dem Katalog oder erfassen Sie Ihr Fahrzeug nach seinen Papieren.",
+    "payload": "{{payload}} Nutzlast",
+    "tareEstimated": "Leergewicht geschätzt"
+  },
+  "catalogue": {
+    "title": "Modell wählen",
+    "own": "Eigenes Fahrzeug",
+    "introTitle": "Der Katalog ist ein Anfang, kein Nachweis",
+    "introBody": "Jeder Wert zeigt seine Quelle. „Ungeprüfte“ Werte stammen aus Sekundärquellen: Vergleichen Sie sie mit den Papieren Ihres Fahrzeugs.",
+    "copy": "Dieses Modell verwenden",
+    "copyName": "Dieses Modell verwenden: {{name}}",
+    "values": "Alle Werte mit Quellen",
+    "valuesMissing": "Alle Werte mit Quellen ({{missing}} von {{total}} fehlen)",
+    "licence": "Führerschein"
+  },
+  "catalogueColumn": {
+    "value": "Wert",
+    "number": "Angabe",
+    "status": "Status",
+    "source": "Quelle"
+  },
+  "catalogueField": {
+    "interior_length_cm": "Innenlänge",
+    "interior_width_cm": "Innenbreite",
+    "interior_height_cm": "Innenhöhe",
+    "rear_door_width_cm": "Breite der Hecktür",
+    "rear_door_height_cm": "Höhe der Hecktür",
+    "gross_vehicle_weight_kg": "Zulässiges Gesamtgewicht",
+    "tare_kg": "Leergewicht",
+    "payload_kg": "Nutzlast",
+    "load_volume_m3": "Ladevolumen",
+    "pallet_spaces": "Palettenstellplätze"
+  },
+  "valueStatus": {
+    "verified": "Geprüft",
+    "unverified": "Ungeprüft",
+    "derived": "Abgeleitet",
+    "user": "Ihr Wert",
+    "missing": "Fehlt"
+  },
+  "valueHint": {
+    "verified": "Geprüfter Katalogwert",
+    "unverified": "Ungeprüfter Katalogwert: bitte prüfen",
+    "derived": "Aus anderen Katalogwerten abgeleitet",
+    "user": "Ihr eigener Wert",
+    "missing": "Nicht im Katalog: siehe Papiere"
+  },
+  "entryKind": {
+    "standard_model": "Standardmodell",
+    "rental_category": "Mietklasse"
+  },
+  "vehicleKind": {
+    "van": "Transporter",
+    "rigid_truck": "Motorwagen",
+    "semi_trailer": "Sattelauflieger",
+    "drawbar_trailer": "Drehschemelanhänger",
+    "centre_axle_trailer": "Zentralachsanhänger",
+    "container": "Container",
+    "swap_body": "Wechselbrücke"
+  },
+  "bodyType": {
+    "box": "Koffer",
+    "curtainsider": "Plane (Curtainsider)",
+    "reefer": "Kühlkoffer",
+    "flatbed": "Pritsche"
+  },
+  "tareSource": {
+    "registration": "Aus den Fahrzeugpapieren",
+    "weighed": "Gewogen",
+    "estimated": "Geschätzt"
+  },
+  "vehicle": {
+    "what": "Das Fahrzeug",
+    "name": "Name",
+    "registration": "Kennzeichen",
+    "make": "Marke",
+    "model": "Modell",
+    "kind": "Fahrzeugart",
+    "body": "Aufbau",
+    "site": "Standort",
+    "everySite": "Ganze Firma",
+    "space": "Laderaum",
+    "spaceHint": "Lichte Innenmaße. Die Tür ist die hintere Öffnung, durch die alles passen muss.",
+    "length": "Innenlänge",
+    "width": "Innenbreite",
+    "height": "Innenhöhe",
+    "doorWidth": "Breite der Hecktür",
+    "doorHeight": "Höhe der Hecktür",
+    "openSides": "Auch von beiden Seiten beladbar",
+    "weights": "Gewichte",
+    "weightsHint": "Aus den Fahrzeugpapieren oder vom Typenschild.",
+    "gross": "Zulässiges Gesamtgewicht",
+    "tare": "Leergewicht",
+    "payload": "Nutzlast",
+    "tareSource": "Woher das Leergewicht stammt",
+    "catalogueTare": "Das Leergewicht eines kopierten Modells gilt als geschätzt. Nach dem Speichern können Sie das Fahrzeug öffnen und das Gewicht aus den Papieren eintragen.",
+    "axles": "Achsen und Kupplung",
+    "axlesHint": "Nötig, um die Achslasten zu prüfen. Gemessen wird ab der Stirnwand des Laderaums in Richtung Türen; davor sind die Werte negativ.",
+    "confirmTitle": "Katalogwerte prüfen",
+    "confirmWarning": "Diese Werte sind nicht geprüft",
+    "confirm": "Ich habe diese Werte mit den Papieren des Fahrzeugs verglichen",
+    "fromCatalogue": "Kopiert vom Katalogmodell {{entry}}"
+  },
+  "supportKind": {
+    "axle_group": "Name der Achse oder Achsgruppe",
+    "kingpin": "Name des Königszapfens",
+    "drawbar_coupling": "Name der Kupplung"
+  },
+  "supportName": {
+    "front": "Vorderachse",
+    "rear": "Hinterachse",
+    "kingpin": "Königszapfen",
+    "coupling": "Kupplung"
+  },
+  "support": {
+    "x": "Abstand von der Stirnwand",
+    "maxLoad": "Zulässige Last",
+    "tareLoad": "Last im Leerzustand",
+    "axles": "Anzahl der Achsen",
+    "spacing": "Abstand zwischen den Achsen",
+    "steering": "Gelenkt",
+    "driven": "Angetrieben",
+    "add": "Achse hinzufügen",
+    "remove": "Entfernen"
+  },
+  "lists": {
+    "add": "Neue Ladeliste",
+    "new": "Neue Ladeliste",
+    "emptyTitle": "Noch keine Ladeliste",
+    "emptyBody": "Erfassen Sie, was mit muss, wählen Sie typische Gegenstände oder importieren Sie eine Datei.",
+    "size": "{{lines}} Zeilen, {{units}} Stück",
+    "name": "Name der Liste",
+    "lines": "Zeilen",
+    "addLine": "Gegenstand hinzufügen",
+    "addItems": "Typische Gegenstände",
+    "addArticles": "Unsere Artikel",
+    "import": "Datei importieren",
+    "added": "Zeilen hinzugefügt: {{lines}}.",
+    "removed": "{{name}} entfernt.",
+    "noLines": "Nicht gespeichert: Fügen Sie mindestens einen Gegenstand hinzu",
+    "noLinesTitle": "Noch nichts in der Liste",
+    "noLinesBody": "Fügen Sie Gegenstände einzeln hinzu, wählen Sie typische Gegenstände oder Artikel, oder importieren Sie eine CSV- oder Excel-Datei.",
+    "pieces": "{{pieces}} Stk.",
+    "edit": "Bearbeiten",
+    "remove": "{{name}} entfernen"
+  },
+  "line": {
+    "new": "Neuer Gegenstand",
+    "edit": "{{name}} bearbeiten",
+    "hint": "Lassen Sie leer, was Sie nicht wissen: Die Liste zeigt dann, was fehlt.",
+    "add": "Zur Liste hinzufügen",
+    "apply": "Übernehmen",
+    "how": "Wie viele und wohin",
+    "quantity": "Stückzahl",
+    "stop": "Stopp",
+    "chooseStop": "Stopp wählen",
+    "priority": "Muss es mit?",
+    "notes": "Notizen",
+    "group": "Kunde oder Raum",
+    "groupHint": "Gegenstände einer Gruppe gehören zusammen.",
+    "remarks": "Bemerkungen"
+  },
+  "priority": {
+    "mandatory": "Muss mit",
+    "desired": "Sollte mit",
+    "optional": "Wenn Platz ist"
+  },
+  "pick": {
+    "search": "Suchen",
+    "none": "Nichts passt.",
+    "pieces": "Stückzahl {{name}}",
+    "wrong": "Geben Sie ganze Zahlen von 1 bis 10000 ein.",
+    "add": "Zur Liste hinzufügen ({{items}})",
+    "itemsBody": "Typische Maße und Gewichte: Es sind Schätzwerte. Messen Sie Ihre Sachen nach, wo es darauf ankommt.",
+    "articlesBody": "Artikel Ihrer Firma mit gespeicherten Maßen und Gewichten."
+  },
+  "import": {
+    "title": "Datei importieren",
+    "body": "Die Zeilen kommen zu dieser Liste hinzu. Gespeichert wird erst, wenn Sie die Liste speichern.",
+    "file": "CSV- oder Excel-Datei",
+    "hint": "Höchstens 2 MB und 2.000 Zeilen.",
+    "choose": "Wählen Sie zuerst eine Datei.",
+    "tooLarge": "Diese Datei ist größer als 2 MB. Teilen Sie sie auf.",
+    "submit": "Importieren",
+    "format": "Wie die Datei aussehen muss",
+    "formatBody": "Die erste Zeile nennt die Spalten, auf Englisch, Deutsch oder Französisch. Nur die Bezeichnung ist Pflicht. Längen in cm, Gewichte in kg, ohne Tausendertrennzeichen.",
+    "refused": "Nichts importiert. Fehler, die in der Datei zu korrigieren sind: {{errors}}",
+    "place": "Zeile {{row}}, {{column}}:"
+  },
+  "stops": {
+    "title": "Stopps",
+    "hint": "Nur für eine Tour mit mehreren Stopps. Der erste Stopp wird zuerst entladen, also zuletzt geladen.",
+    "add": "Stopp hinzufügen",
+    "name": "Name von Stopp {{number}}",
+    "numbered": "{{number}}: {{name}}",
+    "earlier": "{{name}} früher entladen",
+    "later": "{{name}} später entladen",
+    "remove": "Stopp {{name}} entfernen"
+  },
+  "quality": {
+    "title": "Daten prüfen",
+    "blocking": "Muss behoben werden",
+    "warning": "Bitte prüfen",
+    "lines": "{{title}} ({{lines}})",
+    "fix": "{{action}}: {{name}}",
+    "more": "und {{more}} weitere, in der Liste markiert",
+    "confirmOrder": "Die Reihenfolge stimmt",
+    "checking": "Daten werden geprüft…",
+    "clean": "Die Datenprüfung hat nichts gefunden.",
+    "failed": "Die Daten konnten nicht geprüft werden",
+    "notSaved": "Nicht gespeichert. Zuerst zu beheben: {{findings}}"
+  },
+  "qualityTitle": {
+    "missing_dimensions": "Maße fehlen",
+    "mass_not_estimable": "Gewicht fehlt",
+    "estimated_mass": "Gewicht ist geschätzt",
+    "estimated_dimensions": "Maße sind geschätzt",
+    "suspicious_density": "Maße und Gewicht passen nicht zusammen",
+    "unknown_fragility": "Zerbrechlichkeit unbekannt",
+    "lying_but_upright": "Muss liegen und muss aufrecht bleiben",
+    "dismantled_parts_too_light": "Die Teile wiegen weniger als das Ganze",
+    "stop_order_assumed": "Reihenfolge der Stopps ist angenommen",
+    "stop_missing": "Stopp fehlt"
+  },
+  "qualityHelp": {
+    "missing_dimensions": "Ohne Länge, Breite und Höhe kann der Gegenstand nicht geplant werden.",
+    "mass_not_estimable": "Das Gewicht lässt sich aus diesem Inhalt nicht schätzen.",
+    "estimated_mass": "Der Plan rechnet mit dem höchsten wahrscheinlichen Gewicht. Wiegen Sie es, wenn möglich.",
+    "estimated_dimensions": "Messen Sie nach: Wenige Zentimeter entscheiden, ob es passt.",
+    "suspicious_density": "Der Gegenstand wäre leichter als Schaumstoff oder schwerer als Blei. Stimmt eine Zahl oder Einheit nicht?",
+    "unknown_fragility": "Bis Sie angeben, wie zerbrechlich es ist, wird vorsichtshalber nur begrenzt gestapelt.",
+    "lying_but_upright": "Beides geht nicht: Der Gegenstand könnte nicht geladen werden.",
+    "dismantled_parts_too_light": "Der Plan rechnet mit dem größeren Gewicht.",
+    "stop_order_assumed": "Die Datei nennt keine Reihenfolge: Entladen wird so, wie die Stopps zuerst vorkommen.",
+    "stop_missing": "Diese Tour hat Stopps, also braucht jeder Gegenstand einen."
+  },
+  "qualityFix": {
+    "missing_dimensions": "Maße eingeben",
+    "mass_not_estimable": "Gewicht eingeben",
+    "estimated_mass": "Gewicht eingeben",
+    "estimated_dimensions": "Maße eingeben",
+    "suspicious_density": "Angaben prüfen",
+    "unknown_fragility": "Zerbrechlichkeit angeben",
+    "lying_but_upright": "Lage ändern",
+    "dismantled_parts_too_light": "Gewicht prüfen",
+    "stop_missing": "Stopp wählen"
+  },
+  "item": {
+    "moving-box": "Umzugskarton",
+    "book-box": "Bücherkarton",
+    "wardrobe-box": "Kleiderbox",
+    "washing-machine": "Waschmaschine",
+    "fridge-freezer": "Kühl-Gefrier-Kombination",
+    "sofa-3-seat": "Sofa, Dreisitzer",
+    "armchair": "Sessel",
+    "mattress-140": "Matratze 140 cm",
+    "dining-table": "Esstisch",
+    "chair": "Stuhl",
+    "tv-boxed": "Fernseher im Karton",
+    "bicycle": "Fahrrad"
   }
 }

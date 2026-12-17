@@ -24,6 +24,8 @@ export interface ApiClientOptions {
   baseUrl: string;
   /** Returns the session token, or `null` when signed out. Kept in memory only, never stored. */
   token?: () => string | null;
+  /** Called with the token the server no longer accepts. */
+  onRefused?: (token: string) => void;
   /** Fetch implementation (tests pass a stub). */
   fetch?: typeof globalThis.fetch;
   /** Request timeout in milliseconds; defaults to {@link REQUEST_TIMEOUT_MS}. */
@@ -45,10 +47,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const auth: Middleware = {
     onRequest({ request }) {
       const token = options.token?.() ?? null;
-      if (token !== null) {
+      // Signing in and out name their token themselves: it is not, or no longer, the session's.
+      if (token !== null && !request.headers.has("Authorization")) {
         request.headers.set("Authorization", `Bearer ${token}`);
       }
       return request;
+    },
+    onResponse({ request, response }) {
+      const sent = request.headers.get("Authorization");
+      if (response.status === 401 && sent !== null) {
+        options.onRefused?.(sent.replace("Bearer ", ""));
+      }
+      return undefined;
     },
   };
   const timeout: Middleware = {

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openPlan, serve } from "./server.ts";
+import { DATA, open, openPlan, serve } from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
 // CI runs (docs/testing.md says how to update them).
@@ -39,18 +39,56 @@ for (const theme of ["light", "dark"] as const) {
     test("list of plans", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);
-      await page.goto("/");
+      await open(page, "/");
       await expect(page.getByRole("link", { name: /Tour 118/ })).toBeVisible();
       await expect(page).toHaveScreenshot(`plans-${theme}.png`);
     });
 
     test("no connection", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await open(page, "/lists");
       await serve(page, { offline: true });
-      await page.goto("/");
+      await page.getByRole("link", { name: "Load plans", exact: true }).click();
       await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
       await expect(page.getByText("Server unavailable")).toBeVisible();
       await expect(page).toHaveScreenshot(`offline-${theme}.png`);
+    });
+
+    test("sign-in", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await page.goto("/");
+      await expect(page.getByText("Server connected")).toBeVisible();
+      await expect(page).toHaveScreenshot(`sign-in-${theme}.png`);
+    });
+
+    test("load list with findings", async ({ page }) => {
+      await page.setViewportSize({ width: 800, height: 1700 });
+      await serve(page);
+      await open(page, "/lists/new");
+      await page.getByRole("button", { name: "Import a file" }).click();
+      await page.getByLabel("CSV or Excel file").setInputFiles({
+        name: "removal.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(DATA.files.removal.content),
+      });
+      await page.getByRole("button", { name: "Import", exact: true }).click();
+      await expect(page.getByText("Checking the data…")).toHaveCount(0);
+      await expect(page.getByText("Fragility unknown (1)")).toBeVisible();
+      await expect(page).toHaveScreenshot(`list-findings-${theme}.png`);
+    });
+
+    test("vehicle catalogue", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await open(page, "/fleet/new");
+      await page
+        .getByText(/All values with their sources/)
+        .first()
+        .click();
+      await expect(page.getByRole("table")).toBeVisible();
+      await expect(page).toHaveScreenshot(`catalogue-${theme}.png`, { fullPage: true });
     });
   });
 }

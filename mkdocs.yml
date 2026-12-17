@@ -133,6 +133,7 @@ nav:
       - adr/0035-design-system-storybook.md
       - adr/0036-visual-direction.md
       - adr/0037-application-shell.md
+      - adr/0038-sign-in-and-forms.md
   - Design:
       - design/index.md
   - Development:
