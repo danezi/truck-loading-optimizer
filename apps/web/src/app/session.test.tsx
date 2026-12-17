@@ -1,9 +1,9 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { COMPANY_KEY, createSession } from "../stores/session";
 import { ADMIN, DOCK } from "../test/account";
-import { dataServer, problem, type Answers, type SentRequest } from "../test/data-server";
+import { DATA, dataServer, problem, type Answers, type SentRequest } from "../test/data-server";
 import { json } from "../test/plans";
 import { renderApp } from "../test/render";
 
@@ -122,13 +122,134 @@ describe("[SE-02] end of a session", () => {
     expect(screen.getByText(/your session had ended. Save again now/)).toBeDefined();
   });
 
+  it("discards it for somebody else, also from the form alone", async () => {
+    const services = await endWhileEditing();
+    fireEvent.click(screen.getByRole("button", { name: /Not you/ }));
+    expect(screen.queryByText("Your session has ended")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("User name").value).toBe("");
+    expect(services.session.getState()).toMatchObject({ status: "signedOut", account: null });
+    expect(screen.queryByDisplayValue("Cable drum")).toBeNull();
+  });
+
+  it("asks before it is lost on the way to another page", async () => {
+    await endWhileEditing();
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stay here" }));
+    expect(screen.getByText("Your session has ended")).toBeDefined();
+  });
+
   it("shows another user nothing of it", async () => {
     await endWhileEditing(DOCK);
     type("User name", "dock");
     type("Password", "correct horse battery staple");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText(/Your role may read this/)).toBeDefined();
+    expect(await screen.findByText(/Read only/)).toBeDefined();
     expect(screen.queryByDisplayValue("Cable drum")).toBeNull();
+  });
+
+  const LIST = DATA.lists[0];
+  const runOut = async ({ services }: ReturnType<typeof renderApp>) => {
+    act(() => {
+      services.session.getState().start("token-1", ADMIN, Date.now() + 30);
+    });
+    await screen.findByText("Your session has ended");
+  };
+  const signInAgain = async () => {
+    type("Password", "correct horse battery staple");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Your session has ended")).toBeNull();
+    });
+  };
+  // Opens a stored list and changes its name.
+  const editing = async (answers: Answers = {}) => {
+    const app = renderApp({
+      path: `/lists/${LIST.id}`,
+      fetch: dataServer({ ...SIGNS_IN, ...answers }),
+    });
+    await screen.findByLabelText("Name of the list");
+    type("Name of the list", "Tour 120");
+    return app;
+  };
+
+  it("comes by itself when its time is over, and keeps an open dialog", async () => {
+    const app = renderApp({ path: "/lists/new", fetch: dataServer(SIGNS_IN) });
+    fireEvent.click(await screen.findByRole("button", { name: "Add an item" }));
+    const dialog = await screen.findByRole("dialog", { name: "New item" });
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Books" } });
+    await runOut(app);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await signInAgain();
+    const again = await screen.findByRole("dialog", { name: "New item" });
+    expect(within(again).getByLabelText<HTMLInputElement>("Name").value).toBe("Books");
+  });
+
+  it("keeps the changes of a stored record when the cache has forgotten it meanwhile", async () => {
+    const app = await editing();
+    await runOut(app);
+    app.queryClient.removeQueries({ queryKey: ["lists"] });
+    await signInAgain();
+    expect(screen.getByDisplayValue("Tour 120")).toBeDefined();
+    expect(screen.getByText("Not saved yet")).toBeDefined();
+  });
+
+  it("keeps them when the server fails at being asked again", async () => {
+    let failing = false;
+    const app = await editing({
+      [`GET /v1/load-lists/${LIST.id}`]: () => (failing ? problem(500) : undefined),
+    });
+    await runOut(app);
+    failing = true;
+    await signInAgain();
+    await waitFor(() => {
+      expect(app.queryClient.isFetching()).toBe(0);
+    });
+    expect(screen.getByDisplayValue("Tour 120")).toBeDefined();
+  });
+
+  it("opens a record with the server's present answer, not with an older copy", async () => {
+    const { queryClient, router } = renderApp({ path: "/lists", fetch: dataServer() });
+    await screen.findByRole("link", { name: /Tour 118/ });
+    const old = { ...LIST, load_list: { ...LIST.load_list, name: "Before the change" } };
+    queryClient.setQueryData(["lists", LIST.id], old);
+    await act(() => router.navigate(`/lists/${LIST.id}`));
+    expect(await screen.findByDisplayValue("Tour 118")).toBeDefined();
+  });
+
+  it("is closed on the server when nobody can use it", async () => {
+    const sent: SentRequest[] = [];
+    const answers = { ...SIGNS_IN, "GET /v1/auth/me": () => problem(500) };
+    renderApp({ account: null, fetch: dataServer(answers, sent) });
+    signIn();
+    await screen.findByText(/The server could not sign you in/);
+    await waitFor(() => {
+      const logout = sent.find(({ path }) => path === "/v1/auth/logout");
+      expect(logout?.token).toBe("Bearer token-2");
+    });
+  });
+
+  it("is ended on the server at the second try when the first gets no answer", async () => {
+    const sent: SentRequest[] = [];
+    let tries = 0;
+    renderApp({
+      path: "/lists",
+      fetch: dataServer(
+        {
+          "POST /v1/auth/logout": () => {
+            tries += 1;
+            return tries === 1
+              ? Promise.reject(new TypeError("network down"))
+              : new Response(null, { status: 204 });
+          },
+        },
+        sent,
+      ),
+    });
+    await screen.findByRole("link", { name: /Tour 118/ });
+    fireEvent.click(screen.getByRole("link", { name: "Sign out" }));
+    await waitFor(() => {
+      expect(tries).toBe(2);
+    });
   });
 
   it("is not ended by a late answer to an older token", () => {

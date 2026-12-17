@@ -4,7 +4,7 @@
  * The form shows the common part of a vehicle. Everything it does not show (zones, lashing points,
  * load curve, ...) is carried along unchanged from the stored vehicle.
  */
-import { z } from "zod";
+import { z } from "../../lib/zod";
 
 import type { components } from "../../api/schema";
 import {
@@ -363,6 +363,16 @@ export function catalogueValues(
 }
 
 /**
+ * Whether a value of a copy is still the catalogue's; one that was typed again is the user's own.
+ *
+ * @param value - The field's content.
+ * @returns `true` while nobody has changed it.
+ */
+export function untouched(value: NumberValue): boolean {
+  return value.kept?.text === value.text.trim();
+}
+
+/**
  * Whether the form still uses a catalogue value nobody has verified.
  *
  * @param entry - The model.
@@ -373,7 +383,7 @@ export function unverified(entry: CatalogEntry, values: VehicleValues): Catalogu
   return CATALOGUE_NAMES.filter(
     (name) =>
       catalogueValue(entry, CATALOGUE_FIELDS[name])?.status === "unverified" &&
-      values[name].kept?.text === values[name].text.trim(),
+      untouched(values[name]),
   );
 }
 
@@ -481,6 +491,14 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
         wrong("confirmed", "confirm");
       }
       const interior = { length_cm: read.length, width_cm: read.width, height_cm: read.height };
+      const openings = openingsOf(values, interior, read.doorWidth, read.doorHeight, base);
+      const sides = openings.filter(({ wall }) => wall !== "rear");
+      if (sides.some((side) => side.offset_cm + side.width_cm > interior.length_cm)) {
+        wrong("length", "sideDoor");
+      }
+      if (sides.some((side) => side.sill_cm + side.height_cm > interior.height_cm)) {
+        wrong("height", "sideDoor");
+      }
       return {
         site: read.site === "" ? null : read.site,
         vehicle: {
@@ -503,7 +521,7 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
           kind: values.kind,
           body_type: values.kind === "container" ? "container" : values.body,
           interior,
-          openings: openingsOf(values, interior, read.doorWidth, read.doorHeight, base),
+          openings,
           weights: {
             gross_vehicle_weight_kg: read.gross,
             tare_kg: read.tare,
@@ -539,25 +557,25 @@ function openingsOf(
     return [rear, ...others];
   }
   const sides = (base?.openings ?? []).filter((opening) => opening.wall !== "rear");
-  const sameBody =
-    base?.interior.length_cm === interior.length_cm &&
-    base.interior.height_cm === interior.height_cm;
+  const whole = {
+    offset_cm: 0,
+    sill_cm: 0,
+    width_cm: interior.length_cm,
+    height_cm: interior.height_cm,
+  };
+  // Stored side doors stay as they are: a door must never become wider than it is, or a piece behind
+  // a wall counts as reachable (LI-04). Only a side that is open as a whole follows the body.
+  const isWhole = (side: Vehicle["openings"][number]) =>
+    side.offset_cm === 0 &&
+    side.sill_cm === 0 &&
+    side.width_cm === base?.interior.length_cm &&
+    side.height_cm === base.interior.height_cm;
   return [
     rear,
     ...others,
-    // Stored side doors stay as they are; new ones, or those of a body of another size, are open
-    // along the whole side.
-    ...(sides.length > 0 && sameBody
-      ? sides
-      : (["left", "right"] as const)
-          .filter((wall) => sides.length === 0 || sides.some((side) => side.wall === wall))
-          .map((wall) => ({
-            wall,
-            offset_cm: 0,
-            sill_cm: 0,
-            width_cm: interior.length_cm,
-            height_cm: interior.height_cm,
-          }))),
+    ...(sides.length > 0
+      ? sides.map((side) => (isWhole(side) ? { ...side, ...whole } : side))
+      : (["left", "right"] as const).map((wall) => ({ wall, ...whole }))),
   ];
 }
 
@@ -569,7 +587,7 @@ function openingsOf(
  * @param result - What the form gave.
  * @param result.vehicle - The vehicle.
  * @param result.site - Its site.
- * @returns The body; only changed values are sent, so the server keeps the sources of the others.
+ * @returns The body; only values typed by the user are sent, so the server keeps the sources of the others.
  */
 export function catalogueCopy(
   entry: CatalogEntry,
@@ -590,7 +608,7 @@ export function catalogueCopy(
   const changes: Record<string, number> = {};
   for (const name of CATALOGUE_NAMES) {
     const value = numbers[name];
-    if (value !== undefined && value !== catalogueValue(entry, CATALOGUE_FIELDS[name])?.value) {
+    if (value !== undefined && !untouched(values[name])) {
       changes[CATALOGUE_FIELDS[name]] = value;
     }
   }

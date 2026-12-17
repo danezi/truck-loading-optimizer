@@ -74,10 +74,10 @@ export interface Asked {
 }
 
 /**
- * Answer the app's API calls without a server; with `offline` no call gets an answer. Returns the
- * requests as they come in.
+ * Answer the app's API calls without a server; with `offline` no call gets an answer, with `ended`
+ * the server no longer knows the session. Returns the requests as they come in.
  */
-export async function serve(page: Page, { offline = false } = {}): Promise<Asked[]> {
+export async function serve(page: Page, { offline = false, ended = false } = {}): Promise<Asked[]> {
   const asked: Asked[] = [];
   const plans: Record<string, unknown> = {
     "/v1/plans": LIST,
@@ -98,7 +98,7 @@ export async function serve(page: Page, { offline = false } = {}): Promise<Asked
     const answer: Answer =
       path === "/health"
         ? { status: 200, body: { status: "ok", version: "1.0.0", components: [] } }
-        : path !== "/v1/auth/login" && token !== TOKEN
+        : path !== "/v1/auth/login" && (ended || token !== TOKEN)
           ? error(401, "unauthorized")
           : (session(method, path, body) ??
             (path in plans ? { status: 200, body: plans[path] } : undefined) ??
@@ -115,7 +115,7 @@ export async function serve(page: Page, { offline = false } = {}): Promise<Asked
 export async function signIn(page: Page): Promise<void> {
   await page.getByLabel("Company number").fill(USER.company);
   await page.getByLabel("User name").fill(USER.login);
-  await page.getByLabel("Password").fill(USER.password);
+  await page.getByLabel("Password", { exact: true }).fill(USER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toHaveCount(0);
 }

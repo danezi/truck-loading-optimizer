@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { answered, ASK_AGAIN } from "../../api/problem";
 import type { components } from "../../api/schema";
-import { useLoaded } from "../../api/useLoaded";
+import { ASK_ON_OPENING, useLoaded, useRecord } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
 import { RECORDS_SHOWN } from "../../components/page";
 
@@ -41,7 +41,7 @@ export function useArticles(archived = false) {
  */
 export function useArticle(id: string) {
   const { api } = useServices();
-  return useLoaded(
+  return useRecord(
     useQuery({
       queryKey: [...ARTICLES_KEY, id],
       queryFn: async ({ signal }) => {
@@ -49,6 +49,8 @@ export function useArticle(id: string) {
         return answered(await api.GET("/v1/articles/{article_id}", { params, signal }));
       },
       ...ASK_AGAIN,
+      ...ASK_ON_OPENING,
     }),
+    id,
   );
 }

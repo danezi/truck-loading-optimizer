@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Loaded } from "../../api/useLoaded";
 import { usePreferences } from "../../app/context";
+import { ChoiceField, useDiscardGuard } from "../../components/form";
 import { LoadedContent } from "../../components/page";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogClose } from "../../components/ui/dialog";
@@ -12,6 +13,8 @@ import { requiredNumber } from "../../lib/fields";
 import { formatMass } from "../../lib/units";
 import type { Goods } from "../articles/goods";
 import { GoodsSize } from "../articles/GoodsSize";
+import type { StopRow } from "./list";
+import { useStopName } from "./useStopName";
 
 /** Something that can be put into the list. */
 export interface Pick {
@@ -19,6 +22,14 @@ export interface Pick {
   id: string;
   /** The goods. */
   goods: Goods;
+}
+
+/** Goods with their number of pieces. */
+export interface Chosen {
+  /** The goods. */
+  goods: Goods;
+  /** Number of pieces. */
+  quantity: number;
 }
 
 /** Props of {@link PickDialog}. */
@@ -31,8 +42,10 @@ export interface PickDialogProps {
   empty: string;
   /** The goods to choose from. */
   picks: Loaded<readonly Pick[]>;
-  /** Takes the chosen goods with their number of pieces. */
-  onAdd: (chosen: readonly { goods: Goods; quantity: number }[]) => void;
+  /** The stops to choose from. */
+  stops: readonly StopRow[];
+  /** Takes the chosen goods with their number of pieces, and the stop they go to. */
+  onAdd: (chosen: readonly Chosen[], stopId: string | null) => void;
   /** Closes the dialog. */
   onClose: () => void;
 }
@@ -53,13 +66,17 @@ const PIECES = requiredNumber({
  * @returns The dialog.
  */
 export function PickDialog(props: PickDialogProps) {
-  const { title, description, empty, picks, onAdd, onClose } = props;
+  const { title, description, empty, picks, stops, onAdd, onClose } = props;
   const { t } = useTranslation();
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
   const [search, setSearch] = useState("");
   const [pieces, setPieces] = useState<Readonly<Record<string, string>>>({});
+  const [stopId, setStopId] = useState(stops.at(-1)?.id ?? null);
+  const stopName = useStopName();
   const errorId = useId();
+  const entered = Object.values(pieces).some((text) => text.trim() !== "");
+  const { close, question } = useDiscardGuard(entered, onClose);
   const read = (id: string) => {
     const text = pieces[id] ?? "";
     return text.trim() === "" ? null : (PIECES.safeParse({ text }).data ?? "wrong");
@@ -77,7 +94,7 @@ export function PickDialog(props: PickDialogProps) {
       open
       onOpenChange={(open) => {
         if (!open) {
-          onClose();
+          close();
         }
       }}
       title={title}
@@ -91,7 +108,7 @@ export function PickDialog(props: PickDialogProps) {
           <Button
             disabled={chosen.length === 0 || wrong}
             onClick={() => {
-              onAdd(chosen);
+              onAdd(chosen, stopId);
             }}
           >
             {t("pick.add", { items: chosen.length })}
@@ -111,6 +128,14 @@ export function PickDialog(props: PickDialogProps) {
           />
         )}
       </Field>
+      {stopId !== null && (
+        <ChoiceField
+          label={t("line.stop")}
+          options={stops.map((stop, index) => ({ value: stop.id, label: stopName(stop, index) }))}
+          value={stopId}
+          onChange={setStopId}
+        />
+      )}
       {wrong && (
         <p id={errorId} role="alert" className="text-sm text-danger">
           {t("pick.wrong")}
@@ -153,6 +178,7 @@ export function PickDialog(props: PickDialogProps) {
           );
         }}
       </LoadedContent>
+      {question}
     </Dialog>
   );
 }

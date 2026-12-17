@@ -1,12 +1,13 @@
 /** Parts every form shares: groups of fields, number fields, and why it could not be sent. */
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useBlocker } from "react-router";
+import { useBlocker, useLocation } from "react-router";
 
 import { ApiProblem, problemKind } from "../api/problem";
-import { usePreferences } from "../app/context";
+import { usePreferences, useServices } from "../app/context";
 import type { Measure, NumberValue } from "../lib/fields";
 import type { SendProblem } from "../lib/useForm";
+import { cn } from "../lib/utils";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -60,12 +61,19 @@ export function FormSection({ title, hint, flat = false, children }: FormSection
 /**
  * Fields side by side as far as they fit.
  *
- * @param props - The fields.
+ * @param props - The fields, and whether they are `wide` enough for names.
  * @returns The grid.
  */
-export function FieldRow({ children }: { children: ReactNode }) {
+export function FieldRow({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4">
+    <div
+      className={cn(
+        "grid gap-4",
+        wide
+          ? "grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]"
+          : "grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))]",
+      )}
+    >
       {children}
     </div>
   );
@@ -79,6 +87,8 @@ interface FieldProps {
   label: string;
   /** Help text. */
   hint?: string | undefined;
+  /** The hint asks for care. */
+  caution?: boolean;
   /** Error text. */
   error?: string | undefined;
   /** Whether it may stay empty; the label says so. */
@@ -205,13 +215,21 @@ export function ChoiceField<T extends string>(props: ChoiceFieldProps<T>) {
   );
 }
 
+/** Props of {@link SendProblemNote}. */
+export interface SendProblemNoteProps {
+  /** The problem as given by the form, or `null`. */
+  problem: SendProblem | null;
+  /** The texts: of a form that is saved, or of a file that is imported. */
+  texts?: "form.problem" | "import.problem";
+}
+
 /**
  * Why a form could not be sent and what to do. Nothing is lost: the entries stay in the form.
  *
- * @param props - `problem` as given by the form, or `null`.
+ * @param props - The problem and which texts describe it.
  * @returns The message, or nothing.
  */
-export function SendProblemNote({ problem }: { problem: SendProblem | null }) {
+export function SendProblemNote({ problem, texts = "form.problem" }: SendProblemNoteProps) {
   const { t } = useTranslation();
   if (problem === null) {
     return null;
@@ -231,7 +249,7 @@ export function SendProblemNote({ problem }: { problem: SendProblem | null }) {
               ? "offline"
               : "failed";
   return (
-    <Alert tone="danger" title={t(`form.problem.${kind}`)}>
+    <Alert tone="danger" title={t(`${texts}.${kind}`)}>
       {rest.length > 0 && (
         <ul className="list-disc space-y-1 pl-4">
           {rest.map((detail) => (
@@ -254,17 +272,49 @@ export interface UnsavedGuard {
 }
 
 /**
- * Ask before unsaved entries are lost: on a link, the back button, a reload or a closed tab.
+ * Ask before the unsaved entries of this page are lost. The session remembers that there are some:
+ * when it ends, the hidden page is guarded from the sign-in form (ADR-0038).
  *
  * @param dirty - Whether there are unsaved entries.
  * @returns The dialog to render and a way to let a page change pass.
  */
 export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
+  const { session } = useServices();
+  const { key } = useLocation();
+  const { dialog, release } = useLeaveGuard(dirty);
+  useEffect(() => {
+    const { unsavedAt, setUnsaved } = session.getState();
+    if (dirty) {
+      setUnsaved(key);
+    } else if (unsavedAt === key) {
+      setUnsaved(null);
+    }
+  }, [session, dirty, key]);
+  return {
+    dialog,
+    release: () => {
+      release();
+      session.getState().setUnsaved(null);
+    },
+  };
+}
+
+/**
+ * Ask before leaving: on a link, the back button, a reload or a closed tab.
+ *
+ * @param dirty - Whether there is something to lose.
+ * @returns The dialog to render and a way to let a page change pass.
+ */
+export function useLeaveGuard(dirty: boolean): UnsavedGuard {
   const { t } = useTranslation();
   const released = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && !released.current && currentLocation.pathname !== nextLocation.pathname,
+      dirty &&
+      !released.current &&
+      // The address of a form can differ from the page before in its query only.
+      currentLocation.pathname + currentLocation.search !==
+        nextLocation.pathname + nextLocation.search,
   );
   useEffect(() => {
     if (!dirty) {
@@ -307,6 +357,54 @@ export function useUnsavedGuard(dirty: boolean): UnsavedGuard {
               }}
             >
               {t("form.leave")}
+            </Button>
+          </>
+        }
+      />
+    ),
+  };
+}
+
+/** Guard of the entries in a dialog. */
+export interface DiscardGuard {
+  /** Closes the dialog, after a question when something was entered. */
+  close: () => void;
+  /** The question; render it inside the dialog. */
+  question: ReactNode;
+}
+
+/**
+ * Ask before the entries of a dialog are lost: on Escape, a click beside it, the cross or Cancel.
+ *
+ * @param dirty - Whether something was entered.
+ * @param onClose - Closes the dialog.
+ * @returns The way to close and the question to render.
+ */
+export function useDiscardGuard(dirty: boolean, onClose: () => void): DiscardGuard {
+  const { t } = useTranslation();
+  const [asking, setAsking] = useState(false);
+  return {
+    close: () => {
+      if (dirty) {
+        setAsking(true);
+      } else {
+        onClose();
+      }
+    },
+    question: (
+      <Dialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={t("form.discardTitle")}
+        description={t("form.discardBody")}
+        closeLabel={t("form.close")}
+        actions={
+          <>
+            <DialogClose asChild>
+              <Button variant="secondary">{t("form.keepEditing")}</Button>
+            </DialogClose>
+            <Button variant="danger" onClick={onClose}>
+              {t("form.discard")}
             </Button>
           </>
         }

@@ -204,12 +204,14 @@
     "submit": "Se connecter",
     "help": "Pas de compte ou mot de passe oublié ? Demandez à l'administration de votre entreprise.",
     "expiredTitle": "Votre session est terminée",
-    "expiredBody": "Reconnectez-vous pour reprendre où vous en étiez. Vos saisies sont conservées.",
+    "expiredBody": "Reconnectez-vous pour reprendre où vous en étiez. Vos saisies sont conservées ; avec un autre nom, elles sont perdues.",
     "refused": "Numéro d'entreprise, nom d'utilisateur ou mot de passe incorrect",
     "tooMany": "Trop de tentatives. Attendez une minute, puis réessayez.",
     "busy": "Le serveur est occupé. Réessayez dans un instant.",
     "offline": "Pas de connexion au serveur. Vérifiez le réseau et réessayez.",
-    "failed": "Le serveur n'a pas pu vous connecter. Réessayez. Si cela se répète, prévenez votre administration."
+    "failed": "Le serveur n'a pas pu vous connecter. Réessayez. Si cela se répète, prévenez votre administration.",
+    "showPassword": "Afficher le mot de passe",
+    "discard": "Ce n'est pas vous ? Abandonner les saisies"
   },
   "form": {
     "optional": "facultatif",
@@ -219,8 +221,8 @@
     "close": "Fermer",
     "loading": "Chargement…",
     "more": "Seuls les {{shown}} premiers sont affichés.",
-    "readOnly": "Votre rôle permet de lire, mais pas de modifier",
-    "showArchived": "Afficher aussi les archives",
+    "readOnly": "Lecture seule : votre rôle ne permet pas de modifier",
+    "showArchived": "Afficher les archives",
     "archive": "Archiver",
     "archived": "Archivé",
     "archivedNote": "Archivé : conservé pour les anciens plans, n'est plus modifiable",
@@ -254,7 +256,9 @@
       "door": "La porte est plus grande que l'espace de chargement. Vérifiez les deux.",
       "tare": "Le poids à vide doit être inférieur au poids total autorisé.",
       "payload": "La charge utile dépasse le poids total autorisé moins le poids à vide.",
-      "confirm": "Vérifiez et confirmez les valeurs, ou saisissez les vôtres."
+      "confirm": "Vérifiez et confirmez les valeurs, ou saisissez les vôtres.",
+      "sideDoor": "Une porte latérale enregistrée ne tiendrait plus. Vérifiez la valeur.",
+      "upright": "Cela contredit les positions enregistrées pour cette marchandise : aucune n'est debout."
     },
     "problem": {
       "signedOut": "Non enregistré : votre session était terminée. Enregistrez à nouveau.",
@@ -263,7 +267,13 @@
       "refused": "Non enregistré : le serveur a trouvé quelque chose à corriger",
       "offline": "Non enregistré : pas de connexion au serveur. Vos saisies sont conservées, réessayez.",
       "failed": "Non enregistré : le serveur n'a pas pu répondre. Vos saisies sont conservées, réessayez."
-    }
+    },
+    "unsaved": "Pas encore enregistré",
+    "undo": "Annuler l'action",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardBody": "Ce que vous avez saisi dans cette fenêtre sera perdu.",
+    "keepEditing": "Continuer",
+    "discard": "Abandonner"
   },
   "articles": {
     "add": "Nouvel article",
@@ -272,7 +282,7 @@
     "emptyBody": "Les articles que vous chargez souvent sont conservés ici avec leurs dimensions et leur poids, prêts pour chaque liste."
   },
   "goods": {
-    "what": "De quoi il s'agit",
+    "what": "Objet",
     "designation": "Désignation",
     "reference": "Numéro d'article",
     "shape": "Unité de charge",
@@ -297,15 +307,16 @@
     "fragilityHint": "Tant que ce n'est pas connu, le gerbage est limité par précaution.",
     "packaging": "Emballage",
     "onTop": "Charge au-dessus",
-    "onTopHint": "Non indiqué : les règles décident, avec prudence.",
+    "onTopHint": "Sans indication, le gerbage est prudent.",
     "maxOnTop": "Poids maximal au-dessus",
-    "upright": "Haut : doit rester debout",
+    "upright": "Ce côté vers le haut : doit rester debout",
     "categories": "Contenu",
     "dangerousHint": "Les marchandises dangereuses ne peuvent pas encore être saisies ici. Ne les planifiez pas comme des marchandises ordinaires.",
     "dangerous": "Marchandise dangereuse, UN {{un}}. Non modifiable ici ; l'information est conservée.",
     "noSize": "Dimensions manquantes",
     "noMass": "Poids manquant",
-    "estimatedMass": "{{low}} à {{high}} (estimé)"
+    "estimatedMass": "{{low}} à {{high}} (estimé)",
+    "sizeNeeded": "Les dimensions sont nécessaires avant d'enregistrer la liste."
   },
   "shape": {
     "box": "Caisse ou carton",
@@ -381,8 +392,8 @@
   },
   "catalogue": {
     "title": "Choisir un modèle",
-    "own": "Votre propre véhicule",
-    "introTitle": "Le catalogue est un point de départ, pas une preuve",
+    "own": "Saisir mon véhicule",
+    "introTitle": "Les valeurs du catalogue ne sont qu'un point de départ",
     "introBody": "Chaque valeur indique sa source. Les valeurs « non vérifiées » proviennent de sources secondaires : comparez-les aux papiers de votre véhicule.",
     "copy": "Utiliser ce modèle",
     "copyName": "Utiliser ce modèle : {{name}}",
@@ -391,8 +402,8 @@
     "licence": "Permis de conduire"
   },
   "catalogueColumn": {
-    "value": "Valeur",
-    "number": "Donnée",
+    "value": "Caractéristique",
+    "number": "Valeur",
     "status": "Statut",
     "source": "Source"
   },
@@ -442,9 +453,9 @@
     "flatbed": "Plateau"
   },
   "tareSource": {
-    "registration": "Selon la carte grise",
-    "weighed": "Pesé",
-    "estimated": "Estimé"
+    "registration": "Carte grise",
+    "weighed": "Pesée",
+    "estimated": "Estimation"
   },
   "vehicle": {
     "what": "Le véhicule",
@@ -469,7 +480,7 @@
     "gross": "Poids total autorisé",
     "tare": "Poids à vide",
     "payload": "Charge utile",
-    "tareSource": "Origine du poids à vide",
+    "tareSource": "Poids à vide selon",
     "catalogueTare": "Le poids à vide d'un modèle copié est considéré comme estimé. Une fois enregistré, ouvrez le véhicule et saisissez celui des papiers.",
     "axles": "Essieux et attelage",
     "axlesHint": "Nécessaire pour contrôler les charges par essieu. Les positions se mesurent depuis la paroi avant de l'espace de chargement vers les portes ; devant cette paroi, elles sont négatives.",
@@ -495,8 +506,8 @@
     "tareLoad": "Charge à vide",
     "axles": "Nombre d'essieux",
     "spacing": "Distance entre les essieux",
-    "steering": "Directeur",
-    "driven": "Moteur",
+    "steering": "Essieu directeur",
+    "driven": "Essieu moteur",
     "add": "Ajouter un essieu",
     "remove": "Retirer"
   },
@@ -505,7 +516,7 @@
     "new": "Nouvelle liste de chargement",
     "emptyTitle": "Pas encore de liste de chargement",
     "emptyBody": "Saisissez ce qui doit partir, choisissez parmi les objets courants ou importez un fichier.",
-    "size": "{{lines}} lignes, {{units}} pièces",
+    "size": "Lignes : {{lines}} · pièces : {{units}}",
     "name": "Nom de la liste",
     "lines": "Lignes",
     "addLine": "Ajouter un objet",
@@ -517,9 +528,13 @@
     "noLines": "Non enregistré : ajoutez au moins un objet",
     "noLinesTitle": "Rien dans la liste pour l'instant",
     "noLinesBody": "Ajoutez des objets un par un, choisissez des objets courants ou des articles, ou importez un fichier CSV ou Excel.",
-    "pieces": "{{pieces}} pces",
+    "pieces": "{{pieces}} ×",
     "edit": "Modifier",
-    "remove": "Retirer {{name}}"
+    "remove": "Retirer {{name}}",
+    "mass": "poids : {{mass}}",
+    "massUpTo": "poids : jusqu'à {{mass}}",
+    "addedTo": "Lignes ajoutées pour l'arrêt {{stop}}. Nombre : {{lines}}.",
+    "toFix": "À corriger avant d'enregistrer : {{findings}}"
   },
   "line": {
     "new": "Nouvel objet",
@@ -534,8 +549,11 @@
     "priority": "Doit-il partir ?",
     "notes": "Notes",
     "group": "Client ou pièce",
-    "groupHint": "Les objets d'un groupe vont ensemble.",
-    "remarks": "Remarques"
+    "groupHint": "Les objets d'un groupe vont ensemble. Un numéro ou une pièce suffit, pas de noms privés.",
+    "remarks": "Remarques",
+    "step": "{{now}} sur {{total}} avec le même point. Annuler s'arrête ici ; ce qui est appliqué reste.",
+    "applyNext": "Appliquer et suivant",
+    "remarksHint": "Pour le chargement uniquement. Ni noms ni adresses privées."
   },
   "priority": {
     "mandatory": "Doit partir",
@@ -561,12 +579,21 @@
     "submit": "Importer",
     "format": "À quoi le fichier doit ressembler",
     "formatBody": "La première ligne nomme les colonnes, en anglais, allemand ou français. Seule la désignation est obligatoire. Longueurs en cm, poids en kg, sans séparateur de milliers.",
-    "refused": "Rien n'a été importé. Erreurs à corriger dans le fichier : {{errors}}",
-    "place": "Ligne {{row}}, {{column}} :"
+    "refused": "Rien n'a été importé. Erreurs dans le fichier : {{errors}}",
+    "place": "Ligne {{row}}, {{column}} :",
+    "changed": "Non importé : le fichier a changé ou n'est plus lisible. Choisissez-le à nouveau.",
+    "problem": {
+      "signedOut": "Non importé : votre session était terminée. Importez à nouveau.",
+      "forbidden": "Non importé : votre rôle ne permet pas d'importer",
+      "gone": "Non importé : le serveur ne connaît pas cette fonction",
+      "refused": "Non importé : le serveur ne peut pas lire ce fichier. Utilisez CSV ou Excel (.xlsx), 2 Mo au maximum.",
+      "offline": "Non importé : pas de connexion au serveur. Réessayez.",
+      "failed": "Non importé : le serveur n'a pas pu répondre. Réessayez."
+    }
   },
   "stops": {
     "title": "Arrêts",
-    "hint": "Uniquement pour une tournée à plusieurs arrêts. Le premier arrêt est déchargé en premier, donc chargé en dernier.",
+    "hint": "Uniquement pour une tournée à plusieurs arrêts. Le premier arrêt est déchargé en premier, donc chargé en dernier. Une ville ou un numéro de client suffit comme nom.",
     "add": "Ajouter un arrêt",
     "name": "Nom de l'arrêt {{number}}",
     "numbered": "{{number}} : {{name}}",
@@ -576,16 +603,22 @@
   },
   "quality": {
     "title": "Vérifier les données",
-    "blocking": "À corriger",
     "warning": "À vérifier",
     "lines": "{{title}} ({{lines}})",
     "fix": "{{action}} : {{name}}",
-    "more": "et {{more}} de plus, signalés dans la liste",
+    "more": "et {{more}} de plus : ils suivent l'un après l'autre",
     "confirmOrder": "L'ordre est correct",
     "checking": "Vérification des données…",
-    "clean": "La vérification des données n'a rien trouvé.",
+    "clean": "Données complètes, aucun problème détecté.",
     "failed": "Les données n'ont pas pu être vérifiées",
-    "notSaved": "Non enregistré. Points à corriger d'abord : {{findings}}"
+    "notSaved": "Non enregistré. Points à corriger d'abord : {{findings}}",
+    "danger": "À corriger",
+    "info": "Estimé",
+    "count": {
+      "danger": "à corriger : {{findings}}",
+      "warning": "à vérifier : {{findings}}",
+      "info": "estimés : {{findings}}"
+    }
   },
   "qualityTitle": {
     "missing_dimensions": "Dimensions manquantes",
@@ -608,7 +641,7 @@
     "unknown_fragility": "Le gerbage est limité par précaution tant que la fragilité n'est pas indiquée.",
     "lying_but_upright": "Les deux sont incompatibles : l'objet ne pourrait pas être placé.",
     "dismantled_parts_too_light": "Le plan utilise le poids le plus élevé.",
-    "stop_order_assumed": "Le fichier n'indique pas d'ordre : les arrêts sont déchargés dans l'ordre où ils apparaissent.",
+    "stop_order_assumed": "Le fichier n'indique pas d'ordre, ou un ordre qui ne correspond pas aux arrêts déjà dans cette liste. Vérifiez quel arrêt est déchargé en premier.",
     "stop_missing": "Cette tournée a des arrêts, chaque objet doit donc en avoir un."
   },
   "qualityFix": {
@@ -635,5 +668,12 @@
     "chair": "Chaise",
     "tv-boxed": "Téléviseur dans son carton",
     "bicycle": "Vélo"
+  },
+  "navShort": {
+    "plans": "Plans",
+    "lists": "Listes",
+    "fleet": "Parc",
+    "articles": "Articles",
+    "settings": "Paramètres"
   }
 }

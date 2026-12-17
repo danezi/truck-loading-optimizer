@@ -6,7 +6,7 @@
  * refused, as in the CSV import), and converted to cm or kg there (CLAUDE.md section 8).
  * Error messages are codes; `form.error.<code>` translates them.
  */
-import { z } from "zod";
+import { z } from "./zod";
 
 import type en from "../i18n/locales/en.json";
 import { CM_PER_INCH, KG_PER_POUND, type UnitSystem } from "./units";

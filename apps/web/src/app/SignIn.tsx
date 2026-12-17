@@ -1,20 +1,22 @@
-import { LogIn } from "lucide-react";
+import { LogIn, UserX } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
+import { z } from "../lib/zod";
 
 import type { ApiClient } from "../api/client";
 import { answered, ApiProblem, problemKind } from "../api/problem";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import { Checkbox } from "../components/ui/checkbox";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { useForm } from "../lib/useForm";
 import { rememberCompany, rememberedCompany, type Account } from "../stores/session";
 import { useServices, useSession } from "./context";
+import { revoke } from "./revoke";
 import { usePageTitle } from "./usePageTitle";
 
 // The server's own rules; a mistyped number is better found before the server counts an attempt.
@@ -35,24 +37,31 @@ type Credentials = z.infer<typeof CREDENTIALS>;
  *
  * @param api - The API client.
  * @param credentials - Company, login and password.
- * @returns The token and the account.
+ * @returns The token, the account and when the session ends (ms since 1970).
  * @throws {ApiProblem} If the server refuses.
  */
 export async function signIn(
   api: ApiClient,
   credentials: Credentials,
-): Promise<{ token: string; account: Account }> {
+): Promise<{ token: string; account: Account; endsAt: number | null }> {
   const { company, login, password } = credentials;
-  const { token } = answered(
+  const { token, expires_at } = answered(
     await api.POST("/v1/auth/login", { body: { tenant: company, login, password } }),
   );
-  const me = answered(
-    await api.GET("/v1/auth/me", { headers: { Authorization: `Bearer ${token}` } }),
-  );
-  return {
-    token,
-    account: { userId: me.user_id, company: me.tenant_id, login, roles: me.roles },
-  };
+  try {
+    const me = answered(
+      await api.GET("/v1/auth/me", { headers: { Authorization: `Bearer ${token}` } }),
+    );
+    const endsAt = Date.parse(expires_at);
+    return {
+      token,
+      account: { userId: me.user_id, company: me.tenant_id, login, roles: me.roles },
+      endsAt: Number.isNaN(endsAt) ? null : endsAt,
+    };
+  } catch (error) {
+    void revoke(api, token); // nobody will use this session: it must not stay open
+    throw error;
+  }
 }
 
 /**
@@ -73,17 +82,18 @@ export function SignIn() {
     login: before?.login ?? "",
     password: "",
   }));
+  const [shown, setShown] = useState(false);
   usePageTitle(t("signIn.title"));
   const form = useForm({
     initial,
     schema: CREDENTIALS,
     send: async (credentials) => {
-      const { token, account } = await signIn(api, credentials);
+      const { token, account, endsAt } = await signIn(api, credentials);
       rememberCompany(account.company);
-      if (before !== null && before.userId !== account.userId) {
+      if (before?.userId !== account.userId) {
         queryClient.clear(); // nothing of the one before is shown to another user
       }
-      session.getState().start(token, account);
+      session.getState().start(token, account, endsAt);
       // What was refused while nobody was signed in is asked again.
       await queryClient.invalidateQueries();
     },
@@ -101,7 +111,22 @@ export function SignIn() {
         {t("signIn.title")}
       </h1>
       {before !== null && (
-        <Alert tone="info" title={t("signIn.expiredTitle")}>
+        <Alert
+          tone="info"
+          title={t("signIn.expiredTitle")}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                session.getState().end();
+                queryClient.clear();
+              }}
+            >
+              <UserX aria-hidden="true" />
+              {t("signIn.discard")}
+            </Button>
+          }
+        >
           {t("signIn.expiredBody")}
         </Alert>
       )}
@@ -122,6 +147,7 @@ export function SignIn() {
               <Input
                 {...control}
                 {...field("login")}
+                autoFocus={initial.company !== "" && initial.login === ""}
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -133,11 +159,21 @@ export function SignIn() {
               <Input
                 {...control}
                 {...field("password")}
-                type="password"
+                type={shown ? "text" : "password"}
+                autoFocus={initial.login !== ""}
                 autoComplete="current-password"
+                autoCapitalize="none"
+                spellCheck={false}
               />
             )}
           </Field>
+          <Checkbox
+            label={t("signIn.showPassword")}
+            checked={shown}
+            onCheckedChange={(checked) => {
+              setShown(checked === true);
+            }}
+          />
           <Button type="submit" loading={form.sending} className="w-full">
             <LogIn aria-hidden="true" />
             {t("signIn.submit")}

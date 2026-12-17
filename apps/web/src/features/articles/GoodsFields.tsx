@@ -4,6 +4,7 @@ import { usePreferences } from "../../app/context";
 import { ChoiceField, FieldRow, FormSection, NumberField, TextField } from "../../components/form";
 import { Checkbox } from "../../components/ui/checkbox";
 import type { NumberValue } from "../../lib/fields";
+import { formatMass } from "../../lib/units";
 import {
   AXES,
   CATEGORIES,
@@ -30,6 +31,8 @@ export interface GoodsFieldsProps {
   draft: boolean;
   /** Without cards, e.g. in a dialog. */
   flat?: boolean;
+  /** Lowest weight when the stored one is an estimate (kg), or `null`. */
+  massLowKg: number | null;
   /** UN number when the goods are dangerous; the form shows it but cannot change it. */
   unNumber: string | null;
 }
@@ -50,7 +53,7 @@ export function GoodsFields(props: GoodsFieldsProps) {
   return (
     <>
       <FormSection flat={flat} title={t("goods.what")}>
-        <FieldRow>
+        <FieldRow wide>
           <TextField
             label={t("goods.designation")}
             value={values.designation}
@@ -89,7 +92,8 @@ export function GoodsFields(props: GoodsFieldsProps) {
   );
 }
 
-function SizeAndWeight({ values, onChange, error, draft, flat = false }: GoodsFieldsProps) {
+function SizeAndWeight(props: GoodsFieldsProps) {
+  const { values, onChange, error, draft, flat = false, massLowKg } = props;
   const { t } = useTranslation();
   const system = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
@@ -102,13 +106,24 @@ function SizeAndWeight({ values, onChange, error, draft, flat = false }: GoodsFi
     measure: "length" as const,
     value: values[field],
     error: error(field),
-    optional: draft && values.shape === "box",
     onChange: (value: NumberValue) => {
       onChange({ [field]: value, sizeSource: typedSource(values.sizeSource) });
     },
   });
+  const { kept } = values.mass;
+  const estimate =
+    massLowKg !== null && kept?.text === values.mass.text.trim()
+      ? t("goods.estimatedMass", {
+          low: formatMass(massLowKg, system, language),
+          high: formatMass(kept.value, system, language),
+        })
+      : undefined;
   return (
-    <FormSection flat={flat} title={t("goods.sizeAndWeight")} hint={t("goods.sizeHint")}>
+    <FormSection
+      flat={flat}
+      title={t("goods.sizeAndWeight")}
+      hint={draft ? `${t("goods.sizeHint")} ${t("goods.sizeNeeded")}` : t("goods.sizeHint")}
+    >
       {pallet && (
         <FieldRow>
           <ChoiceField
@@ -158,7 +173,7 @@ function SizeAndWeight({ values, onChange, error, draft, flat = false }: GoodsFi
           value={values.mass}
           error={error("mass")}
           optional={draft && !round}
-          hint={draft && !round ? t("goods.massHint") : undefined}
+          hint={estimate ?? (draft && !round ? t("goods.massHint") : undefined)}
           onChange={(mass) => {
             onChange({ mass, massSource: typedSource(values.massSource) });
           }}
@@ -180,7 +195,7 @@ function Handling({ values, onChange, error, unNumber, flat = false }: GoodsFiel
   const { t } = useTranslation();
   return (
     <FormSection flat={flat} title={t("goods.handling")}>
-      <FieldRow>
+      <FieldRow wide>
         <ChoiceField
           name="fragility"
           label={t("goods.fragility")}
@@ -200,7 +215,7 @@ function Handling({ values, onChange, error, unNumber, flat = false }: GoodsFiel
           }}
         />
       </FieldRow>
-      <FieldRow>
+      <FieldRow wide>
         <ChoiceField
           label={t("goods.onTop")}
           hint={values.onTop === "unstated" ? t("goods.onTopHint") : undefined}
@@ -225,6 +240,7 @@ function Handling({ values, onChange, error, unNumber, flat = false }: GoodsFiel
       </FieldRow>
       <Checkbox
         label={t("goods.upright")}
+        error={error("upright")}
         checked={values.upright}
         onCheckedChange={(checked) => {
           onChange({ upright: checked === true });

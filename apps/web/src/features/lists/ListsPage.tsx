@@ -8,6 +8,7 @@ import {
   MoreNote,
   Page,
   RECORDS_SHOWN,
+  rowContentClass,
   rowLinkClass,
   rowListClass,
 } from "../../components/page";
@@ -26,23 +27,27 @@ export function ListsPage() {
   const language = usePreferences((p) => p.language);
   const mayWrite = useSession((s) => may(s.account, LIST_WRITERS));
   const number = new Intl.NumberFormat(language);
-  const add = mayWrite && (
+  const loaded = useLists();
+  const add = mayWrite ? (
     <Button asChild>
       <Link to="/lists/new">
         <Plus aria-hidden="true" />
         {t("lists.add")}
       </Link>
     </Button>
-  );
+  ) : null;
+  // An empty page has the button in its middle instead.
+  const empty = loaded.data?.length === 0;
   return (
-    <Page title={t("nav.lists")} actions={add}>
-      <LoadedContent loaded={useLists()}>
+    <Page title={t("nav.lists")} actions={!empty && add}>
+      <LoadedContent loaded={loaded}>
         {(lists) =>
           lists.length === 0 ? (
             <EmptyState
               icon={ClipboardList}
               title={t("lists.emptyTitle")}
               body={t("lists.emptyBody")}
+              action={add}
             />
           ) : (
             <>
@@ -50,14 +55,16 @@ export function ListsPage() {
                 {lists.map((list) => (
                   <li key={list.id}>
                     <Link to={`/lists/${list.id}`} className={rowLinkClass}>
-                      <span className="min-w-0 flex-1 text-base font-medium break-words">
-                        {list.name}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {t("lists.size", {
-                          lines: number.format(list.lines),
-                          units: number.format(list.units),
-                        })}
+                      <span className={rowContentClass}>
+                        <span className="min-w-0 flex-1 text-base font-medium break-words">
+                          {list.name}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {t("lists.size", {
+                            lines: number.format(list.lines),
+                            units: number.format(list.units),
+                          })}
+                        </span>
                       </span>
                       <ChevronRight
                         aria-hidden="true"

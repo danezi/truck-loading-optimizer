@@ -17,7 +17,7 @@ test("[SE-02] a user signs in, works in the same session and signs out", async (
   await page.goto("/lists");
   await page.getByLabel("Company number").fill(USER.company);
   await page.getByLabel("User name").fill(USER.login);
-  await page.getByLabel("Password").fill("a wrong password");
+  await page.getByLabel("Password", { exact: true }).fill("a wrong password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Company number, user name or password is wrong")).toBeVisible();
   await signIn(page);
@@ -46,6 +46,36 @@ test("[SE-02] a user signs in, works in the same session and signs out", async (
   await expect(page.getByLabel("Company number")).toHaveValue(USER.company);
 });
 
+test("[SE-02] a session that ends in the middle of the work loses nothing", async ({ page }) => {
+  await serve(page);
+  await open(page, "/articles/new");
+  await page.getByLabel("Name", { exact: true }).fill("Cable drum");
+  await serve(page, { ended: true });
+  for (const [label, value] of Object.entries({
+    "Article number": "CD-1",
+    Length: "80",
+    Width: "80",
+    Height: "60",
+    Weight: "145",
+  })) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+  }
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Your session has ended")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+  // The hidden page is still guarded.
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Stay here" }).click();
+  const asked = await serve(page);
+  await page.getByLabel("Password", { exact: true }).fill(USER.password);
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Cable drum");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  const saved = asked.find((r) => r.method === "POST" && r.path === "/v1/articles");
+  expect(JSON.parse(saved?.body ?? "null")).toMatchObject({ designation: "Cable drum" });
+});
+
 test("[LI-01] a user creates a load list and imports a CSV file", async ({ page }) => {
   const asked = await serve(page);
   await open(page, "/lists");
@@ -53,14 +83,17 @@ test("[LI-01] a user creates a load list and imports a CSV file", async ({ page 
   await importFile(page, "Tour 121.csv", DATA.files.tour.content);
   const lines = page.getByRole("list", { name: "Lines" });
   await expect(lines.getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByText("The data check found nothing.")).toBeVisible();
+  await expect(page.getByText("Data complete, no problems found.")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/lists$/);
 
   const saved = asked.find((r) => r.method === "POST" && r.path === "/v1/load-lists");
-  const expected = (DATA.files.tour.answer as { load_list: object }).load_list;
-  expect(JSON.parse(saved?.body ?? "null")).toEqual({ ...expected, name: "Tour 121" });
+  const { load_list } = DATA.files.tour.answer as {
+    load_list: { stops: readonly { id: string }[] };
+  };
+  const stops = load_list.stops.map((stop) => ({ ...stop, name: stop.id }));
+  expect(JSON.parse(saved?.body ?? "null")).toEqual({ ...load_list, stops, name: "Tour 121" });
 });
 
 test("[SA-05] suspicious data is shown before any calculation, with a fix", async ({ page }) => {
@@ -78,15 +111,23 @@ test("[SA-05] suspicious data is shown before any calculation, with a fix", asyn
   await findings.getByRole("button", { name: "Enter the size: Washing machine" }).focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Edit Washing machine" });
-  await expect(dialog.getByLabel("Length (optional)")).toBeFocused();
-  for (const value of ["60", "60", "85"]) {
+  await expect(dialog.getByLabel("Length", { exact: true })).toBeFocused();
+  for (const value of ["60", "55", "85"]) {
     await page.keyboard.type(value);
     await page.keyboard.press("Tab");
   }
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(findings.getByText("Size missing (1)")).toHaveCount(0);
+  // The finding took its button with it: the focus stays with the findings.
+  await expect(page.locator(":focus")).toContainText("Check the data");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  const saved = asked.find((r) => r.method === "POST" && r.path === "/v1/load-lists");
+  const { lines } = JSON.parse(saved?.body ?? "null") as { lines: unknown[] };
+  expect(lines[0]).toMatchObject({
+    id: "L2",
+    article: { shape: { size: { length_cm: 60, width_cm: 55, height_cm: 85 } } },
+  });
 });
 
 test("[FL-08, LO-09] a catalogue model is copied only with its sources in view", async ({

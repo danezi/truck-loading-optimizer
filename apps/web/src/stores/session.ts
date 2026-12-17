@@ -31,12 +31,21 @@ export interface Session {
   status: "signedOut" | "signedIn" | "expired";
   /** The session token, or `null`. */
   token: string | null;
+  /** When the server ends the session (ms since 1970), or `null` if that is not known. */
+  endsAt: number | null;
   /** Who is or was signed in. */
   account: Account | null;
+  /**
+   * History key of the page with unsaved entries, or `null`. Kept here because the page itself
+   * cannot guard them while it is hidden behind the sign-in form.
+   */
+  unsavedAt: string | null;
   /** Start a session. */
-  start: (token: string, account: Account) => void;
+  start: (token: string, account: Account, endsAt?: number | null) => void;
   /** The server refused a token: ends the session if it is the current one. */
   expire: (token: string) => void;
+  /** Say which page has unsaved entries. */
+  setUnsaved: (key: string | null) => void;
   /** Forget everything. */
   end: () => void;
 }
@@ -50,16 +59,21 @@ export function createSession() {
   return create<Session>()((set) => ({
     status: "signedOut",
     token: null,
+    endsAt: null,
     account: null,
-    start: (token, account) => {
-      set({ status: "signedIn", token, account });
+    unsavedAt: null,
+    start: (token, account, endsAt = null) => {
+      set({ status: "signedIn", token, account, endsAt });
     },
     expire: (token) => {
       // A late answer to an old token says nothing about the new session.
       set((state) => (state.token === token ? { status: "expired", token: null } : state));
     },
+    setUnsaved: (unsavedAt) => {
+      set({ unsavedAt });
+    },
     end: () => {
-      set({ status: "signedOut", token: null, account: null });
+      set({ status: "signedOut", token: null, endsAt: null, account: null, unsavedAt: null });
     },
   }));
 }

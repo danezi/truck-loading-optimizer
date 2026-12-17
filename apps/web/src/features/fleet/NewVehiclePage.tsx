@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, PencilRuler } from "lucide-react";
+import { Copy, PencilRuler, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { answered } from "../../api/problem";
+import { useHeld } from "../../api/useLoaded";
 import { usePreferences, useServices, useSession } from "../../app/context";
 import { LoadedContent, Page, SAVED } from "../../components/page";
 import { Alert } from "../../components/ui/alert";
@@ -13,11 +14,13 @@ import { Card } from "../../components/ui/card";
 import { Disclosure } from "../../components/ui/disclosure";
 import type { Tone } from "../../components/ui/tone";
 import { FLEET_WRITERS, may } from "../../lib/permissions";
-import { formatLength, formatMass } from "../../lib/units";
+import { formatLength, formatMass, formatSize } from "../../lib/units";
 import { FLEET_KEY, useCatalogue } from "./queries";
 import { useSupportNames } from "./useSupportNames";
 import {
+  CATALOGUE_FIELDS,
   catalogueCopy,
+  catalogueValue,
   catalogueValues,
   emptyVehicle,
   type CatalogEntry,
@@ -39,9 +42,13 @@ export function NewVehiclePage() {
   const [query] = useSearchParams();
   const model = query.get("model");
   const catalogue = useCatalogue();
-  const entry = catalogue.data?.find(({ id }) => id === model) ?? null;
-  if (model === OWN || entry !== null) {
-    return <NewVehicle key={model} entry={entry} />;
+  // An open form keeps its model whatever happens to the catalogue's query.
+  const entry = useHeld(
+    model ?? "",
+    catalogue.data?.find(({ id }) => id === model),
+  );
+  if (model === OWN || entry !== undefined) {
+    return <NewVehicle key={model} entry={entry ?? null} />;
   }
   return (
     <Page
@@ -114,6 +121,58 @@ function NewVehicle({ entry }: { entry: CatalogEntry | null }) {
         await navigate("/fleet", { state: SAVED });
       }}
     />
+  );
+}
+
+// What decides whether a model is the right one, without opening its table.
+function KeyFigures({ entry }: { entry: CatalogEntry }) {
+  const { t } = useTranslation();
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const sides = (["length", "width", "height"] as const).map((name) =>
+    catalogueValue(entry, CATALOGUE_FIELDS[name]),
+  );
+  const [length, width, height] = sides.map((side) => side?.value);
+  const payload = catalogueValue(entry, "payload_kg");
+  const volume = catalogueValue(entry, "load_volume_m3");
+  const figures = [
+    {
+      name: t("vehicle.space"),
+      text:
+        typeof length === "number" && typeof width === "number" && typeof height === "number"
+          ? formatSize([length, width, height], units, language)
+          : null,
+      from: sides,
+    },
+    {
+      name: t("vehicle.payload"),
+      text: typeof payload?.value === "number" ? formatMass(payload.value, units, language) : null,
+      from: [payload],
+    },
+    {
+      name: t("catalogueField.load_volume_m3"),
+      text: typeof volume?.value === "number" ? `${number.format(volume.value)} m³` : null,
+      from: [volume],
+    },
+  ];
+  return (
+    <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+      {figures.map(({ name, text, from }) => (
+        <div key={name}>
+          <dt className="text-muted-foreground">{name}</dt>
+          <dd className="flex items-center gap-1 text-base font-medium">
+            {text ?? t("valueStatus.missing")}
+            {text !== null && from.some((value) => value?.status === "unverified") && (
+              <>
+                <TriangleAlert aria-hidden="true" className="size-4 text-warning" />
+                <span className="sr-only">{t("valueStatus.unverified")}</span>
+              </>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -207,6 +266,7 @@ function Model({ entry }: { entry: CatalogEntry }) {
           </Link>
         </Button>
       </div>
+      <KeyFigures entry={entry} />
       <Disclosure
         summary={
           unknown === 0

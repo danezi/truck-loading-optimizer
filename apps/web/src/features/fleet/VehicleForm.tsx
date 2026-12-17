@@ -1,5 +1,5 @@
 import { Plus, Save, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences, useSession } from "../../app/context";
@@ -28,6 +28,7 @@ import {
   isMotorised,
   supportsFor,
   TARE_SOURCES,
+  untouched,
   unverified,
   VEHICLE_KINDS,
   vehicleField,
@@ -96,7 +97,7 @@ export function VehicleForm(props: VehicleFormProps) {
     const status =
       entry === null
         ? undefined
-        : values[name].text !== "" && values[name].text.trim() !== values[name].kept?.text
+        : values[name].text !== "" && !untouched(values[name])
           ? "user"
           : catalogueValue(entry, CATALOGUE_FIELDS[name])?.status;
     return {
@@ -105,6 +106,7 @@ export function VehicleForm(props: VehicleFormProps) {
       value: values[name],
       error: error(name),
       hint: status === undefined ? undefined : t(`valueHint.${status}`),
+      caution: status === "unverified",
       onChange: (value: NumberValue) => {
         set({ [name]: value });
       },
@@ -115,6 +117,7 @@ export function VehicleForm(props: VehicleFormProps) {
     <Page
       title={title}
       back={back}
+      editor={{ state: form.dirty ? t("form.unsaved") : undefined }}
       actions={
         editable && (
           <>
@@ -128,7 +131,7 @@ export function VehicleForm(props: VehicleFormProps) {
       }
     >
       {notes}
-      <form id={FORM_ID} onSubmit={form.submit} noValidate>
+      <form id={FORM_ID} onSubmit={form.submit} noValidate inert={form.sending}>
         <fieldset disabled={!editable} className="min-w-0 space-y-6">
           <SendProblemNote problem={form.problem} />
           <Identity {...{ values, set, error, entry }} />
@@ -225,57 +228,55 @@ function Identity({ values, set, error, entry }: PartProps & { entry: CatalogEnt
   });
   return (
     <FormSection title={t("vehicle.what")}>
-      <FieldRow>
+      <FieldRow wide>
         <TextField {...text("name", false)} />
         <TextField {...text("registration")} />
-      </FieldRow>
-      <FieldRow>
         <TextField {...text("make")} />
         {entry === null && <TextField {...text("model")} />}
-      </FieldRow>
-      {entry === null && (
-        <FieldRow>
-          <ChoiceField
-            label={t("vehicle.kind")}
-            options={VEHICLE_KINDS.map((value) => ({ value, label: t(`vehicleKind.${value}`) }))}
-            value={values.kind}
-            onChange={(kind) => {
-              set({
-                kind,
-                body: kind === "container" ? "container" : replaceContainer(values.body),
-                openSides: kind !== "container" && values.openSides,
-                supports: supportsFor(kind, names),
-              });
-            }}
-          />
-          {values.kind !== "container" && (
+        {entry === null && (
+          <>
             <ChoiceField
-              label={t("vehicle.body")}
-              options={BODY_TYPES.map((value) => ({ value, label: t(`bodyType.${value}`) }))}
-              value={replaceContainer(values.body)}
-              onChange={(body) => {
-                set({ body, openSides: body === "curtainsider" || body === "flatbed" });
+              label={t("vehicle.kind")}
+              options={VEHICLE_KINDS.map((value) => ({ value, label: t(`vehicleKind.${value}`) }))}
+              value={values.kind}
+              onChange={(kind) => {
+                set({
+                  kind,
+                  body: kind === "container" ? "container" : replaceContainer(values.body),
+                  openSides: kind !== "container" && values.openSides,
+                  supports: supportsFor(kind, names),
+                });
               }}
             />
-          )}
-        </FieldRow>
-      )}
-      {(places.length > 0 || !everywhere) && (
-        <ChoiceField
-          label={t("vehicle.site")}
-          error={error("site")}
-          options={[
-            ...(everywhere || values.site === ""
-              ? [{ value: "", label: t("vehicle.everySite") }]
-              : []),
-            ...places.map(({ id, name }) => ({ value: id, label: name })),
-          ]}
-          value={values.site}
-          onChange={(site) => {
-            set({ site });
-          }}
-        />
-      )}
+            {values.kind !== "container" && (
+              <ChoiceField
+                label={t("vehicle.body")}
+                options={BODY_TYPES.map((value) => ({ value, label: t(`bodyType.${value}`) }))}
+                value={replaceContainer(values.body)}
+                onChange={(body) => {
+                  set({ body, openSides: body === "curtainsider" || body === "flatbed" });
+                }}
+              />
+            )}
+          </>
+        )}
+        {(places.length > 0 || !everywhere) && (
+          <ChoiceField
+            label={t("vehicle.site")}
+            error={error("site")}
+            options={[
+              ...(everywhere || values.site === ""
+                ? [{ value: "", label: t("vehicle.everySite") }]
+                : []),
+              ...places.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            value={values.site}
+            onChange={(site) => {
+              set({ site });
+            }}
+          />
+        )}
+      </FieldRow>
     </FormSection>
   );
 }
@@ -286,6 +287,7 @@ function Axles({ values, set, error }: PartProps) {
   const { t } = useTranslation();
   const names = useSupportNames();
   const { supports } = values;
+  const addRef = useRef<HTMLButtonElement>(null);
   const least = supportsFor(values.kind, names).length;
   const change = (key: string, patch: Partial<SupportValues>) => {
     set({ supports: supports.map((s) => (s.key === key ? { ...s, ...patch } : s)) });
@@ -324,6 +326,7 @@ function Axles({ values, set, error }: PartProps) {
                     variant="ghost"
                     onClick={() => {
                       set({ supports: supports.filter((s) => s.key !== support.key) });
+                      addRef.current?.focus();
                     }}
                   >
                     <Trash2 aria-hidden="true" />
@@ -370,6 +373,7 @@ function Axles({ values, set, error }: PartProps) {
       </ul>
       {supports.length < 8 && (
         <Button
+          ref={addRef}
           variant="secondary"
           onClick={() => {
             set({ supports: withAxle(supports, names.rear) });

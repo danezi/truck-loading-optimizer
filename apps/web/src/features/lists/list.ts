@@ -77,18 +77,14 @@ export interface ListDraft {
 /** A list without lines. */
 export const EMPTY_LIST: ListDraft = { name: "", rows: [], stops: [], stopsAssumed: false };
 
-// Without a number of its own a line's goods carry the line's id; that is no article number.
+// Without a number of its own a line's goods carry the line's id; that is no article number. A stored
+// estimate stays as it is until the size, the contents or the weight change (DM-02).
 function rowOf(line: LoadLine): Row {
   const { id, article, quantity, stop_id, priority, group, remarks, ...rest } = line;
   const goods = goodsOf(article);
-  const estimated = goods.massLowKg !== null; // the server's own estimate is made again (DM-02)
   return {
     id,
-    goods: {
-      ...goods,
-      reference: goods.reference === id ? null : goods.reference,
-      ...(estimated ? { massKg: null, massLowKg: null, massSource: "declared" as const } : {}),
-    },
+    goods: { ...goods, reference: goods.reference === id ? null : goods.reference },
     quantity,
     stopId: stop_id ?? null,
     priority,
@@ -242,19 +238,34 @@ export function withImport(draft: ListDraft, file: Completion, fileName: string)
   );
   for (const stop of [...listed, ...named]) {
     if (!stops.some(({ id }) => id === stop.id)) {
-      stops.push(stop);
+      stops.push({ ...stop, name: stop.name || stop.id }); // what the file calls it
     }
   }
   return {
     name: draft.name.trim() === "" ? fileName.replace(/\.[^.]*$/, "").slice(0, 120) : draft.name,
     rows,
     stops,
-    // The file knows its own order only: how it goes with the stops already here is a guess.
     stopsAssumed:
       draft.stopsAssumed ||
       file.findings.some(({ code }) => code === "stop_order_assumed") ||
-      stops.length > Math.max(draft.stops.length, listed.length),
+      !orderKnown(stops, draft.stops, listed),
   };
+}
+
+// Whether the merged stops are in an order somebody has given. The file knows the order of its own
+// stops only: it must not be turned round silently, and how its new stops go with others already in
+// the list is a guess (LI-04).
+function orderKnown(
+  merged: readonly StopRow[],
+  before: readonly StopRow[],
+  listed: readonly StopRow[],
+): boolean {
+  const has = (stops: readonly StopRow[], id: string) => stops.some((stop) => stop.id === id);
+  const kept = merged.filter(({ id }) => has(listed, id));
+  const sameOrder = kept.every(({ id }, index) => id === listed[index]?.id);
+  const added = merged.some(({ id }) => !has(before, id));
+  const others = merged.some(({ id }) => !has(listed, id));
+  return sameOrder && !(added && others);
 }
 
 /**
@@ -400,6 +411,9 @@ export function loadListOf(
 /** What a finding is about: the server's codes, and a stop that is missing. */
 export type IssueCode = Finding["code"] | "stop_missing";
 
+/** The findings about a line. */
+export type LineIssueCode = Exclude<IssueCode, "stop_order_assumed">;
+
 /** A finding about one line, or about the whole list (`lineId` null). */
 export interface Issue {
   /** What it is about. */
@@ -440,4 +454,40 @@ export function issuesOf(draft: ListDraft, findings: readonly Finding[]): Issue[
       return !seen.has(key) && seen.add(key).size > 0;
     })
     .toSorted((a, b) => Number(b.blocking) - Number(a.blocking));
+}
+
+/**
+ * How a finding looks: what stops the list, what may be wrong, and what is only an estimate.
+ *
+ * @param issue - The finding.
+ * @returns The tone of its badge.
+ */
+export function toneOf(issue: Issue): "danger" | "warning" | "info" {
+  const { code, blocking } = issue;
+  if (blocking) {
+    return "danger";
+  }
+  return code === "estimated_mass" || code === "estimated_dimensions" ? "info" : "warning";
+}
+
+/**
+ * Pieces and weight of the whole list.
+ *
+ * @param draft - The list.
+ * @param estimates - Estimates of missing weights by line id.
+ * @returns The pieces, the weight at its highest (kg; `null` while one is unknown), and whether a
+ *   part of it is an estimate.
+ */
+export function totalsOf(
+  draft: ListDraft,
+  estimates: ReadonlyMap<string, MassEstimate> | undefined,
+): { pieces: number; massKg: number | null; estimated: boolean } {
+  let massKg: number | null = 0;
+  let estimated = false;
+  for (const { id, goods, quantity } of draft.rows) {
+    const mass = goods.massKg ?? estimates?.get(id)?.highKg;
+    estimated ||= goods.massKg === null || goods.massSource === "estimated";
+    massKg = massKg === null || mass === undefined ? null : massKg + mass * quantity;
+  }
+  return { pieces: draft.rows.reduce((sum, { quantity }) => sum + quantity, 0), massKg, estimated };
 }

@@ -6,6 +6,7 @@ import { ADMIN, DOCK } from "../../test/account";
 import { DATA, dataServer, problem, type SentRequest } from "../../test/data-server";
 import { renderApp } from "../../test/render";
 import {
+  catalogueCopy,
   catalogueValues,
   emptyVehicle,
   supportsFor,
@@ -91,7 +92,36 @@ describe("[FL-01] vehicles in the form", () => {
     expect(new Set(more.map((s) => s.label)).size).toBe(4);
   });
 
-  it("opens the sides along the whole body, and keeps side doors that are known", () => {
+  it("[LI-04] never widens a stored side door, and lets an open side follow the body", () => {
+    const door = {
+      wall: "left",
+      offset_cm: 100,
+      sill_cm: 0,
+      width_cm: 120,
+      height_cm: 180,
+    } as const;
+    const { length_cm, height_cm } = STORED.vehicle.interior;
+    const side = {
+      wall: "right",
+      offset_cm: 0,
+      sill_cm: 0,
+      width_cm: length_cm,
+      height_cm,
+    } as const;
+    const van = {
+      ...STORED.vehicle,
+      openings: [...STORED.vehicle.openings, door, side],
+    };
+    expect(edited(van, { length: typed("621") }).data?.vehicle.openings.slice(1)).toEqual([
+      door,
+      { ...side, width_cm: 621 },
+    ]);
+    expect(errors(edited(van, { length: typed("219"), doorWidth: typed("200") }))).toEqual({
+      length: "sideDoor",
+    });
+  });
+
+  it("opens the sides along the whole body", () => {
     const open = edited(STORED.vehicle, { openSides: true }).data?.vehicle.openings;
     expect(open?.map(({ wall, width_cm }) => [wall, width_cm])).toEqual([
       ["rear", 240],
@@ -123,7 +153,7 @@ describe("[FL-01] fleet", () => {
     expect(await screen.findByText(/Copied from the catalogue model rigid-7t5/)).toBeDefined();
     type("Empty weight", "4650");
     type("Payload", "2840");
-    type("Where the empty weight comes from", "registration");
+    type("Empty weight from", "registration");
     save();
     expect(await screen.findByText("Saved")).toBeDefined();
     expect(sent.find(({ method }) => method === "PUT")?.body).toEqual({
@@ -143,7 +173,9 @@ describe("[FL-01] fleet", () => {
   it("enters an own vehicle with its axles", async () => {
     const sent: SentRequest[] = [];
     renderApp({ path: "/fleet/new?model=own", fetch: dataServer({}, sent) });
-    expect(await screen.findByRole("heading", { level: 1, name: "Own vehicle" })).toBeDefined();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Enter my own vehicle" }),
+    ).toBeDefined();
     type("Kind of vehicle", "semi_trailer");
     type("Body", "curtainsider");
     expect(
@@ -209,7 +241,7 @@ describe("[FL-01] fleet", () => {
 
   it("[SE-02] shows a reader the vehicle without a way to change it", async () => {
     renderApp({ path: `/fleet/${STORED.id}`, account: DOCK, fetch: dataServer() });
-    expect(await screen.findByText(/Your role may read this/)).toBeDefined();
+    expect(await screen.findByText(/Read only/)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 });
@@ -217,7 +249,7 @@ describe("[FL-01] fleet", () => {
 describe("[FL-08, LO-09] vehicle catalogue", () => {
   it("shows every value of every model with its status and its source", async () => {
     renderApp({ path: "/fleet/new", fetch: dataServer() });
-    expect(await screen.findByText(/gives a start, not proof/)).toBeDefined();
+    expect(await screen.findByText(/only a starting point/)).toBeDefined();
     for (const entry of DATA.catalogue) {
       const table = within(await screen.findByLabelText(entry.name));
       const rows = table.getAllByRole("row", { hidden: true }).slice(1);
@@ -271,6 +303,31 @@ describe("[FL-08, LO-09] vehicle catalogue", () => {
     expect(values.payload).toEqual(NO_NUMBER);
     expect(unverified(entry, values)).toEqual(["length", "width"]);
     expect(unverified(entry, { ...values, length: typed("1360") })).toEqual(["width"]);
+  });
+
+  it("counts a value typed again as the user's own, also when it is the same", () => {
+    const entry = model("semi-trailer-standard");
+    const values = {
+      ...catalogueValues(entry, "", NAMES, "metric", "en"),
+      length: typed("1360.0"),
+    };
+    expect(unverified(entry, values)).toEqual(["width"]);
+    const vehicle = {
+      ...STORED.vehicle,
+      interior: { ...STORED.vehicle.interior, length_cm: 1360 },
+    };
+    const copy = catalogueCopy(entry, values, { vehicle, site: null });
+    expect(copy.changes).toMatchObject({ interior_length_cm: 1360 });
+    expect(copy.changes).not.toHaveProperty("interior_width_cm");
+  });
+
+  it("asks before the way back to the catalogue loses the figures", async () => {
+    renderApp({ path: "/fleet/new", fetch: dataServer() });
+    fireEvent.click(await screen.findByRole("link", { name: "Enter my own vehicle" }));
+    type("Inner length", "620");
+    fireEvent.click(screen.getByRole("link", { name: "Choose a model" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stay here" }));
+    expect(screen.getByDisplayValue("620")).toBeDefined();
   });
 
   it("shows the server's answer about a copied value at its field", async () => {

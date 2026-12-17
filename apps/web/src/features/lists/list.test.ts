@@ -11,6 +11,7 @@ import {
   loadListOf,
   newRow,
   nextId,
+  totalsOf,
   withImport,
   withMovedStop,
   withoutStop,
@@ -23,8 +24,8 @@ const { tour, removal } = DATA.files;
 const stored = DATA.lists[0].load_list;
 const ids = (list: { rows: readonly { id: string }[] }) => list.rows.map(({ id }) => id);
 
-// A completion of one line at a stop.
-const atStop = (stop: string, sequenceKnown = true): Completion => {
+// A completion with a line at each stop, unloaded in this order.
+const atStops = (stops: readonly string[], sequenceKnown = true): Completion => {
   const line = tour.answer.load_list?.lines[0];
   if (line === undefined) {
     throw new Error("the fixture's tour has lines");
@@ -32,8 +33,8 @@ const atStop = (stop: string, sequenceKnown = true): Completion => {
   return {
     load_list: {
       name: "x",
-      lines: [{ ...line, stop_id: stop }],
-      stops: [{ id: stop, sequence: 1, name: null }],
+      lines: stops.map((stop, index) => ({ ...line, id: `L${String(index + 2)}`, stop_id: stop })),
+      stops: stops.map((id, index) => ({ id, sequence: index + 1, name: null })),
     },
     excluded: [],
     incomplete: [],
@@ -48,14 +49,29 @@ describe("[LI-01] load list in the editor", () => {
     expect(loadListOf(draftOf(stored), new Map())).toEqual(stored);
   });
 
-  it("asks for the server's estimate again instead of keeping an old one", () => {
-    const list = removal.answer.load_list;
-    const draft = list && draftOf(list);
-    const [books] = draft ? gapsOf(draft) : [];
-    expect(books).toMatchObject({ id: "L3", gross_mass_kg: null, length_cm: 60 });
-    expect(list && draft && loadListOf(draft, estimatesOf(removal.answer))?.lines).toEqual(
-      list?.lines,
+  it("[DM-02] keeps stored estimates and has only missing weights estimated", () => {
+    const draft = withImport(EMPTY_LIST, removal.answer, "removal.csv");
+    expect(gapsOf(draft).map(({ id }) => id)).toEqual(["L2"]); // the size is missing
+    expect(loadListOf(draft, new Map())?.lines).toEqual(removal.answer.load_list?.lines);
+    const [, books] = draft.rows;
+    const cleared = books && { ...books, goods: { ...books.goods, massKg: null, massLowKg: null } };
+    const again = cleared ? withRow(draft, cleared) : draft;
+    expect(gapsOf(again)[1]).toMatchObject({ id: "L3", gross_mass_kg: null, length_cm: 60 });
+    expect(loadListOf(again, estimatesOf(removal.answer))?.lines).toEqual(
+      removal.answer.load_list?.lines,
     );
+  });
+
+  it("adds up pieces and weight, and says when a part is an estimate", () => {
+    expect(totalsOf(draftOf(stored), undefined)).toEqual({
+      pieces: 10,
+      massKg: 3 * 480 + 2 * 145.5 + 260 + 4 * 35,
+      estimated: false,
+    });
+    const gap = withRow(draftOf(stored), newRow(EMPTY_LIST, emptyGoods()));
+    expect(totalsOf(gap, undefined)).toMatchObject({ pieces: 11, massKg: null });
+    const estimates = new Map([["L1", { lowKg: 1, highKg: 2 }]]);
+    expect(totalsOf(gap, estimates)).toMatchObject({ massKg: 2133, estimated: true });
   });
 
   it("numbers new lines after the highest one", () => {
@@ -97,11 +113,11 @@ describe("[SA-02] imported files in the editor", () => {
   });
 
   it("says when the order of the stops is a guess", () => {
-    const known = withImport(EMPTY_LIST, atStop("A"), "a.csv");
+    const known = withImport(EMPTY_LIST, atStops(["A"]), "a.csv");
     expect(known.stopsAssumed).toBe(false);
-    expect(withImport(EMPTY_LIST, atStop("A", false), "a.csv").stopsAssumed).toBe(true);
+    expect(withImport(EMPTY_LIST, atStops(["A"], false), "a.csv").stopsAssumed).toBe(true);
     // Two files know their own order only.
-    const both = withImport(known, atStop("B"), "b.csv");
+    const both = withImport(known, atStops(["B"]), "b.csv");
     expect(both.stops.map(({ id }) => id)).toEqual(["A", "B"]);
     expect(issuesOf(both, [])).toEqual([
       { code: "stop_order_assumed", lineId: null, blocking: false },
@@ -114,6 +130,21 @@ describe("[SA-02] imported files in the editor", () => {
 });
 
 describe("[LI-04] stops", () => {
+  // The order in the list first, then the order in the file, then whether it must be confirmed.
+  it.each([
+    [["A"], ["B", "A"], true],
+    [["A", "B"], ["B", "A"], true],
+    [["A", "B"], ["B"], false],
+    [["A"], ["A", "B"], false],
+    [["A", "B"], ["A", "C"], true],
+    [[], ["B", "A"], false],
+  ])("never turns the order of a file round silently: %j + %j", (before, file, assumed) => {
+    const draft = withImport(EMPTY_LIST, atStops(before), "a.csv");
+    const merged = withImport(draft, atStops(file), "b.csv");
+    expect(merged.stopsAssumed).toBe(assumed);
+    expect(issuesOf(merged, []).some(({ code }) => code === "stop_order_assumed")).toBe(assumed);
+  });
+
   it("gives every line to the first stop and takes it back with the last", () => {
     const line = newRow(EMPTY_LIST, emptyGoods());
     const one = withStop(withRow(EMPTY_LIST, line));

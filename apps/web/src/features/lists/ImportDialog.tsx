@@ -22,6 +22,9 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 const COLUMNS =
   "designation; quantity; length_cm; width_cm; height_cm; gross_mass_kg; fragility; stop; stop_sequence";
 
+/** The file was changed after it was chosen: the browser may no longer read it. */
+class FileChangedError extends Error {}
+
 /** Props of {@link ImportDialog}. */
 export interface ImportDialogProps {
   /** Takes the server's reading of the file. */
@@ -44,17 +47,22 @@ export function ImportDialog({ onImport, onClose }: ImportDialogProps) {
   const [missing, setMissing] = useState(false);
   const tooLarge = file !== null && file.size > MAX_BYTES;
   const read = useMutation({
-    mutationFn: async (chosen: File) =>
-      answered(
+    mutationFn: async (chosen: File) => {
+      // Read here, not while sending: a file that cannot be read looks like a lost connection there.
+      const content = await chosen.arrayBuffer().catch((error: unknown) => {
+        throw new FileChangedError(chosen.name, { cause: error });
+      });
+      return answered(
         await api.POST("/v1/load-lists/import", {
           headers: {
             "Content-Type": /\.xlsx$/i.test(chosen.name) ? XLSX : "text/csv",
           },
           // The schema does not describe the body: it is the file itself.
-          body: chosen as never,
-          bodySerializer: (body: unknown) => body as Blob,
+          body: content as never,
+          bodySerializer: (body: unknown) => body as ArrayBuffer,
         }),
-      ),
+      );
+    },
     onSuccess: (completion, chosen) => {
       onImport(completion, chosen.name);
     },
@@ -109,6 +117,12 @@ export function ImportDialog({ onImport, onClose }: ImportDialogProps) {
             type="file"
             accept=".csv,.txt,.xlsx"
             className="form-control py-2 file:mr-3 file:border-0 file:bg-transparent file:font-medium"
+            // Choosing the corrected file must count as a change, also when its name is the same.
+            onClick={(event) => {
+              event.currentTarget.value = "";
+              setFile(null);
+              read.reset();
+            }}
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
               read.reset();
@@ -131,8 +145,10 @@ export function ImportDialog({ onImport, onClose }: ImportDialogProps) {
               ))}
             </ul>
           </Alert>
+        ) : read.error instanceof FileChangedError ? (
+          <Alert tone="danger" title={t("import.changed")} />
         ) : (
-          <SendProblemNote problem={{ error: read.error, rest: [] }} />
+          <SendProblemNote texts="import.problem" problem={{ error: read.error, rest: [] }} />
         ))}
     </Dialog>
   );

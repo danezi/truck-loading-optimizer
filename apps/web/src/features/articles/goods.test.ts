@@ -30,7 +30,7 @@ const errors = (result: ReturnType<typeof edited>) =>
 
 const stored = DATA.articles[0].article;
 
-// An article with everything the form does not show.
+// An article with a value in everything the form does not show.
 const rich: Article = {
   ...stored,
   shape: {
@@ -39,11 +39,15 @@ const rich: Article = {
     size: { length_cm: 120, width_cm: 80, height_cm: 125 },
     base_length_cm: null,
     base_width_cm: null,
-    supports: "feet",
-  } as Article["shape"],
+    base_height_cm: 14.4,
+    fork_entry: "four_way",
+  },
   contents: { ...stored.contents, emits_odour: true, fragility: "low" },
   stacking: { nothing_on_top: false, max_load_on_top_kg: 300, max_levels: 3 },
-  lashing_points: [],
+  orientation: { this_side_up: false, allowed: ["LWH", "LHW"] },
+  handling_overrides: { accessible: true },
+  center_of_gravity: { x_cm: 60, y_cm: 35, z_cm: 50 },
+  lashing_points: [{ capacity_n: 5000, position: { x_cm: 0, y_cm: 0, z_cm: 100 } }],
 };
 
 describe("[MA-01] goods in the form", () => {
@@ -114,11 +118,33 @@ describe("[MA-01] goods in the form", () => {
     expect(data && sidesOf(data)).toEqual({ length: 90, width: 90, height: 150 });
   });
 
-  it("forgets the strength of another packaging and orientations that contradict the choice", () => {
-    const { data } = edited(goodsOf(rich), { packaging: "wooden_crate", upright: true });
+  it("forgets the strength of another packaging", () => {
+    const { data } = edited(goodsOf(rich), { packaging: "wooden_crate" });
     expect(data?.rest.packaging).toEqual({ type: "wooden_crate" });
-    expect(data?.rest.orientation).toEqual({ this_side_up: true });
     expect(data?.rest.contents.emits_odour).toBe(true);
+  });
+
+  it("[MA-04] narrows the orientations the shipper allows, and never widens them", () => {
+    const upright = edited(goodsOf(rich), { upright: true });
+    // WLH is upright too, but the shipper does not allow it.
+    expect(upright.data?.rest.orientation).toEqual({ this_side_up: true, allowed: ["LWH"] });
+    const lying = { ...rich, orientation: { this_side_up: false, allowed: ["LHW" as const] } };
+    expect(errors(edited(goodsOf(lying), { upright: true }))).toEqual({ upright: "upright" });
+  });
+
+  it("[DM-02] keeps a stored estimate until what it was made from changes", () => {
+    const books = goodsOf({ ...stored, gross_mass_kg: 900, mass_low_kg: 800 });
+    const estimated = { ...books, massSource: "estimated" as const };
+    const mass = (patch: Partial<GoodsValues>, draft = true) => {
+      const { data } = edited(estimated, patch, draft);
+      return [data?.massKg, data?.massLowKg];
+    };
+    expect(mass({ designation: "Bricks" })).toEqual([900, 800]);
+    expect(mass({ height: typed("150") })).toEqual([null, null]);
+    expect(mass({ categories: ["glass"] })).toEqual([null, null]);
+    expect(mass({ mass: typed("850"), massSource: "measured" })).toEqual([850, null]);
+    // An article on its own has no server to estimate it again.
+    expect(mass({ height: typed("150") }, false)).toEqual([900, 800]);
   });
 
   it("never loosens what may stand on top by itself", () => {

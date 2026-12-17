@@ -100,7 +100,7 @@ describe("[MA-01] articles", () => {
 
   it("[SE-02] shows a reader the article without a way to change it", async () => {
     renderApp({ path: `/articles/${PALLET.id}`, account: DOCK, fetch: dataServer() });
-    expect(await screen.findByText(/Your role may read this/)).toBeDefined();
+    expect(await screen.findByText(/Read only/)).toBeDefined();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.getByLabelText("Name").closest("fieldset")?.disabled).toBe(true);
   });

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { ApiClient } from "../../api/client";
 import { answered, ASK_AGAIN } from "../../api/problem";
-import { useLoaded } from "../../api/useLoaded";
+import { ASK_ON_OPENING, useLoaded, useRecord } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
 import { RECORDS_SHOWN } from "../../components/page";
 import type { MassEstimate } from "../articles/goods";
@@ -48,7 +48,7 @@ export function useLists() {
  */
 export function useList(id: string) {
   const { api } = useServices();
-  return useLoaded(
+  return useRecord(
     useQuery({
       queryKey: [...LISTS_KEY, id],
       queryFn: async ({ signal }) => {
@@ -56,7 +56,9 @@ export function useList(id: string) {
         return answered(await api.GET("/v1/load-lists/{list_id}", { params, signal }));
       },
       ...ASK_AGAIN,
+      ...ASK_ON_OPENING,
     }),
+    id,
   );
 }
 

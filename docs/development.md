@@ -175,7 +175,9 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 - **Add a form:** keep the text the user types (`NumberValue` for numbers) and let a Zod schema turn it
   into cm and kg when the form is sent (`src/lib/fields.ts`). Error messages are codes under
   `form.error`. Carry along what the form does not show. Use `useUnsavedGuard`, so that nobody leaves
-  unsaved entries by accident.
+  unsaved entries by accident. Read the record with `useRecord` (`src/api/useLoaded.ts`): a refresh in
+  the background then never replaces what the user is typing. Import Zod from `src/lib/zod.ts`, which
+  works under the content security policy; the linter rejects the direct import.
 - **Who may do what:** `may()` in `src/lib/permissions.ts` hides what the API would refuse. Keep its
   role lists like those of the API.
 - **Test data:** `src/test/fixtures/plan.json` is a real plan answer, `master-data.json` holds answers

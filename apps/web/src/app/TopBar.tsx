@@ -27,6 +27,9 @@ const NAV_LINK = cn(
   "aria-[current=page]:after:bg-primary",
 );
 
+// On a phone and a tablet the name stands below the icon: icons alone are a riddle.
+const STACKED = "max-lg:h-12 max-lg:flex-col max-lg:gap-0.5 max-lg:px-2 max-sm:flex-1 max-sm:px-1";
+
 /** Props of {@link TopBar}. */
 export interface TopBarProps {
   /** The page's own part between the navigation and the tools, e.g. the plan's name and figures. */
@@ -47,7 +50,6 @@ export function TopBar({ children }: TopBarProps) {
   const account = useSession((s) => s.account);
   const compact = children !== undefined;
   const shortcut = shortcutText(PALETTE_SHORTCUT, t("command.control"), navigator.userAgent);
-  const label = compact ? "sr-only" : "max-lg:sr-only";
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-3 rounded-lg bg-surface px-3 py-2 text-surface-foreground shadow-panel">
       <Link
@@ -58,16 +60,30 @@ export function TopBar({ children }: TopBarProps) {
         <Truck aria-hidden="true" className="size-5 text-primary" />
         {!compact && <span className="hidden xl:inline">{t("app.name")}</span>}
       </Link>
-      <nav aria-label={t("nav.label")} className="flex shrink-0">
+      <nav
+        aria-label={t("nav.label")}
+        className={cn("flex shrink-0", !compact && "max-sm:order-last max-sm:w-full")}
+      >
         {navigation({ status, account }).map(({ to, icon: Icon, name: key }) => {
           const name = t(`nav.${key}`);
           const link = (
-            <NavLink key={to} to={to} end={to === "/"} className={NAV_LINK}>
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              aria-label={name}
+              className={cn(NAV_LINK, !compact && STACKED)}
+            >
               <Icon aria-hidden="true" className="size-4 shrink-0" />
-              <span className={label}>{name}</span>
+              {!compact && (
+                <>
+                  <span className="max-lg:hidden">{name}</span>
+                  <span className="text-xs lg:hidden">{t(`navShort.${key}`)}</span>
+                </>
+              )}
             </NavLink>
           );
-          // Icons alone, here and on narrow screens, need their name on hover and focus.
+          // Icons alone and short names need the whole name on hover and focus.
           return (
             <Tooltip key={to} text={name}>
               {link}

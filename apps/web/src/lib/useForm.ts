@@ -1,7 +1,7 @@
 /** State of a form: values, errors per field, and sending it. */
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { z } from "zod";
+import type { z } from "./zod";
 
 import { ApiProblem, type FieldError } from "../api/problem";
 import type { FieldErrorCode } from "./fields";
@@ -39,7 +39,7 @@ export interface Form<V extends object> {
   error: (path: string) => string | undefined;
   /** Check and send; for the form's `onSubmit`. */
   submit: (event: SyntheticEvent) => void;
-  /** Whether the form is being sent. */
+  /** Whether the form is being sent; make its fields `inert` so that no entry misses the request. */
   sending: boolean;
   /** Why it could not be sent, or `null`. */
   problem: SendProblem | null;
@@ -69,6 +69,7 @@ export function useForm<V extends object, O>(options: FormOptions<V, O>): Form<V
   const [sending, setSending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const sent = useRef<HTMLElement>(null);
+  const focused = useRef<Element>(null);
 
   const check = (current: V): z.ZodSafeParseResult<O> => {
     const rules: z.ZodType<O> = typeof schema === "function" ? schema(current) : schema;
@@ -94,6 +95,16 @@ export function useForm<V extends object, O>(options: FormOptions<V, O>): Form<V
     }
     return found;
   })();
+
+  useEffect(() => {
+    // The fields take no input while the form is sent (`inert`): the focus they lost comes back.
+    if (!sending && focused.current instanceof HTMLElement) {
+      if (document.activeElement === document.body) {
+        focused.current.focus();
+      }
+      focused.current = null;
+    }
+  }, [sending]);
 
   useEffect(() => {
     if (attempts > 0) {
@@ -142,6 +153,7 @@ export function useForm<V extends object, O>(options: FormOptions<V, O>): Form<V
       }
       // After a refused attempt the focus goes to the first wrong field of this element.
       sent.current = event.currentTarget as HTMLElement;
+      focused.current = document.activeElement;
       setAttempts((n) => n + 1);
       const result = check(values);
       if (result.success) {

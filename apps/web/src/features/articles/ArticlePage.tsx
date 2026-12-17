@@ -125,6 +125,7 @@ function ArticleEditor({ title, goods, archived = false, archive, save }: Articl
     <Page
       title={title}
       back={{ to: "/articles", label: t("nav.articles") }}
+      editor={{ state: form.dirty ? t("form.unsaved") : undefined }}
       actions={
         editable && (
           <>
@@ -139,7 +140,7 @@ function ArticleEditor({ title, goods, archived = false, archive, save }: Articl
     >
       {archived && <Alert tone="info" title={t("form.archivedNote")} />}
       {!mayWrite && <Alert tone="info" title={t("form.readOnly")} />}
-      <form id={FORM_ID} onSubmit={form.submit} noValidate>
+      <form id={FORM_ID} onSubmit={form.submit} noValidate inert={form.sending}>
         <fieldset disabled={!editable} className="min-w-0 space-y-6">
           <SendProblemNote problem={form.problem} />
           <GoodsFields
@@ -147,6 +148,7 @@ function ArticleEditor({ title, goods, archived = false, archive, save }: Articl
             onChange={form.set}
             error={form.error}
             draft={false}
+            massLowKg={base.massLowKg}
             unNumber={base.rest.dangerous_goods?.un_number ?? null}
           />
         </fieldset>

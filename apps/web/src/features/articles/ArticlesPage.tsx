@@ -10,6 +10,7 @@ import {
   MoreNote,
   Page,
   RECORDS_SHOWN,
+  rowContentClass,
   rowLinkClass,
   rowListClass,
 } from "../../components/page";
@@ -31,24 +32,28 @@ export function ArticlesPage() {
   const { t } = useTranslation();
   const mayWrite = useSession((s) => may(s.account, FLEET_WRITERS, null));
   const [archived, setArchived] = useState(false);
-  const add = mayWrite && (
+  const loaded = useArticles(archived);
+  const add = mayWrite ? (
     <Button asChild>
       <Link to="/articles/new">
         <Plus aria-hidden="true" />
         {t("articles.add")}
       </Link>
     </Button>
-  );
+  ) : null;
+  // An empty page has the button in its middle instead.
+  const empty = loaded.data?.length === 0;
   return (
-    <Page title={t("nav.articles")} actions={add}>
+    <Page title={t("nav.articles")} actions={!empty && add}>
       <ArchivedSwitch checked={archived} onChange={setArchived} />
-      <LoadedContent loaded={useArticles(archived)}>
+      <LoadedContent loaded={loaded}>
         {(articles) =>
           articles.length === 0 ? (
             <EmptyState
               icon={Package}
               title={t("articles.emptyTitle")}
               body={t("articles.emptyBody")}
+              action={add}
             />
           ) : (
             <>
@@ -76,18 +81,20 @@ function ArticleRow({ stored }: { stored: StoredArticle }) {
   const estimated = [article.mass_source, article.dimensions_source].includes("estimated");
   return (
     <Link to={`/articles/${stored.id}`} className={rowLinkClass}>
-      <span className="min-w-0 flex-1 basis-48">
-        <span className="block text-base font-medium break-words">{article.designation}</span>
-        <span className="text-muted-foreground">{article.reference}</span>
+      <span className={rowContentClass}>
+        <span className="min-w-0 flex-1 basis-48">
+          <span className="block text-base font-medium break-words">{article.designation}</span>
+          <span className="text-muted-foreground">{article.reference}</span>
+        </span>
+        <span className="text-muted-foreground">
+          <GoodsSize goods={goodsOf(article)} />
+        </span>
+        <span className="text-muted-foreground">
+          {formatMass(article.gross_mass_kg, units, language)}
+        </span>
+        {estimated && <Badge tone="warning">{t("source.estimated")}</Badge>}
+        {stored.archived && <Badge>{t("form.archived")}</Badge>}
       </span>
-      <span className="text-muted-foreground">
-        <GoodsSize goods={goodsOf(article)} />
-      </span>
-      <span className="text-muted-foreground">
-        {formatMass(article.gross_mass_kg, units, language)}
-      </span>
-      {estimated && <Badge tone="warning">{t("source.estimated")}</Badge>}
-      {stored.archived && <Badge>{t("form.archived")}</Badge>}
       <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
     </Link>
   );

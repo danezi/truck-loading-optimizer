@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormSection } from "../../components/form";
@@ -13,8 +14,8 @@ export interface StopsEditorProps {
   draft: ListDraft;
   /** Whether the stops can be changed. */
   editable: boolean;
-  /** Takes the changed list. */
-  onChange: (draft: ListDraft) => void;
+  /** Takes the changed list, and the name of a stop that was removed from it. */
+  onChange: (draft: ListDraft, removed?: string) => void;
 }
 
 /**
@@ -26,6 +27,7 @@ export interface StopsEditorProps {
 export function StopsEditor({ draft, editable, onChange }: StopsEditorProps) {
   const { t } = useTranslation();
   const { stops } = draft;
+  const addRef = useRef<HTMLButtonElement>(null);
   return (
     <FormSection title={t("stops.title")} hint={t("stops.hint")}>
       {stops.length > 0 && (
@@ -40,7 +42,7 @@ export function StopsEditor({ draft, editable, onChange }: StopsEditorProps) {
                   className="min-w-0 flex-1 basis-40"
                   placeholder={stop.id}
                   maxLength={120}
-                  disabled={!editable}
+                  readOnly={!editable}
                   value={stop.name}
                   onChange={(event) => {
                     onChange({
@@ -56,10 +58,14 @@ export function StopsEditor({ draft, editable, onChange }: StopsEditorProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      disabled={index === 0}
+                      // Not disabled: the button would lose the focus at the end of the way.
+                      aria-disabled={index === 0}
+                      className="aria-disabled:opacity-50"
                       aria-label={t("stops.earlier", { name })}
                       onClick={() => {
-                        onChange(withMovedStop(draft, index, -1));
+                        if (index > 0) {
+                          onChange(withMovedStop(draft, index, -1));
+                        }
                       }}
                     >
                       <ArrowUp aria-hidden="true" />
@@ -67,10 +73,13 @@ export function StopsEditor({ draft, editable, onChange }: StopsEditorProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      disabled={index === stops.length - 1}
+                      aria-disabled={index === stops.length - 1}
+                      className="aria-disabled:opacity-50"
                       aria-label={t("stops.later", { name })}
                       onClick={() => {
-                        onChange(withMovedStop(draft, index, 1));
+                        if (index < stops.length - 1) {
+                          onChange(withMovedStop(draft, index, 1));
+                        }
                       }}
                     >
                       <ArrowDown aria-hidden="true" />
@@ -80,7 +89,8 @@ export function StopsEditor({ draft, editable, onChange }: StopsEditorProps) {
                       size="icon"
                       aria-label={t("stops.remove", { name })}
                       onClick={() => {
-                        onChange(withoutStop(draft, stop.id));
+                        onChange(withoutStop(draft, stop.id), name);
+                        addRef.current?.focus();
                       }}
                     >
                       <Trash2 aria-hidden="true" />
@@ -94,6 +104,7 @@ export function StopsEditor({ draft, editable, onChange }: StopsEditorProps) {
       )}
       {editable && (
         <Button
+          ref={addRef}
           variant="secondary"
           onClick={() => {
             onChange(withStop(draft));

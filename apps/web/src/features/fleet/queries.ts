@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { answered, ASK_AGAIN } from "../../api/problem";
 import type { components } from "../../api/schema";
-import { useLoaded } from "../../api/useLoaded";
+import { ASK_ON_OPENING, useLoaded, useRecord } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
 import { RECORDS_SHOWN } from "../../components/page";
 
@@ -41,7 +41,7 @@ export function useVehicles(archived = false) {
  */
 export function useVehicle(id: string) {
   const { api } = useServices();
-  return useLoaded(
+  return useRecord(
     useQuery({
       queryKey: [...FLEET_KEY, id],
       queryFn: async ({ signal }) => {
@@ -49,7 +49,9 @@ export function useVehicle(id: string) {
         return answered(await api.GET("/v1/vehicles/{vehicle_id}", { params, signal }));
       },
       ...ASK_AGAIN,
+      ...ASK_ON_OPENING,
     }),
+    id,
   );
 }
 
@@ -80,7 +82,10 @@ export function useSites() {
   return useLoaded(
     useQuery({
       queryKey: ["sites"],
-      queryFn: async ({ signal }) => answered(await api.GET("/v1/sites", { signal })),
+      queryFn: async ({ signal }) => {
+        const query = { limit: RECORDS_SHOWN };
+        return answered(await api.GET("/v1/sites", { params: { query }, signal }));
+      },
       ...ASK_AGAIN,
     }),
   );

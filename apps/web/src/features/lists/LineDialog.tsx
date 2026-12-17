@@ -1,7 +1,15 @@
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
-import { ChoiceField, FieldRow, FormSection, NumberField, TextField } from "../../components/form";
+import {
+  ChoiceField,
+  FieldRow,
+  FormSection,
+  NumberField,
+  TextField,
+  useDiscardGuard,
+} from "../../components/form";
+import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogClose } from "../../components/ui/dialog";
 import { Field } from "../../components/ui/field";
@@ -9,22 +17,22 @@ import { Textarea } from "../../components/ui/textarea";
 import { numberValue, optionalText, requiredNumber, type NumberValue } from "../../lib/fields";
 import type { UnitSystem } from "../../lib/units";
 import { useForm } from "../../lib/useForm";
-import { z } from "zod";
+import { z } from "../../lib/zod";
 import { goodsSchema, goodsValues, type GoodsValues } from "../articles/goods";
 import { GoodsFields } from "../articles/GoodsFields";
-import { PRIORITIES, type IssueCode, type Row, type StopRow } from "./list";
+import { PRIORITIES, toneOf, type Issue, type LineIssueCode, type Row, type StopRow } from "./list";
 import { useStopName } from "./useStopName";
 
 /** Name of the field to look at for a finding. */
 export type FocusField = keyof GoodsValues | "stop";
 
 /** Where a finding is put right. */
-export const FIX_FIELD: Readonly<Record<Exclude<IssueCode, "stop_order_assumed">, FocusField>> = {
+export const FIX_FIELD: Readonly<Record<LineIssueCode, FocusField>> = {
   missing_dimensions: "length",
   mass_not_estimable: "mass",
   estimated_mass: "mass",
   estimated_dimensions: "length",
-  suspicious_density: "mass",
+  suspicious_density: "length",
   unknown_fragility: "fragility",
   lying_but_upright: "axis",
   dismantled_parts_too_light: "mass",
@@ -39,8 +47,14 @@ export interface LineDialogProps {
   isNew: boolean;
   /** The stops to choose from. */
   stops: readonly StopRow[];
+  /** The findings about the line. */
+  issues: readonly Issue[];
   /** Field to start in. */
   focus: FocusField;
+  /** Place among the lines with the same finding, when they are put right one after the other. */
+  step?: { now: number; total: number } | undefined;
+  /** Gets the focus when the button that opened the dialog is gone. */
+  returnFocus?: () => HTMLElement | null;
   /** Takes the changed line. */
   onSave: (row: Row) => void;
   /** Closes the dialog. */
@@ -82,7 +96,8 @@ function lineSchema(values: LineValues, row: Row, system: UnitSystem) {
  * @param props - The line and what to do with it.
  * @returns The dialog.
  */
-export function LineDialog({ row, isNew, stops, focus, onSave, onClose }: LineDialogProps) {
+export function LineDialog(props: LineDialogProps) {
+  const { row, isNew, stops, issues, focus, step, returnFocus, onSave, onClose } = props;
   const { t } = useTranslation();
   const system = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
@@ -102,17 +117,19 @@ export function LineDialog({ row, isNew, stops, focus, onSave, onClose }: LineDi
     },
   });
   const { values, set, error } = form;
+  const { close, question } = useDiscardGuard(form.dirty, onClose);
   return (
     <Dialog
       open
       size="lg"
       onOpenChange={(open) => {
         if (!open) {
-          onClose();
+          close();
         }
       }}
       title={isNew ? t("line.new") : t("line.edit", { name: row.goods.designation })}
-      description={t("line.hint")}
+      description={step ? t("line.step", step) : t("line.hint")}
+      {...(returnFocus ? { returnFocus } : {})}
       closeLabel={t("form.close")}
       initialFocus={`[name="${focus}"]`}
       actions={
@@ -121,11 +138,22 @@ export function LineDialog({ row, isNew, stops, focus, onSave, onClose }: LineDi
             <Button variant="secondary">{t("form.cancel")}</Button>
           </DialogClose>
           <Button type="submit" form="line-form">
-            {isNew ? t("line.add") : t("line.apply")}
+            {isNew
+              ? t("line.add")
+              : step && step.now < step.total
+                ? t("line.applyNext")
+                : t("line.apply")}
           </Button>
         </>
       }
     >
+      {issues.map((issue) =>
+        issue.code === "stop_order_assumed" ? null : (
+          <Alert key={issue.code} tone={toneOf(issue)} title={t(`qualityTitle.${issue.code}`)}>
+            {t(`qualityHelp.${issue.code}`)}
+          </Alert>
+        ),
+      )}
       <form id="line-form" onSubmit={form.submit} noValidate className="space-y-6">
         <FormSection flat title={t("line.how")}>
           <FieldRow>
@@ -172,6 +200,7 @@ export function LineDialog({ row, isNew, stops, focus, onSave, onClose }: LineDi
           draft
           values={values.goods}
           error={(field) => error(`goods.${field}`)}
+          massLowKg={row.goods.massLowKg}
           onChange={(patch) => {
             set({ goods: { ...values.goods, ...patch } });
           }}
@@ -189,7 +218,12 @@ export function LineDialog({ row, isNew, stops, focus, onSave, onClose }: LineDi
               set({ group });
             }}
           />
-          <Field label={t("line.remarks")} optional={t("form.optional")} error={error("remarks")}>
+          <Field
+            label={t("line.remarks")}
+            optional={t("form.optional")}
+            hint={t("line.remarksHint")}
+            error={error("remarks")}
+          >
             {(control) => (
               <Textarea
                 {...control}
@@ -202,6 +236,7 @@ export function LineDialog({ row, isNew, stops, focus, onSave, onClose }: LineDi
           </Field>
         </FormSection>
       </form>
+      {question}
     </Dialog>
   );
 }

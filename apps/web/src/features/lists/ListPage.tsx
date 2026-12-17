@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { FileUp, LayoutList, Package, PackagePlus, Plus, Save, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { FileUp, LayoutList, Package, PackagePlus, Plus, Save, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 
@@ -30,14 +31,17 @@ import {
   EMPTY_LIST,
   issuesOf,
   newRow,
+  toneOf,
+  totalsOf,
   withImport,
   withRow,
   type Finding,
   type Issue,
+  type LineIssueCode,
   type ListDraft,
   type Row,
 } from "./list";
-import { PickDialog } from "./PickDialog";
+import { PickDialog, type Chosen, type PickDialogProps } from "./PickDialog";
 import { checkQuery, LISTS_KEY, useList, useListCheck } from "./queries";
 import { StopsEditor } from "./StopsEditor";
 import { useCommonGoods } from "./useCommonGoods";
@@ -74,8 +78,25 @@ export function ListPage() {
 
 /** What is open on top of the list. */
 type Opened =
-  | { what: "line"; row: Row; isNew: boolean; focus: FocusField }
+  | { what: "line"; row: Row; isNew: boolean; focus: FocusField; queue?: Queue }
   | { what: "items" | "articles" | "import" };
+
+/** Lines with the same finding, put right one after the other. */
+interface Queue {
+  code: LineIssueCode;
+  /** The lines still to come. */
+  ids: readonly string[];
+  total: number;
+}
+
+/** What just happened to the list. */
+interface Said {
+  text: string;
+  /** The list before it, to go back to. */
+  before?: ListDraft;
+}
+
+const TONE_RANK = ["danger", "warning", "info"] as const;
 
 interface ListEditorProps {
   /** Id of the stored list, or `null` for a new one. */
@@ -95,12 +116,15 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
   const [first] = useState(initial);
   const [draft, setDraft] = useState(first);
   const [opened, setOpened] = useState<Opened | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Said | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<SendProblem | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
+  const linesRef = useRef<HTMLUListElement>(null);
+  const inStatus = useRef(false);
+  const stopName = useStopName();
   const { check, checking, error, retry } = useListCheck(draft, editable);
   const { dialog, release } = useUnsavedGuard(draft !== first);
 
@@ -108,10 +132,55 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
   const blocking = issues.filter((issue) => issue.blocking).length;
   const nameError = attempted && draft.name.trim() === "" ? t("form.error.required") : undefined;
 
-  const change = (next: ListDraft, said: string | null = null) => {
+  const change = (next: ListDraft, said: Said | null = null) => {
     setDraft(next);
     setNotice(said);
     setProblem(null);
+    setAttempted(false);
+  };
+
+  useEffect(() => {
+    // A finding that is put right takes its button with it: the focus stays with the findings.
+    if (inStatus.current && document.activeElement === document.body) {
+      statusRef.current?.focus({ preventScroll: true });
+    }
+  });
+
+  const openLine = (row: Row) => {
+    const first = issues.find(({ lineId, code }) => lineId === row.id && code in FIX_FIELD);
+    const code = first?.blocking === true ? (first.code as LineIssueCode) : null;
+    const focus = code === null ? "designation" : FIX_FIELD[code];
+    setOpened({ what: "line", row, isNew: false, focus });
+  };
+
+  // The next line with the same finding that is still in the list.
+  const openNext = ({ rows }: ListDraft, { code, ids, total }: Queue) => {
+    const row = rows.find(({ id }) => id === ids[0]);
+    setOpened(
+      row === undefined
+        ? null
+        : {
+            what: "line",
+            row,
+            isNew: false,
+            focus: FIX_FIELD[code],
+            queue: { code, ids: ids.slice(1), total },
+          },
+    );
+  };
+
+  const remove = (row: Row) => {
+    const index = draft.rows.indexOf(row);
+    const rows = draft.rows.filter((r) => r !== row);
+    flushSync(() => {
+      change(
+        { ...draft, rows },
+        { text: t("lists.removed", { name: row.goods.designation }), before: draft },
+      );
+    });
+    // The next line takes the place, and the focus, of the one that is gone.
+    const next = linesRef.current?.children[Math.min(index, rows.length - 1)];
+    (next?.querySelector("button") ?? statusRef.current)?.focus();
   };
 
   const save = async () => {
@@ -152,19 +221,54 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
     }
   };
 
-  const addAll = (chosen: readonly { goods: Goods; quantity: number }[]) => {
+  const addAll = (chosen: readonly Chosen[], stopId: string | null) => {
     const next = chosen.reduce<ListDraft>(
-      (list, { goods, quantity }) => withRow(list, { ...newRow(list, goods), quantity }),
+      (list, { goods, quantity }) => withRow(list, { ...newRow(list, goods), quantity, stopId }),
       draft,
     );
-    change(next, t("lists.added", { lines: chosen.length }));
+    const index = draft.stops.findIndex(({ id }) => id === stopId);
+    const stop = draft.stops[index];
+    change(next, {
+      text:
+        stop === undefined
+          ? t("lists.added", { lines: chosen.length })
+          : t("lists.addedTo", { lines: chosen.length, stop: stopName(stop, index) }),
+      before: draft,
+    });
     setOpened(null);
   };
+
+  const state =
+    blocking > 0
+      ? t("lists.toFix", { findings: blocking })
+      : draft === first
+        ? undefined
+        : t("form.unsaved");
 
   return (
     <Page
       title={first.name || t("lists.new")}
       back={{ to: "/lists", label: t("nav.lists") }}
+      editor={{
+        state: editable ? state : undefined,
+        notice: notice && (
+          <span className="flex min-h-11 flex-wrap items-center gap-x-2">
+            {notice.text}
+            {notice.before && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  change(notice.before ?? draft);
+                  statusRef.current?.focus();
+                }}
+              >
+                <Undo2 aria-hidden="true" />
+                {t("form.undo")}
+              </Button>
+            )}
+          </span>
+        ),
+      }}
       actions={
         editable && (
           <Button loading={saving} onClick={() => void save()}>
@@ -176,163 +280,192 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
     >
       {!editable && <Alert tone="info" title={t("form.readOnly")} />}
       <SendProblemNote problem={problem} />
-      <Card className="p-4 shadow-panel sm:p-6">
-        <Field label={t("lists.name")} error={nameError}>
-          {(control) => (
-            <Input
-              {...control}
-              ref={nameRef}
-              value={draft.name}
-              maxLength={120}
-              disabled={!editable}
-              autoComplete="off"
-              onChange={(event) => {
-                change({ ...draft, name: event.target.value });
+      {/* Nothing can be changed while the list is sent: the change would miss the request. */}
+      <div inert={saving} className="space-y-6">
+        <Card className="p-4 shadow-panel sm:p-6">
+          <Field label={t("lists.name")} error={nameError}>
+            {(control) => (
+              <Input
+                {...control}
+                ref={nameRef}
+                value={draft.name}
+                maxLength={120}
+                readOnly={!editable}
+                autoComplete="off"
+                onChange={(event) => {
+                  change({ ...draft, name: event.target.value });
+                }}
+              />
+            )}
+          </Field>
+        </Card>
+
+        {editable && (
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setOpened({ what: "line", row: newRow(draft), isNew: true, focus: "designation" });
               }}
+            >
+              <Plus aria-hidden="true" />
+              {t("lists.addLine")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setOpened({ what: "items" });
+              }}
+            >
+              <PackagePlus aria-hidden="true" />
+              {t("lists.addItems")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setOpened({ what: "articles" });
+              }}
+            >
+              <Package aria-hidden="true" />
+              {t("lists.addArticles")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setOpened({ what: "import" });
+              }}
+            >
+              <FileUp aria-hidden="true" />
+              {t("lists.import")}
+            </Button>
+          </div>
+        )}
+
+        <div
+          ref={statusRef}
+          tabIndex={-1}
+          className="space-y-4 outline-none"
+          onFocus={() => {
+            inStatus.current = true;
+          }}
+          onBlur={({ currentTarget, relatedTarget }) => {
+            if (relatedTarget !== null) {
+              inStatus.current = currentTarget.contains(relatedTarget);
+            }
+          }}
+        >
+          <p role="status" className="text-sm text-muted-foreground empty:hidden">
+            {[
+              editable && draft.rows.length > 0 && error === null && checking
+                ? t("quality.checking")
+                : null,
+              editable &&
+              draft.rows.length > 0 &&
+              error === null &&
+              !checking &&
+              issues.length === 0
+                ? t("quality.clean")
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+          {attempted && draft.rows.length === 0 && (
+            <Alert tone="danger" title={t("lists.noLines")} />
+          )}
+          {attempted && blocking > 0 && (
+            <Alert tone="danger" title={t("quality.notSaved", { findings: blocking })} />
+          )}
+          {error !== null && (
+            <Alert
+              tone="warning"
+              title={t("quality.failed")}
+              action={
+                <Button variant="secondary" loading={checking} onClick={retry}>
+                  {t("problem.retry")}
+                </Button>
+              }
+            >
+              {error instanceof ApiProblem &&
+                error.details.slice(0, 5).map((detail) => (
+                  <p key={`${detail.path} ${detail.message}`} lang="en">
+                    {detail.message}
+                  </p>
+                ))}
+            </Alert>
+          )}
+          {issues.length > 0 && (
+            <Findings
+              issues={issues}
+              rows={draft.rows}
+              {...(editable
+                ? {
+                    onFix: (lineId, code, others) => {
+                      openNext(draft, { code, ids: [lineId, ...others], total: others.length + 1 });
+                    },
+                    onConfirmOrder: () => {
+                      change({ ...draft, stopsAssumed: false });
+                      statusRef.current?.focus();
+                    },
+                  }
+                : {})}
             />
           )}
-        </Field>
-      </Card>
-
-      {editable && (
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setOpened({ what: "line", row: newRow(draft), isNew: true, focus: "designation" });
-            }}
-          >
-            <Plus aria-hidden="true" />
-            {t("lists.addLine")}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setOpened({ what: "items" });
-            }}
-          >
-            <PackagePlus aria-hidden="true" />
-            {t("lists.addItems")}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setOpened({ what: "articles" });
-            }}
-          >
-            <Package aria-hidden="true" />
-            {t("lists.addArticles")}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setOpened({ what: "import" });
-            }}
-          >
-            <FileUp aria-hidden="true" />
-            {t("lists.import")}
-          </Button>
         </div>
-      )}
 
-      <div ref={statusRef} tabIndex={-1} className="space-y-4 outline-none">
-        <p role="status" className="text-sm text-muted-foreground empty:hidden">
-          {[
-            notice,
-            editable && draft.rows.length > 0 && error === null && checking
-              ? t("quality.checking")
-              : null,
-            editable && draft.rows.length > 0 && error === null && !checking && issues.length === 0
-              ? t("quality.clean")
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        </p>
-        {attempted && draft.rows.length === 0 && <Alert tone="danger" title={t("lists.noLines")} />}
-        {attempted && blocking > 0 && (
-          <Alert tone="danger" title={t("quality.notSaved", { findings: blocking })} />
-        )}
-        {error !== null && (
-          <Alert
-            tone="warning"
-            title={t("quality.failed")}
-            action={
-              <Button variant="secondary" loading={checking} onClick={retry}>
-                {t("problem.retry")}
-              </Button>
-            }
-          >
-            {error instanceof ApiProblem &&
-              error.details.slice(0, 5).map((detail) => (
-                <p key={`${detail.path} ${detail.message}`} lang="en">
-                  {detail.message}
-                </p>
-              ))}
-          </Alert>
-        )}
-        {issues.length > 0 && (
-          <Findings
+        {draft.rows.length === 0 ? (
+          <EmptyState
+            icon={LayoutList}
+            title={t("lists.noLinesTitle")}
+            body={t("lists.noLinesBody")}
+          />
+        ) : (
+          <Lines
+            draft={draft}
             issues={issues}
-            rows={draft.rows}
-            {...(editable
-              ? {
-                  onFix: (lineId, code) => {
-                    const row = draft.rows.find((r) => r.id === lineId);
-                    if (row) {
-                      setOpened({ what: "line", row, isNew: false, focus: FIX_FIELD[code] });
-                    }
-                  },
-                  onConfirmOrder: () => {
-                    change({ ...draft, stopsAssumed: false });
-                    statusRef.current?.focus();
-                  },
-                }
-              : {})}
+            estimates={check?.estimates}
+            listRef={linesRef}
+            {...(editable ? { onEdit: openLine, onRemove: remove } : {})}
+          />
+        )}
+        {(editable || draft.stops.length > 0) && (
+          <StopsEditor
+            draft={draft}
+            editable={editable}
+            onChange={(next, removed) => {
+              change(
+                next,
+                removed === undefined
+                  ? null
+                  : { text: t("lists.removed", { name: removed }), before: draft },
+              );
+            }}
           />
         )}
       </div>
 
-      {draft.rows.length === 0 ? (
-        <EmptyState
-          icon={LayoutList}
-          title={t("lists.noLinesTitle")}
-          body={t("lists.noLinesBody")}
-        />
-      ) : (
-        <Lines
-          draft={draft}
-          issues={issues}
-          estimates={check?.estimates}
-          {...(editable
-            ? {
-                onEdit: (row) => {
-                  setOpened({ what: "line", row, isNew: false, focus: "designation" });
-                },
-                onRemove: (row) => {
-                  change(
-                    { ...draft, rows: draft.rows.filter((r) => r.id !== row.id) },
-                    t("lists.removed", { name: row.goods.designation }),
-                  );
-                  statusRef.current?.focus();
-                },
-              }
-            : {})}
-        />
-      )}
-      {(editable || draft.stops.length > 0) && (
-        <StopsEditor draft={draft} editable={editable} onChange={change} />
-      )}
-
       {opened?.what === "line" && (
         <LineDialog
+          key={opened.row.id}
           row={opened.row}
           isNew={opened.isNew}
           stops={draft.stops}
+          issues={issues.filter(({ lineId }) => lineId === opened.row.id)}
           focus={opened.focus}
+          step={
+            opened.queue && opened.queue.total > 1
+              ? { now: opened.queue.total - opened.queue.ids.length, total: opened.queue.total }
+              : undefined
+          }
+          returnFocus={() => statusRef.current}
           onSave={(row) => {
-            change(withRow(draft, row));
-            setOpened(null);
+            const next = withRow(draft, row);
+            change(next);
+            if (opened.queue) {
+              openNext(next, opened.queue);
+            } else {
+              setOpened(null);
+            }
           }}
           onClose={() => {
             setOpened(null);
@@ -341,6 +474,7 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
       )}
       {opened?.what === "items" && (
         <ItemsDialog
+          stops={draft.stops}
           onAdd={addAll}
           onClose={() => {
             setOpened(null);
@@ -349,6 +483,7 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
       )}
       {opened?.what === "articles" && (
         <ArticlesDialog
+          stops={draft.stops}
           onAdd={addAll}
           onClose={() => {
             setOpened(null);
@@ -359,7 +494,10 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
         <ImportDialog
           onImport={(completion, fileName) => {
             const next = withImport(draft, completion, fileName);
-            change(next, t("lists.added", { lines: next.rows.length - draft.rows.length }));
+            change(next, {
+              text: t("lists.added", { lines: next.rows.length - draft.rows.length }),
+              before: draft,
+            });
             setOpened(null);
           }}
           onClose={() => {
@@ -372,10 +510,7 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
   );
 }
 
-interface ChooseProps {
-  onAdd: (chosen: readonly { goods: Goods; quantity: number }[]) => void;
-  onClose: () => void;
-}
+type ChooseProps = Pick<PickDialogProps, "stops" | "onAdd" | "onClose">;
 
 function ItemsDialog(props: ChooseProps) {
   const { t } = useTranslation();
@@ -411,88 +546,116 @@ interface LinesProps {
   draft: ListDraft;
   issues: readonly Issue[];
   estimates: ReadonlyMap<string, MassEstimate> | undefined;
+  listRef: Ref<HTMLUListElement>;
   onEdit?: (row: Row) => void;
   onRemove?: (row: Row) => void;
 }
 
-function Lines({ draft, issues, estimates, onEdit, onRemove }: LinesProps) {
+// Columns of their own where there is room, so that figures can be compared down the list.
+const lineClass =
+  "flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 " +
+  "md:grid md:grid-cols-[minmax(0,1fr)_3.25rem_9.5rem_7.5rem_1.75rem_7.75rem] md:gap-x-3";
+
+function Lines({ draft, issues, estimates, listRef, onEdit, onRemove }: LinesProps) {
   const { t } = useTranslation();
   const stopName = useStopName();
-  const blocked = new Set(issues.filter((i) => i.blocking).map((i) => i.lineId));
-  const doubtful = new Set(issues.map((i) => i.lineId));
   const places = new Map(draft.stops.map((stop, index) => [stop.id, { stop, index }]));
   return (
-    <ul aria-label={t("lists.lines")} className={rowListClass}>
-      {draft.rows.map((row) => {
-        const place = places.get(row.stopId ?? "");
-        const content = (
-          <>
-            <span className="min-w-0 flex-1 basis-40 text-base font-medium break-words">
-              {row.goods.designation}
-            </span>
-            <span className="text-muted-foreground">
-              {t("lists.pieces", { pieces: row.quantity })}
-            </span>
-            <span className="text-muted-foreground">
-              <GoodsSize goods={row.goods} />
-            </span>
-            <span className="text-muted-foreground">
-              <Weight goods={row.goods} estimate={estimates?.get(row.id)} />
-            </span>
-            {place && (
-              <span className="flex items-center gap-2">
-                <StopMark number={place.index + 1} />
-                <span className="sr-only">
-                  {t("line.stop")} {stopName(place.stop, place.index)}
-                </span>
+    <section aria-label={t("lists.lines")} className="space-y-2">
+      <Totals draft={draft} estimates={estimates} />
+      <ul ref={listRef} aria-label={t("lists.lines")} className={rowListClass}>
+        {draft.rows.map((row) => {
+          const place = places.get(row.stopId ?? "");
+          const tones = issues.filter(({ lineId }) => lineId === row.id).map(toneOf);
+          const tone = TONE_RANK.find((rank) => tones.includes(rank));
+          const content = (
+            <>
+              <span className="min-w-0 flex-1 basis-40 text-base font-medium break-words">
+                {row.goods.designation}
               </span>
-            )}
-            {doubtful.has(row.id) && (
-              <Badge tone={blocked.has(row.id) ? "danger" : "warning"}>
-                {t(blocked.has(row.id) ? "quality.blocking" : "quality.warning")}
-              </Badge>
-            )}
-          </>
-        );
-        const looks =
-          "flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2";
-        return (
-          <li
-            key={row.id}
-            // Long lists: what is off the screen is not drawn.
-            className="flex items-stretch text-sm [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]"
-          >
-            {onEdit ? (
-              <button
-                type="button"
-                className={`${looks} text-left transition-colors duration-[var(--duration-fast)] ease-standard hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent`}
-                onClick={() => {
-                  onEdit(row);
-                }}
-              >
-                <span className="sr-only">{t("lists.edit")}</span>
-                {content}
-              </button>
-            ) : (
-              <div className={looks}>{content}</div>
-            )}
-            {onRemove && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="m-1 self-center"
-                aria-label={t("lists.remove", { name: row.goods.designation })}
-                onClick={() => {
-                  onRemove(row);
-                }}
-              >
-                <Trash2 aria-hidden="true" />
-              </Button>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+              <span className="text-muted-foreground md:text-right">
+                {t("lists.pieces", { pieces: row.quantity })}
+              </span>
+              <span className="text-muted-foreground md:text-right">
+                <GoodsSize goods={row.goods} />
+              </span>
+              <span className="text-muted-foreground md:text-right">
+                <Weight goods={row.goods} estimate={estimates?.get(row.id)} />
+              </span>
+              <span className="flex items-center empty:max-md:hidden">
+                {place && (
+                  <>
+                    <StopMark number={place.index + 1} />
+                    <span className="sr-only">
+                      {t("line.stop")} {stopName(place.stop, place.index)}
+                    </span>
+                  </>
+                )}
+              </span>
+              <span className="empty:max-md:hidden">
+                {tone && <Badge tone={tone}>{t(`quality.${tone}`)}</Badge>}
+              </span>
+            </>
+          );
+          return (
+            <li
+              key={row.id}
+              // Long lists: what is off the screen is not drawn.
+              className="flex items-stretch text-sm [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]"
+            >
+              {onEdit ? (
+                <button
+                  type="button"
+                  className={`${lineClass} text-left transition-colors duration-[var(--duration-fast)] ease-standard hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent`}
+                  onClick={() => {
+                    onEdit(row);
+                  }}
+                >
+                  <span className="sr-only">{t("lists.edit")}</span>
+                  {content}
+                </button>
+              ) : (
+                <div className={lineClass}>{content}</div>
+              )}
+              {onRemove && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="m-1 self-center"
+                  aria-label={t("lists.remove", { name: row.goods.designation })}
+                  onClick={() => {
+                    onRemove(row);
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Totals({ draft, estimates }: Pick<LinesProps, "draft" | "estimates">) {
+  const { t } = useTranslation();
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
+  const number = new Intl.NumberFormat(language);
+  const { pieces, massKg, estimated } = totalsOf(draft, estimates);
+  const size = t("lists.size", {
+    lines: number.format(draft.rows.length),
+    units: number.format(pieces),
+  });
+  if (massKg === null) {
+    return <p className="px-1 text-sm">{size}</p>;
+  }
+  const mass = formatMass(massKg, units, language);
+  return (
+    <p className="px-1 text-sm">
+      {size} · {t(estimated ? "lists.massUpTo" : "lists.mass", { mass })}
+    </p>
   );
 }
 
@@ -500,13 +663,15 @@ function Weight({ goods, estimate }: { goods: Goods; estimate: MassEstimate | un
   const { t } = useTranslation();
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
-  if (goods.massKg !== null) {
-    return formatMass(goods.massKg, units, language);
+  const high = goods.massKg ?? estimate?.highKg;
+  const low = goods.massKg === null ? estimate?.lowKg : goods.massLowKg;
+  if (high === undefined) {
+    return t("goods.noMass");
   }
-  return estimate === undefined
-    ? t("goods.noMass")
+  return low === null || low === undefined
+    ? formatMass(high, units, language)
     : t("goods.estimatedMass", {
-        low: formatMass(estimate.lowKg ?? estimate.highKg, units, language),
-        high: formatMass(estimate.highKg, units, language),
+        low: formatMass(low, units, language),
+        high: formatMass(high, units, language),
       });
 }

@@ -61,6 +61,16 @@ export default tseslint.config(
     },
   },
   {
+    // Zod compiles schemas with `new Function` unless told not to; lib/zod.ts does (CSP, T29).
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [{ name: "zod", message: "Import z from src/lib/zod.ts." }] },
+      ],
+    },
+  },
+  {
     // Colours come from the design tokens only (CLAUDE.md 8c: no hard-coded colours).
     files: ["src/**/*.{ts,tsx}", ".storybook/**/*.{ts,tsx}"],
     ignores: ["src/**/*.test.{ts,tsx}"],

@@ -204,12 +204,14 @@
     "submit": "Anmelden",
     "help": "Kein Konto oder Passwort vergessen? Fragen Sie die Administration Ihrer Firma.",
     "expiredTitle": "Ihre Sitzung ist beendet",
-    "expiredBody": "Melden Sie sich wieder an, um dort weiterzumachen, wo Sie waren. Ihre Eingaben sind noch da.",
+    "expiredBody": "Melden Sie sich wieder an, um dort weiterzumachen, wo Sie waren. Ihre Eingaben sind noch da; mit einem anderen Namen gehen sie verloren.",
     "refused": "Firmennummer, Benutzername oder Passwort ist falsch",
     "tooMany": "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es dann erneut.",
     "busy": "Der Server ist ausgelastet. Versuchen Sie es gleich noch einmal.",
     "offline": "Keine Verbindung zum Server. Prüfen Sie das Netz und versuchen Sie es erneut.",
-    "failed": "Der Server konnte Sie nicht anmelden. Versuchen Sie es erneut. Passiert es wieder, sagen Sie Ihrer Administration Bescheid."
+    "failed": "Der Server konnte Sie nicht anmelden. Versuchen Sie es erneut. Passiert es wieder, sagen Sie Ihrer Administration Bescheid.",
+    "showPassword": "Passwort anzeigen",
+    "discard": "Nicht Sie? Eingaben verwerfen"
   },
   "form": {
     "optional": "optional",
@@ -219,8 +221,8 @@
     "close": "Schließen",
     "loading": "Wird geladen…",
     "more": "Nur die ersten {{shown}} werden angezeigt.",
-    "readOnly": "Ihre Rolle darf das lesen, aber nicht ändern",
-    "showArchived": "Auch archivierte anzeigen",
+    "readOnly": "Nur Lesen: Ihre Rolle darf das nicht ändern",
+    "showArchived": "Archivierte anzeigen",
     "archive": "Archivieren",
     "archived": "Archiviert",
     "archivedNote": "Archiviert: bleibt für alte Pläne erhalten und kann nicht mehr geändert werden",
@@ -254,7 +256,9 @@
       "door": "Die Tür ist größer als der Laderaum. Prüfen Sie beide.",
       "tare": "Das Leergewicht muss unter dem zulässigen Gesamtgewicht liegen.",
       "payload": "Die Nutzlast ist größer als zulässiges Gesamtgewicht minus Leergewicht.",
-      "confirm": "Prüfen und bestätigen Sie die Werte, oder geben Sie eigene ein."
+      "confirm": "Prüfen und bestätigen Sie die Werte, oder geben Sie eigene ein.",
+      "sideDoor": "Eine gespeicherte Seitentür würde nicht mehr passen. Prüfen Sie die Angabe.",
+      "upright": "Das widerspricht den gespeicherten Lagen dieser Ware: Keine davon ist aufrecht."
     },
     "problem": {
       "signedOut": "Nicht gespeichert: Ihre Sitzung war beendet. Speichern Sie jetzt noch einmal.",
@@ -263,7 +267,13 @@
       "refused": "Nicht gespeichert: Der Server hat etwas zu korrigieren gefunden",
       "offline": "Nicht gespeichert: keine Verbindung zum Server. Ihre Eingaben sind noch da, versuchen Sie es erneut.",
       "failed": "Nicht gespeichert: Der Server konnte nicht antworten. Ihre Eingaben sind noch da, versuchen Sie es erneut."
-    }
+    },
+    "unsaved": "Noch nicht gespeichert",
+    "undo": "Rückgängig",
+    "discardTitle": "Änderungen verwerfen?",
+    "discardBody": "Was Sie in diesem Fenster eingegeben haben, geht verloren.",
+    "keepEditing": "Weiter bearbeiten",
+    "discard": "Verwerfen"
   },
   "articles": {
     "add": "Neuer Artikel",
@@ -272,7 +282,7 @@
     "emptyBody": "Artikel, die Sie oft laden, stehen hier mit Maßen und Gewicht für jede Ladeliste bereit."
   },
   "goods": {
-    "what": "Was es ist",
+    "what": "Gegenstand",
     "designation": "Bezeichnung",
     "reference": "Artikelnummer",
     "shape": "Ladeeinheit",
@@ -296,8 +306,8 @@
     "fragility": "Zerbrechlichkeit",
     "fragilityHint": "Solange das unbekannt ist, wird vorsichtshalber nur begrenzt gestapelt.",
     "packaging": "Verpackung",
-    "onTop": "Last obenauf",
-    "onTopHint": "Keine Angabe: Die Regeln entscheiden, vorsichtig.",
+    "onTop": "Belastung von oben",
+    "onTopHint": "Ohne Angabe wird vorsichtig gestapelt.",
     "maxOnTop": "Höchstens dieses Gewicht obenauf",
     "upright": "Diese Seite oben: muss aufrecht bleiben",
     "categories": "Inhalt",
@@ -305,7 +315,8 @@
     "dangerous": "Gefahrgut, UN {{un}}. Das kann hier nicht geändert werden und bleibt erhalten.",
     "noSize": "Maße fehlen",
     "noMass": "Gewicht fehlt",
-    "estimatedMass": "{{low}} bis {{high}} (geschätzt)"
+    "estimatedMass": "{{low}} bis {{high}} (geschätzt)",
+    "sizeNeeded": "Die Maße braucht es, bevor die Liste gespeichert werden kann."
   },
   "shape": {
     "box": "Kiste oder Karton",
@@ -356,7 +367,7 @@
   },
   "onTop": {
     "unstated": "Keine Angabe",
-    "nothing": "Nichts obenauf",
+    "nothing": "Nichts daraufstellen",
     "allowed": "Kann Last tragen"
   },
   "category": {
@@ -381,8 +392,8 @@
   },
   "catalogue": {
     "title": "Modell wählen",
-    "own": "Eigenes Fahrzeug",
-    "introTitle": "Der Katalog ist ein Anfang, kein Nachweis",
+    "own": "Eigenes Fahrzeug erfassen",
+    "introTitle": "Katalogwerte sind nur ein Ausgangspunkt",
     "introBody": "Jeder Wert zeigt seine Quelle. „Ungeprüfte“ Werte stammen aus Sekundärquellen: Vergleichen Sie sie mit den Papieren Ihres Fahrzeugs.",
     "copy": "Dieses Modell verwenden",
     "copyName": "Dieses Modell verwenden: {{name}}",
@@ -391,8 +402,8 @@
     "licence": "Führerschein"
   },
   "catalogueColumn": {
-    "value": "Wert",
-    "number": "Angabe",
+    "value": "Merkmal",
+    "number": "Wert",
     "status": "Status",
     "source": "Quelle"
   },
@@ -442,9 +453,9 @@
     "flatbed": "Pritsche"
   },
   "tareSource": {
-    "registration": "Aus den Fahrzeugpapieren",
-    "weighed": "Gewogen",
-    "estimated": "Geschätzt"
+    "registration": "Fahrzeugpapiere",
+    "weighed": "Wägung",
+    "estimated": "Schätzung"
   },
   "vehicle": {
     "what": "Das Fahrzeug",
@@ -469,7 +480,7 @@
     "gross": "Zulässiges Gesamtgewicht",
     "tare": "Leergewicht",
     "payload": "Nutzlast",
-    "tareSource": "Woher das Leergewicht stammt",
+    "tareSource": "Leergewicht laut",
     "catalogueTare": "Das Leergewicht eines kopierten Modells gilt als geschätzt. Nach dem Speichern können Sie das Fahrzeug öffnen und das Gewicht aus den Papieren eintragen.",
     "axles": "Achsen und Kupplung",
     "axlesHint": "Nötig, um die Achslasten zu prüfen. Gemessen wird ab der Stirnwand des Laderaums in Richtung Türen; davor sind die Werte negativ.",
@@ -505,21 +516,25 @@
     "new": "Neue Ladeliste",
     "emptyTitle": "Noch keine Ladeliste",
     "emptyBody": "Erfassen Sie, was mit muss, wählen Sie typische Gegenstände oder importieren Sie eine Datei.",
-    "size": "{{lines}} Zeilen, {{units}} Stück",
+    "size": "Positionen: {{lines}} · Stück: {{units}}",
     "name": "Name der Liste",
-    "lines": "Zeilen",
+    "lines": "Positionen",
     "addLine": "Gegenstand hinzufügen",
     "addItems": "Typische Gegenstände",
     "addArticles": "Unsere Artikel",
     "import": "Datei importieren",
-    "added": "Zeilen hinzugefügt: {{lines}}.",
+    "added": "Positionen hinzugefügt: {{lines}}.",
     "removed": "{{name}} entfernt.",
     "noLines": "Nicht gespeichert: Fügen Sie mindestens einen Gegenstand hinzu",
     "noLinesTitle": "Noch nichts in der Liste",
     "noLinesBody": "Fügen Sie Gegenstände einzeln hinzu, wählen Sie typische Gegenstände oder Artikel, oder importieren Sie eine CSV- oder Excel-Datei.",
-    "pieces": "{{pieces}} Stk.",
+    "pieces": "{{pieces}} ×",
     "edit": "Bearbeiten",
-    "remove": "{{name}} entfernen"
+    "remove": "{{name}} entfernen",
+    "mass": "Gewicht: {{mass}}",
+    "massUpTo": "Gewicht: bis {{mass}}",
+    "addedTo": "Positionen für Stopp {{stop}} hinzugefügt. Anzahl: {{lines}}.",
+    "toFix": "Vor dem Speichern zu beheben: {{findings}}"
   },
   "line": {
     "new": "Neuer Gegenstand",
@@ -534,8 +549,11 @@
     "priority": "Muss es mit?",
     "notes": "Notizen",
     "group": "Kunde oder Raum",
-    "groupHint": "Gegenstände einer Gruppe gehören zusammen.",
-    "remarks": "Bemerkungen"
+    "groupHint": "Gegenstände einer Gruppe gehören zusammen. Eine Nummer oder ein Raum genügt, keine Privatnamen.",
+    "remarks": "Bemerkungen",
+    "step": "{{now}} von {{total}} mit demselben Befund. Abbrechen hört hier auf; Übernommenes bleibt.",
+    "applyNext": "Übernehmen und weiter",
+    "remarksHint": "Nur fürs Laden. Keine Namen oder Privatadressen."
   },
   "priority": {
     "mandatory": "Muss mit",
@@ -561,12 +579,21 @@
     "submit": "Importieren",
     "format": "Wie die Datei aussehen muss",
     "formatBody": "Die erste Zeile nennt die Spalten, auf Englisch, Deutsch oder Französisch. Nur die Bezeichnung ist Pflicht. Längen in cm, Gewichte in kg, ohne Tausendertrennzeichen.",
-    "refused": "Nichts importiert. Fehler, die in der Datei zu korrigieren sind: {{errors}}",
-    "place": "Zeile {{row}}, {{column}}:"
+    "refused": "Nichts importiert. Fehler in der Datei: {{errors}}",
+    "place": "Zeile {{row}}, {{column}}:",
+    "changed": "Nicht importiert: Die Datei wurde geändert oder ist nicht mehr lesbar. Wählen Sie sie erneut.",
+    "problem": {
+      "signedOut": "Nicht importiert: Ihre Sitzung war beendet. Importieren Sie jetzt noch einmal.",
+      "forbidden": "Nicht importiert: Ihre Rolle darf keine Dateien importieren",
+      "gone": "Nicht importiert: Der Server kennt diese Funktion nicht",
+      "refused": "Nicht importiert: Der Server kann diese Datei nicht lesen. Verwenden Sie CSV oder Excel (.xlsx), höchstens 2 MB.",
+      "offline": "Nicht importiert: keine Verbindung zum Server. Versuchen Sie es erneut.",
+      "failed": "Nicht importiert: Der Server konnte nicht antworten. Versuchen Sie es erneut."
+    }
   },
   "stops": {
     "title": "Stopps",
-    "hint": "Nur für eine Tour mit mehreren Stopps. Der erste Stopp wird zuerst entladen, also zuletzt geladen.",
+    "hint": "Nur für eine Tour mit mehreren Stopps. Der erste Stopp wird zuerst entladen, also zuletzt geladen. Als Name genügt ein Ort oder eine Kundennummer.",
     "add": "Stopp hinzufügen",
     "name": "Name von Stopp {{number}}",
     "numbered": "{{number}}: {{name}}",
@@ -576,16 +603,22 @@
   },
   "quality": {
     "title": "Daten prüfen",
-    "blocking": "Muss behoben werden",
     "warning": "Bitte prüfen",
     "lines": "{{title}} ({{lines}})",
     "fix": "{{action}}: {{name}}",
-    "more": "und {{more}} weitere, in der Liste markiert",
+    "more": "und {{more}} weitere: Sie folgen nacheinander",
     "confirmOrder": "Die Reihenfolge stimmt",
     "checking": "Daten werden geprüft…",
-    "clean": "Die Datenprüfung hat nichts gefunden.",
+    "clean": "Daten vollständig, keine Auffälligkeiten.",
     "failed": "Die Daten konnten nicht geprüft werden",
-    "notSaved": "Nicht gespeichert. Zuerst zu beheben: {{findings}}"
+    "notSaved": "Nicht gespeichert. Zuerst zu beheben: {{findings}}",
+    "danger": "Zu beheben",
+    "info": "Geschätzt",
+    "count": {
+      "danger": "zu beheben: {{findings}}",
+      "warning": "zu prüfen: {{findings}}",
+      "info": "geschätzt: {{findings}}"
+    }
   },
   "qualityTitle": {
     "missing_dimensions": "Maße fehlen",
@@ -608,7 +641,7 @@
     "unknown_fragility": "Bis Sie angeben, wie zerbrechlich es ist, wird vorsichtshalber nur begrenzt gestapelt.",
     "lying_but_upright": "Beides geht nicht: Der Gegenstand könnte nicht geladen werden.",
     "dismantled_parts_too_light": "Der Plan rechnet mit dem größeren Gewicht.",
-    "stop_order_assumed": "Die Datei nennt keine Reihenfolge: Entladen wird so, wie die Stopps zuerst vorkommen.",
+    "stop_order_assumed": "Die Datei nennt keine Reihenfolge oder eine, die nicht zu den Stopps dieser Liste passt. Prüfen Sie, welcher Stopp zuerst entladen wird.",
     "stop_missing": "Diese Tour hat Stopps, also braucht jeder Gegenstand einen."
   },
   "qualityFix": {
@@ -635,5 +668,12 @@
     "chair": "Stuhl",
     "tv-boxed": "Fernseher im Karton",
     "bicycle": "Fahrrad"
+  },
+  "navShort": {
+    "plans": "Pläne",
+    "lists": "Listen",
+    "fleet": "Fuhrpark",
+    "articles": "Artikel",
+    "settings": "Einstellungen"
   }
 }

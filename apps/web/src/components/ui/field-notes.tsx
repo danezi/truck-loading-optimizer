@@ -1,4 +1,6 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, TriangleAlert } from "lucide-react";
+
+import { cn } from "../../lib/utils";
 
 /** Texts below a control. */
 export interface FieldNotesProps {
@@ -6,6 +8,8 @@ export interface FieldNotesProps {
   id: string;
   /** Help text, e.g. the unit or the expected format. */
   hint?: string | undefined;
+  /** The hint asks for care, e.g. at a value nobody has verified. */
+  caution?: boolean | undefined;
   /** Error text: what is wrong and how to fix it. */
   error?: string | undefined;
 }
@@ -27,11 +31,18 @@ export function noteIds(props: FieldNotesProps): string | undefined {
  * @param props - The control's id and the texts.
  * @returns The notes.
  */
-export function FieldNotes({ id, hint, error }: FieldNotesProps) {
+export function FieldNotes({ id, hint, caution = false, error }: FieldNotesProps) {
   return (
     <>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+        <p
+          id={`${id}-hint`}
+          className={cn(
+            "text-sm",
+            caution ? "flex items-start gap-2 text-warning" : "text-muted-foreground",
+          )}
+        >
+          {caution && <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
           {hint}
         </p>
       )}

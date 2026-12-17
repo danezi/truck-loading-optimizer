@@ -21,6 +21,8 @@ export interface FieldProps {
   optional?: string;
   /** Help text, e.g. the unit or the expected format. */
   hint?: string | undefined;
+  /** The hint asks for care, e.g. at a value nobody has verified. */
+  caution?: boolean | undefined;
   /** Error text: what is wrong and how to fix it. */
   error?: string | undefined;
   /** Renders the control with the given attributes. */
@@ -35,7 +37,7 @@ export interface FieldProps {
  * @example
  * <Field label="Height" hint="In cm">{(control) => <Input {...control} />}</Field>
  */
-export function Field({ label, optional, hint, error, children }: FieldProps) {
+export function Field({ label, optional, hint, caution, error, children }: FieldProps) {
   const id = useId();
   return (
     <div className="space-y-2">
@@ -50,7 +52,7 @@ export function Field({ label, optional, hint, error, children }: FieldProps) {
         "aria-describedby": noteIds({ id, hint, error }),
         "aria-invalid": error ? true : undefined,
       })}
-      <FieldNotes id={id} hint={hint} error={error} />
+      <FieldNotes id={id} hint={hint} caution={caution} error={error} />
     </div>
   );
 }

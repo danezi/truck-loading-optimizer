@@ -9,26 +9,34 @@ const CONTROLS =
 
 // The skip link is off the screen until it has the focus; everything else counts.
 async function smallTargets(page: Page): Promise<string[]> {
-  // While something pops in it is drawn a little smaller.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished),
-    ),
+  // While something pops in it is drawn a little smaller. Ask again and again: the promise of a
+  // transition that another one replaces may never settle.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          animation.effect?.getComputedTiming().iterations === Infinity,
+      ),
   );
-  const small: string[] = [];
-  for (const control of await page.locator(CONTROLS).all()) {
-    // A small control reacts to a tap anywhere on the label around it.
-    const label = control.locator("xpath=ancestor::label");
-    const target = (await label.count()) > 0 ? label.first() : control;
-    const box = (await control.isVisible()) ? await target.boundingBox() : null;
-    if (box !== null && Math.min(box.width, box.height) < 44) {
-      small.push(`${await control.ariaSnapshot()}: ${String(box.width)} x ${String(box.height)}`);
+  // One question for all controls: a screen has hundreds, and asking for each takes half a minute.
+  return page.evaluate((controls) => {
+    const small: string[] = [];
+    for (const control of document.querySelectorAll(controls)) {
+      // A small control reacts to a tap anywhere on the label around it.
+      const box = (control.closest("label") ?? control).getBoundingClientRect();
+      const own = control.getBoundingClientRect();
+      const visible =
+        own.width > 0 && own.height > 0 && control.checkVisibility({ visibilityProperty: true });
+      if (visible && Math.min(box.width, box.height) < 44) {
+        small.push(
+          `${control.outerHTML.slice(0, 200)}: ${String(box.width)} x ${String(box.height)}`,
+        );
+      }
     }
-  }
-  return small;
+    return small;
+  }, CONTROLS);
 }
 
 // Every target is large enough and the page does not scroll sideways.

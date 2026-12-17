@@ -5,7 +5,7 @@
  * The forms show the common part of an article. Everything they do not show (dangerous goods,
  * lashing points, temperature range, ...) is carried along unchanged in `rest`.
  */
-import { z } from "zod";
+import { z } from "../../lib/zod";
 
 import type { components } from "../../api/schema";
 import {
@@ -402,14 +402,22 @@ export function goodsSchema(values: GoodsValues, rules: GoodsRules) {
       mass: draft && !round ? optionalNumber(mass) : requiredNumber(mass),
       maxOnTop: values.onTop === "allowed" ? optionalNumber(mass) : ignored,
     })
-    .transform((read): Goods => {
+    .transform((read, context): Goods => {
+      const sized = shapeOf(values, read, base.shape);
+      const orientation = orientationOf(base.rest.orientation, values.upright);
+      if (orientation === null) {
+        context.addIssue({ code: "custom", message: "upright", path: ["upright"] });
+      }
       const sameMass = read.mass === base.massKg && values.massSource === base.massSource;
+      const band = sameMass ? base.massLowKg : null;
+      // The server estimates a line again when what its estimate was made from has changed.
+      const outdated = draft && !round && band !== null && !sameBasis(base, sized, values);
       return {
         designation: read.designation,
         reference: read.reference,
-        ...shapeOf(values, read, base.shape),
-        massKg: read.mass,
-        massLowKg: sameMass ? base.massLowKg : null,
+        ...sized,
+        massKg: outdated ? null : read.mass,
+        massLowKg: outdated ? null : band,
         massSource: values.massSource,
         sizeSource: values.sizeSource,
         rest: {
@@ -423,7 +431,7 @@ export function goodsSchema(values: GoodsValues, rules: GoodsRules) {
             values.packaging === base.rest.packaging.type
               ? base.rest.packaging
               : { type: values.packaging }, // strength values of another carton do not apply
-          orientation: orientationOf(base.rest.orientation, values.upright),
+          orientation: orientation ?? base.rest.orientation,
           stacking: stackingOf(base.rest.stacking, values.onTop, read.maxOnTop),
         },
       };
@@ -489,12 +497,38 @@ function boxedShape(
   }
 }
 
-function orientationOf(before: Article["orientation"], upright: boolean): Article["orientation"] {
+// Whether an estimated mass still belongs to the goods: same sides, same contents (DM-02).
+function sameBasis(
+  before: Goods,
+  sized: Pick<Goods, "shape" | "sides">,
+  { categories }: GoodsValues,
+): boolean {
+  const old = sidesOf(before);
+  const now = sidesOf({ ...before, ...sized });
+  const oldCategories = before.rest.contents.categories;
+  return (
+    old.length === now.length &&
+    old.width === now.width &&
+    old.height === now.height &&
+    oldCategories.length === categories.length &&
+    oldCategories.every((category) => categories.includes(category))
+  );
+}
+
+// "This side up" narrows the orientations the shipper allows, it never widens them; `null` when
+// none of them is upright. The last letter of an orientation is the side that stands vertically.
+function orientationOf(
+  before: Article["orientation"],
+  upright: boolean,
+): Article["orientation"] | null {
   if (before.this_side_up === upright) {
     return before;
   }
-  // A list of allowed orientations may contradict "this side up"; the stricter choice wins.
-  return upright ? { this_side_up: true } : { ...before, this_side_up: false };
+  if (!upright || !before.allowed) {
+    return { ...before, this_side_up: upright };
+  }
+  const allowed = before.allowed.filter((orientation) => orientation.endsWith("H"));
+  return allowed.length === 0 ? null : { ...before, allowed, this_side_up: true };
 }
 
 function stackingOf(
