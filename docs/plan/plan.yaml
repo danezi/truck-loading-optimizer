@@ -1084,7 +1084,7 @@ steps:
       - Every vehicle catalog value is shown with its source or its "unverified" flag (split from P1.23)
     requirement_ids: [FL-01, FL-08, LO-09, MA-01, LI-01, LI-02, LI-06, SA-02, SA-05]
     depends_on: [P1.37, P1.29]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
