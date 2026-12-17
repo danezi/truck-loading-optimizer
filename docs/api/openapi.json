@@ -670,7 +670,7 @@
       },
       "CatalogueCopy": {
         "additionalProperties": false,
-        "description": "A copy of a catalogue model with the user's values (FL-08, LO-09).\n\n``changes`` fill or replace catalogue values (cm, kg); ``accept_unverified`` confirms the\nunverified values shown with their sources; ``supports`` are the axle groups and kingpin\nof the actual vehicle, from its papers.",
+        "description": "A copy of a catalogue model with the user's values (FL-08, LO-09).\n\n``changes`` fill or replace catalogue values (cm, kg); ``accept_unverified`` confirms the\nunverified values shown with their sources; ``supports`` are the axle groups and kingpin\nof the actual vehicle, from its papers. ``make`` and ``registration`` identify it (FL-01).",
         "properties": {
           "accept_unverified": {
             "default": false,
@@ -706,12 +706,40 @@
               }
             ]
           },
+          "make": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Make"
+          },
           "name": {
             "maxLength": 120,
             "minLength": 1,
             "pattern": "\\S",
             "title": "Name",
             "type": "string"
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration"
           },
           "site_id": {
             "anyOf": [
@@ -826,7 +854,7 @@
         "type": "object"
       },
       "Completion": {
-        "description": "A completed list (none when every line was excluded), excluded lines and findings.",
+        "description": "A completed list (none when every line was excluded), excluded lines and findings.\n\n``incomplete`` holds the excluded lines as they were given, so that a client can offer them\nfor correction with every value the user already typed or imported (DM-01).",
         "properties": {
           "excluded": {
             "items": {
@@ -840,6 +868,13 @@
               "$ref": "#/components/schemas/Finding"
             },
             "title": "Findings",
+            "type": "array"
+          },
+          "incomplete": {
+            "items": {
+              "$ref": "#/components/schemas/DraftLine"
+            },
+            "title": "Incomplete",
             "type": "array"
           },
           "load_list": {
@@ -856,6 +891,7 @@
         "required": [
           "load_list",
           "excluded",
+          "incomplete",
           "findings"
         ],
         "title": "Completion",
@@ -4075,6 +4111,26 @@
         ],
         "title": "Severity",
         "type": "string"
+      },
+      "SiteOut": {
+        "description": "A site (depot, warehouse) of the tenant.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SiteOut",
+        "type": "object"
       },
       "Stacking": {
         "additionalProperties": false,
@@ -9797,6 +9853,163 @@
         "summary": "Find the smallest vehicle that takes a load list",
         "tags": [
           "plans"
+        ]
+      }
+    },
+    "/v1/sites": {
+      "get": {
+        "description": "The sites the reader's roles cover, to say where a vehicle belongs (FL-01).",
+        "operationId": "sites_v1_sites_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SiteOut"
+                  },
+                  "title": "Response Sites V1 Sites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the sites",
+        "tags": [
+          "fleet"
         ]
       }
     },

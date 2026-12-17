@@ -30,10 +30,13 @@ updated by every step that adds personal data.
 | Audit trail | User, time and reason of a plan change | Traceability of safety-relevant changes | Configurable per customer | P1.26 |
 | Signatures | Driver and dock supervisor signature on a plan | Proof of handover | Configurable per customer | P2.07 |
 | Photos | Items and finished loads (faces and plates blurred) | Measurement, proof in disputes | Configurable per customer | P2.05 |
+| Vehicle registration | Registration number of a vehicle; personal data where it belongs to a person, e.g. a sole trader | Telling vehicles apart on the screen | Until somebody empties the field; an archived vehicle keeps it for the plans that used it | P1.38 |
+| Free text in load lists | Names of stops, groups and lists (also from a file's name), remarks; may name a customer | Planning the tour and loading in the right order | As long as the list exists: the app cannot delete a list yet, configurable periods come with P2.09; the forms ask for no private names or addresses | P1.38 |
 | Technical logs | Request metadata without request bodies | Operation and security | Short, configurable | P1.25 |
 
-Not collected: individual loading times or performance per worker (IA-01), location of people,
-private contact data. Indicators stay aggregated per dock or site.
+Not collected: individual loading times or performance per worker (IA-01), location of people. No
+field asks for private contact data, but the free texts above can hold what a user types or imports:
+tell your staff to use a customer number or a town. Indicators stay aggregated per dock or site.
 
 The [threat model](threat-model.md) covers the information-disclosure threats to these data.
 
@@ -50,8 +53,14 @@ lack this standard feature; current browsers never load it.
 The web app keeps three display preferences in the browser's local storage under
 `tlo.preferences`: language, unit system (metric or imperial) and theme. They are not personal
 data, are never sent to the server and disappear with the browser's site data; as strictly
-necessary preference storage they need no consent banner. The session token is held in memory
-only, never in local or session storage. Fonts and icons are bundled with the app, so the browser
+necessary preference storage they need no consent banner. The same holds for the arrangement of the
+plan screen (widths and open panels) under `tlo.workspace`. After signing in, the number of the
+company is kept under `tlo.company` so that nobody has to type it again; it stays after signing out
+and says which company uses the device, not which person. It can also come with a link
+(`?company=`). The user name and the password are never stored; when a session ends, the form still
+knows the name from memory until the page is closed or the entries are discarded. The session token is
+held in memory only, never in local or session storage. The server marks every answer
+`Cache-Control: no-store`, so the browser keeps no copy of the data. Fonts and icons are bundled with the app, so the browser
 makes no request to a third party (see [assets](assets.md)).
 
 ## Development

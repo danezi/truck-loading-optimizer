@@ -1,10 +1,18 @@
 import type { RouteObject } from "react-router";
 
+import { ArticlePage, NewArticlePage } from "../features/articles/ArticlePage";
+import { ArticlesPage } from "../features/articles/ArticlesPage";
+import { FleetPage } from "../features/fleet/FleetPage";
+import { NewVehiclePage } from "../features/fleet/NewVehiclePage";
+import { VehiclePage } from "../features/fleet/VehiclePage";
+import { ListPage, NewListPage } from "../features/lists/ListPage";
+import { ListsPage } from "../features/lists/ListsPage";
 import { PlanPage } from "../features/plan/PlanPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlansPage } from "../pages/PlansPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { Layout } from "./Layout";
+import { SessionGate, SignOut } from "./SessionGate";
 import { Shell } from "./Shell";
 
 /** The routes of the app; the browser router and the tests use the same table. */
@@ -12,12 +20,32 @@ export const ROUTES: RouteObject[] = [
   {
     element: <Shell />,
     children: [
-      { path: "plans/:planId", element: <PlanPage /> },
+      {
+        element: <SessionGate />,
+        children: [
+          { path: "plans/:planId", element: <PlanPage /> },
+          {
+            element: <Layout />,
+            children: [
+              { index: true, element: <PlansPage /> },
+              { path: "lists", element: <ListsPage /> },
+              { path: "lists/new", element: <NewListPage /> },
+              { path: "lists/:listId", element: <ListPage /> },
+              { path: "fleet", element: <FleetPage /> },
+              { path: "fleet/new", element: <NewVehiclePage /> },
+              { path: "fleet/:vehicleId", element: <VehiclePage /> },
+              { path: "articles", element: <ArticlesPage /> },
+              { path: "articles/new", element: <NewArticlePage /> },
+              { path: "articles/:articleId", element: <ArticlePage /> },
+            ],
+          },
+        ],
+      },
       {
         element: <Layout />,
         children: [
-          { index: true, element: <PlansPage /> },
           { path: "settings", element: <SettingsPage /> },
+          { path: "sign-out", element: <SignOut /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

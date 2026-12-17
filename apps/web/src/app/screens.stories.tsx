@@ -6,7 +6,10 @@ import { RouterProvider } from "react-router/dom";
 import { createApiClient } from "../api/client";
 import { createI18n } from "../i18n";
 import { createPreferences } from "../stores/preferences";
+import { createSession, type Account } from "../stores/session";
 import { createWorkspace } from "../stores/workspace";
+import { ADMIN, DOCK } from "../test/account";
+import { DATA, dataServer } from "../test/data-server";
 import {
   EMPTY,
   INCOMPLETE,
@@ -29,18 +32,32 @@ interface ScreenProps {
   fetch: typeof globalThis.fetch;
   /** Theme of the toolbar. */
   theme?: "light" | "dark";
+  /** Who is signed in: an administrator unless said otherwise, `null` for nobody. */
+  account?: Account | null;
 }
 
 // The whole app at an address, with a stub server.
-function Screen({ path, fetch, theme = "light" }: ScreenProps) {
+function Screen({ path, fetch, theme = "light", account = ADMIN }: ScreenProps) {
   const [app] = useState(() => {
     const preferences = createPreferences("en");
     preferences.setState({ theme });
+    const session = createSession();
+    if (account !== null) {
+      session.getState().start("token-1", account);
+    }
     return {
       services: {
         preferences,
         workspace: createWorkspace(),
-        api: createApiClient({ baseUrl: "http://api.test", fetch }),
+        session,
+        api: createApiClient({
+          baseUrl: "http://api.test",
+          fetch,
+          token: () => session.getState().token,
+          onRefused: (token) => {
+            session.getState().expire(token);
+          },
+        }),
       },
       i18n: createI18n("en"),
       queryClient: createQueryClient(),
@@ -88,10 +105,77 @@ export const Plans: Story = {
 export const PlansEmpty: Story = {
   args: { path: "/", fetch: server({ "/v1/plans": () => json([]) }) },
 };
-export const PlansSignedOut: Story = {
+export const SettingsPage: Story = { args: { path: "/settings", fetch: server({}) } };
+
+const signedOutServer = dataServer();
+export const SignIn: Story = { args: { path: "/", fetch: signedOutServer, account: null } };
+export const SessionEnded: Story = {
   args: {
     path: "/",
     fetch: server({ "/v1/plans": () => json({ error: { message: "sign in" } }, 401) }),
   },
 };
-export const SettingsPage: Story = { args: { path: "/settings", fetch: server({}) } };
+
+const data = dataServer();
+const none = (path: string) => dataServer({ [`GET ${path}`]: () => json([]) });
+export const Fleet: Story = { args: { path: "/fleet", fetch: data } };
+export const FleetEmpty: Story = { args: { path: "/fleet", fetch: none("/v1/vehicles") } };
+export const Catalogue: Story = {
+  args: { path: "/fleet/new", fetch: data },
+  play: async ({ canvas, userEvent }) => {
+    const [values] = await canvas.findAllByText(/All values with their sources/);
+    if (values) {
+      await userEvent.click(values);
+    }
+  },
+};
+export const VehicleFromCatalogue: Story = {
+  args: { path: "/fleet/new?model=container-20-gp", fetch: data },
+};
+export const Vehicle: Story = {
+  args: { path: `/fleet/${DATA.vehicles[0].id}`, fetch: data },
+};
+export const VehicleReadOnly: Story = {
+  args: { path: `/fleet/${DATA.vehicles[0].id}`, fetch: data, account: DOCK },
+};
+export const Articles: Story = { args: { path: "/articles", fetch: data } };
+export const ArticlesEmpty: Story = { args: { path: "/articles", fetch: none("/v1/articles") } };
+export const Article: Story = {
+  args: { path: `/articles/${DATA.articles[0].id}`, fetch: data },
+};
+export const ArticleWithErrors: Story = {
+  args: { path: "/articles/new", fetch: data },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+  },
+};
+export const Lists: Story = { args: { path: "/lists", fetch: data } };
+export const ListsEmpty: Story = { args: { path: "/lists", fetch: none("/v1/load-lists") } };
+
+// The editor with a list whose lines are estimated or suspicious.
+const LIST_PAGE = `/lists/${DATA.lists[0].id}`;
+const doubtful = dataServer({
+  [`GET /v1/load-lists/${DATA.lists[0].id}`]: () =>
+    json({ ...DATA.lists[0], load_list: DATA.files.removal.answer.load_list }),
+});
+// The button that opens a dialog, pressed as a user would.
+const press =
+  (name: string | RegExp): NonNullable<Story["play"]> =>
+  async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name }));
+  };
+export const ListEmpty: Story = { args: { path: "/lists/new", fetch: data } };
+export const ListWithStops: Story = { args: { path: LIST_PAGE, fetch: data } };
+export const ListFindings: Story = { args: { path: LIST_PAGE, fetch: doubtful } };
+export const ListLineOpen: Story = {
+  args: { path: LIST_PAGE, fetch: doubtful },
+  play: press(/Check the figures: Toolbox/),
+};
+export const ListItemsOpen: Story = {
+  args: { path: "/lists/new", fetch: data },
+  play: press("Common items"),
+};
+export const ListImportOpen: Story = {
+  args: { path: "/lists/new", fetch: data },
+  play: press("Import a file"),
+};

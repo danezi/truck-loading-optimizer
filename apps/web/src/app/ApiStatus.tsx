@@ -5,6 +5,9 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../lib/utils";
 import { useServices } from "./context";
 
+/** The key of the server status among the queries. */
+export const HEALTH_KEY = ["health"] as const;
+
 /** How often the server is asked again while it does not answer (ms). */
 export const HEALTH_RETRY_MS = 30_000;
 
@@ -21,7 +24,7 @@ export function ApiStatus({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const { api } = useServices();
   const health = useQuery({
-    queryKey: ["health"],
+    queryKey: HEALTH_KEY,
     queryFn: async () => {
       const { data, error } = await api.GET("/health");
       if (error !== undefined) {

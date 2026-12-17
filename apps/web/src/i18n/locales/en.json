@@ -8,15 +8,18 @@
     "label": "Main navigation",
     "plans": "Load plans",
     "settings": "Settings",
-    "home": "Truck Loading Optimizer, load plans"
+    "home": "Truck Loading Optimizer, load plans",
+    "lists": "Load lists",
+    "fleet": "Fleet",
+    "articles": "Articles",
+    "signOut": "Sign out",
+    "signOutOf": "Sign out {{login}}"
   },
   "plans": {
     "title": "Load plans",
     "emptyTitle": "No load plan yet",
     "emptyBody": "Load plans you compute will appear here.",
-    "total": "{{loaded}} of {{total}} planned",
-    "more": "Only the first {{shown}} plans are shown.",
-    "loading": "Loading the plans…"
+    "total": "{{loaded}} of {{total}} planned"
   },
   "api": {
     "checking": "Connecting to the server…",
@@ -53,17 +56,15 @@
     "draft": "Not checked"
   },
   "problem": {
-    "signInTitle": "You are not signed in",
-    "signInBody": "Load plans are only shown to people of your company.",
-    "notFoundTitle": "There is no plan here",
-    "notFoundBody": "It does not exist, or your role does not cover its site.",
+    "notFoundTitle": "There is nothing here",
+    "notFoundBody": "It does not exist, or your role does not cover it.",
     "offlineTitle": "No connection to the server",
     "offlineBody": "The app tries again by itself every 30 seconds.",
     "failedTitle": "The server could not answer",
     "failedBody": "Try again. If it keeps happening, tell your administrator.",
     "retry": "Try again",
     "staleTitle": "No connection: this is the plan as last loaded",
-    "staleListTitle": "No connection: these are the plans as last loaded"
+    "staleListTitle": "No connection: this is what was loaded last"
   },
   "plan": {
     "title": "Load plan",
@@ -144,7 +145,8 @@
     "view": "View",
     "resetPanels": "Reset the panels",
     "control": "Ctrl",
-    "current": "{{name}}, current"
+    "current": "{{name}}, current",
+    "session": "Account"
   },
   "finding": {
     "overlap": "Units overlap",
@@ -192,5 +194,486 @@
     "zone": "Loading zone",
     "missing_data": "Data missing",
     "lower_priority": "Lower priority"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "company": "Company number",
+    "companyHint": "The long number with dashes from your administrator. This device remembers it.",
+    "login": "User name",
+    "password": "Password",
+    "submit": "Sign in",
+    "help": "No account or password forgotten? Ask the administrator of your company.",
+    "expiredTitle": "Your session has ended",
+    "expiredBody": "Sign in again to go on where you were. What you have entered is still there; signing in with another name discards it.",
+    "refused": "Company number, user name or password is wrong",
+    "tooMany": "Too many attempts. Wait a minute, then try again.",
+    "busy": "The server is busy. Try again in a moment.",
+    "offline": "No connection to the server. Check the network and try again.",
+    "failed": "The server could not sign you in. Try again. If it keeps happening, tell your administrator.",
+    "showPassword": "Show the password",
+    "discard": "Not you? Discard the entries"
+  },
+  "form": {
+    "optional": "optional",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading…",
+    "more": "Only the first {{shown}} are shown.",
+    "readOnly": "Read only: your role cannot change this",
+    "showArchived": "Show archived",
+    "archive": "Archive",
+    "archived": "Archived",
+    "archivedNote": "This is archived: it is kept for old plans and can no longer be changed",
+    "archiveTitle": "Archive {{name}}?",
+    "archiveBody": "It no longer appears when planning. Old plans keep it. The app cannot undo this.",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Your changes on this page will be lost.",
+    "stay": "Stay here",
+    "leave": "Leave",
+    "unit": {
+      "metric": {
+        "length": "cm",
+        "mass": "kg"
+      },
+      "imperial": {
+        "length": "in",
+        "mass": "lb"
+      }
+    },
+    "error": {
+      "required": "Please fill this in.",
+      "number": "Enter a number, e.g. 120 or 47.5.",
+      "ambiguous": "This could mean two different numbers. Leave out the thousands separator, or add a decimal: 1234 or 1.2340.",
+      "whole": "Enter a whole number.",
+      "aboveZero": "Enter a number above 0.",
+      "tooSmall": "This number is too small.",
+      "tooLarge": "This number is too large.",
+      "tooLong": "This text is too long.",
+      "company": "A company number has 32 digits and letters in five groups, with dashes. Copy it completely.",
+      "login": "A user name has at least 3 letters, digits or the signs . _ @ -",
+      "door": "The door is larger than the cargo space. Check both.",
+      "tare": "The empty weight must be below the gross vehicle weight.",
+      "payload": "The payload is more than the gross vehicle weight minus the empty weight.",
+      "confirm": "Check the values and confirm, or enter your own.",
+      "sideDoor": "A stored side door would no longer fit. Check the figure.",
+      "upright": "This contradicts the positions stored for these goods: none of them is upright."
+    },
+    "problem": {
+      "signedOut": "Not saved: your session had ended. Save again now.",
+      "forbidden": "Not saved: your role may not change this",
+      "gone": "Not saved: this record no longer exists",
+      "refused": "Not saved: the server found something to correct",
+      "offline": "Not saved: no connection to the server. Your entries are still here; try again.",
+      "failed": "Not saved: the server could not answer. Your entries are still here; try again."
+    },
+    "unsaved": "Not saved yet",
+    "undo": "Undo",
+    "discardTitle": "Discard the changes?",
+    "discardBody": "What you have entered in this window will be lost.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
+  },
+  "articles": {
+    "add": "New article",
+    "new": "New article",
+    "emptyTitle": "No article yet",
+    "emptyBody": "Articles you load often are kept here with size and weight, ready for every load list."
+  },
+  "goods": {
+    "what": "Item",
+    "designation": "Name",
+    "reference": "Article number",
+    "shape": "Load unit",
+    "sizeAndWeight": "Size and weight of one piece",
+    "sizeHint": "Outer size with packaging, weight with packaging.",
+    "length": "Length",
+    "width": "Width",
+    "height": "Height",
+    "diameter": "Diameter",
+    "axisLength": "Length along the axis",
+    "axis": "Lies or stands",
+    "palletType": "Pallet",
+    "palletHeight": "From the floor to the top of the load",
+    "baseLength": "Length of the pallet",
+    "baseWidth": "Width of the pallet",
+    "mass": "Weight",
+    "massHint": "Left empty, the weight is estimated from the size and contents.",
+    "sizeSource": "The size is",
+    "massSource": "The weight is",
+    "handling": "Handling",
+    "fragility": "Fragility",
+    "fragilityHint": "While this is unknown, stacking is limited as a precaution.",
+    "packaging": "Packaging",
+    "onTop": "Load on top",
+    "onTopHint": "Not stated: stacking is planned cautiously.",
+    "maxOnTop": "At most this weight on top",
+    "upright": "This side up: must stay upright",
+    "categories": "Contents",
+    "dangerousHint": "Dangerous goods cannot be entered here yet. Do not plan them as ordinary goods.",
+    "dangerous": "Dangerous goods, UN {{un}}. This cannot be changed here and is kept.",
+    "noSize": "Size missing",
+    "noMass": "Weight missing",
+    "estimatedMass": "{{low}} to {{high}} (estimated)",
+    "sizeNeeded": "The size is needed before the list can be saved."
+  },
+  "shape": {
+    "box": "Box or carton",
+    "pallet": "Pallet",
+    "cylinder": "Roll, coil or drum",
+    "long_goods": "Long goods",
+    "bag": "Bag or big bag",
+    "ibc": "IBC container",
+    "machine": "Machine",
+    "roll_cage": "Roll cage"
+  },
+  "pallet": {
+    "eur": "Euro pallet, 120 × 80 cm",
+    "industrial": "Industrial pallet, 120 × 100 cm",
+    "half": "Half pallet, 80 × 60 cm",
+    "custom": "Another size"
+  },
+  "axis": {
+    "any": "May stand or lie",
+    "vertical": "Must stand",
+    "horizontal": "Must lie, in any direction",
+    "longitudinal": "Must lie along the vehicle",
+    "transverse": "Must lie across the vehicle"
+  },
+  "source": {
+    "declared": "Declared",
+    "measured": "Measured",
+    "estimated": "Estimated"
+  },
+  "fragility": {
+    "unknown": "Unknown",
+    "none": "Not fragile",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High: nothing on top"
+  },
+  "packaging": {
+    "unknown": "Unknown",
+    "none": "None",
+    "single_wall_carton": "Carton, single wall",
+    "double_wall_carton": "Carton, double wall",
+    "triple_wall_carton": "Carton, triple wall",
+    "wooden_crate": "Wooden crate",
+    "plastic_container": "Plastic container",
+    "drum": "Drum",
+    "film": "Film",
+    "other": "Other"
+  },
+  "onTop": {
+    "unstated": "Not stated",
+    "nothing": "Nothing on top",
+    "allowed": "Can carry load"
+  },
+  "category": {
+    "general": "General goods",
+    "glass": "Glass",
+    "liquid": "Liquid",
+    "electronics": "Electronics",
+    "food": "Food",
+    "animal_feed": "Animal feed",
+    "pharmaceutical": "Medicines",
+    "chemical": "Chemicals",
+    "heavy_metal": "Metal",
+    "textile": "Textiles",
+    "furniture": "Furniture"
+  },
+  "fleet": {
+    "add": "New vehicle",
+    "emptyTitle": "No vehicle yet",
+    "emptyBody": "Copy a model from the catalogue or enter your own vehicle from its papers.",
+    "payload": "{{payload}} payload",
+    "tareEstimated": "Empty weight estimated"
+  },
+  "catalogue": {
+    "title": "Choose a model",
+    "own": "Enter my own vehicle",
+    "introTitle": "Catalogue values are only a starting point",
+    "introBody": "Every value shows its source. \"Unverified\" values come from secondary sources: compare them with the papers of your vehicle.",
+    "copy": "Use this model",
+    "copyName": "Use this model: {{name}}",
+    "values": "All values with their sources",
+    "valuesMissing": "All values with their sources ({{missing}} of {{total}} missing)",
+    "licence": "Driving licence"
+  },
+  "catalogueColumn": {
+    "value": "Property",
+    "number": "Value",
+    "status": "Status",
+    "source": "Source"
+  },
+  "catalogueField": {
+    "interior_length_cm": "Inner length",
+    "interior_width_cm": "Inner width",
+    "interior_height_cm": "Inner height",
+    "rear_door_width_cm": "Rear door width",
+    "rear_door_height_cm": "Rear door height",
+    "gross_vehicle_weight_kg": "Gross vehicle weight",
+    "tare_kg": "Empty weight",
+    "payload_kg": "Payload",
+    "load_volume_m3": "Load volume",
+    "pallet_spaces": "Pallet spaces"
+  },
+  "valueStatus": {
+    "verified": "Verified",
+    "unverified": "Unverified",
+    "derived": "Derived",
+    "user": "Your value",
+    "missing": "Missing"
+  },
+  "valueHint": {
+    "verified": "Verified catalogue value",
+    "unverified": "Unverified catalogue value: check it",
+    "derived": "Derived from other catalogue values",
+    "user": "Your own value",
+    "missing": "Not in the catalogue: see the papers"
+  },
+  "entryKind": {
+    "standard_model": "Standard model",
+    "rental_category": "Rental class"
+  },
+  "vehicleKind": {
+    "van": "Van",
+    "rigid_truck": "Rigid truck",
+    "semi_trailer": "Semi-trailer",
+    "drawbar_trailer": "Drawbar trailer",
+    "centre_axle_trailer": "Centre-axle trailer",
+    "container": "Container",
+    "swap_body": "Swap body"
+  },
+  "bodyType": {
+    "box": "Box",
+    "curtainsider": "Curtainsider",
+    "reefer": "Refrigerated",
+    "flatbed": "Flatbed"
+  },
+  "tareSource": {
+    "registration": "Registration papers",
+    "weighed": "Weighing",
+    "estimated": "Estimate"
+  },
+  "vehicle": {
+    "what": "The vehicle",
+    "name": "Name",
+    "registration": "Registration number",
+    "make": "Make",
+    "model": "Model",
+    "kind": "Kind of vehicle",
+    "body": "Body",
+    "site": "Site",
+    "everySite": "Whole company",
+    "space": "Cargo space",
+    "spaceHint": "Clear inner size. The door is the rear opening everything must pass.",
+    "length": "Inner length",
+    "width": "Inner width",
+    "height": "Inner height",
+    "doorWidth": "Rear door width",
+    "doorHeight": "Rear door height",
+    "openSides": "Can also be loaded from both sides",
+    "weights": "Weights",
+    "weightsHint": "From the registration papers or the manufacturer's plate.",
+    "gross": "Gross vehicle weight",
+    "tare": "Empty weight",
+    "payload": "Payload",
+    "tareSource": "Empty weight from",
+    "catalogueTare": "The empty weight of a copied model counts as estimated. Once saved, you can open the vehicle and enter the one from its papers.",
+    "axles": "Axles and coupling",
+    "axlesHint": "Needed to check the axle loads. Positions are measured from the front wall of the cargo space toward the doors; in front of that wall they are negative.",
+    "confirmTitle": "Check the catalogue values",
+    "confirmWarning": "These values are not verified",
+    "confirm": "I have compared these values with the papers of the vehicle",
+    "fromCatalogue": "Copied from the catalogue model {{entry}}"
+  },
+  "supportKind": {
+    "axle_group": "Name of the axle or axle group",
+    "kingpin": "Name of the kingpin",
+    "drawbar_coupling": "Name of the coupling"
+  },
+  "supportName": {
+    "front": "Front axle",
+    "rear": "Rear axle",
+    "kingpin": "Kingpin",
+    "coupling": "Coupling"
+  },
+  "support": {
+    "x": "Distance from the front wall",
+    "maxLoad": "Permitted load",
+    "tareLoad": "Load when empty",
+    "axles": "Number of axles",
+    "spacing": "Distance between the axles",
+    "steering": "Steered",
+    "driven": "Driven",
+    "add": "Add an axle",
+    "remove": "Remove"
+  },
+  "lists": {
+    "add": "New load list",
+    "new": "New load list",
+    "emptyTitle": "No load list yet",
+    "emptyBody": "Enter what has to go, choose from common items, or import a file.",
+    "size": "Lines: {{lines}} · pieces: {{units}}",
+    "name": "Name of the list",
+    "lines": "Lines",
+    "addLine": "Add an item",
+    "addItems": "Common items",
+    "addArticles": "Our articles",
+    "import": "Import a file",
+    "added": "Lines added: {{lines}}.",
+    "removed": "{{name}} removed.",
+    "noLines": "Not saved: add at least one item",
+    "noLinesTitle": "Nothing in the list yet",
+    "noLinesBody": "Add items one by one, choose common items or articles, or import a CSV or Excel file.",
+    "pieces": "{{pieces}} ×",
+    "edit": "Edit",
+    "remove": "Remove {{name}}",
+    "mass": "weight: {{mass}}",
+    "massUpTo": "weight: up to {{mass}}",
+    "addedTo": "Lines added for stop {{stop}}. Number: {{lines}}.",
+    "toFix": "To fix before saving: {{findings}}"
+  },
+  "line": {
+    "new": "New item",
+    "edit": "Edit {{name}}",
+    "hint": "Leave empty what you do not know: the list then shows what is missing.",
+    "add": "Add to the list",
+    "apply": "Apply",
+    "how": "How many and where to",
+    "quantity": "Pieces",
+    "stop": "Stop",
+    "chooseStop": "Choose a stop",
+    "priority": "Must it go?",
+    "notes": "Notes",
+    "group": "Customer or room",
+    "groupHint": "Items of one group belong together. A number or a room is enough, no private names.",
+    "remarks": "Remarks",
+    "step": "{{now}} of {{total}} with the same finding. Cancel stops here; what you have applied stays.",
+    "applyNext": "Apply and next",
+    "remarksHint": "For loading only. No names or private addresses."
+  },
+  "priority": {
+    "mandatory": "Must go",
+    "desired": "Should go",
+    "optional": "If there is room"
+  },
+  "pick": {
+    "search": "Search",
+    "none": "Nothing matches.",
+    "pieces": "Pieces of {{name}}",
+    "wrong": "Enter whole numbers from 1 to 10000.",
+    "add": "Add to the list ({{items}})",
+    "itemsBody": "Typical sizes and weights: they are estimates. Measure your own things where it matters.",
+    "articlesBody": "Articles of your company with their stored size and weight."
+  },
+  "import": {
+    "title": "Import a file",
+    "body": "The lines are added to this list. Nothing is saved until you save the list.",
+    "file": "CSV or Excel file",
+    "hint": "At most 2 MB and 2,000 lines.",
+    "choose": "Choose a file first.",
+    "tooLarge": "This file is larger than 2 MB. Split it.",
+    "submit": "Import",
+    "format": "What the file must look like",
+    "formatBody": "The first row names the columns, in English, German or French. Only the name is required. Lengths are in cm, weights in kg, without thousands separators.",
+    "refused": "Nothing imported. Errors in the file: {{errors}}",
+    "place": "Row {{row}}, {{column}}:",
+    "changed": "Not imported: the file has changed or can no longer be read. Choose it again.",
+    "problem": {
+      "signedOut": "Not imported: your session had ended. Import again now.",
+      "forbidden": "Not imported: your role may not import files",
+      "gone": "Not imported: the server does not know this function",
+      "refused": "Not imported: the server cannot read this file. Use CSV or Excel (.xlsx), at most 2 MB.",
+      "offline": "Not imported: no connection to the server. Try again.",
+      "failed": "Not imported: the server could not answer. Try again."
+    }
+  },
+  "stops": {
+    "title": "Stops",
+    "hint": "Only for a tour with several stops. The first stop is unloaded first, so it is loaded last. A town or a customer number is enough as a name.",
+    "add": "Add a stop",
+    "name": "Name of stop {{number}}",
+    "numbered": "{{number}}: {{name}}",
+    "earlier": "Unload {{name}} earlier",
+    "later": "Unload {{name}} later",
+    "remove": "Remove stop {{name}}"
+  },
+  "quality": {
+    "title": "Check the data",
+    "warning": "Please check",
+    "lines": "{{title}} ({{lines}})",
+    "fix": "{{action}}: {{name}}",
+    "more": "and {{more}} more: they follow one after the other",
+    "confirmOrder": "The order is right",
+    "checking": "Checking the data…",
+    "clean": "Data complete, no problems found.",
+    "failed": "The data could not be checked",
+    "notSaved": "Not saved. Findings to fix first: {{findings}}",
+    "danger": "Must be fixed",
+    "info": "Estimated",
+    "count": {
+      "danger": "to fix: {{findings}}",
+      "warning": "to check: {{findings}}",
+      "info": "estimated: {{findings}}"
+    }
+  },
+  "qualityTitle": {
+    "missing_dimensions": "Size missing",
+    "mass_not_estimable": "Weight missing",
+    "estimated_mass": "Weight is an estimate",
+    "estimated_dimensions": "Size is an estimate",
+    "suspicious_density": "Size and weight do not go together",
+    "unknown_fragility": "Fragility unknown",
+    "lying_but_upright": "Must lie and must stay upright",
+    "dismantled_parts_too_light": "The parts weigh less than the whole",
+    "stop_order_assumed": "Order of the stops is assumed",
+    "stop_missing": "Stop missing"
+  },
+  "qualityHelp": {
+    "missing_dimensions": "Without length, width and height the item cannot be planned.",
+    "mass_not_estimable": "The weight cannot be estimated from these contents.",
+    "estimated_mass": "The plan uses the highest likely weight. Weigh it if you can.",
+    "estimated_dimensions": "Measure it: a few centimetres decide whether it fits.",
+    "suspicious_density": "The item would be lighter than foam or heavier than lead. Is a figure or a unit wrong?",
+    "unknown_fragility": "Stacking is limited as a precaution until you say how fragile it is.",
+    "lying_but_upright": "Both cannot be true: the item could not be placed.",
+    "dismantled_parts_too_light": "The plan uses the larger weight.",
+    "stop_order_assumed": "The file gives no order, or one that does not go with the stops already in this list. Check which stop is unloaded first.",
+    "stop_missing": "This tour has stops, so every item needs one."
+  },
+  "qualityFix": {
+    "missing_dimensions": "Enter the size",
+    "mass_not_estimable": "Enter the weight",
+    "estimated_mass": "Enter the weight",
+    "estimated_dimensions": "Enter the size",
+    "suspicious_density": "Check the figures",
+    "unknown_fragility": "State the fragility",
+    "lying_but_upright": "Change the position",
+    "dismantled_parts_too_light": "Check the weight",
+    "stop_missing": "Choose a stop"
+  },
+  "item": {
+    "moving-box": "Moving box",
+    "book-box": "Book box",
+    "wardrobe-box": "Wardrobe box",
+    "washing-machine": "Washing machine",
+    "fridge-freezer": "Fridge-freezer",
+    "sofa-3-seat": "Sofa, three seats",
+    "armchair": "Armchair",
+    "mattress-140": "Mattress 140 cm",
+    "dining-table": "Dining table",
+    "chair": "Chair",
+    "tv-boxed": "Television in its box",
+    "bicycle": "Bicycle"
+  },
+  "navShort": {
+    "plans": "Plans",
+    "lists": "Lists",
+    "fleet": "Fleet",
+    "articles": "Articles",
+    "settings": "Settings"
   }
 }

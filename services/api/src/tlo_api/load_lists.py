@@ -87,10 +87,15 @@ class Drafts(BaseModel):
 
 
 class Completion(BaseModel):
-    """A completed list (none when every line was excluded), excluded lines and findings."""
+    """A completed list (none when every line was excluded), excluded lines and findings.
+
+    ``incomplete`` holds the excluded lines as they were given, so that a client can offer them
+    for correction with every value the user already typed or imported (DM-01).
+    """
 
     load_list: LoadList | None
     excluded: list[ExcludedLine]
+    incomplete: list[DraftLine]
     findings: list[Finding]
 
 
@@ -170,8 +175,11 @@ def _complete(name: str, drafts: tuple[DraftLine, ...],
     """
     done = complete_drafts(drafts, default_rules())
     findings = list(done.findings)
+    left_out = {line.line_id for line in done.excluded}
+    incomplete = [draft for draft in drafts if draft.id in left_out]
     if not done.lines:
-        return Completion(load_list=None, excluded=list(done.excluded), findings=findings)
+        return Completion(load_list=None, excluded=list(done.excluded), incomplete=incomplete,
+                          findings=findings)  # fmt: skip
     if stops is None:
         stops = _assumed_stops(done.lines, findings)
     else:  # only stops of computed lines: an excluded line's stop may stay unused
@@ -189,7 +197,8 @@ def _complete(name: str, drafts: tuple[DraftLine, ...],
         raise ApiError(422, "validation_error", "the lines do not form a load list",
                        details) from None  # fmt: skip
     findings.extend(check_load_list(load_list))
-    return Completion(load_list=load_list, excluded=list(done.excluded), findings=findings)
+    return Completion(load_list=load_list, excluded=list(done.excluded), incomplete=incomplete,
+                      findings=findings)  # fmt: skip
 
 
 # --- common items ------------------------------------------------------------------------------

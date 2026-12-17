@@ -587,6 +587,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/sites": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the sites
+     * @description The sites the reader's roles cover, to say where a vehicle belongs (FL-01).
+     */
+    get: operations["sites_v1_sites_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/users": {
     parameters: {
       query?: never;
@@ -1025,7 +1045,7 @@ export interface components {
      *
      *     ``changes`` fill or replace catalogue values (cm, kg); ``accept_unverified`` confirms the
      *     unverified values shown with their sources; ``supports`` are the axle groups and kingpin
-     *     of the actual vehicle, from its papers.
+     *     of the actual vehicle, from its papers. ``make`` and ``registration`` identify it (FL-01).
      */
     CatalogueCopy: {
       /**
@@ -1043,8 +1063,12 @@ export interface components {
       /** Entry Id */
       entry_id: string;
       licence?: components["schemas"]["LicenceCategory"] | null;
+      /** Make */
+      make?: string | null;
       /** Name */
       name: string;
+      /** Registration */
+      registration?: string | null;
       /** Site Id */
       site_id?: string | null;
       /**
@@ -1090,12 +1114,17 @@ export interface components {
     /**
      * Completion
      * @description A completed list (none when every line was excluded), excluded lines and findings.
+     *
+     *     ``incomplete`` holds the excluded lines as they were given, so that a client can offer them
+     *     for correction with every value the user already typed or imported (DM-01).
      */
     Completion: {
       /** Excluded */
       excluded: components["schemas"]["ExcludedLine"][];
       /** Findings */
       findings: components["schemas"]["Finding"][];
+      /** Incomplete */
+      incomplete: components["schemas"]["DraftLine"][];
       load_list: components["schemas"]["LoadList"] | null;
     };
     /**
@@ -2625,6 +2654,19 @@ export interface components {
      * @enum {string}
      */
     Severity: "error" | "warning";
+    /**
+     * SiteOut
+     * @description A site (depot, warehouse) of the tenant.
+     */
+    SiteOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
     /**
      * Stacking
      * @description Stacking limits declared by the shipper (MA-05).
@@ -6776,6 +6818,119 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["JobOut"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  sites_v1_sites_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteOut"][];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */

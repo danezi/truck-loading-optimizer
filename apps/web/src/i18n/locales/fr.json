@@ -8,15 +8,18 @@
     "label": "Navigation principale",
     "plans": "Plans de chargement",
     "settings": "Paramètres",
-    "home": "Truck Loading Optimizer, plans de chargement"
+    "home": "Truck Loading Optimizer, plans de chargement",
+    "lists": "Listes de chargement",
+    "fleet": "Parc",
+    "articles": "Articles",
+    "signOut": "Se déconnecter",
+    "signOutOf": "Déconnecter {{login}}"
   },
   "plans": {
     "title": "Plans de chargement",
     "emptyTitle": "Aucun plan de chargement",
     "emptyBody": "Les plans de chargement calculés apparaîtront ici.",
-    "total": "{{loaded}} unités sur {{total}} planifiées",
-    "more": "Seuls les {{shown}} premiers plans sont affichés.",
-    "loading": "Chargement des plans…"
+    "total": "{{loaded}} unités sur {{total}} planifiées"
   },
   "api": {
     "checking": "Connexion au serveur…",
@@ -53,17 +56,15 @@
     "draft": "Non vérifié"
   },
   "problem": {
-    "signInTitle": "Vous n'êtes pas connecté",
-    "signInBody": "Les plans de chargement sont réservés aux personnes de votre entreprise.",
-    "notFoundTitle": "Aucun plan ici",
-    "notFoundBody": "Il n'existe pas, ou votre rôle ne couvre pas son site.",
+    "notFoundTitle": "Il n'y a rien ici",
+    "notFoundBody": "Cela n'existe pas, ou votre rôle ne le couvre pas.",
     "offlineTitle": "Pas de connexion au serveur",
     "offlineBody": "L'application réessaie d'elle-même toutes les 30 secondes.",
     "failedTitle": "Le serveur n'a pas pu répondre",
     "failedBody": "Réessayez. Si le problème persiste, prévenez votre administrateur.",
     "retry": "Réessayer",
     "staleTitle": "Pas de connexion : voici le plan tel qu'il a été chargé",
-    "staleListTitle": "Pas de connexion : ce sont les plans du dernier chargement"
+    "staleListTitle": "Pas de connexion : voici le dernier état chargé"
   },
   "plan": {
     "title": "Plan de chargement",
@@ -144,7 +145,8 @@
     "view": "Affichage",
     "resetPanels": "Réinitialiser les panneaux",
     "control": "Ctrl",
-    "current": "{{name}}, actuel"
+    "current": "{{name}}, actuel",
+    "session": "Compte"
   },
   "finding": {
     "overlap": "Des unités se chevauchent",
@@ -192,5 +194,486 @@
     "zone": "Zone de chargement",
     "missing_data": "Données manquantes",
     "lower_priority": "Priorité inférieure"
+  },
+  "signIn": {
+    "title": "Connexion",
+    "company": "Numéro d'entreprise",
+    "companyHint": "Le long numéro avec des tirets fourni par votre administration. Cet appareil le retient.",
+    "login": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "help": "Pas de compte ou mot de passe oublié ? Demandez à l'administration de votre entreprise.",
+    "expiredTitle": "Votre session est terminée",
+    "expiredBody": "Reconnectez-vous pour reprendre où vous en étiez. Vos saisies sont conservées ; avec un autre nom, elles sont perdues.",
+    "refused": "Numéro d'entreprise, nom d'utilisateur ou mot de passe incorrect",
+    "tooMany": "Trop de tentatives. Attendez une minute, puis réessayez.",
+    "busy": "Le serveur est occupé. Réessayez dans un instant.",
+    "offline": "Pas de connexion au serveur. Vérifiez le réseau et réessayez.",
+    "failed": "Le serveur n'a pas pu vous connecter. Réessayez. Si cela se répète, prévenez votre administration.",
+    "showPassword": "Afficher le mot de passe",
+    "discard": "Ce n'est pas vous ? Abandonner les saisies"
+  },
+  "form": {
+    "optional": "facultatif",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "loading": "Chargement…",
+    "more": "Seuls les {{shown}} premiers sont affichés.",
+    "readOnly": "Lecture seule : votre rôle ne permet pas de modifier",
+    "showArchived": "Afficher les archives",
+    "archive": "Archiver",
+    "archived": "Archivé",
+    "archivedNote": "Archivé : conservé pour les anciens plans, n'est plus modifiable",
+    "archiveTitle": "Archiver {{name}} ?",
+    "archiveBody": "Cela n'apparaît plus lors de la planification. Les anciens plans le conservent. L'application ne peut pas annuler cette action.",
+    "leaveTitle": "Quitter sans enregistrer ?",
+    "leaveBody": "Vos modifications sur cette page seront perdues.",
+    "stay": "Rester ici",
+    "leave": "Quitter",
+    "unit": {
+      "metric": {
+        "length": "cm",
+        "mass": "kg"
+      },
+      "imperial": {
+        "length": "po",
+        "mass": "lb"
+      }
+    },
+    "error": {
+      "required": "Veuillez remplir ce champ.",
+      "number": "Saisissez un nombre, p. ex. 120 ou 47,5.",
+      "ambiguous": "Cela peut signifier deux nombres différents. Omettez le séparateur de milliers ou ajoutez une décimale : 1234 ou 1,2340.",
+      "whole": "Saisissez un nombre entier.",
+      "aboveZero": "Saisissez un nombre supérieur à 0.",
+      "tooSmall": "Ce nombre est trop petit.",
+      "tooLarge": "Ce nombre est trop grand.",
+      "tooLong": "Ce texte est trop long.",
+      "company": "Un numéro d'entreprise a 32 chiffres et lettres en cinq groupes séparés par des tirets. Copiez-le en entier.",
+      "login": "Un nom d'utilisateur a au moins 3 lettres, chiffres ou les signes . _ @ -",
+      "door": "La porte est plus grande que l'espace de chargement. Vérifiez les deux.",
+      "tare": "Le poids à vide doit être inférieur au poids total autorisé.",
+      "payload": "La charge utile dépasse le poids total autorisé moins le poids à vide.",
+      "confirm": "Vérifiez et confirmez les valeurs, ou saisissez les vôtres.",
+      "sideDoor": "Une porte latérale enregistrée ne tiendrait plus. Vérifiez la valeur.",
+      "upright": "Cela contredit les positions enregistrées pour cette marchandise : aucune n'est debout."
+    },
+    "problem": {
+      "signedOut": "Non enregistré : votre session était terminée. Enregistrez à nouveau.",
+      "forbidden": "Non enregistré : votre rôle ne permet pas cette modification",
+      "gone": "Non enregistré : cet élément n'existe plus",
+      "refused": "Non enregistré : le serveur a trouvé quelque chose à corriger",
+      "offline": "Non enregistré : pas de connexion au serveur. Vos saisies sont conservées, réessayez.",
+      "failed": "Non enregistré : le serveur n'a pas pu répondre. Vos saisies sont conservées, réessayez."
+    },
+    "unsaved": "Pas encore enregistré",
+    "undo": "Annuler l'action",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardBody": "Ce que vous avez saisi dans cette fenêtre sera perdu.",
+    "keepEditing": "Continuer",
+    "discard": "Abandonner"
+  },
+  "articles": {
+    "add": "Nouvel article",
+    "new": "Nouvel article",
+    "emptyTitle": "Pas encore d'article",
+    "emptyBody": "Les articles que vous chargez souvent sont conservés ici avec leurs dimensions et leur poids, prêts pour chaque liste."
+  },
+  "goods": {
+    "what": "Objet",
+    "designation": "Désignation",
+    "reference": "Numéro d'article",
+    "shape": "Unité de charge",
+    "sizeAndWeight": "Dimensions et poids d'une pièce",
+    "sizeHint": "Dimensions extérieures et poids, emballage compris.",
+    "length": "Longueur",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "diameter": "Diamètre",
+    "axisLength": "Longueur le long de l'axe",
+    "axis": "Couché ou debout",
+    "palletType": "Palette",
+    "palletHeight": "Du sol au sommet de la charge",
+    "baseLength": "Longueur de la palette",
+    "baseWidth": "Largeur de la palette",
+    "mass": "Poids",
+    "massHint": "Si ce champ est vide, le poids est estimé à partir des dimensions et du contenu.",
+    "sizeSource": "Les dimensions sont",
+    "massSource": "Le poids est",
+    "handling": "Manutention",
+    "fragility": "Fragilité",
+    "fragilityHint": "Tant que ce n'est pas connu, le gerbage est limité par précaution.",
+    "packaging": "Emballage",
+    "onTop": "Charge au-dessus",
+    "onTopHint": "Sans indication, le gerbage est prudent.",
+    "maxOnTop": "Poids maximal au-dessus",
+    "upright": "Ce côté vers le haut : doit rester debout",
+    "categories": "Contenu",
+    "dangerousHint": "Les marchandises dangereuses ne peuvent pas encore être saisies ici. Ne les planifiez pas comme des marchandises ordinaires.",
+    "dangerous": "Marchandise dangereuse, UN {{un}}. Non modifiable ici ; l'information est conservée.",
+    "noSize": "Dimensions manquantes",
+    "noMass": "Poids manquant",
+    "estimatedMass": "{{low}} à {{high}} (estimé)",
+    "sizeNeeded": "Les dimensions sont nécessaires avant d'enregistrer la liste."
+  },
+  "shape": {
+    "box": "Caisse ou carton",
+    "pallet": "Palette",
+    "cylinder": "Rouleau, bobine ou fût",
+    "long_goods": "Produit long",
+    "bag": "Sac ou big bag",
+    "ibc": "Conteneur IBC",
+    "machine": "Machine",
+    "roll_cage": "Conteneur roulant"
+  },
+  "pallet": {
+    "eur": "Palette Europe, 120 × 80 cm",
+    "industrial": "Palette industrielle, 120 × 100 cm",
+    "half": "Demi-palette, 80 × 60 cm",
+    "custom": "Autre format"
+  },
+  "axis": {
+    "any": "Debout ou couché",
+    "vertical": "Doit être debout",
+    "horizontal": "Doit être couché, sens indifférent",
+    "longitudinal": "Doit être couché dans le sens de la longueur",
+    "transverse": "Doit être couché dans le sens de la largeur"
+  },
+  "source": {
+    "declared": "Déclaré",
+    "measured": "Mesuré",
+    "estimated": "Estimé"
+  },
+  "fragility": {
+    "unknown": "Inconnue",
+    "none": "Non fragile",
+    "low": "Faible",
+    "medium": "Moyenne",
+    "high": "Élevée : rien au-dessus"
+  },
+  "packaging": {
+    "unknown": "Inconnu",
+    "none": "Aucun",
+    "single_wall_carton": "Carton simple cannelure",
+    "double_wall_carton": "Carton double cannelure",
+    "triple_wall_carton": "Carton triple cannelure",
+    "wooden_crate": "Caisse en bois",
+    "plastic_container": "Bac en plastique",
+    "drum": "Fût",
+    "film": "Film",
+    "other": "Autre"
+  },
+  "onTop": {
+    "unstated": "Non indiqué",
+    "nothing": "Rien au-dessus",
+    "allowed": "Peut porter une charge"
+  },
+  "category": {
+    "general": "Marchandises générales",
+    "glass": "Verre",
+    "liquid": "Liquide",
+    "electronics": "Électronique",
+    "food": "Denrées alimentaires",
+    "animal_feed": "Aliments pour animaux",
+    "pharmaceutical": "Médicaments",
+    "chemical": "Produits chimiques",
+    "heavy_metal": "Métal",
+    "textile": "Textiles",
+    "furniture": "Meubles"
+  },
+  "fleet": {
+    "add": "Nouveau véhicule",
+    "emptyTitle": "Pas encore de véhicule",
+    "emptyBody": "Copiez un modèle du catalogue ou saisissez votre véhicule d'après ses papiers.",
+    "payload": "{{payload}} de charge utile",
+    "tareEstimated": "Poids à vide estimé"
+  },
+  "catalogue": {
+    "title": "Choisir un modèle",
+    "own": "Saisir mon véhicule",
+    "introTitle": "Les valeurs du catalogue ne sont qu'un point de départ",
+    "introBody": "Chaque valeur indique sa source. Les valeurs « non vérifiées » proviennent de sources secondaires : comparez-les aux papiers de votre véhicule.",
+    "copy": "Utiliser ce modèle",
+    "copyName": "Utiliser ce modèle : {{name}}",
+    "values": "Toutes les valeurs avec leurs sources",
+    "valuesMissing": "Toutes les valeurs avec leurs sources ({{missing}} sur {{total}} manquantes)",
+    "licence": "Permis de conduire"
+  },
+  "catalogueColumn": {
+    "value": "Caractéristique",
+    "number": "Valeur",
+    "status": "Statut",
+    "source": "Source"
+  },
+  "catalogueField": {
+    "interior_length_cm": "Longueur intérieure",
+    "interior_width_cm": "Largeur intérieure",
+    "interior_height_cm": "Hauteur intérieure",
+    "rear_door_width_cm": "Largeur de la porte arrière",
+    "rear_door_height_cm": "Hauteur de la porte arrière",
+    "gross_vehicle_weight_kg": "Poids total autorisé",
+    "tare_kg": "Poids à vide",
+    "payload_kg": "Charge utile",
+    "load_volume_m3": "Volume de chargement",
+    "pallet_spaces": "Emplacements palettes"
+  },
+  "valueStatus": {
+    "verified": "Vérifié",
+    "unverified": "Non vérifié",
+    "derived": "Déduit",
+    "user": "Votre valeur",
+    "missing": "Manquant"
+  },
+  "valueHint": {
+    "verified": "Valeur vérifiée du catalogue",
+    "unverified": "Valeur non vérifiée du catalogue : à contrôler",
+    "derived": "Déduit d'autres valeurs du catalogue",
+    "user": "Votre propre valeur",
+    "missing": "Absent du catalogue : voir les papiers"
+  },
+  "entryKind": {
+    "standard_model": "Modèle standard",
+    "rental_category": "Catégorie de location"
+  },
+  "vehicleKind": {
+    "van": "Fourgon",
+    "rigid_truck": "Camion porteur",
+    "semi_trailer": "Semi-remorque",
+    "drawbar_trailer": "Remorque à timon",
+    "centre_axle_trailer": "Remorque à essieu central",
+    "container": "Conteneur",
+    "swap_body": "Caisse mobile"
+  },
+  "bodyType": {
+    "box": "Fourgon rigide",
+    "curtainsider": "Rideaux coulissants",
+    "reefer": "Frigorifique",
+    "flatbed": "Plateau"
+  },
+  "tareSource": {
+    "registration": "Carte grise",
+    "weighed": "Pesée",
+    "estimated": "Estimation"
+  },
+  "vehicle": {
+    "what": "Le véhicule",
+    "name": "Nom",
+    "registration": "Immatriculation",
+    "make": "Marque",
+    "model": "Modèle",
+    "kind": "Type de véhicule",
+    "body": "Carrosserie",
+    "site": "Site",
+    "everySite": "Toute l'entreprise",
+    "space": "Espace de chargement",
+    "spaceHint": "Dimensions intérieures utiles. La porte est l'ouverture arrière par laquelle tout doit passer.",
+    "length": "Longueur intérieure",
+    "width": "Largeur intérieure",
+    "height": "Hauteur intérieure",
+    "doorWidth": "Largeur de la porte arrière",
+    "doorHeight": "Hauteur de la porte arrière",
+    "openSides": "Chargement possible par les deux côtés",
+    "weights": "Poids",
+    "weightsHint": "Selon la carte grise ou la plaque du constructeur.",
+    "gross": "Poids total autorisé",
+    "tare": "Poids à vide",
+    "payload": "Charge utile",
+    "tareSource": "Poids à vide selon",
+    "catalogueTare": "Le poids à vide d'un modèle copié est considéré comme estimé. Une fois enregistré, ouvrez le véhicule et saisissez celui des papiers.",
+    "axles": "Essieux et attelage",
+    "axlesHint": "Nécessaire pour contrôler les charges par essieu. Les positions se mesurent depuis la paroi avant de l'espace de chargement vers les portes ; devant cette paroi, elles sont négatives.",
+    "confirmTitle": "Vérifier les valeurs du catalogue",
+    "confirmWarning": "Ces valeurs ne sont pas vérifiées",
+    "confirm": "J'ai comparé ces valeurs avec les papiers du véhicule",
+    "fromCatalogue": "Copié du modèle de catalogue {{entry}}"
+  },
+  "supportKind": {
+    "axle_group": "Nom de l'essieu ou du groupe d'essieux",
+    "kingpin": "Nom du pivot d'attelage",
+    "drawbar_coupling": "Nom de l'attelage"
+  },
+  "supportName": {
+    "front": "Essieu avant",
+    "rear": "Essieu arrière",
+    "kingpin": "Pivot d'attelage",
+    "coupling": "Attelage"
+  },
+  "support": {
+    "x": "Distance de la paroi avant",
+    "maxLoad": "Charge autorisée",
+    "tareLoad": "Charge à vide",
+    "axles": "Nombre d'essieux",
+    "spacing": "Distance entre les essieux",
+    "steering": "Essieu directeur",
+    "driven": "Essieu moteur",
+    "add": "Ajouter un essieu",
+    "remove": "Retirer"
+  },
+  "lists": {
+    "add": "Nouvelle liste",
+    "new": "Nouvelle liste de chargement",
+    "emptyTitle": "Pas encore de liste de chargement",
+    "emptyBody": "Saisissez ce qui doit partir, choisissez parmi les objets courants ou importez un fichier.",
+    "size": "Lignes : {{lines}} · pièces : {{units}}",
+    "name": "Nom de la liste",
+    "lines": "Lignes",
+    "addLine": "Ajouter un objet",
+    "addItems": "Objets courants",
+    "addArticles": "Nos articles",
+    "import": "Importer un fichier",
+    "added": "Lignes ajoutées : {{lines}}.",
+    "removed": "{{name}} retiré.",
+    "noLines": "Non enregistré : ajoutez au moins un objet",
+    "noLinesTitle": "Rien dans la liste pour l'instant",
+    "noLinesBody": "Ajoutez des objets un par un, choisissez des objets courants ou des articles, ou importez un fichier CSV ou Excel.",
+    "pieces": "{{pieces}} ×",
+    "edit": "Modifier",
+    "remove": "Retirer {{name}}",
+    "mass": "poids : {{mass}}",
+    "massUpTo": "poids : jusqu'à {{mass}}",
+    "addedTo": "Lignes ajoutées pour l'arrêt {{stop}}. Nombre : {{lines}}.",
+    "toFix": "À corriger avant d'enregistrer : {{findings}}"
+  },
+  "line": {
+    "new": "Nouvel objet",
+    "edit": "Modifier {{name}}",
+    "hint": "Laissez vide ce que vous ne savez pas : la liste indiquera ce qui manque.",
+    "add": "Ajouter à la liste",
+    "apply": "Appliquer",
+    "how": "Combien et pour où",
+    "quantity": "Nombre de pièces",
+    "stop": "Arrêt",
+    "chooseStop": "Choisir un arrêt",
+    "priority": "Doit-il partir ?",
+    "notes": "Notes",
+    "group": "Client ou pièce",
+    "groupHint": "Les objets d'un groupe vont ensemble. Un numéro ou une pièce suffit, pas de noms privés.",
+    "remarks": "Remarques",
+    "step": "{{now}} sur {{total}} avec le même point. Annuler s'arrête ici ; ce qui est appliqué reste.",
+    "applyNext": "Appliquer et suivant",
+    "remarksHint": "Pour le chargement uniquement. Ni noms ni adresses privées."
+  },
+  "priority": {
+    "mandatory": "Doit partir",
+    "desired": "Devrait partir",
+    "optional": "S'il reste de la place"
+  },
+  "pick": {
+    "search": "Rechercher",
+    "none": "Aucun résultat.",
+    "pieces": "Nombre de pièces : {{name}}",
+    "wrong": "Saisissez des nombres entiers de 1 à 10000.",
+    "add": "Ajouter à la liste ({{items}})",
+    "itemsBody": "Dimensions et poids typiques : ce sont des estimations. Mesurez vos objets quand c'est important.",
+    "articlesBody": "Articles de votre entreprise avec leurs dimensions et poids enregistrés."
+  },
+  "import": {
+    "title": "Importer un fichier",
+    "body": "Les lignes s'ajoutent à cette liste. Rien n'est enregistré avant que vous n'enregistriez la liste.",
+    "file": "Fichier CSV ou Excel",
+    "hint": "2 Mo et 2 000 lignes au maximum.",
+    "choose": "Choisissez d'abord un fichier.",
+    "tooLarge": "Ce fichier dépasse 2 Mo. Divisez-le.",
+    "submit": "Importer",
+    "format": "À quoi le fichier doit ressembler",
+    "formatBody": "La première ligne nomme les colonnes, en anglais, allemand ou français. Seule la désignation est obligatoire. Longueurs en cm, poids en kg, sans séparateur de milliers.",
+    "refused": "Rien n'a été importé. Erreurs dans le fichier : {{errors}}",
+    "place": "Ligne {{row}}, {{column}} :",
+    "changed": "Non importé : le fichier a changé ou n'est plus lisible. Choisissez-le à nouveau.",
+    "problem": {
+      "signedOut": "Non importé : votre session était terminée. Importez à nouveau.",
+      "forbidden": "Non importé : votre rôle ne permet pas d'importer",
+      "gone": "Non importé : le serveur ne connaît pas cette fonction",
+      "refused": "Non importé : le serveur ne peut pas lire ce fichier. Utilisez CSV ou Excel (.xlsx), 2 Mo au maximum.",
+      "offline": "Non importé : pas de connexion au serveur. Réessayez.",
+      "failed": "Non importé : le serveur n'a pas pu répondre. Réessayez."
+    }
+  },
+  "stops": {
+    "title": "Arrêts",
+    "hint": "Uniquement pour une tournée à plusieurs arrêts. Le premier arrêt est déchargé en premier, donc chargé en dernier. Une ville ou un numéro de client suffit comme nom.",
+    "add": "Ajouter un arrêt",
+    "name": "Nom de l'arrêt {{number}}",
+    "numbered": "{{number}} : {{name}}",
+    "earlier": "Décharger {{name}} plus tôt",
+    "later": "Décharger {{name}} plus tard",
+    "remove": "Retirer l'arrêt {{name}}"
+  },
+  "quality": {
+    "title": "Vérifier les données",
+    "warning": "À vérifier",
+    "lines": "{{title}} ({{lines}})",
+    "fix": "{{action}} : {{name}}",
+    "more": "et {{more}} de plus : ils suivent l'un après l'autre",
+    "confirmOrder": "L'ordre est correct",
+    "checking": "Vérification des données…",
+    "clean": "Données complètes, aucun problème détecté.",
+    "failed": "Les données n'ont pas pu être vérifiées",
+    "notSaved": "Non enregistré. Points à corriger d'abord : {{findings}}",
+    "danger": "À corriger",
+    "info": "Estimé",
+    "count": {
+      "danger": "à corriger : {{findings}}",
+      "warning": "à vérifier : {{findings}}",
+      "info": "estimés : {{findings}}"
+    }
+  },
+  "qualityTitle": {
+    "missing_dimensions": "Dimensions manquantes",
+    "mass_not_estimable": "Poids manquant",
+    "estimated_mass": "Poids estimé",
+    "estimated_dimensions": "Dimensions estimées",
+    "suspicious_density": "Dimensions et poids incohérents",
+    "unknown_fragility": "Fragilité inconnue",
+    "lying_but_upright": "Doit être couché et rester debout",
+    "dismantled_parts_too_light": "Les pièces pèsent moins que l'ensemble",
+    "stop_order_assumed": "Ordre des arrêts supposé",
+    "stop_missing": "Arrêt manquant"
+  },
+  "qualityHelp": {
+    "missing_dimensions": "Sans longueur, largeur et hauteur, l'objet ne peut pas être planifié.",
+    "mass_not_estimable": "Le poids ne peut pas être estimé à partir de ce contenu.",
+    "estimated_mass": "Le plan utilise le poids probable le plus élevé. Pesez l'objet si possible.",
+    "estimated_dimensions": "Mesurez l'objet : quelques centimètres décident s'il rentre.",
+    "suspicious_density": "L'objet serait plus léger que de la mousse ou plus lourd que du plomb. Un chiffre ou une unité est-il faux ?",
+    "unknown_fragility": "Le gerbage est limité par précaution tant que la fragilité n'est pas indiquée.",
+    "lying_but_upright": "Les deux sont incompatibles : l'objet ne pourrait pas être placé.",
+    "dismantled_parts_too_light": "Le plan utilise le poids le plus élevé.",
+    "stop_order_assumed": "Le fichier n'indique pas d'ordre, ou un ordre qui ne correspond pas aux arrêts déjà dans cette liste. Vérifiez quel arrêt est déchargé en premier.",
+    "stop_missing": "Cette tournée a des arrêts, chaque objet doit donc en avoir un."
+  },
+  "qualityFix": {
+    "missing_dimensions": "Saisir les dimensions",
+    "mass_not_estimable": "Saisir le poids",
+    "estimated_mass": "Saisir le poids",
+    "estimated_dimensions": "Saisir les dimensions",
+    "suspicious_density": "Vérifier les chiffres",
+    "unknown_fragility": "Indiquer la fragilité",
+    "lying_but_upright": "Changer la position",
+    "dismantled_parts_too_light": "Vérifier le poids",
+    "stop_missing": "Choisir un arrêt"
+  },
+  "item": {
+    "moving-box": "Carton de déménagement",
+    "book-box": "Carton à livres",
+    "wardrobe-box": "Carton penderie",
+    "washing-machine": "Lave-linge",
+    "fridge-freezer": "Réfrigérateur-congélateur",
+    "sofa-3-seat": "Canapé trois places",
+    "armchair": "Fauteuil",
+    "mattress-140": "Matelas 140 cm",
+    "dining-table": "Table à manger",
+    "chair": "Chaise",
+    "tv-boxed": "Téléviseur dans son carton",
+    "bicycle": "Vélo"
+  },
+  "navShort": {
+    "plans": "Plans",
+    "lists": "Listes",
+    "fleet": "Parc",
+    "articles": "Articles",
+    "settings": "Paramètres"
   }
 }

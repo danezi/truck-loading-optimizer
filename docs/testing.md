@@ -123,6 +123,12 @@ stop the test run.
   phase, every must-have requirement of the phase is therefore due;
 - `docs/traceability.md` is out of date: run `make traceability` and commit it with the tests.
 
+## End-to-end tests of the web app
+
+`apps/web/e2e/server.ts` answers the app's requests from the fixtures, which the API's own code wrote
+and the Python tests check. The token lives in memory, so every `page.goto` and `page.reload` needs a
+new sign-in: use `open(page, path)`.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in

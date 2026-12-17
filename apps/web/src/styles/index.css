@@ -112,6 +112,20 @@
    screens: iOS zooms into smaller inputs. */
 @utility form-control {
   @apply focus-ring h-11 w-full rounded-md border border-input bg-surface px-3 text-base text-surface-foreground pointer-fine:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger;
+
+  /* A form that can only be read is there to be read: full contrast. */
+  fieldset:disabled & {
+    opacity: 1;
+  }
+}
+
+/* Heading, state and buttons of an editor: they stay in view, and never cover the focused field
+   (WCAG 2.4.11). */
+@utility page-bar {
+  @apply sticky top-0 z-(--layer-bar) rounded-lg bg-surface px-4 py-3 text-surface-foreground shadow-panel;
+}
+:root:has(.page-bar) {
+  scroll-padding-block: 8rem 2rem;
 }
 
 /* The studio behind the floating panels (ADR-0036). */

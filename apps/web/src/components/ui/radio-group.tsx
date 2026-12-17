@@ -2,6 +2,7 @@ import { RadioGroup as Primitive } from "radix-ui";
 import { useId } from "react";
 
 import { choiceRowClass } from "./choice-row";
+import { FieldNotes, noteIds } from "./field-notes";
 
 /** One choice of a {@link RadioGroup}. */
 export interface RadioOption<T extends string> {
@@ -23,6 +24,10 @@ export interface RadioGroupProps<T extends string> {
   value: T;
   /** Called with the new value. */
   onValueChange: (value: T) => void;
+  /** What the choice means. */
+  hint?: string | undefined;
+  /** What is wrong. */
+  error?: string | undefined;
 }
 
 /**
@@ -32,7 +37,7 @@ export interface RadioGroupProps<T extends string> {
  * @returns The labelled group.
  */
 export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
-  const { label, options, value, onValueChange } = props;
+  const { label, options, value, onValueChange, hint, error } = props;
   const id = useId();
   return (
     <div className="space-y-1">
@@ -41,6 +46,8 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
       </p>
       <Primitive.Root
         aria-labelledby={id}
+        aria-describedby={noteIds({ id, hint, error })}
+        aria-invalid={error ? true : undefined}
         value={value}
         onValueChange={(next) => {
           const option = options.find((o) => o.value === next);
@@ -67,6 +74,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
           </label>
         ))}
       </Primitive.Root>
+      <FieldNotes id={id} hint={hint} error={error} />
     </div>
   );
 }

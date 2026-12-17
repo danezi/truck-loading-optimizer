@@ -1,6 +1,7 @@
-import { CircleAlert } from "lucide-react";
 import { Label } from "radix-ui";
 import { useId, type ReactNode } from "react";
+
+import { FieldNotes, noteIds } from "./field-notes";
 
 /** Attributes {@link Field} gives to its control, so label, hint and error belong to it. */
 export interface FieldControlProps {
@@ -16,8 +17,12 @@ export interface FieldControlProps {
 export interface FieldProps {
   /** Visible label. */
   label: string;
+  /** Word behind the label of a field that may stay empty, e.g. "optional". */
+  optional?: string;
   /** Help text, e.g. the unit or the expected format. */
   hint?: string | undefined;
+  /** The hint asks for care, e.g. at a value nobody has verified. */
+  caution?: boolean | undefined;
   /** Error text: what is wrong and how to fix it. */
   error?: string | undefined;
   /** Renders the control with the given attributes. */
@@ -32,32 +37,22 @@ export interface FieldProps {
  * @example
  * <Field label="Height" hint="In cm">{(control) => <Input {...control} />}</Field>
  */
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, optional, hint, caution, error, children }: FieldProps) {
   const id = useId();
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(" ");
   return (
     <div className="space-y-2">
       <Label.Root htmlFor={id} className="block text-sm font-medium">
         {label}
+        {optional !== undefined && (
+          <span className="font-normal text-muted-foreground"> ({optional})</span>
+        )}
       </Label.Root>
       {children({
         id,
-        "aria-describedby": describedBy || undefined,
+        "aria-describedby": noteIds({ id, hint, error }),
         "aria-invalid": error ? true : undefined,
       })}
-      {hint && (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="flex items-start gap-2 text-sm text-danger">
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {error}
-        </p>
-      )}
+      <FieldNotes id={id} hint={hint} caution={caution} error={error} />
     </div>
   );
 }

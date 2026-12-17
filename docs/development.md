@@ -150,6 +150,9 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Routing | React Router | `src/app/routes.tsx` (one table for the app and the tests) |
 | Server state | TanStack Query | `src/app/AppProviders.tsx` |
 | Shell | Top bar, plan workspace, command palette (ADR-0037) | `src/app/` |
+| Session | Sign-in, token in memory, sign-out (ADR-0038) | `src/stores/session.ts`, `src/app/SessionGate.tsx`, `src/app/SignIn.tsx` |
+| Fleet, articles, load lists | Pages, forms and the models they edit | `src/features/fleet/`, `src/features/articles/`, `src/features/lists/` |
+| Forms | Zod 4 schemas, `useForm`, form fields | `src/lib/fields.ts`, `src/lib/useForm.ts`, `src/components/form.tsx` |
 | Plan screens | Reading model, load list, details, drawings | `src/features/plan/` |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
@@ -169,16 +172,26 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   (`src/app/commands.tsx`). It appears in the palette (Ctrl+K) while the page is open. A shortcut
   always needs Ctrl or Cmd.
 - **Plan figures:** show `figures` of the plan answer. Never compute an axle load in the browser.
-- **Test data:** `src/test/fixtures/plan.json` is a real plan answer. After a change of the API's plan
-  format run `uv run python tools/web/plan_fixture.py` and `make format`; a test fails when it is out
-  of date. Whole screens in every state are in Storybook under "Screens".
+- **Add a form:** keep the text the user types (`NumberValue` for numbers) and let a Zod schema turn it
+  into cm and kg when the form is sent (`src/lib/fields.ts`). Error messages are codes under
+  `form.error`. Carry along what the form does not show. Use `useUnsavedGuard`, so that nobody leaves
+  unsaved entries by accident. Read the record with `useRecord` (`src/api/useLoaded.ts`): a refresh in
+  the background then never replaces what the user is typing. Import Zod from `src/lib/zod.ts`, which
+  works under the content security policy; the linter rejects the direct import.
+- **Who may do what:** `may()` in `src/lib/permissions.ts` hides what the API would refuse. Keep its
+  role lists like those of the API.
+- **Test data:** `src/test/fixtures/plan.json` is a real plan answer, `master-data.json` holds answers
+  about vehicles, articles, lists and sample files. After a change of these API formats run
+  `uv run python tools/web/plan_fixture.py`, `uv run python tools/web/master_data_fixture.py` and
+  `make format`; a test fails when a file is out of date. Whole screens in every state are in Storybook under "Screens".
 - **Units (ER-03):** keep cm and kg everywhere; format for display with `formatLength` and
   `formatMass` in `src/lib/units.ts`, which follow the user's metric or imperial choice.
 - **API changes:** `make api-docs` regenerates the OpenAPI document and
   `apps/web/src/api/schema.d.ts`. `make check-web` (CI) fails when the generated types are out of
   date (`pnpm --filter @tlo/web api:check`).
 - **Development:** `make dev-web` serves the app on port 5173 and passes `/api` to the API on
-  port 8000. Without the API the app shows "server unavailable" and keeps working.
+  port 8000. Signing in needs an account, see [Accounts](#accounts). Without the API the app shows
+  "server unavailable" and keeps working.
 
 ## Conventions
 

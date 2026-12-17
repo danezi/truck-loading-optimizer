@@ -1,9 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { i18n } from "i18next";
 import { useEffect, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 
+import { problemKind } from "../api/problem";
 import { TooltipProvider } from "../components/ui/tooltip";
+import { HEALTH_KEY } from "./ApiStatus";
 import { ServicesProvider, usePreferences, type Services } from "./context";
 
 /**
@@ -11,10 +13,31 @@ import { ServicesProvider, usePreferences, type Services } from "./context";
  * window focus (a loading-bay tablet switches apps often). Queries also run while the browser says it
  * is offline: they then fail and the screen says so, instead of showing a skeleton for ever.
  *
+ * When an answer contradicts the server status in the top bar, the status is asked for at once: the
+ * two must not say different things until the next check.
+ *
  * @returns The query client.
  */
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const recheck = (reachable: boolean) => {
+    const shown = client.getQueryState(HEALTH_KEY)?.status;
+    if (shown === (reachable ? "error" : "success")) {
+      void client.invalidateQueries({ queryKey: HEALTH_KEY }, { cancelRefetch: false });
+    }
+  };
+  const client = new QueryClient({
+    queryCache: new QueryCache({
+      onSuccess: (_data, query) => {
+        if (query.queryKey[0] !== HEALTH_KEY[0]) {
+          recheck(true);
+        }
+      },
+      onError: (error, query) => {
+        if (query.queryKey[0] !== HEALTH_KEY[0] && problemKind(error) === "offline") {
+          recheck(false);
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         retry: 1,
@@ -24,6 +47,7 @@ export function createQueryClient(): QueryClient {
       },
     },
   });
+  return client;
 }
 
 // Keeps i18next, `<html lang>` and the theme class in step with the preferences.

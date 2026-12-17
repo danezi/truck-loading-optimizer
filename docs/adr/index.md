@@ -44,3 +44,4 @@ a safety rule needs a new ADR.
 | [0035](0035-design-system-storybook.md) | Design system: token-only colours, Radix components and axe on every story | accepted |
 | [0036](0036-visual-direction.md) | Visual direction: Studio, with the dock tablet of B and the dimensioned views of A | accepted |
 | [0037](0037-application-shell.md) | Application shell: plan workspace, commands and the server's key figures | accepted |
+| [0038](0038-sign-in-and-forms.md) | Sign-in, forms and load list editor: token in memory, Zod, checks by the server | accepted |

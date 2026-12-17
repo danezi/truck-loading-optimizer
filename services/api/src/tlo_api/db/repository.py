@@ -207,6 +207,15 @@ class Repository:
         query = select(SiteRow.id).where(SiteRow.tenant_id == self.tenant_id, SiteRow.id == site_id)
         return self.session.scalars(query).first() is not None
 
+    def sites(self, only: frozenset[uuid.UUID] | None = None, *, limit: int = 100,
+              offset: int = 0) -> list[tuple[uuid.UUID, str]]:  # fmt: skip
+        """``(id, name)`` of the tenant's sites by name; ``only`` limits them."""
+        query = select(SiteRow.id, SiteRow.name).where(SiteRow.tenant_id == self.tenant_id)
+        if only is not None:
+            query = query.where(SiteRow.id.in_(only))
+        query = query.order_by(SiteRow.name, SiteRow.id).limit(limit).offset(offset)
+        return [(i, n) for i, n in self.session.execute(query)]
+
     # --- articles (MA-01) ------------------------------------------------------------------------
 
     def add_article(self, article: Article) -> uuid.UUID:

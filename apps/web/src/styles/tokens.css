@@ -73,6 +73,7 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* Stacking order, lowest first. */
+  --layer-bar: 30;
   --layer-overlay: 40;
   --layer-dialog: 50;
   --layer-tooltip: 60;
