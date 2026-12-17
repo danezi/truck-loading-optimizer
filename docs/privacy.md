@@ -54,7 +54,7 @@ The web app keeps three display preferences in the browser's local storage under
 `tlo.preferences`: language, unit system (metric or imperial) and theme. They are not personal
 data, are never sent to the server and disappear with the browser's site data; as strictly
 necessary preference storage they need no consent banner. The same holds for the arrangement of the
-plan screen (widths and open panels) under `tlo.workspace`. After signing in, the number of the
+plan screen (widths, open panels, 3D view or drawing) under `tlo.workspace`. After signing in, the number of the
 company is kept under `tlo.company` so that nobody has to type it again; it stays after signing out
 and says which company uses the device, not which person. It can also come with a link
 (`?company=`). The user name and the password are never stored; when a session ends, the form still

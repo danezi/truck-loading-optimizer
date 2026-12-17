@@ -1,15 +1,15 @@
 import { create } from "@react-three/test-renderer";
 import { act } from "react";
-import { InstancedMesh, Matrix4, Texture, Vector3, type Mesh } from "three";
+import { InstancedMesh, Matrix4, Raycaster, Texture, Vector3, type Mesh } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { fullTrailer } from "../../../test/full-trailer";
 import { PLAN } from "../../../test/plans";
 import { planView, type PlanAnswer, type Vector } from "../model";
 import { placeFor, VIEWS, FIELD_OF_VIEW } from "./camera";
-import { edgePoints, panelGeometry, unitPallet } from "./geometry";
+import { edgePoints, panelGeometry } from "./geometry";
 import { bodyOf, goodsForm } from "./goods";
-import { SCENE_TOKENS, stopToken, type Palette } from "./palette";
+import { labelGrid, SCENE_TOKENS, stopToken, type Palette } from "./palette";
 import { FRAMES_MEASURED, nextQuality } from "./quality";
 import { SceneContent, type SceneContentProps } from "./Studio";
 import {
@@ -125,6 +125,23 @@ describe("[SI-01] 3D vehicle", () => {
     expect(meshes(renderer, "cab")).toHaveLength(1);
   });
 
+  it.each([
+    ["van", [-90, 230]],
+    ["drawbar_trailer", [60, 560]],
+    ["centre_axle_trailer", [330, 430]],
+  ] as const)("puts the wheels of a %s on its axles", async (kind, axles) => {
+    const supports = axles.map((x_cm) => support({ x_cm }));
+    const answer = inVehicle({ ...TRUCK, kind, supports });
+    const renderer = await create(<SceneContent {...props(answer)} />);
+    expect(lengthwise(meshes(renderer, "tyres")[0])).toEqual(axles);
+  });
+
+  it.each(["container", "swap_body"] as const)("gives a %s no wheels", async (kind) => {
+    const answer = inVehicle({ ...TRUCK, kind, supports: [] });
+    const renderer = await create(<SceneContent {...props(answer)} />);
+    expect(meshes(renderer, "tyres")).toHaveLength(0);
+  });
+
   it("stands on the ground with every wheel, whatever the height of its floor", () => {
     for (const height of [null, 40, 120]) {
       const floor = { ...TRUCK.floor, floor_height_above_ground_cm: height };
@@ -158,15 +175,25 @@ describe("[SI-01] 3D vehicle", () => {
     "container",
   ] as const)("draws a %s without a part inside the cargo space", (kind) => {
     const { interior } = TRUCK;
-    const drawing = vehicleParts({ ...TRUCK, kind }, null);
     const size = [interior.length_cm, interior.width_cm, interior.height_cm];
-    const inside = drawing.parts.filter(({ min, max }) =>
-      size.every((limit, axis) => sure(min[axis]) < limit - 1e-6 && sure(max[axis]) > 1e-6),
-    );
-    expect(inside).toEqual([]);
-    const bounds = boundsOf(drawing);
-    expect(bounds.min[2]).toBe(drawing.ground);
-    expect(bounds.max[0]).toBeGreaterThanOrEqual(interior.length_cm);
+    const coupling = support({ kind: "drawbar_coupling", x_cm: -150 });
+    const supports = [coupling, ...TRUCK.supports];
+    for (const height of [null, 20, 50, 60, 120]) {
+      const floor = { ...TRUCK.floor, floor_height_above_ground_cm: height };
+      const drawing = vehicleParts({ ...TRUCK, kind, floor, supports }, null);
+      const inside = drawing.parts.filter(({ min, max }) =>
+        size.every((limit, axis) => sure(min[axis]) < limit - 1e-6 && sure(max[axis]) > 1e-6),
+      );
+      expect(inside).toEqual([]);
+      // No part is turned inside out where a low floor leaves no room for it.
+      const flat = drawing.parts.filter(({ min, max }) =>
+        min.some((value, axis) => value >= sure(max[axis])),
+      );
+      expect(flat).toEqual([]);
+      const bounds = boundsOf(drawing);
+      expect(bounds.min[2]).toBe(drawing.ground);
+      expect(bounds.max[0]).toBeGreaterThanOrEqual(interior.length_cm);
+    }
   });
 
   it("[FL-07] shows what the load may not touch", () => {
@@ -174,12 +201,17 @@ describe("[SI-01] 3D vehicle", () => {
       origin: { x_cm: 300, y_cm: 0, z_cm: 0 },
       size: { length_cm: 80, width_cm: 20, height_cm: 25 },
     };
-    const zone = { region, forbidden: true } as Vehicle["zones"][number];
-    const zones = [zone, { ...zone, forbidden: false }];
-    const { parts } = vehicleParts({ ...TRUCK, zones }, null);
-    expect(parts.filter((part) => part.finish === "zone")).toEqual([
-      { finish: "zone", min: [300, 0, 0], max: [380, 20, 25] },
-    ]);
+    const zone = { region, forbidden: true, kind: "wheel_arch" } as Vehicle["zones"][number];
+    const finishes = (change: Partial<typeof zone>) =>
+      vehicleParts({ ...TRUCK, zones: [{ ...zone, ...change }] }, null)
+        .parts.filter((part) => part.min[0] === 300 && part.max[2] === 25)
+        .map((part) => part.finish);
+    expect(finishes({})).toEqual(["zone"]);
+    expect(finishes({ kind: "refrigeration_unit" })).toEqual(["zone"]);
+    // Air that has to stay free is no body: it must not hide the load.
+    expect(finishes({ kind: "airflow_clearance" })).toEqual(["clearance"]);
+    expect(finishes({ kind: "door_clearance" })).toEqual(["clearance"]);
+    expect(finishes({ forbidden: false })).toEqual([]);
   });
 
   it("cuts a wall around its doors without a gap", () => {
@@ -199,8 +231,20 @@ describe("[SI-01] 3D vehicle", () => {
     expect(meshes(renderer, "walls")[0]?.material).toMatchObject({ transparent: true });
     await renderer.update(<SceneContent {...props(PLAN, null, { walls: "hidden" })} />);
     expect(meshes(renderer, "walls")).toHaveLength(0);
-    const { index, attributes } = panelGeometry(vehicleParts(TRUCK, null).panels);
-    expect(index ?? attributes.position).toBeDefined();
+  });
+
+  it("turns every wall outwards, so that the sides towards the viewer are open", () => {
+    const geometry = panelGeometry(vehicleParts(TRUCK, null).panels).toNonIndexed();
+    const at = geometry.getAttribute("position");
+    const point = (i: number) => new Vector3().fromBufferAttribute(at, i);
+    const { length_cm, width_cm, height_cm } = TRUCK.interior;
+    const middle = new Vector3(length_cm, width_cm, height_cm).multiplyScalar(0.5);
+    expect(at.count).toBeGreaterThanOrEqual(6 * 5);
+    for (let i = 0; i < at.count; i += 3) {
+      const [a, b, c] = [point(i), point(i + 1), point(i + 2)];
+      const facing = b.clone().sub(a).cross(c.clone().sub(a));
+      expect(facing.dot(a.clone().sub(middle))).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -257,9 +301,29 @@ describe("[SI-01] goods in the 3D scene", () => {
     expect(onSelect).toHaveBeenCalledWith(first.lineId);
     onSelect.mockClear();
     await click(new Vector3(10, 10, 10), 40); // the end of turning the view
-    await renderer.update(<SceneContent {...props(PLAN, null, { onSelect, sectionCm: 100 })} />);
-    await click(new Vector3(200, 10, 10));
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("finds the cut face of a unit and nothing beyond the section", async () => {
+    const box = sure(
+      planView(PLAN).boxes.find(({ origin, size }) => size[0] > 50 && origin[0] > 0),
+    );
+    const sectionCm = box.origin[0] + box.size[0] / 2;
+    const renderer = await create(<SceneContent {...props(PLAN, null, { sectionCm })} />);
+    renderer.scene.instance.updateMatrixWorld(true);
+    // From the doors through the middle of the unit: first its part that is cut away.
+    const from = new Vector3(
+      2000,
+      box.origin[2] + box.size[2] / 2,
+      -(box.origin[1] + box.size[1] / 2),
+    );
+    const raycaster = new Raycaster(from, new Vector3(-1, 0, 0));
+    const hits = raycaster.intersectObjects(meshes(renderer, "goods"), false);
+    expect(hits.every((hit) => hit.point.x <= sectionCm + 1e-6)).toBe(true);
+    const nearest = sure(hits[0]);
+    const goods = sure(meshes(renderer, "goods").find((mesh) => mesh === nearest.object));
+    const [x] = sure(places(goods)[sure(nearest.instanceId)]);
+    expect(x).toBeCloseTo(sectionCm, 0);
   });
 
   it("outlines the chosen line", async () => {
@@ -282,7 +346,6 @@ describe("[SI-01] goods in the 3D scene", () => {
     expect(goodsForm(drum, "+L+W+H")).toEqual({ look: "metal", axis: 2, palletCm: 0 });
     expect(goodsForm(drum, "+H+W+L").axis).toBe(0);
     expect(goodsForm(drum, "+L+H+W").axis).toBe(1);
-    unitPallet().computeBoundingBox();
   });
 });
 
@@ -315,6 +378,8 @@ describe("[SI-01] views", () => {
 
   it("the numbers of the stops use the colours of the load list", () => {
     expect([1, 6, 7].map(stopToken)).toEqual(["stop-1", "stop-6", "stop-1"]);
+    // One cell for each, also on the longest tour.
+    expect([0, 1, 4, 5, 64, 65, 1000].map(labelGrid)).toEqual([1, 1, 2, 3, 8, 9, 32]);
   });
 });
 

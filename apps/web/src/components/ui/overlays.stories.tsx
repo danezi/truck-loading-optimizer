@@ -3,7 +3,9 @@ import { Tag } from "lucide-react";
 
 import { Button } from "./button";
 import { Card } from "./card";
+import { Checkbox } from "./checkbox";
 import { Dialog, DialogClose } from "./dialog";
+import { Popover } from "./popover";
 import { Tabs } from "./tabs";
 import { Tooltip } from "./tooltip";
 
@@ -11,7 +13,7 @@ import { Tooltip } from "./tooltip";
 const meta: Meta = {
   title: "Components/Layers and panels",
   component: Dialog,
-  subcomponents: { Tooltip, Tabs, Card },
+  subcomponents: { Popover, Tooltip, Tabs, Card },
 };
 export default meta;
 
@@ -49,6 +51,21 @@ export const TooltipOpen: Story = {
       </Tooltip>
     </div>
   ),
+};
+
+// Its content is drawn outside the story: storybook-tests/stories.ts waits for it.
+export const PopoverOpen: Story = {
+  render: () => (
+    <div className="pt-72">
+      <Popover label="Display" trigger={<Button variant="secondary">Display</Button>}>
+        <Checkbox label="Show labels" defaultChecked />
+        <Checkbox label="Show free spaces" />
+      </Popover>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Display" }));
+  },
 };
 
 export const TabPanels: Story = {

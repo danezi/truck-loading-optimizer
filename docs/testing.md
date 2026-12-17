@@ -134,7 +134,7 @@ new sign-in: use `open(page, path)`.
 Three kinds of tests share the work:
 
 - `scene.test.tsx` builds the scene without drawing it and compares axles, wheels and goods with the
-  plan, for every kind of vehicle. It also counts the draw calls for 50 and 500 units.
+  plan, for every kind of vehicle with wheels. It also counts the draw calls for 50 and 500 units.
 - The end-to-end tests draw it in Chromium. Without a graphics card the processor does that, which
   takes several seconds: wait with `pictureReady(page)`.
 - `pnpm bench:scene` measures the frame rate by hand; see the [benchmark](reports/3d-scene-benchmark.md).

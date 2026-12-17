@@ -27,6 +27,8 @@ export interface PlanSceneProps {
   sectionCm: number | null;
   /** The last wish of the toolbar. */
   move: CameraMove;
+  /** Called when the user has left the ready-made view. */
+  onFree: () => void;
   /** Called when the first picture is complete. */
   onReady: () => void;
   /** Called when the graphics card gives up. */

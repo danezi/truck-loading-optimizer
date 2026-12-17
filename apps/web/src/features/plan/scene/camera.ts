@@ -16,7 +16,7 @@ export const FIELD_OF_VIEW = 28;
 // From where each view looks: along the vehicle, across it, and up. The left wall is in front.
 const FROM: Readonly<Record<SceneView, Vector>> = {
   overview: [0.62, -1, 0.5],
-  doors: [1, -0.12, 0.26],
+  doors: [1, -0.001, 0.26],
   side: [0, -1, 0.06],
   top: [0, -0.001, 1],
 };
@@ -54,7 +54,7 @@ export function placeFor(
   aspect: number,
 ): CameraPlace {
   const { min, max } = box;
-  const target: Vector = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+  const middle: Vector = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
   const from = FROM[view];
   const length = Math.hypot(...from);
   const back: Vector = [from[0] / length, from[1] / length, from[2] / length];
@@ -67,19 +67,31 @@ export function placeFor(
     right[1] * back[0] - right[0] * back[1],
   ];
   const tall = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
-  let distance = 0;
-  for (const x of [min[0], max[0]]) {
-    for (const y of [min[1], max[1]]) {
-      for (const z of [min[2], max[2]]) {
-        const corner: Vector = [x - target[0], y - target[1], z - target[2]];
-        const needed = Math.max(
-          Math.abs(dot(corner, right)) / (tall * aspect),
-          Math.abs(dot(corner, up)) / tall,
-        );
-        // Corners nearer to the camera need more room than those behind the target.
-        distance = Math.max(distance, needed + dot(corner, back));
+  // In each direction of the picture a corner asks for `side / (distance - depth) <= slope`. The
+  // strictest corners on both sides give the distance, and the middle between them the target: so
+  // the outline is centred as it is seen, not the box.
+  const fit = (axis: Vector, slope: number) => {
+    let [low, high] = [Infinity, -Infinity];
+    for (const x of [min[0], max[0]]) {
+      for (const y of [min[1], max[1]]) {
+        for (const z of [min[2], max[2]]) {
+          const corner: Vector = [x - middle[0], y - middle[1], z - middle[2]];
+          const [side, depth] = [dot(corner, axis), dot(corner, back) * slope];
+          low = Math.min(low, side - depth);
+          high = Math.max(high, side + depth);
+        }
       }
     }
-  }
-  return { azimuth, polar, distance: distance * MARGIN, target };
+    return { distance: (high - low) / (2 * slope), shift: (high + low) / 2 };
+  };
+  const across = fit(right, tall * aspect);
+  const along = fit(up, tall);
+  const moved = (axis: 0 | 1 | 2) =>
+    middle[axis] + right[axis] * across.shift + up[axis] * along.shift;
+  return {
+    azimuth,
+    polar,
+    distance: Math.max(across.distance, along.distance) * MARGIN,
+    target: [moved(0), moved(1), moved(2)],
+  };
 }

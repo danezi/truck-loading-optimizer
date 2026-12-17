@@ -73,7 +73,9 @@
   /* Edges and grain of the goods, goods that are not selected, and the face of a section. */
   --scene-grain: oklch(0.36 0.05 60);
   --scene-quiet: oklch(0.9 0.006 250);
-  --scene-cut: oklch(0.45 0.015 255);
+  --scene-cut: oklch(0.62 0.03 255);
+  --scene-glass: oklch(0.72 0.05 245);
+  --scene-ground: oklch(0.97 0.004 250);
   --scene-shadow: oklch(0.2 0.02 255);
 
   /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
@@ -140,9 +142,9 @@
   --stop-none: oklch(0.72 0.015 255);
   --stop-foreground: oklch(0.15 0.01 255);
   --scene-paint: oklch(0.66 0.016 255);
-  --scene-steel: oklch(0.5 0.016 255);
-  --scene-rubber: oklch(0.31 0.01 255);
-  --scene-rim: oklch(0.6 0.01 255);
+  --scene-steel: oklch(0.58 0.016 255);
+  --scene-rubber: oklch(0.38 0.01 255);
+  --scene-rim: oklch(0.7 0.01 255);
   --scene-window: oklch(0.2 0.02 250);
   --scene-floor: oklch(0.45 0.035 62);
   --scene-wall: oklch(0.45 0.02 255);
@@ -158,7 +160,10 @@
   --scene-textile: oklch(0.5 0.035 240);
   --scene-grain: oklch(0.24 0.035 60);
   --scene-quiet: oklch(0.33 0.012 255);
-  --scene-cut: oklch(0.72 0.012 255);
+  --scene-cut: oklch(0.5 0.03 255);
+  --scene-glass: oklch(0.55 0.05 245);
+  /* The tone curve of the scene darkens it to about 0.28. */
+  --scene-ground: oklch(0.4 0.012 255);
   --scene-shadow: oklch(0.05 0.01 255);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);

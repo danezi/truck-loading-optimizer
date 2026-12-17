@@ -2,10 +2,10 @@
  * Surfaces drawn by our own code: no downloads and no foreign assets (docs/assets.md). Every
  * drawing is the same on each run.
  */
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import { CanvasTexture, DataTexture, LinearFilter, RepeatWrapping, SRGBColorSpace } from "three";
 
 import type { Look } from "./goods";
-import { LABEL_GRID, stopToken, type Palette } from "./palette";
+import { labelGrid, stopToken, type Palette } from "./palette";
 
 type Context = CanvasRenderingContext2D;
 
@@ -114,7 +114,7 @@ export function goodsTexture(look: Look, palette: Palette): CanvasTexture {
       case "film": {
         // Overlapping rounds of stretch film.
         for (let y = 0; y < SIZE; y += 64) {
-          context.globalAlpha = 0.14;
+          context.globalAlpha = 0.07;
           context.fillStyle = palette["scene-tape"];
           context.fillRect(0, y, SIZE * 2, 26);
         }
@@ -151,7 +151,7 @@ export function floorTexture(palette: Palette): CanvasTexture {
 }
 
 /**
- * The numbers of the stops, each on its colour, in a grid of {@link LABEL_GRID} by as many cells.
+ * The numbers of the stops, each on its colour, in a square grid of {@link labelGrid} cells.
  * The number stands on every unit: colour never says it alone (WCAG 1.4.1).
  *
  * @param stops - The numbers of the tour; cells follow this order.
@@ -159,18 +159,20 @@ export function floorTexture(palette: Palette): CanvasTexture {
  * @returns The texture.
  */
 export function labelTexture(stops: readonly number[], palette: Palette): CanvasTexture {
-  const cell = 128;
-  return texture(cell * LABEL_GRID, cell * LABEL_GRID, (context) => {
+  const grid = labelGrid(stops.length);
+  // Every graphics card takes 4096 pixels: that is enough for 1000 stops at full size.
+  const cell = Math.min(128, Math.floor(4096 / grid));
+  return texture(cell * grid, cell * grid, (context) => {
     context.textAlign = "center";
     context.textBaseline = "middle";
-    for (const [index, stop] of stops.slice(0, LABEL_GRID ** 2).entries()) {
-      const x = (index % LABEL_GRID) * cell;
-      const y = Math.floor(index / LABEL_GRID) * cell;
+    for (const [index, stop] of stops.entries()) {
+      const x = (index % grid) * cell;
+      const y = Math.floor(index / grid) * cell;
       const text = String(stop);
       context.fillStyle = palette[stopToken(stop)];
       context.fillRect(x, y, cell, cell);
       context.fillStyle = palette["stop-foreground"];
-      context.font = `600 ${String(text.length > 2 ? 58 : 86)}px "Inter Variable", sans-serif`;
+      context.font = `600 ${String(cell * (text.length > 2 ? 0.45 : 0.67))}px "Inter Variable", sans-serif`;
       context.fillText(text, x + cell / 2, y + cell * 0.54);
     }
   });
@@ -188,4 +190,28 @@ export function spotTexture(palette: Palette): CanvasTexture {
     context.fillStyle = palette["scene-shadow"];
     context.fillRect(34, 30, 188, 68);
   });
+}
+
+/**
+ * The outline of a pool of light on the ground around the vehicle: in the dark theme wheels and
+ * chassis would sink into the background without it. Opacity only: a dark colour with a soft rim in
+ * one texture would be rounded to visible patches.
+ *
+ * @returns The texture for an `alphaMap`, black at its rim.
+ */
+export function poolTexture(): DataTexture {
+  const size = 128;
+  const data = new Uint8Array(4 * size * size).fill(255);
+  for (let i = 0; i < size * size; i += 1) {
+    const x = ((i % size) + 0.5) / (size / 2) - 1;
+    const y = (Math.floor(i / size) + 0.5) / (size / 2) - 1;
+    const left = Math.max(0, 1 - x * x - y * y);
+    // A smooth fall-off: a straight one shows its rim.
+    data.fill(Math.round(255 * left * left), 4 * i, 4 * i + 3);
+  }
+  const result = new DataTexture(data, size, size);
+  result.magFilter = LinearFilter;
+  result.minFilter = LinearFilter;
+  result.needsUpdate = true;
+  return result;
 }

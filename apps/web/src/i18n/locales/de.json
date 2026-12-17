@@ -106,7 +106,7 @@
   },
   "details": {
     "title": "Details",
-    "hint": "Wählen Sie ein Teil in der Ladeliste, um seine Daten zu sehen.",
+    "hint": "Wählen Sie ein Teil in der Ladeliste oder in der 3D-Ansicht, um seine Daten zu sehen.",
     "reference": "Referenz",
     "size": "Maße je Stück",
     "mass": "Gewicht je Stück",
@@ -148,15 +148,21 @@
     "zoomOut": "Weiter weg",
     "walls": "Wände",
     "wallModes": {
-      "open": "Zu Ihnen offen",
+      "open": "Offen",
       "glass": "Durchsichtig",
       "hidden": "Ausgeblendet"
     },
     "section": "Schnitt",
-    "noSection": "Keiner",
-    "simplified": "Fahrerhaus, Räder und Oberflächen sind vereinfacht. Laderaum, Güter und Achsen sind maßstäblich.",
-    "spacingAssumed": "Der Abstand zwischen den Achsen einer Gruppe ist nicht bekannt und wie üblich gezeichnet.",
-    "unavailable": "Dieses Gerät kann die 3D-Ansicht nicht zeigen."
+    "noSection": "Aus",
+    "simplified": "Laderaum und Güter sind maßstäblich, die Achsen stehen an den Stellen aus den Fahrzeugdaten. Fahrerhaus, Räder, Spurweite und Oberflächen sind vereinfacht.",
+    "spacingAssumed": "Der Abstand innerhalb einer Achsgruppe ist nicht bekannt; gezeichnet sind übliche {{spacing}}.",
+    "unavailable": "Dieses Gerät kann die 3D-Ansicht nicht zeigen.",
+    "display": "Anzeige",
+    "sectionAt": "Schnitt bei {{distance}}",
+    "selectedCut": "Das gewählte Teil liegt hinter dem Schnitt.",
+    "showAll": "Alles zeigen",
+    "failed": "Die 3D-Ansicht wurde beendet. Die Zeichnung zeigt denselben Plan.",
+    "retry": "3D-Ansicht erneut versuchen"
   },
   "panel": {
     "hideList": "Ladeliste ausblenden",

@@ -1,13 +1,17 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
+  DoubleSide,
+  FrontSide,
   InstancedBufferAttribute,
+  InstancedMesh,
   Matrix4,
   MeshStandardMaterial,
   Vector3,
   type BufferGeometry,
-  type InstancedMesh,
+  type Intersection,
   type Plane,
+  type Raycaster,
   type Texture,
 } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -18,7 +22,7 @@ import type { PlacedBox } from "../model";
 import { edgePoints, unitBox, unitCylinder, unitPallet } from "./geometry";
 import { bodyOf, LOOKS, type Look } from "./goods";
 import { goodsMaterial, TAG } from "./goods-material";
-import type { Palette } from "./palette";
+import { labelGrid, type Palette } from "./palette";
 import { goodsTexture, labelTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
 
@@ -77,7 +81,7 @@ export function LoadModel({ boxes, selected, onSelect, cut, palette }: LoadModel
         />
       ))}
       {pallets.length > 0 && (
-        <Pallets key={pallets.length} boxes={pallets} cut={cut} palette={palette} />
+        <Pallets key={pallets.length} boxes={pallets} {...{ cut, palette, onSelect }} />
       )}
       {chosen.length > 0 && <Outline boxes={chosen} colour={palette.primary} cut={cut} />}
     </>
@@ -111,14 +115,42 @@ interface UnitsProps extends LoadModelProps {
   stops: readonly number[];
 }
 
+// Further than this the pointer has turned the view and not pressed a unit.
+const MOVED_PX = 4;
+
+// Pressing a unit selects its line; what is cut away cannot be pressed.
+function usePointer(
+  boxes: readonly PlacedBox[],
+  cut: Plane | null,
+  onSelect: (lineId: string) => void,
+) {
+  return {
+    // Before React Three Fiber keeps only the nearest hit of every unit: that one may be on its
+    // part beyond the section, and the visible cut face behind it would be lost.
+    raycast(this: InstancedMesh, raycaster: Raycaster, hits: Intersection[]) {
+      const found: Intersection[] = [];
+      InstancedMesh.prototype.raycast.call(this, raycaster, found);
+      hits.push(...found.filter((hit) => cut === null || cut.distanceToPoint(hit.point) >= 0));
+    },
+    onClick: (event: ThreeEvent<MouseEvent>) => {
+      const box = event.instanceId === undefined ? undefined : boxes[event.instanceId];
+      if (box === undefined || event.delta > MOVED_PX) {
+        return;
+      }
+      event.stopPropagation();
+      onSelect(box.lineId);
+    },
+  };
+}
+
 function Units(props: UnitsProps) {
   const { look, round, boxes, labels, stops, selected, onSelect, cut, palette } = props;
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useDisposable(() => (round ? unitCylinder() : unitBox()), [round]);
   const map = useDisposable(() => goodsTexture(look, palette), [look, palette]);
   const material = useDisposable(
-    () => goodsMaterial({ look, round, map, labels, palette, cut }),
-    [look, round, map, labels, palette, cut],
+    () => goodsMaterial({ look, round, map, labels, grid: labelGrid(stops.length), palette, cut }),
+    [look, round, map, labels, stops, palette, cut],
   );
   useLayoutEffect(() => {
     place(mesh.current, boxes.map(bodyMatrix));
@@ -131,15 +163,7 @@ function Units(props: UnitsProps) {
     ]);
     geometry.setAttribute(TAG, new InstancedBufferAttribute(new Float32Array(tags), 3));
   }, [geometry, boxes, stops, selected]);
-  const choose = (event: ThreeEvent<MouseEvent>) => {
-    const box = event.instanceId === undefined ? undefined : boxes[event.instanceId];
-    // Not at the end of turning the view, and not a part that is cut away.
-    if (box === undefined || event.delta > 4 || (cut?.distanceToPoint(event.point) ?? 0) < 0) {
-      return;
-    }
-    event.stopPropagation();
-    onSelect(box.lineId);
-  };
+  const pointer = usePointer(boxes, cut, onSelect);
   return (
     <instancedMesh
       ref={mesh}
@@ -150,7 +174,7 @@ function Units(props: UnitsProps) {
       material={material}
       castShadow
       receiveShadow
-      onClick={choose}
+      {...pointer}
     />
   );
 }
@@ -169,22 +193,17 @@ function place(mesh: InstancedMesh | null, matrices: readonly Matrix4[]): void {
 
 const QUARTER_TURN = new Matrix4().makeRotationZ(Math.PI / 2);
 
-function Pallets({
-  boxes,
-  cut,
-  palette,
-}: {
-  boxes: readonly PlacedBox[];
-  cut: Plane | null;
-  palette: Palette;
-}) {
+function Pallets({ boxes, cut, palette, onSelect }: Omit<LoadModelProps, "selected">) {
   const mesh = useRef<InstancedMesh>(null);
+  const pointer = usePointer(boxes, cut, onSelect);
   const geometry = useDisposable<BufferGeometry>(unitPallet, []);
   const material = useDisposable(
     () =>
       new MeshStandardMaterial({
         color: palette["scene-wood"],
         roughness: 0.9,
+        // A cut pallet shows the inner sides of its boards.
+        side: cut === null ? FrontSide : DoubleSide,
         clippingPlanes: cut === null ? [] : [cut],
         clipShadows: true,
       }),
@@ -216,11 +235,13 @@ function Pallets({
       material={material}
       castShadow
       receiveShadow
+      {...pointer}
     />
   );
 }
 
-// Thick lines around the selected units: strong where they are in sight, faint behind others.
+// Thick lines around the selected units: strong where they are in sight, faint behind others and
+// beyond the section, so that a selected unit never seems to be missing.
 function Outline({
   boxes,
   colour,
@@ -240,16 +261,13 @@ function Outline({
   const lines = useMemo(() => {
     const clippingPlanes = cut === null ? [] : [cut];
     const line = (options: ConstructorParameters<typeof LineMaterial>[0]) => {
-      const result = new LineSegments2(
-        geometry,
-        new LineMaterial({ color: colour, clippingPlanes, ...options }),
-      );
+      const result = new LineSegments2(geometry, new LineMaterial({ color: colour, ...options }));
       result.raycast = () => undefined;
       return result;
     };
     return [
-      line({ linewidth: 1.5, transparent: true, opacity: 0.45, depthTest: false }),
-      line({ linewidth: 3, polygonOffset: true, polygonOffsetFactor: -2 }),
+      line({ linewidth: 1.5, transparent: true, opacity: 0.25, depthTest: false }),
+      line({ linewidth: 3, polygonOffset: true, polygonOffsetFactor: -2, clippingPlanes }),
     ];
   }, [geometry, colour, cut]);
   useEffect(

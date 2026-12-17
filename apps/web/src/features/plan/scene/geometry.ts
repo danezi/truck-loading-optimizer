@@ -245,3 +245,27 @@ export function edgePoints(bodies: readonly Body[]): number[] {
     ),
   );
 }
+
+/**
+ * Where a section cuts floor, walls and roof.
+ *
+ * @param panels - The walls.
+ * @param x - Distance of the section from the front wall (cm).
+ * @returns Line segments.
+ */
+export function sectionLines(panels: readonly Panel[], x: number): BufferGeometry {
+  const along = panels.filter(({ min, max }) => min[0] < x && x < max[0]);
+  // The floor has no panel: it ends where the other walls do.
+  const width = Math.max(0, ...panels.map(({ max }) => max[1]));
+  const points = [
+    [x, 0, 0],
+    [x, width, 0],
+    ...along.flatMap(({ min, max }) => [
+      [x, min[1], min[2]],
+      [x, max[1], max[2]],
+    ]),
+  ];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(points.flat(), 3));
+  return geometry;
+}

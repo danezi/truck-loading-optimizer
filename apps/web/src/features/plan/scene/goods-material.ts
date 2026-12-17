@@ -19,7 +19,7 @@ import {
 } from "three";
 
 import type { Look } from "./goods";
-import { LABEL_GRID, type Palette } from "./palette";
+import type { Palette } from "./palette";
 
 /** Name of the instance attribute: cell of the stop number (-1 for none), quiet (1), standing (1). */
 export const TAG = "aTag";
@@ -52,6 +52,7 @@ vTag = ${TAG};
 
 const FRAGMENT_HEAD = /* glsl */ `
 uniform sampler2D uLabels;
+uniform float uGrid;
 uniform vec3 uEdge;
 uniform vec3 uQuiet;
 uniform vec3 uCut;
@@ -120,8 +121,8 @@ vec4 labelHere(Face f) {
   vec2 uv = (f.at - middle) / side + 0.5;
   vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
   float cell = max(vTag.x, 0.0);
-  vec2 place = vec2(mod(cell, GRID), GRID - 1.0 - floor(cell / GRID));
-  vec4 colour = texture2D(uLabels, (place + clamp(uv, 0.03, 0.97)) / GRID);
+  vec2 place = vec2(mod(cell, uGrid), uGrid - 1.0 - floor(cell / uGrid));
+  vec4 colour = texture2D(uLabels, (place + clamp(uv, 0.03, 0.97)) / uGrid);
   return vec4(colour.rgb, inside.x * inside.y * step(0.0, vTag.x) * f.label);
 }
 `;
@@ -135,7 +136,7 @@ vec4 label = labelHere(face);
   float line = 1.0 - smoothstep(0.35, 0.35 + soft * 1.4, face.edge);
   diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * 0.55);
   diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.8);
-  label.a *= 1.0 - 0.65 * vTag.y;
+  label.a *= 1.0 - 0.4 * vTag.y;
   diffuseColor.rgb *= 1.0 - label.a;
 }
 `;
@@ -175,6 +176,8 @@ export interface GoodsMaterialOptions {
   map: Texture | null;
   /** Texture with the stop numbers. */
   labels: Texture | null;
+  /** Cells along one side of that texture. */
+  grid: number;
   /** Colours of the theme. */
   palette: Palette;
   /** Everything on the far side of this plane is cut away; `null` shows all. */
@@ -188,7 +191,7 @@ export interface GoodsMaterialOptions {
  * @returns The material; dispose it when it is no longer used.
  */
 export function goodsMaterial(options: GoodsMaterialOptions): MeshStandardMaterial {
-  const { look, round, map, labels, palette, cut } = options;
+  const { look, round, map, labels, grid, palette, cut } = options;
   const material = new MeshStandardMaterial({
     map,
     ...SURFACE[look],
@@ -198,11 +201,11 @@ export function goodsMaterial(options: GoodsMaterialOptions): MeshStandardMateri
   });
   material.defines = {
     ...material.defines,
-    GRID: `${String(LABEL_GRID)}.0`,
     ...(round ? { ROUND: "" } : {}),
   };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLabels = { value: labels };
+    shader.uniforms.uGrid = { value: grid };
     shader.uniforms.uEdge = { value: new Color(palette["scene-grain"]) };
     shader.uniforms.uQuiet = { value: new Color(palette["scene-quiet"]) };
     shader.uniforms.uCut = { value: new Color(palette["scene-cut"]) };

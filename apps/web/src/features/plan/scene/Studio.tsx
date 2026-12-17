@@ -2,7 +2,7 @@ import { CameraControls, Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NeutralToneMapping, Object3D, Plane, Vector3, VSMShadowMap } from "three";
 
 import type { PlacedBox, Vector } from "../model";
@@ -10,10 +10,12 @@ import { FIELD_OF_VIEW, placeFor, type SceneView } from "./camera";
 import { LoadModel } from "./LoadModel";
 import type { Light, Palette } from "./palette";
 import { FRAMES_MEASURED, nextQuality, type Quality } from "./quality";
-import { spotTexture } from "./textures";
+import { poolTexture, spotTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
 import { VehicleModel, type WallMode } from "./VehicleModel";
 import { boundsOf, type VehicleParts } from "./vehicle-parts";
+
+const TO_FRONT = new Vector3(-1, 0, 0);
 
 /** Something the toolbar asks the camera to do. */
 export type CameraMove =
@@ -46,14 +48,16 @@ export interface SceneContentProps {
  */
 export function SceneContent(props: SceneContentProps) {
   const { drawing, boxes, selected, onSelect, walls, sectionCm, palette } = props;
-  // The x axis is the same in both frames.
-  const cut = useMemo(
-    () => (sectionCm === null ? null : new Plane(new Vector3(-1, 0, 0), sectionCm)),
-    [sectionCm],
-  );
+  // One plane for all sections: moving it changes no material, so nothing is compiled again. The x
+  // axis is the same in both frames.
+  const [plane] = useState(() => new Plane(TO_FRONT, 0));
+  useLayoutEffect(() => {
+    plane.set(TO_FRONT, sectionCm ?? 0);
+  }, [plane, sectionCm]);
+  const cut = sectionCm === null ? null : plane;
   return (
     <group name="vehicle-frame" rotation={[-Math.PI / 2, 0, 0]}>
-      <VehicleModel {...{ drawing, walls, cut, palette }} />
+      <VehicleModel {...{ drawing, walls, cut, sectionCm, palette }} />
       <LoadModel {...{ boxes, selected, onSelect, cut, palette }} />
     </group>
   );
@@ -67,6 +71,8 @@ export interface StudioProps extends SceneContentProps {
   move: CameraMove;
   /** Whether the camera jumps instead of gliding. */
   reducedMotion: boolean;
+  /** Called when the user has left the ready-made view. */
+  onFree: () => void;
   /** Called when the first picture is complete. */
   onReady: () => void;
   /** Called when the graphics card gives up. */
@@ -84,7 +90,7 @@ export interface StudioProps extends SceneContentProps {
  */
 export function Studio(props: StudioProps) {
   const { drawing, boxes, walls, sectionCm, palette, light, move } = props;
-  const { reducedMotion, onReady, onLost, children } = props;
+  const { reducedMotion, onFree, onReady, onLost, children } = props;
   const [quality, setQuality] = useState<Quality>(2);
   const bounds = useMemo(() => boundsOf(drawing), [drawing]);
   return (
@@ -98,13 +104,15 @@ export function Studio(props: StudioProps) {
       gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping }}
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true;
-        gl.domElement.addEventListener("webglcontextlost", onLost, { once: true });
       }}
     >
       <SceneContent {...props} />
       <Lights light={light} bounds={bounds} shadows={quality > 0} />
       <Ground drawing={drawing} bounds={bounds} light={light} palette={palette} />
-      <Camera {...{ bounds, drawing, move, reducedMotion, quality }} onQuality={setQuality} />
+      <Camera
+        {...{ bounds, drawing, move, reducedMotion, quality, onFree }}
+        onQuality={setQuality}
+      />
       {quality === 2 && (
         <EffectComposer multisampling={4} enableNormalPass={false}>
           <N8AO aoRadius={45} distanceFalloff={0.6} intensity={2.2} halfRes quality="medium" />
@@ -112,6 +120,7 @@ export function Studio(props: StudioProps) {
         </EffectComposer>
       )}
       <StillShadows about={[drawing, boxes, walls, sectionCm, palette, quality]} />
+      <Loss onLost={onLost} />
       <Ready onReady={onReady} />
       {children}
     </Canvas>
@@ -142,13 +151,13 @@ function Lights({ light, bounds, shadows }: { light: Light; bounds: Bounds; shad
       <directionalLight
         // The size of the shadow map cannot change later.
         key={reach}
-        position={[middle.x + 700, middle.y + 1500, middle.z + 1000]}
+        position={[middle.x + 300, middle.y + 1500, middle.z + 450]}
         target={target}
         intensity={light.sun}
         castShadow={shadows}
         shadow-mapSize={[2048, 2048]}
-        shadow-radius={5}
-        shadow-blurSamples={12}
+        shadow-radius={9}
+        shadow-blurSamples={16}
         shadow-bias={-0.0006}
         shadow-normalBias={1.2}
       >
@@ -208,10 +217,28 @@ function Ground({
   palette: Palette;
 }) {
   const spot = useDisposable(() => spotTexture(palette), [palette]);
+  const pool = useDisposable(poolTexture, []);
   const [length, width] = [max[0] - min[0], max[1] - min[1]];
   const center = [(min[0] + max[0]) / 2, drawing.ground, -(min[1] + max[1]) / 2] as const;
   return (
     <>
+      {light.ground > 0 && (
+        <mesh
+          rotation-x={-Math.PI / 2}
+          position={[center[0], center[1] - 1, center[2]]}
+          renderOrder={-1}
+        >
+          <planeGeometry args={[length * 1.3, width * 3.2]} />
+          <meshBasicMaterial
+            color={palette["scene-ground"]}
+            alphaMap={pool}
+            transparent
+            opacity={light.ground}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
       <mesh rotation-x={-Math.PI / 2} position={[...center]} receiveShadow>
         <planeGeometry args={[length * 5, length * 5]} />
         <shadowMaterial color={palette["scene-shadow"]} opacity={light.shadow} />
@@ -242,6 +269,7 @@ function Camera({
   move,
   reducedMotion,
   quality,
+  onFree,
   onQuality,
 }: {
   bounds: Bounds;
@@ -249,6 +277,7 @@ function Camera({
   move: CameraMove;
   reducedMotion: boolean;
   quality: Quality;
+  onFree: () => void;
   onQuality: (quality: Quality) => void;
 }) {
   const controls = useRef<CameraControls>(null);
@@ -325,7 +354,13 @@ function Camera({
         turning.current = true;
         resting.current = true;
         frames.current = [];
-        view.current = null;
+      }}
+      // Not at the start: a click on a unit turns nothing.
+      onControl={() => {
+        if (view.current !== null) {
+          view.current = null;
+          onFree();
+        }
       }}
       onControlEnd={() => {
         turning.current = false;
@@ -337,6 +372,19 @@ function Camera({
 function cargoOf(drawing: VehicleParts, { max }: Bounds): Bounds {
   const floor = drawing.parts.find((part) => part.finish === "floor");
   return { min: [0, 0, drawing.ground], max: floor ? [floor.max[0], floor.max[1], max[2]] : max };
+}
+
+// The graphics card can take the picture away at any time. Leaving the 3D view ends it on purpose:
+// nobody listens any more by then.
+function Loss({ onLost }: { onLost: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    canvas.addEventListener("webglcontextlost", onLost);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+    };
+  }, [canvas, onLost]);
+  return null;
 }
 
 // Turning the view moves no shadow: they are drawn again only when the scene itself has changed,

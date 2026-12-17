@@ -22,14 +22,16 @@ test("[SI-01] a click on the load in the 3D view shows its details", async ({ pa
   await openPlan(page);
   await pictureReady(page);
 
-  const hint = page.getByText("Select an item in the load list to see its details.");
+  const hint = page.getByText(
+    "Select an item in the load list or in the 3D view to see its details.",
+  );
   await expect(hint).toBeVisible();
   // From above the goods fill the middle of the picture.
   await page.getByRole("button", { name: "Top", exact: true }).click();
   const picture = page.getByRole("img", { name: /^3D view of/ });
   await picture.click();
   await expect(hint).toHaveCount(0);
-  await expect(page.locator("[aria-pressed=true]")).toHaveCount(1);
+  await expect(page.locator("[aria-pressed=true]")).toHaveCount(2); // the view and the line
 
   // Everything comes from our own server (threat model T29), and the shaders compile.
   expect(foreign).toEqual([]);
@@ -45,6 +47,12 @@ test("[SI-01] the drawing replaces the 3D view on request and stays after a relo
   await expect(page.getByRole("img", { name: /^Side view of/ })).toBeVisible();
   await openPlan(page);
   await expect(page.getByRole("img", { name: /^Side view of/ })).toBeVisible();
+  await page.getByRole("button", { name: "Show in 3D" }).click();
+  await pictureReady(page);
+
+  // The picture can be left and opened again: its end is no failure of the graphics card.
+  await page.getByRole("button", { name: "Drawing" }).click();
+  await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "Show in 3D" }).click();
   await pictureReady(page);
 });

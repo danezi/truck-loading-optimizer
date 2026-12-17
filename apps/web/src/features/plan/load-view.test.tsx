@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { json, PLAN, PLAN_PAGE, PLAN_PATH, server } from "../../test/plans";
+import { json, PLAN, PLAN_PAGE, PLAN_PATH, planWith, server } from "../../test/plans";
 import { renderApp } from "../../test/render";
 import type { PlanSceneProps } from "./scene/PlanScene";
 
@@ -30,16 +30,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function open() {
+async function open(plan = PLAN) {
   const app = renderApp({
     path: PLAN_PAGE,
-    fetch: server({ [PLAN_PATH]: () => json(PLAN) }),
+    fetch: server({ [PLAN_PATH]: () => json(plan) }),
   });
   await vi.waitFor(() => {
     expect(shown.props).toBeDefined();
   });
   return app;
 }
+
+const display = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Display" }));
+};
 
 describe("[SI-01] 3D view of a plan", () => {
   it("says that it is being prepared, then shows the picture with a description", async () => {
@@ -68,13 +72,14 @@ describe("[SI-01] 3D view of a plan", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn to the left" }));
     expect(scene().move).toMatchObject({ kind: "turn" });
 
+    display();
     fireEvent.change(screen.getByRole("combobox", { name: "Walls" }), {
       target: { value: "glass" },
     });
     expect(scene().walls).toBe("glass");
 
     const section = screen.getByRole("slider", { name: "Section" });
-    expect(section.getAttribute("aria-valuetext")).toBe("None");
+    expect(section.getAttribute("aria-valuetext")).toBe("Off");
     fireEvent.change(section, { target: { value: "300" } });
     expect(scene().sectionCm).toBe(300);
     expect(section.getAttribute("aria-valuetext")).toBe("300 cm");
@@ -109,16 +114,71 @@ describe("[SI-01] 3D view of a plan", () => {
       scene().onLost();
     });
     expect(screen.getByRole("img", { name: /^Side view of/ })).toBeDefined();
-    expect(screen.getByText("This device cannot show the 3D view.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Show in 3D" })).toBeNull();
+    expect(screen.getByText(/^The 3D view has stopped/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Try the 3D view again" }));
+    expect(screen.getByRole("img", { name: /^3D view of/ })).toBeDefined();
   });
 
   it("falls back to the drawing when the picture fails, and keeps the plan", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     shown.broken = true;
     renderApp({ path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: () => json(PLAN) }) });
-    expect(await screen.findByText("This device cannot show the 3D view.")).toBeDefined();
+    expect(await screen.findByText(/^The 3D view has stopped/)).toBeDefined();
     expect(screen.getByRole("img", { name: /^Side view of/ })).toBeDefined();
     expect(screen.getByText("36.9%")).toBeDefined();
+  });
+
+  it("marks the view on screen until the user turns the picture", async () => {
+    await open();
+    const pressed = () =>
+      screen.queryAllByRole("button", { pressed: true }).map((button) => button.textContent);
+    expect(pressed()).toEqual(["Overview"]);
+    fireEvent.click(screen.getByRole("button", { name: "Top" }));
+    expect(pressed()).toEqual(["Top"]);
+    act(() => {
+      scene().onFree();
+    });
+    expect(pressed()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Further away" }));
+    expect(pressed()).toEqual([]);
+  });
+
+  it("the section can be switched off whatever the length of the vehicle", async () => {
+    await open(
+      planWith((answer) => {
+        answer.plan.vehicle.interior.length_cm = 1362;
+      }),
+    );
+    display();
+    const section = screen.getByRole("slider", { name: "Section" });
+    fireEvent.change(section, { target: { value: "1360" } });
+    expect(scene().sectionCm).toBe(1360);
+    fireEvent.change(section, { target: { value: "1365" } });
+    expect(section.getAttribute("max")).toBe("1365");
+    expect(scene().sectionCm).toBeNull();
+  });
+
+  it("says when the section hides the selected item, and ends it", async () => {
+    await open();
+    act(() => {
+      scene().onSelect("KE-110");
+    });
+    display();
+    fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "100" } });
+    expect(screen.getByText("Cut at 100 cm")).toBeDefined();
+    expect(screen.getByText("The selected item lies behind the cut.")).toBeDefined();
+    fireEvent.click(screen.getByText("Show all"));
+    expect(scene().sectionCm).toBeNull();
+    expect(screen.queryByText("Cut at 100 cm")).toBeNull();
+  });
+
+  it("says that it is not possible without 3D graphics", async () => {
+    vi.resetModules();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const { renderApp: render } = await import("../../test/render");
+    render({ path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: () => json(PLAN) }) });
+    expect(await screen.findByText("This device cannot show the 3D view.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /3D/ })).toBeNull();
   });
 });

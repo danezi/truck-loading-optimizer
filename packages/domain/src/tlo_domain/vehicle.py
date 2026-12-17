@@ -467,7 +467,8 @@ class Vehicle(DomainModel):
     kind: VehicleKind
     body_type: BodyType
     interior: Dimensions
-    openings: tuple[Opening, ...] = Field(min_length=1)
+    # Limits far above any real vehicle: every check and the 3D scene go through these lists (T17).
+    openings: tuple[Opening, ...] = Field(min_length=1, max_length=20)
     weights: VehicleWeights
     supports: tuple[Support, ...] = Field(default=(), max_length=8)
     operating_masses: tuple[OperatingMass, ...] = ()
@@ -475,7 +476,7 @@ class Vehicle(DomainModel):
     track_width_cm: PositiveCm | None = None
     floor: Floor = Floor()
     equipment: Equipment = Equipment()
-    zones: tuple[Zone, ...] = ()
+    zones: tuple[Zone, ...] = Field(default=(), max_length=100)
     atp_class: Label | None = None
     body_temperature_min_c: Celsius | None = None
     body_temperature_max_c: Celsius | None = None

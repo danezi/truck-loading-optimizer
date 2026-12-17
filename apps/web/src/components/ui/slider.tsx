@@ -41,7 +41,7 @@ export function Slider(props: SliderProps) {
         onChange={(event) => {
           onValueChange(event.target.valueAsNumber);
         }}
-        className="focus-ring h-11 w-28 cursor-pointer rounded-sm accent-primary"
+        className="focus-ring h-11 min-w-0 flex-1 cursor-pointer rounded-sm accent-primary"
       />
       <span aria-hidden="true" className="min-w-14 text-right text-muted-foreground tabular-nums">
         {valueText}

@@ -25,6 +25,8 @@ export const SCENE_TOKENS = [
   "scene-grain",
   "scene-quiet",
   "scene-cut",
+  "scene-glass",
+  "scene-ground",
   "scene-shadow",
   "stop-1",
   "stop-2",
@@ -49,6 +51,8 @@ export interface Light {
   sun: number;
   /** Strength of the light from all sides. */
   sky: number;
+  /** How clearly a pool of light lies on the ground (0 to 1). */
+  ground: number;
   /** Darkness of the shadow on the ground (0 to 1). */
   shadow: number;
 }
@@ -60,7 +64,9 @@ export interface Light {
  * @returns Its strengths.
  */
 export function lightFor(dark: boolean): Light {
-  return dark ? { sun: 1.5, sky: 0.45, shadow: 0.5 } : { sun: 2.1, sky: 0.85, shadow: 0.26 };
+  return dark
+    ? { sun: 1.6, sky: 0.6, ground: 1, shadow: 0.5 }
+    : { sun: 2.1, sky: 0.85, ground: 0, shadow: 0.22 };
 }
 
 /**
@@ -88,8 +94,15 @@ export function readPalette(): Palette {
   return Object.fromEntries(entries) as Record<SceneToken, string>;
 }
 
-/** Cells along one side of the texture with the stop numbers. */
-export const LABEL_GRID = 8;
+/**
+ * Cells along one side of the texture with the stop numbers.
+ *
+ * @param stops - How many stops there are.
+ * @returns The smallest square grid with a cell for each.
+ */
+export function labelGrid(stops: number): number {
+  return Math.max(1, Math.ceil(Math.sqrt(stops)));
+}
 
 /**
  * The colour token of a stop; like everywhere the colours repeat after six stops.

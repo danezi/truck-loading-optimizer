@@ -106,7 +106,7 @@
   },
   "details": {
     "title": "Détails",
-    "hint": "Sélectionnez un article dans la liste pour voir ses détails.",
+    "hint": "Sélectionnez un article dans la liste ou dans la vue 3D pour voir ses détails.",
     "reference": "Référence",
     "size": "Dimensions d'une pièce",
     "mass": "Poids d'une pièce",
@@ -148,15 +148,21 @@
     "zoomOut": "Plus loin",
     "walls": "Parois",
     "wallModes": {
-      "open": "Ouvertes vers vous",
+      "open": "Ouvertes",
       "glass": "Transparentes",
       "hidden": "Masquées"
     },
     "section": "Coupe",
-    "noSection": "Aucune",
-    "simplified": "Cabine, roues et surfaces sont simplifiées. Espace de chargement, marchandises et essieux sont à l’échelle.",
-    "spacingAssumed": "La distance entre les essieux d’un groupe n’est pas connue ; elle est dessinée comme d’habitude.",
-    "unavailable": "Cet appareil ne peut pas afficher la vue 3D."
+    "noSection": "Désactivée",
+    "simplified": "L’espace de chargement et les marchandises sont à l’échelle, et les essieux se trouvent là où les données du véhicule les placent. Cabine, roues, voie et surfaces sont simplifiées.",
+    "spacingAssumed": "L’écart dans un groupe d’essieux est inconnu ; une valeur courante de {{spacing}} est dessinée.",
+    "unavailable": "Cet appareil ne peut pas afficher la vue 3D.",
+    "display": "Affichage",
+    "sectionAt": "Coupe à {{distance}}",
+    "selectedCut": "L’article sélectionné se trouve derrière la coupe.",
+    "showAll": "Tout afficher",
+    "failed": "La vue 3D s’est arrêtée. Le dessin montre le même plan.",
+    "retry": "Réessayer la vue 3D"
   },
   "panel": {
     "hideList": "Masquer la liste de chargement",

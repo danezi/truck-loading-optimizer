@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BackSide,
   CylinderGeometry,
   DoubleSide,
+  FrontSide,
   Matrix4,
   Vector3,
   type InstancedMesh,
@@ -16,6 +17,7 @@ import {
   doorLines,
   merged,
   panelGeometry,
+  sectionLines,
   windowGeometry,
 } from "./geometry";
 import type { Palette } from "./palette";
@@ -37,11 +39,13 @@ export interface VehicleModelProps {
   walls: WallMode;
   /** Section: walls beyond this plane are cut away. */
   cut: Plane | null;
+  /** Distance of the section from the front wall (cm), or `null`. */
+  sectionCm: number | null;
   /** Colours of the theme. */
   palette: Palette;
 }
 
-const FINISHES: readonly Exclude<Finish, "floor">[] = ["paint", "steel", "lamp", "beam", "zone"];
+const FINISHES = ["paint", "steel", "lamp", "beam", "zone"] as const satisfies readonly Finish[];
 
 const FINISH: Readonly<
   Record<(typeof FINISHES)[number], { roughness: number; metalness: number }>
@@ -59,15 +63,25 @@ const FINISH: Readonly<
  * @param props - Parts, walls, section and colours.
  * @returns The meshes, in the vehicle frame.
  */
-export function VehicleModel({ drawing, walls, cut, palette }: VehicleModelProps) {
+export function VehicleModel({ drawing, walls, cut, sectionCm, palette }: VehicleModelProps) {
   return (
     <>
-      {FINISHES.map((finish) => (
-        <Solid key={finish} drawing={drawing} finish={finish} colour={palette[`scene-${finish}`]} />
-      ))}
+      {FINISHES.flatMap((finish) =>
+        [false, true].map((thin) => (
+          <Solid
+            key={`${finish} ${String(thin)}`}
+            {...{ drawing, finish, thin }}
+            // Zones belong to the cargo space: a section goes through them as through the load.
+            cut={finish === "zone" ? cut : null}
+            colour={palette[`scene-${finish}`]}
+          />
+        )),
+      )}
+      <Clearances drawing={drawing} cut={cut} palette={palette} />
       <Floor drawing={drawing} palette={palette} />
       <Wheels wheels={drawing.wheels} palette={palette} />
       {drawing.cab !== null && <CabModel cab={drawing.cab} palette={palette} />}
+      {sectionCm !== null && <SectionFrame drawing={drawing} at={sectionCm} palette={palette} />}
       {walls !== "hidden" && (
         <Walls drawing={drawing} glass={walls === "glass"} cut={cut} palette={palette} />
       )}
@@ -78,27 +92,69 @@ export function VehicleModel({ drawing, walls, cut, palette }: VehicleModelProps
 function Solid({
   drawing,
   finish,
+  thin,
+  cut,
   colour,
 }: {
   drawing: VehicleParts;
   finish: (typeof FINISHES)[number];
+  thin: boolean;
+  cut: Plane | null;
   colour: string;
 }) {
-  const geometry = useDisposable(
-    () =>
-      merged(
-        drawing.parts
-          .filter((part) => part.finish === finish)
-          .map((part) => boxBetween(part.min, part.max)),
-      ),
-    [drawing, finish],
+  const parts = useMemo(
+    () => drawing.parts.filter((part) => part.finish === finish && (part.thin ?? false) === thin),
+    [drawing, finish, thin],
   );
-  if (!drawing.parts.some((part) => part.finish === finish)) {
+  const geometry = useDisposable(
+    () => merged(parts.map((part) => boxBetween(part.min, part.max))),
+    [parts],
+  );
+  if (parts.length === 0) {
     return null;
   }
   return (
-    <mesh name={finish} geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial color={colour} {...FINISH[finish]} />
+    <mesh name={finish} geometry={geometry} castShadow={!thin} receiveShadow>
+      <meshStandardMaterial
+        color={colour}
+        {...FINISH[finish]}
+        side={cut === null ? FrontSide : DoubleSide}
+        clippingPlanes={cut === null ? [] : [cut]}
+      />
+    </mesh>
+  );
+}
+
+// Air that has to stay free (FL-07).
+function Clearances({
+  drawing,
+  cut,
+  palette,
+}: {
+  drawing: VehicleParts;
+  cut: Plane | null;
+  palette: Palette;
+}) {
+  const parts = useMemo(
+    () => drawing.parts.filter((part) => part.finish === "clearance"),
+    [drawing],
+  );
+  const geometry = useDisposable(
+    () => merged(parts.map((part) => boxBetween(part.min, part.max))),
+    [parts],
+  );
+  if (parts.length === 0) {
+    return null;
+  }
+  return (
+    <mesh name="clearance" geometry={geometry}>
+      <meshBasicMaterial
+        color={palette["scene-zone"]}
+        transparent
+        opacity={0.2}
+        depthWrite={false}
+        clippingPlanes={cut === null ? [] : [cut]}
+      />
     </mesh>
   );
 }
@@ -205,17 +261,28 @@ function Walls({
   return (
     <>
       <mesh name="walls" geometry={surface} receiveShadow={!glass}>
-        {/* Drawn from the inside only: whatever stands between viewer and load is open. */}
-        <meshStandardMaterial
-          key={String(glass)}
-          color={palette["scene-wall"]}
-          roughness={0.7}
-          side={glass ? DoubleSide : BackSide}
-          transparent={glass}
-          opacity={glass ? 0.22 : 1}
-          depthWrite={!glass}
-          clippingPlanes={clippingPlanes}
-        />
+        {glass ? (
+          <meshBasicMaterial
+            color={palette["scene-glass"]}
+            side={DoubleSide}
+            transparent
+            opacity={0.24}
+            depthWrite={false}
+            clippingPlanes={clippingPlanes}
+          />
+        ) : (
+          // Drawn from the inside only: whatever stands between viewer and load is open. Slightly
+          // behind the posts that touch them, so that their edges do not flicker.
+          <meshStandardMaterial
+            color={palette["scene-wall"]}
+            roughness={0.7}
+            side={BackSide}
+            polygonOffset
+            polygonOffsetFactor={1}
+            polygonOffsetUnits={1}
+            clippingPlanes={clippingPlanes}
+          />
+        )}
       </mesh>
       {glass && (
         <lineSegments name="doors" geometry={doors}>
@@ -223,5 +290,23 @@ function Walls({
         </lineSegments>
       )}
     </>
+  );
+}
+
+// The section's outline on floor, walls and roof: a wanted cut, not a broken picture.
+function SectionFrame({
+  drawing,
+  at,
+  palette,
+}: {
+  drawing: VehicleParts;
+  at: number;
+  palette: Palette;
+}) {
+  const geometry = useDisposable(() => sectionLines(drawing.panels, at), [drawing, at]);
+  return (
+    <lineSegments name="section" geometry={geometry}>
+      <lineBasicMaterial color={palette.primary} />
+    </lineSegments>
   );
 }

@@ -1,15 +1,16 @@
-import { Minus, Plus, RotateCcw, RotateCw, SquareDashed } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus, SlidersHorizontal, SquareDashed } from "lucide-react";
 import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCommands, type Command } from "../../app/commands";
 import { usePreferences } from "../../app/context";
 import { Button } from "../../components/ui/button";
+import { Popover } from "../../components/ui/popover";
 import { Select } from "../../components/ui/select";
 import { Slider } from "../../components/ui/slider";
 import { Tooltip } from "../../components/ui/tooltip";
 import { formatLength } from "../../lib/units";
-import { VIEWS } from "./scene/camera";
+import { VIEWS, type SceneView } from "./scene/camera";
 import type { CameraMove } from "./scene/Studio";
 import type { WallMode } from "./scene/VehicleModel";
 
@@ -22,6 +23,8 @@ const SECTION_STEP_CM = 5;
 export interface SceneToolbarProps {
   /** Length of the cargo space (cm). */
   lengthCm: number;
+  /** The ready-made view on screen, or `null` once the user has turned the picture. */
+  view: SceneView | null;
   /** How the walls are shown. */
   walls: WallMode;
   /** Called with another way. */
@@ -44,19 +47,16 @@ export interface SceneToolbarProps {
  * @returns The toolbar.
  */
 export function SceneToolbar(props: SceneToolbarProps) {
-  const { lengthCm, walls, onWallsChange, sectionCm, onSectionChange, onMove, onDrawing } = props;
+  const { view, onMove, onDrawing } = props;
   const { t } = useTranslation();
-  const units = usePreferences((p) => p.units);
-  const language = usePreferences((p) => p.language);
-  const wallsId = useId();
   const commands = useMemo<Command[]>(
     () => [
-      ...VIEWS.map((view) => ({
-        id: `scene.${view}`,
+      ...VIEWS.map((name) => ({
+        id: `scene.${name}`,
         group: t("command.view"),
-        label: t("scene.command", { view: t(`scene.views.${view}`) }),
+        label: t("scene.command", { view: t(`scene.views.${name}`) }),
         run: () => {
-          onMove({ kind: "view", view });
+          onMove({ kind: "view", view: name });
         },
       })),
       {
@@ -83,38 +83,71 @@ export function SceneToolbar(props: SceneToolbarProps) {
       </Button>
     </Tooltip>
   );
-  const section = sectionCm ?? lengthCm;
   return (
     <div
       role="group"
       aria-label={t("scene.controls")}
-      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-surface px-2 py-1 text-surface-foreground shadow-panel"
+      className="mx-auto flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-surface px-2 py-1 text-surface-foreground shadow-panel"
     >
       <div className="flex flex-wrap items-center justify-center">
-        {VIEWS.map((view) => (
+        {VIEWS.map((name) => (
           <Button
-            key={view}
+            key={name}
             variant="ghost"
-            className="px-3"
+            aria-pressed={view === name}
+            className="px-3 aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-8"
             onClick={() => {
-              onMove({ kind: "view", view });
+              onMove({ kind: "view", view: name });
             }}
           >
-            {t(`scene.views.${view}`)}
+            {t(`scene.views.${name}`)}
           </Button>
         ))}
+      </div>
+      <div className="flex items-center">
+        {step(t("scene.turnLeft"), ArrowLeft, { kind: "turn", by: TURN })}
+        {step(t("scene.turnRight"), ArrowRight, { kind: "turn", by: -TURN })}
+        {step(t("scene.zoomOut"), Minus, { kind: "zoom", by: 1 / ZOOM })}
+        {step(t("scene.zoomIn"), Plus, { kind: "zoom", by: ZOOM })}
+      </div>
+      <div className="flex items-center">
+        <Popover
+          label={t("scene.display")}
+          trigger={
+            <Button variant="ghost" className="px-3">
+              <SlidersHorizontal aria-hidden="true" />
+              {t("scene.display")}
+            </Button>
+          }
+        >
+          <Display {...props} />
+        </Popover>
+        {/* It leaves the 3D view: not one of its views. */}
         <Button variant="ghost" className="px-3" onClick={onDrawing}>
           <SquareDashed aria-hidden="true" />
           {t("scene.drawing")}
         </Button>
       </div>
-      <div className="flex items-center">
-        {step(t("scene.turnLeft"), RotateCw, { kind: "turn", by: -TURN })}
-        {step(t("scene.turnRight"), RotateCcw, { kind: "turn", by: TURN })}
-        {step(t("scene.zoomOut"), Minus, { kind: "zoom", by: 1 / ZOOM })}
-        {step(t("scene.zoomIn"), Plus, { kind: "zoom", by: ZOOM })}
-      </div>
-      <div className="flex items-center gap-3 text-sm">
+    </div>
+  );
+}
+
+function Display({
+  lengthCm,
+  walls,
+  onWallsChange,
+  sectionCm,
+  onSectionChange,
+}: SceneToolbarProps) {
+  const { t } = useTranslation();
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
+  const wallsId = useId();
+  // The scale ends at or behind the doors, whatever the length: its end means "no section".
+  const end = Math.ceil(lengthCm / SECTION_STEP_CM) * SECTION_STEP_CM;
+  return (
+    <>
+      <div className="grid gap-1 text-sm">
         <label htmlFor={wallsId} className="font-medium">
           {t("scene.walls")}
         </label>
@@ -138,16 +171,16 @@ export function SceneToolbar(props: SceneToolbarProps) {
       <Slider
         label={t("scene.section")}
         min={0}
-        max={lengthCm}
+        max={end}
         step={SECTION_STEP_CM}
-        value={section}
+        value={sectionCm ?? end}
         valueText={
-          sectionCm === null ? t("scene.noSection") : formatLength(section, units, language)
+          sectionCm === null ? t("scene.noSection") : formatLength(sectionCm, units, language)
         }
         onValueChange={(value) => {
           onSectionChange(value >= lengthCm ? null : value);
         }}
       />
-    </div>
+    </>
   );
 }

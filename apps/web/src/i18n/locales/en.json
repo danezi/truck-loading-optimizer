@@ -106,7 +106,7 @@
   },
   "details": {
     "title": "Details",
-    "hint": "Select an item in the load list to see its details.",
+    "hint": "Select an item in the load list or in the 3D view to see its details.",
     "reference": "Reference",
     "size": "Size of one piece",
     "mass": "Weight of one piece",
@@ -148,15 +148,21 @@
     "zoomOut": "Further away",
     "walls": "Walls",
     "wallModes": {
-      "open": "Open towards you",
+      "open": "Open",
       "glass": "See-through",
       "hidden": "Hidden"
     },
     "section": "Section",
-    "noSection": "None",
-    "simplified": "Cab, wheels and surfaces are simplified. Cargo space, goods and axles are to scale.",
-    "spacingAssumed": "The distance between the axles of a group is not known and drawn as usual.",
-    "unavailable": "This device cannot show the 3D view."
+    "noSection": "Off",
+    "simplified": "Cargo space and goods are to scale, and the axles stand where the vehicle data put them. Cab, wheels, track width and surfaces are simplified.",
+    "spacingAssumed": "The spacing within an axle group is unknown; a typical {{spacing}} is drawn.",
+    "unavailable": "This device cannot show the 3D view.",
+    "display": "Display",
+    "sectionAt": "Cut at {{distance}}",
+    "selectedCut": "The selected item lies behind the cut.",
+    "showAll": "Show all",
+    "failed": "The 3D view has stopped. The drawing shows the same plan.",
+    "retry": "Try the 3D view again"
   },
   "panel": {
     "hideList": "Hide the load list",

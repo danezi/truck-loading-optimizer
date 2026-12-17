@@ -23,6 +23,7 @@ export const STORY_IDS = Object.values(index.entries)
 // opens would pass with its trigger alone.
 const SUBJECT: Record<string, string> = {
   "components-layers-and-panels--dialog-open": "[role=dialog]",
+  "components-layers-and-panels--popover-open": "[role=dialog] [role=checkbox]",
   "components-layers-and-panels--tooltip-open": "[role=tooltip]",
   "components-workspace--command-palette-open": "[role=listbox]",
   // Whole screens: wait for the state itself, not for the frame around it.
@@ -65,7 +66,7 @@ export async function openStory(page: Page, id: string, theme: "light" | "dark")
   await expect(page.locator("body.sb-show-main")).toBeAttached();
   // Machines without a graphics card take their time for the 3D picture.
   await expect(page.locator(SUBJECT[id] ?? "#storybook-root > *").first()).toBeAttached({
-    timeout: 20_000,
+    timeout: 60_000,
   });
   const html = page.locator("html");
   await (theme === "dark"

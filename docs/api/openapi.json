@@ -4857,6 +4857,7 @@
             "items": {
               "$ref": "#/components/schemas/Opening"
             },
+            "maxItems": 20,
             "minItems": 1,
             "title": "Openings",
             "type": "array"
@@ -4913,6 +4914,7 @@
             "items": {
               "$ref": "#/components/schemas/Zone"
             },
+            "maxItems": 100,
             "title": "Zones",
             "type": "array"
           }

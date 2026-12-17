@@ -1,20 +1,23 @@
-import { Box } from "lucide-react";
+import { Box, Scissors } from "lucide-react";
 import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useWorkspace } from "../../app/context";
+import { usePreferences, useWorkspace } from "../../app/context";
 import { useMediaQuery, WORKSPACE_QUERY } from "../../app/media";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cn } from "../../lib/utils";
+import { formatLength } from "../../lib/units";
 import { FlatView } from "./FlatView";
 import type { PlanView } from "./model";
-import { hasUnknownSpacing } from "./scene/vehicle-parts";
+import type { SceneView } from "./scene/camera";
+import { hasUnknownSpacing, USUAL_AXLE_SPACING_CM } from "./scene/vehicle-parts";
 import type { CameraMove } from "./scene/Studio";
 import type { WallMode } from "./scene/VehicleModel";
 import { SceneToolbar } from "./SceneToolbar";
 
-const PlanScene = lazy(() => import("./scene/PlanScene"));
+// A download that failed stays failed: trying again needs a new one.
+const loadPicture = () => lazy(() => import("./scene/PlanScene"));
 
 // Without WebGL 2 the drawing takes the place of the scene; asked once, the answer never changes.
 let graphics: boolean | undefined;
@@ -47,6 +50,7 @@ export function LoadView(props: LoadViewProps) {
   const [failed, setFailed] = useState(false);
   const { vehicle } = props.view.answer.plan;
   const { length_cm, width_cm, height_cm } = vehicle.interior;
+  const [PlanScene, setPlanScene] = useState(loadPicture);
   const possible = hasGraphics() && !failed;
   const giveUp = useCallback(() => {
     setFailed(true);
@@ -54,7 +58,7 @@ export function LoadView(props: LoadViewProps) {
   if (view === "scene" && possible) {
     return (
       <Guard onError={giveUp}>
-        <Scene {...props} onLost={giveUp} />
+        <Scene {...props} PlanScene={PlanScene} onLost={giveUp} />
       </Guard>
     );
   }
@@ -66,15 +70,24 @@ export function LoadView(props: LoadViewProps) {
         boxes={props.view.boxes}
         selected={props.selected}
       />
-      {possible ? (
+      {failed && (
+        <p role="status" className="text-center text-sm">
+          {t("scene.failed")}
+        </p>
+      )}
+      {hasGraphics() ? (
         <Button
           variant="secondary"
           onClick={() => {
+            if (failed) {
+              setPlanScene(loadPicture);
+              setFailed(false);
+            }
             setView("scene");
           }}
         >
           <Box aria-hidden="true" />
-          {t("scene.show")}
+          {t(failed ? "scene.retry" : "scene.show")}
         </Button>
       ) : (
         <p className="text-sm text-muted-foreground">{t("scene.unavailable")}</p>
@@ -100,24 +113,44 @@ class Guard extends Component<{ onError: () => void; children: ReactNode }, { fa
   }
 }
 
-function Scene({ view, selected, onSelect, onLost }: LoadViewProps & { onLost: () => void }) {
+interface SceneProps extends LoadViewProps {
+  PlanScene: ReturnType<typeof loadPicture>;
+  onLost: () => void;
+}
+
+function Scene({ view, selected, onSelect, PlanScene, onLost }: SceneProps) {
   const { t } = useTranslation();
   const setView = useWorkspace((w) => w.setView);
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
   const wide = useMediaQuery(WORKSPACE_QUERY);
   const { vehicle, tractor } = view.answer.plan;
   const [walls, setWalls] = useState<WallMode>("open");
   const [sectionCm, setSectionCm] = useState<number | null>(null);
   const [move, setMove] = useState<CameraMove>({ kind: "view", view: "overview" });
+  const [preset, setPreset] = useState<SceneView | null>("overview");
   const [ready, setReady] = useState(false);
   const showDrawing = useCallback(() => {
     setView("drawing");
   }, [setView]);
+  const moveTo = useCallback((next: CameraMove) => {
+    setMove(next);
+    setPreset(next.kind === "view" ? next.view : null);
+  }, []);
+  const free = useCallback(() => {
+    setPreset(null);
+  }, []);
   const done = useCallback(() => {
     setReady(true);
   }, []);
+  const chosen = view.boxes.filter((box) => box.lineId === selected);
+  const selectedHidden =
+    sectionCm !== null && chosen.length > 0 && chosen.every((box) => box.origin[0] >= sectionCm);
   return (
     <div className={cn("flex flex-col gap-3", wide ? "h-[max(22rem,calc(100cqh-1rem))]" : "")}>
-      <figure className={cn("relative min-h-0", wide ? "flex-1" : "h-[42dvh] min-h-64")}>
+      <figure
+        className={cn("relative min-h-0", wide ? "flex-1" : "h-[42dvh] min-h-64 sm:h-[58dvh]")}
+      >
         <div
           role="img"
           aria-label={t("view.description", {
@@ -134,6 +167,7 @@ function Scene({ view, selected, onSelect, onLost }: LoadViewProps & { onLost: (
               tractor={tractor ?? null}
               boxes={view.boxes}
               onReady={done}
+              onFree={free}
               {...{ selected, onSelect, walls, sectionCm, move, onLost }}
             />
           </Suspense>
@@ -146,19 +180,61 @@ function Scene({ view, selected, onSelect, onLost }: LoadViewProps & { onLost: (
             </div>
           </div>
         )}
+        {sectionCm !== null && (
+          <SectionNote
+            hidden={selectedHidden}
+            sectionCm={sectionCm}
+            onEnd={() => {
+              setSectionCm(null);
+            }}
+          />
+        )}
       </figure>
       <SceneToolbar
         lengthCm={vehicle.interior.length_cm}
         onWallsChange={setWalls}
         onSectionChange={setSectionCm}
-        onMove={setMove}
+        onMove={moveTo}
+        view={preset}
         onDrawing={showDrawing}
         {...{ walls, sectionCm }}
       />
       <p className="text-center text-xs text-muted-foreground">
         {t("scene.simplified")}
-        {hasUnknownSpacing(vehicle, tractor ?? null) && ` ${t("scene.spacingAssumed")}`}
+        {hasUnknownSpacing(vehicle, tractor ?? null) &&
+          ` ${t("scene.spacingAssumed", {
+            spacing: formatLength(USUAL_AXLE_SPACING_CM, units, language),
+          })}`}
       </p>
+    </div>
+  );
+}
+
+// A section hides part of the load: the picture says so, above all when the selected item is gone.
+function SectionNote({
+  hidden,
+  sectionCm,
+  onEnd,
+}: {
+  hidden: boolean;
+  sectionCm: number;
+  onEnd: () => void;
+}) {
+  const { t } = useTranslation();
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
+  return (
+    <div className="absolute inset-x-0 top-0 flex justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-surface py-1 pr-1 pl-4 text-sm text-surface-foreground shadow-panel">
+        <Scissors aria-hidden="true" className="size-4 shrink-0" />
+        <span>{t("scene.sectionAt", { distance: formatLength(sectionCm, units, language) })}</span>
+        <span role="status" className="font-medium">
+          {hidden && t("scene.selectedCut")}
+        </span>
+        <Button variant="ghost" className="px-3" onClick={onEnd}>
+          {t("scene.showAll")}
+        </Button>
+      </div>
     </div>
   );
 }

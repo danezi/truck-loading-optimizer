@@ -42,11 +42,16 @@ for (const theme of ["light", "dark"] as const) {
         await expect(picture).toHaveScreenshot(`scene-${name}-${theme}.png`);
       }
       await page.getByRole("button", { name: "Overview" }).click();
+      const display = page.getByRole("button", { name: "Display" });
+      await display.click();
       await page.getByRole("combobox", { name: "Walls" }).selectOption("glass");
+      await page.keyboard.press("Escape");
       await page.getByRole("button", { name: /^Drinks/ }).click();
       await expect(picture).toHaveScreenshot(`scene-glass-selected-${theme}.png`);
+      await display.click();
       await page.getByRole("combobox", { name: "Walls" }).selectOption("open");
-      await page.getByRole("slider", { name: "Section" }).fill("300");
+      await page.getByRole("slider", { name: "Section" }).fill("400");
+      await page.keyboard.press("Escape");
       await expect(picture).toHaveScreenshot(`scene-section-${theme}.png`);
     });
 

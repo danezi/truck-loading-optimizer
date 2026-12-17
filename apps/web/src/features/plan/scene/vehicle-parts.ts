@@ -11,10 +11,11 @@ import type { Vector } from "../model";
 
 type Vehicle = components["schemas"]["Vehicle"];
 type Tractor = components["schemas"]["Tractor"];
+type Zone = Vehicle["zones"][number];
 type Support = components["schemas"]["Support"];
 
 /** What a part of the vehicle is made of. */
-export type Finish = "paint" | "steel" | "floor" | "lamp" | "beam" | "zone";
+export type Finish = "paint" | "steel" | "floor" | "lamp" | "beam" | "zone" | "clearance";
 
 /** A box-shaped part. */
 export interface Part {
@@ -24,6 +25,8 @@ export interface Part {
   min: Vector;
   /** Opposite corner (cm). */
   max: Vector;
+  /** Too thin to throw a shadow: it would look like a strap across the goods. */
+  thin?: true;
 }
 
 /** A wheel, or a pair of twin tyres. */
@@ -215,22 +218,31 @@ function bodyParts(vehicle: Vehicle): Part[] {
   const upright = [-FLOOR_CM, height] as const;
   const roof = [height, height + post] as const;
   const finish = vehicle.kind === "container" ? "steel" : "paint";
-  return [
-    floor,
+  const frame: Part[] = [
     ...mirrored(width, finish, [0, post], [-post, 0], upright),
     ...mirrored(width, finish, [length - post, length], [-post, 0], upright),
     ...mirrored(width, finish, [0, length], [-post, 0], roof),
     { finish, min: [length - post, 0, height], max: [length, width, height + post] },
     { finish, min: [0, 0, height], max: [post, width, height + post] },
   ];
+  return [floor, ...frame.map((part): Part => ({ ...part, thin: true }))];
 }
 
-// What the load may not touch (FL-07). Zones with limits are no bodies: nothing is drawn for them.
+// Forbidden zones that are bodies. The others are air that has to stay free, e.g. in front of a
+// refrigeration unit: they are see-through and never hide the load.
+const BODIES: readonly Zone["kind"][] = [
+  "wheel_arch",
+  "refrigeration_unit",
+  "bulkhead",
+  "movable_bulkhead",
+];
+
+// What the load may not touch (FL-07). Nothing is drawn for zones that only have limits.
 function zoneParts(vehicle: Vehicle): Part[] {
   return vehicle.zones
     .filter((zone) => zone.forbidden)
-    .map(({ region: { origin, size } }) => ({
-      finish: "zone",
+    .map(({ kind, region: { origin, size } }) => ({
+      finish: BODIES.includes(kind) ? "zone" : "clearance",
       min: [origin.x_cm, origin.y_cm, origin.z_cm],
       max: [
         origin.x_cm + size.length_cm,
@@ -510,11 +522,31 @@ export function vehicleParts(vehicle: Vehicle, tractor: Tractor | null): Vehicle
   }
   return {
     ground,
-    parts,
+    parts: parts.flatMap((part) => belowCargo(part, vehicle.interior, ground)),
     panels: panelsOf(vehicle),
     cab,
     wheels: wheelsOf([...pulled, ...own], frame, vehicle.track_width_cm ?? null, size),
   };
+}
+
+// The illustration never reaches into the cargo space. Under a low floor its parts become flatter,
+// or there is no room for them at all.
+function belowCargo(
+  part: Part,
+  { length_cm: length, width_cm: width }: Vehicle["interior"],
+  ground: number,
+): Part[] {
+  const { finish, min, max, thin } = part;
+  // The frame stands around the cargo space; floor and zones come from the data.
+  if (thin === true || ["floor", "zone", "clearance"].includes(finish)) {
+    return [part];
+  }
+  const under = min[0] < length && max[0] > 0 && min[1] < width && max[1] > 0;
+  const bottom = Math.max(min[2], ground);
+  const top = under ? Math.min(max[2], -FLOOR_CM) : max[2];
+  return min[0] < max[0] && min[1] < max[1] && bottom < top
+    ? [{ ...part, min: [min[0], min[1], bottom], max: [max[0], max[1], top] }]
+    : [];
 }
 
 function headlights(nose: number, width: number, z: number): Part[] {
