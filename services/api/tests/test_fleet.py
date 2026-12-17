@@ -341,6 +341,9 @@ def test_the_sites_listed_are_those_the_readers_roles_cover(world: World,
 
     assert names(world.admin) == ["A", "B"]
     assert names(world.sign_in("planner-a")) == ["A"]
+    second = api.get("/v1/sites?limit=1&offset=1", headers=world.admin).json()
+    assert [site["name"] for site in second] == ["B"]
+    assert api.get("/v1/sites?limit=501", headers=world.admin).status_code == 422
     assert api.get("/v1/sites", headers=world.sign_in("driver-1")).status_code == 403
     assert api.get("/v1/sites").status_code == 401
     other = World(*engines)  # another tenant never sees these sites

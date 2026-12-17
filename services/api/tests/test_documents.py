@@ -369,7 +369,7 @@ def test_the_api_prints_a_plan_for_its_readers_only(engines: tuple[Engine, Engin
     assert answer.headers["content-type"] == "application/pdf"
     assert answer.headers["content-disposition"] == (
         f'attachment; filename="load-plan-{plan["id"]}.pdf"')  # fmt: skip
-    assert answer.headers["cache-control"] == "no-store"
+    assert answer.headers.get_list("cache-control") == ["no-store"]
     english = " ".join(pdf_text(answer.content)).replace("\n", " ")
     assert DECISION_SUPPORT_NOTICE in english
     assert acme.client.get(url, headers=planner).content == answer.content

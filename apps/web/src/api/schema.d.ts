@@ -6914,7 +6914,10 @@ export interface operations {
   };
   sites_v1_sites_get: {
     parameters: {
-      query?: never;
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;

@@ -72,9 +72,11 @@ def _ids(lines: tuple[DraftLine, ...] | tuple[LoadLine, ...]) -> list[str]:
 
 
 def _exchanges(drafts: tuple[DraftLine, ...]) -> list[dict[str, Any]]:
-    """What the editor asks about these lines: the gaps completed, then the whole list checked."""
-    gaps = tuple(d.model_copy(update={"stop_id": None}) for d in drafts
-                 if d.gross_mass_kg is None or d.length_cm is None)  # fmt: skip
+    """What the editor asks about these lines: the gaps completed, then the whole list checked.
+
+    A weight the import has estimated is no gap: the editor keeps it.
+    """
+    gaps = tuple(d.model_copy(update={"stop_id": None}) for d in drafts if d.length_cm is None)
     asked: list[dict[str, Any]] = []
     if gaps:
         answer = _complete("-", gaps)

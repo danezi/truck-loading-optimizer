@@ -5,6 +5,8 @@ One pure ASGI middleware (:class:`RequestGuard`) wraps every HTTP request (ADR-0
 - **Request identifier.** Taken from ``X-Request-ID`` when the whole value is a safe token
   (letters, digits, ``-`` and ``_``, at most 64), else generated; returned in the same header
   on every response, errors included.
+- **No caching.** Answers hold a company's data: ``Cache-Control: no-store`` keeps them out of
+  the caches of browsers and proxies on shared devices (T29), unless a route says otherwise.
 - **Body size.** A declared ``Content-Length`` above ``max_body_bytes`` is refused with 413
   before the body is read; a body sent without it (chunked) is counted while it is read and
   refused as soon as it passes the limit.
@@ -114,8 +116,10 @@ class RequestGuard:
         async def send_with_id(message: Message) -> None:
             if message["type"] == "http.response.start":
                 status[0], sent[0] = message["status"], True
-                message["headers"] = [*message.get("headers", []),
-                                      (b"x-request-id", request_id.encode())]  # fmt: skip
+                given_headers = list(message.get("headers", []))
+                if not any(name.lower() == b"cache-control" for name, _ in given_headers):
+                    given_headers.append((b"cache-control", b"no-store"))
+                message["headers"] = [*given_headers, (b"x-request-id", request_id.encode())]
             await send(message)
 
         async def fail(code: int, kind: str, text: str, extra: tuple[tuple[bytes, bytes], ...] = ()

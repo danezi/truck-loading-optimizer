@@ -190,10 +190,12 @@ def catalogue(_: Reader) -> list[CatalogEntry]:
 
 
 @router.get("/sites", tags=["fleet"], summary="List the sites")
-def sites(request: Request, principal: Reader) -> list[SiteOut]:
+def sites(request: Request, principal: Reader, limit: Limit = 100,
+          offset: Offset = 0) -> list[SiteOut]:  # fmt: skip
     """The sites the reader's roles cover, to say where a vehicle belongs (FL-01)."""
     with _repository(request, principal) as repo:
-        return [SiteOut(id=i, name=n) for i, n in repo.sites(_sites(principal, READ_ROLES))]
+        found = repo.sites(_sites(principal, READ_ROLES), limit=limit, offset=offset)
+    return [SiteOut(id=i, name=n) for i, n in found]
 
 
 # --- vehicles ----------------------------------------------------------------------------------

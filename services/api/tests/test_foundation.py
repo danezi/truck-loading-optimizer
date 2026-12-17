@@ -143,6 +143,13 @@ def test_a_slow_request_times_out_and_its_async_work_is_cancelled() -> None:
     assert finished == []
 
 
+@pytest.mark.req("PD-01")
+def test_no_answer_may_be_kept_in_a_cache() -> None:
+    api = client()
+    for path in ("/health", "/v1/catalogue", "/nowhere"):  # answered, refused, unknown
+        assert api.get(path).headers.get_list("cache-control") == ["no-store"]
+
+
 def test_the_request_identifier_is_kept_when_safe_and_generated_otherwise() -> None:
     api = client()
     kept = api.get("/health", headers={"X-Request-ID": "abc-123"})

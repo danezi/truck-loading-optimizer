@@ -1280,75 +1280,9 @@
     },
     {
       "path": "/v1/load-lists/complete",
-      "lines": ["L2", "L3"],
+      "lines": ["L2"],
       "answer": {
-        "load_list": {
-          "name": "-",
-          "stops": [],
-          "lines": [
-            {
-              "id": "L3",
-              "article": {
-                "reference": "L3",
-                "designation": "Books",
-                "shape": {
-                  "kind": "box",
-                  "size": {
-                    "length_cm": 60.0,
-                    "width_cm": 40.0,
-                    "height_cm": 35.0
-                  }
-                },
-                "dimensions_source": "declared",
-                "gross_mass_kg": 50.4,
-                "mass_source": "estimated",
-                "mass_low_kg": 8.4,
-                "photos": [],
-                "contents": {
-                  "categories": [],
-                  "fragility": "low",
-                  "moisture_sensitive": null,
-                  "emits_odour": false,
-                  "odour_sensitive": false,
-                  "soiling": false,
-                  "temperature_min_c": null,
-                  "temperature_max_c": null
-                },
-                "packaging": {
-                  "type": "unknown",
-                  "flute": null,
-                  "bct_n": null,
-                  "ect_n_per_cm": null,
-                  "board_thickness_cm": null
-                },
-                "orientation": {
-                  "this_side_up": false,
-                  "allowed": null
-                },
-                "stacking": {
-                  "may_rest_on_others": null,
-                  "nothing_on_top": null,
-                  "max_levels": null,
-                  "max_load_on_top_kg": null
-                },
-                "underside_material": null,
-                "center_of_gravity": null,
-                "handling_points": [],
-                "lashing_points": [],
-                "dangerous_goods": null,
-                "handling_overrides": null
-              },
-              "quantity": 12,
-              "stop_id": null,
-              "group": null,
-              "priority": "mandatory",
-              "value": null,
-              "position_wishes": [],
-              "remarks": null,
-              "dismantled_parts": null
-            }
-          ]
-        },
+        "load_list": null,
         "excluded": [
           {
             "line_id": "L2",
@@ -1385,18 +1319,6 @@
             "severity": "blocking",
             "line_id": "L2",
             "message": "Washing machine: dimensions missing; measure the item by photo or enter them"
-          },
-          {
-            "code": "estimated_mass",
-            "severity": "warning",
-            "line_id": "L3",
-            "message": "Books: weight estimated at 8.4 to 50.4 kg from the typical density of its content"
-          },
-          {
-            "code": "estimated_mass",
-            "severity": "warning",
-            "line_id": "L3",
-            "message": "Books: weight is estimated"
           }
         ]
       }
@@ -1423,95 +1345,6 @@
             "severity": "warning",
             "line_id": "L4",
             "message": "Toolbox: fragility unknown; stacking is limited as a precaution"
-          }
-        ]
-      }
-    },
-    {
-      "path": "/v1/load-lists/complete",
-      "lines": ["L3"],
-      "answer": {
-        "load_list": {
-          "name": "-",
-          "stops": [],
-          "lines": [
-            {
-              "id": "L3",
-              "article": {
-                "reference": "L3",
-                "designation": "Books",
-                "shape": {
-                  "kind": "box",
-                  "size": {
-                    "length_cm": 60.0,
-                    "width_cm": 40.0,
-                    "height_cm": 35.0
-                  }
-                },
-                "dimensions_source": "declared",
-                "gross_mass_kg": 50.4,
-                "mass_source": "estimated",
-                "mass_low_kg": 8.4,
-                "photos": [],
-                "contents": {
-                  "categories": [],
-                  "fragility": "low",
-                  "moisture_sensitive": null,
-                  "emits_odour": false,
-                  "odour_sensitive": false,
-                  "soiling": false,
-                  "temperature_min_c": null,
-                  "temperature_max_c": null
-                },
-                "packaging": {
-                  "type": "unknown",
-                  "flute": null,
-                  "bct_n": null,
-                  "ect_n_per_cm": null,
-                  "board_thickness_cm": null
-                },
-                "orientation": {
-                  "this_side_up": false,
-                  "allowed": null
-                },
-                "stacking": {
-                  "may_rest_on_others": null,
-                  "nothing_on_top": null,
-                  "max_levels": null,
-                  "max_load_on_top_kg": null
-                },
-                "underside_material": null,
-                "center_of_gravity": null,
-                "handling_points": [],
-                "lashing_points": [],
-                "dangerous_goods": null,
-                "handling_overrides": null
-              },
-              "quantity": 12,
-              "stop_id": null,
-              "group": null,
-              "priority": "mandatory",
-              "value": null,
-              "position_wishes": [],
-              "remarks": null,
-              "dismantled_parts": null
-            }
-          ]
-        },
-        "excluded": [],
-        "incomplete": [],
-        "findings": [
-          {
-            "code": "estimated_mass",
-            "severity": "warning",
-            "line_id": "L3",
-            "message": "Books: weight estimated at 8.4 to 50.4 kg from the typical density of its content"
-          },
-          {
-            "code": "estimated_mass",
-            "severity": "warning",
-            "line_id": "L3",
-            "message": "Books: weight is estimated"
           }
         ]
       }
