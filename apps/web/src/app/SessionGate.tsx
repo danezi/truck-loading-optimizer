@@ -49,16 +49,21 @@ function useSessionEnd() {
   const token = useSession((s) => s.token);
   const endsAt = useSession((s) => s.endsAt);
   useEffect(() => {
-    // A time already over at the sign-in means a wrong clock on this device: the server decides.
-    if (token === null || endsAt === null || endsAt <= Date.now()) {
+    if (token === null || endsAt === null) {
       return;
     }
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
-      if (Date.now() >= endsAt) {
+      clearTimeout(timer);
+      const left = endsAt - Date.now();
+      if (left <= 0) {
         session.getState().expire(token);
+      } else {
+        // Again and again: a timer may go off a little early, and cannot wait for a month.
+        timer = setTimeout(check, Math.min(left, LONGEST_TIMER_MS));
       }
     };
-    const timer = setTimeout(check, Math.min(endsAt - Date.now(), LONGEST_TIMER_MS));
+    check();
     // Timers stand still while a device sleeps.
     document.addEventListener("visibilitychange", check);
     return () => {

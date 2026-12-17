@@ -184,6 +184,25 @@ describe("[SE-02] end of a session", () => {
     expect(within(again).getByLabelText<HTMLInputElement>("Name").value).toBe("Books");
   });
 
+  it("comes also when its time was over before the page had looked at it", async () => {
+    const { services } = renderApp({ path: "/lists/new", fetch: dataServer(SIGNS_IN) });
+    act(() => {
+      services.session.getState().start("token-1", ADMIN, Date.now() + 5);
+      const until = Date.now() + 20;
+      while (Date.now() < until); // a busy device
+    });
+    expect(await screen.findByText("Your session has ended")).toBeDefined();
+  });
+
+  it("leaves it to the server when the clock of the device is wrong", async () => {
+    const { services } = renderApp({ path: "/lists/new", fetch: dataServer(SIGNS_IN) });
+    act(() => {
+      services.session.getState().start("token-1", ADMIN, Date.now() - 60_000);
+    });
+    expect(await screen.findByRole("button", { name: "Add an item" })).toBeDefined();
+    expect(services.session.getState().status).toBe("signedIn");
+  });
+
   it("keeps the changes of a stored record when the cache has forgotten it meanwhile", async () => {
     const app = await editing();
     await runOut(app);

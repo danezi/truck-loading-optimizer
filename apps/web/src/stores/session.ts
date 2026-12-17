@@ -63,7 +63,9 @@ export function createSession() {
     account: null,
     unsavedAt: null,
     start: (token, account, endsAt = null) => {
-      set({ status: "signedIn", token, account, endsAt });
+      // A time already over at the sign-in means a wrong clock on this device: the server decides.
+      const known = endsAt !== null && endsAt > Date.now();
+      set({ status: "signedIn", token, account, endsAt: known ? endsAt : null });
     },
     expire: (token) => {
       // A late answer to an old token says nothing about the new session.
