@@ -1102,9 +1102,9 @@ steps:
       - Axle positions in 3D match vehicle data (test)
     requirement_ids: [SI-01, NF-03]
     depends_on: [P1.37]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-18
+    pr: 60
 
   - id: P1.40
     phase: 1

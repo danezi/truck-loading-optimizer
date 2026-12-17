@@ -106,7 +106,7 @@
   },
   "details": {
     "title": "Details",
-    "hint": "Wählen Sie ein Teil in der Ladeliste, um seine Daten zu sehen.",
+    "hint": "Wählen Sie ein Teil in der Ladeliste oder in der 3D-Ansicht, um seine Daten zu sehen.",
     "reference": "Referenz",
     "size": "Maße je Stück",
     "mass": "Gewicht je Stück",
@@ -127,6 +127,42 @@
     "doors": "Türen",
     "description": "{{view}} von {{vehicle}} mit {{units}} Einheiten. Alle Teile stehen in der Ladeliste.",
     "interior": "Laderaum {{size}}"
+  },
+  "scene": {
+    "title": "3D-Ansicht",
+    "controls": "Bedienung der 3D-Ansicht",
+    "loading": "3D-Ansicht wird vorbereitet…",
+    "show": "In 3D zeigen",
+    "drawing": "Zeichnung",
+    "showDrawing": "Zeichnung von der Seite und von oben zeigen",
+    "command": "3D-Ansicht: {{view}}",
+    "views": {
+      "overview": "Übersicht",
+      "doors": "Türen",
+      "side": "Linke Seite",
+      "top": "Oben"
+    },
+    "turnLeft": "Nach links drehen",
+    "turnRight": "Nach rechts drehen",
+    "zoomIn": "Näher",
+    "zoomOut": "Weiter weg",
+    "walls": "Wände",
+    "wallModes": {
+      "open": "Offen",
+      "glass": "Durchsichtig",
+      "hidden": "Ausgeblendet"
+    },
+    "section": "Schnitt",
+    "noSection": "Aus",
+    "simplified": "Laderaum und Güter sind maßstäblich, die Achsen stehen an den Stellen aus den Fahrzeugdaten. Fahrerhaus, Räder, Spurweite und Oberflächen sind vereinfacht.",
+    "spacingAssumed": "Der Abstand innerhalb einer Achsgruppe ist nicht bekannt; gezeichnet sind übliche {{spacing}}.",
+    "unavailable": "Dieses Gerät kann die 3D-Ansicht nicht zeigen.",
+    "display": "Anzeige",
+    "sectionAt": "Schnitt bei {{distance}}",
+    "selectedCut": "Das gewählte Teil liegt hinter dem Schnitt.",
+    "showAll": "Alles zeigen",
+    "failed": "Die 3D-Ansicht wurde beendet. Die Zeichnung zeigt denselben Plan.",
+    "retry": "3D-Ansicht erneut versuchen"
   },
   "panel": {
     "hideList": "Ladeliste ausblenden",

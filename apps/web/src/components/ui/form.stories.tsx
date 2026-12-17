@@ -8,6 +8,7 @@ import { Input } from "./input";
 import { RadioGroup } from "./radio-group";
 import { Select } from "./select";
 import { Switch } from "./switch";
+import { Slider } from "./slider";
 import { Textarea } from "./textarea";
 
 /** Form controls. `Field` links the label, the hint and the error to any control. */
@@ -158,3 +159,19 @@ function UnitsExample() {
   );
 }
 export const Radios: Story = { render: () => <UnitsExample /> };
+
+function SectionExample() {
+  const [value, setValue] = useState(300);
+  return (
+    <Slider
+      label="Section"
+      min={0}
+      max={720}
+      step={5}
+      value={value}
+      valueText={`${String(value)} cm`}
+      onValueChange={setValue}
+    />
+  );
+}
+export const Sliders: Story = { render: () => <SectionExample /> };

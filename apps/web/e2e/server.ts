@@ -73,15 +73,25 @@ export interface Asked {
   body: string;
 }
 
+/** How the stub behaves; see {@link serve}. */
+export interface ServeOptions {
+  offline?: boolean;
+  ended?: boolean;
+  plan?: unknown;
+}
+
 /**
  * Answer the app's API calls without a server; with `offline` no call gets an answer, with `ended`
- * the server no longer knows the session. Returns the requests as they come in.
+ * the server no longer knows the session; `plan` replaces the plan of the fixture. Returns the requests as they come in.
  */
-export async function serve(page: Page, { offline = false, ended = false } = {}): Promise<Asked[]> {
+export async function serve(
+  page: Page,
+  { offline = false, ended = false, plan = PLAN }: ServeOptions = {},
+): Promise<Asked[]> {
   const asked: Asked[] = [];
   const plans: Record<string, unknown> = {
     "/v1/plans": LIST,
-    [`/v1/plans/${PLAN.id}`]: PLAN,
+    [`/v1/plans/${PLAN.id}`]: plan,
   };
   await page.unroute("**/api/**");
   await page.route("**/api/**", async (route) => {
@@ -124,6 +134,11 @@ export async function signIn(page: Page): Promise<void> {
 export async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await signIn(page);
+}
+
+/** Wait for the 3D picture: machines without a graphics card take their time. */
+export async function pictureReady(page: Page): Promise<void> {
+  await expect(page.locator("[data-ready=true]")).toBeVisible({ timeout: 45_000 });
 }
 
 /** Open the plan screen and wait until the plan is drawn. */

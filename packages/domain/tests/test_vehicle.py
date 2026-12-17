@@ -484,6 +484,25 @@ def test_an_opening_exactly_as_large_as_its_wall_fits() -> None:
 
 
 @pytest.mark.req("FL-02")
+def test_openings_and_zones_are_limited_in_number() -> None:
+    """Without a limit one vehicle could block every check and the 3D scene (threat T17)."""
+    opening = van_data()["openings"][0]
+    zone = {
+        "label": "arch",
+        "kind": "wheel_arch",
+        "forbidden": True,
+        "region": {
+            "origin": {"x_cm": 0, "y_cm": 0, "z_cm": 0},
+            "size": {"length_cm": 1, "width_cm": 1, "height_cm": 1},
+        },
+    }
+    for field, entry, limit in (("openings", opening, 20), ("zones", zone, 100)):
+        full = v.Vehicle.model_validate(van_data(**{field: [entry] * limit}))
+        assert len(getattr(full, field)) == limit
+        with pytest.raises(ValidationError, match="at most"):
+            v.Vehicle.model_validate(van_data(**{field: [entry] * (limit + 1)}))
+
+
 def test_a_vehicle_needs_an_opening() -> None:
     with pytest.raises(ValidationError, match="at least 1 item"):
         v.Vehicle.model_validate(van_data(openings=[]))

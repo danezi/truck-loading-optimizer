@@ -12,7 +12,7 @@ gate locally exactly as CI does.
 | Golden scenarios | pytest | Reference loads in `tests/scenarios/` with expected metrics; a lower fill rate or a new violation fails the build |
 | Architecture | import-linter | The validator never imports the engine; pure packages stay pure |
 | End-to-end | Playwright | The production build of the web app in Chromium |
-| Visual | Playwright screenshots | Plan, list, palette and offline screens in both themes, compared on Linux |
+| Visual | Playwright screenshots | Main screens and the views of the 3D scene in both themes, compared on Linux |
 | Accessibility | Playwright with axe | Every Storybook story: WCAG 2.2 A and AA in both themes, touch targets of at least 44 px |
 | Repository | pytest | Workflows pinned and least-privilege, hygiene files, plan generator, authorship checks |
 
@@ -128,6 +128,16 @@ stop the test run.
 `apps/web/e2e/server.ts` answers the app's requests from the fixtures, which the API's own code wrote
 and the Python tests check. The token lives in memory, so every `page.goto` and `page.reload` needs a
 new sign-in: use `open(page, path)`.
+
+## 3D scene
+
+Three kinds of tests share the work:
+
+- `scene.test.tsx` builds the scene without drawing it and compares axles, wheels and goods with the
+  plan, for every kind of vehicle with wheels. It also counts the draw calls for 50 and 500 units.
+- The end-to-end tests draw it in Chromium. Without a graphics card the processor does that, which
+  takes several seconds: wait with `pictureReady(page)`.
+- `pnpm bench:scene` measures the frame rate by hand; see the [benchmark](reports/3d-scene-benchmark.md).
 
 ## Visual snapshots
 

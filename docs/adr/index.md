@@ -45,3 +45,4 @@ a safety rule needs a new ADR.
 | [0036](0036-visual-direction.md) | Visual direction: Studio, with the dock tablet of B and the dimensioned views of A | accepted |
 | [0037](0037-application-shell.md) | Application shell: plan workspace, commands and the server's key figures | accepted |
 | [0038](0038-sign-in-and-forms.md) | Sign-in, forms and load list editor: token in memory, Zod, checks by the server | accepted |
+| [0039](0039-3d-scene.md) | 3D scene: instanced goods with their own shader, shadows on change, drawing as fallback | accepted |

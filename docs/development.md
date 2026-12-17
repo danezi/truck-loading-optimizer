@@ -154,6 +154,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Fleet, articles, load lists | Pages, forms and the models they edit | `src/features/fleet/`, `src/features/articles/`, `src/features/lists/` |
 | Forms | Zod 4 schemas, `useForm`, form fields | `src/lib/fields.ts`, `src/lib/useForm.ts`, `src/components/form.tsx` |
 | Plan screens | Reading model, load list, details, drawings | `src/features/plan/` |
+| 3D scene | react-three-fiber, loaded when a plan is opened (ADR-0039) | `src/features/plan/scene/` |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
@@ -172,6 +173,13 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   (`src/app/commands.tsx`). It appears in the palette (Ctrl+K) while the page is open. A shortcut
   always needs Ctrl or Cmd.
 - **Plan figures:** show `figures` of the plan answer. Never compute an axle load in the browser.
+- **Change the 3D scene:** stay in the coordinates of the plan (cm, x to the doors, z up); the outermost
+  group turns them for three.js. `vehicle-parts.ts` says what a vehicle consists of and has no
+  three.js in it. Goods with the same surface must stay one draw call. Pass geometry and material of an
+  instanced mesh as props, never in `args`: new `args` replace the mesh and lose its places. Colours are
+  the `--scene-*` tokens. Whatever throws a shadow belongs in the list of `StillShadows`. Afterwards
+  measure with `pnpm bench:scene` on a computer with a graphics card and update the
+  [benchmark](reports/3d-scene-benchmark.md).
 - **Add a form:** keep the text the user types (`NumberValue` for numbers) and let a Zod schema turn it
   into cm and kg when the form is sent (`src/lib/fields.ts`). Error messages are codes under
   `form.error`. Carry along what the form does not show. Use `useUnsavedGuard`, so that nobody leaves

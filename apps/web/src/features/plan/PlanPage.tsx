@@ -12,8 +12,8 @@ import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
-import { FlatView } from "./FlatView";
 import { LoadList } from "./LoadList";
+import { LoadView } from "./LoadView";
 import { isOutdated, type PlanView } from "./model";
 import { FINDINGS_ID, PlanDetails } from "./PlanDetails";
 import { PlanFigures, PlanFiguresSkeleton } from "./PlanFigures";
@@ -82,24 +82,12 @@ function PlanScreen({ planId }: { planId: string }) {
       }
       details={<PlanDetails view={view} line={line} />}
     >
-      <LoadDrawing view={view} selected={selected} />
+      {view.boxes.length === 0 ? (
+        <EmptyState icon={PackageX} title={t("plan.emptyTitle")} body={t("plan.emptyBody")} />
+      ) : (
+        <LoadView view={view} selected={selected} onSelect={setSelected} />
+      )}
     </Workspace>
-  );
-}
-
-function LoadDrawing({ view, selected }: { view: PlanView; selected: string | null }) {
-  const { t } = useTranslation();
-  const { vehicle } = view.answer.plan;
-  const { length_cm, width_cm, height_cm } = vehicle.interior;
-  return view.boxes.length === 0 ? (
-    <EmptyState icon={PackageX} title={t("plan.emptyTitle")} body={t("plan.emptyBody")} />
-  ) : (
-    <FlatView
-      vehicle={vehicle.name}
-      interior={[length_cm, width_cm, height_cm]}
-      boxes={view.boxes}
-      selected={selected}
-    />
   );
 }
 

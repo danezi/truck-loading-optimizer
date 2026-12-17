@@ -106,7 +106,7 @@
   },
   "details": {
     "title": "Détails",
-    "hint": "Sélectionnez un article dans la liste pour voir ses détails.",
+    "hint": "Sélectionnez un article dans la liste ou dans la vue 3D pour voir ses détails.",
     "reference": "Référence",
     "size": "Dimensions d'une pièce",
     "mass": "Poids d'une pièce",
@@ -127,6 +127,42 @@
     "doors": "Portes",
     "description": "{{view}} de {{vehicle}} avec {{units}} unités. Toutes les unités figurent dans la liste de chargement.",
     "interior": "Espace de chargement {{size}}"
+  },
+  "scene": {
+    "title": "Vue 3D",
+    "controls": "Commandes de la vue 3D",
+    "loading": "Préparation de la vue 3D…",
+    "show": "Afficher en 3D",
+    "drawing": "Dessin",
+    "showDrawing": "Afficher le dessin de côté et de dessus",
+    "command": "Vue 3D : {{view}}",
+    "views": {
+      "overview": "Vue d’ensemble",
+      "doors": "Portes",
+      "side": "Côté gauche",
+      "top": "Dessus"
+    },
+    "turnLeft": "Tourner vers la gauche",
+    "turnRight": "Tourner vers la droite",
+    "zoomIn": "Plus près",
+    "zoomOut": "Plus loin",
+    "walls": "Parois",
+    "wallModes": {
+      "open": "Ouvertes",
+      "glass": "Transparentes",
+      "hidden": "Masquées"
+    },
+    "section": "Coupe",
+    "noSection": "Désactivée",
+    "simplified": "L’espace de chargement et les marchandises sont à l’échelle, et les essieux se trouvent là où les données du véhicule les placent. Cabine, roues, voie et surfaces sont simplifiées.",
+    "spacingAssumed": "L’écart dans un groupe d’essieux est inconnu ; une valeur courante de {{spacing}} est dessinée.",
+    "unavailable": "Cet appareil ne peut pas afficher la vue 3D.",
+    "display": "Affichage",
+    "sectionAt": "Coupe à {{distance}}",
+    "selectedCut": "L’article sélectionné se trouve derrière la coupe.",
+    "showAll": "Tout afficher",
+    "failed": "La vue 3D s’est arrêtée. Le dessin montre le même plan.",
+    "retry": "Réessayer la vue 3D"
   },
   "panel": {
     "hideList": "Masquer la liste de chargement",

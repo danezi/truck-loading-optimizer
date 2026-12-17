@@ -106,7 +106,7 @@
   },
   "details": {
     "title": "Details",
-    "hint": "Select an item in the load list to see its details.",
+    "hint": "Select an item in the load list or in the 3D view to see its details.",
     "reference": "Reference",
     "size": "Size of one piece",
     "mass": "Weight of one piece",
@@ -127,6 +127,42 @@
     "doors": "Doors",
     "description": "{{view}} of {{vehicle}} with {{units}} units. Every unit is listed in the load list.",
     "interior": "Cargo space {{size}}"
+  },
+  "scene": {
+    "title": "3D view",
+    "controls": "3D view controls",
+    "loading": "Preparing the 3D view…",
+    "show": "Show in 3D",
+    "drawing": "Drawing",
+    "showDrawing": "Show the drawing from the side and from above",
+    "command": "3D view: {{view}}",
+    "views": {
+      "overview": "Overview",
+      "doors": "Doors",
+      "side": "Left side",
+      "top": "Top"
+    },
+    "turnLeft": "Turn to the left",
+    "turnRight": "Turn to the right",
+    "zoomIn": "Closer",
+    "zoomOut": "Further away",
+    "walls": "Walls",
+    "wallModes": {
+      "open": "Open",
+      "glass": "See-through",
+      "hidden": "Hidden"
+    },
+    "section": "Section",
+    "noSection": "Off",
+    "simplified": "Cargo space and goods are to scale, and the axles stand where the vehicle data put them. Cab, wheels, track width and surfaces are simplified.",
+    "spacingAssumed": "The spacing within an axle group is unknown; a typical {{spacing}} is drawn.",
+    "unavailable": "This device cannot show the 3D view.",
+    "display": "Display",
+    "sectionAt": "Cut at {{distance}}",
+    "selectedCut": "The selected item lies behind the cut.",
+    "showAll": "Show all",
+    "failed": "The 3D view has stopped. The drawing shows the same plan.",
+    "retry": "Try the 3D view again"
   },
   "panel": {
     "hideList": "Hide the load list",

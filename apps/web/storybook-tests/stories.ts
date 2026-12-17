@@ -23,10 +23,12 @@ export const STORY_IDS = Object.values(index.entries)
 // opens would pass with its trigger alone.
 const SUBJECT: Record<string, string> = {
   "components-layers-and-panels--dialog-open": "[role=dialog]",
+  "components-layers-and-panels--popover-open": "[role=dialog] [role=checkbox]",
   "components-layers-and-panels--tooltip-open": "[role=tooltip]",
   "components-workspace--command-palette-open": "[role=listbox]",
   // Whole screens: wait for the state itself, not for the frame around it.
-  "screens--plan": "figure svg",
+  "screens--plan": "[data-ready=true]",
+  "screens--plan-drawing": "figure svg",
   "screens--plan-refused": "[role=alert]",
   "screens--plan-incomplete": "figure svg",
   "screens--plan-empty": "main h2",
@@ -62,7 +64,10 @@ export async function openStory(page: Page, id: string, theme: "light" | "dark")
   const globals = `theme:${theme};a11y.manual:!true`;
   await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=${globals}`);
   await expect(page.locator("body.sb-show-main")).toBeAttached();
-  await expect(page.locator(SUBJECT[id] ?? "#storybook-root > *").first()).toBeAttached();
+  // Machines without a graphics card take their time for the 3D picture.
+  await expect(page.locator(SUBJECT[id] ?? "#storybook-root > *").first()).toBeAttached({
+    timeout: 60_000,
+  });
   const html = page.locator("html");
   await (theme === "dark"
     ? expect(html).toHaveClass(/dark/)

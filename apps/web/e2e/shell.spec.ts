@@ -58,7 +58,7 @@ test.describe("[ER-04] keyboard", () => {
     await toggle.focus();
     for (const shortcut of ["Control+k", "Meta+k"]) {
       await page.keyboard.press(shortcut);
-      await expect(page.getByRole("combobox")).toBeFocused();
+      await expect(page.getByRole("dialog").getByRole("combobox")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(toggle).toBeFocused();
@@ -83,7 +83,7 @@ test.describe("[ER-04] keyboard", () => {
     await skip.focus();
     await page.keyboard.press("Shift+Tab");
     const reached: string[] = [];
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       await page.keyboard.press("Tab");
       const focus = await page.evaluate(() => {
         const element = document.activeElement;

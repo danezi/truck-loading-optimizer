@@ -134,6 +134,7 @@ nav:
       - adr/0036-visual-direction.md
       - adr/0037-application-shell.md
       - adr/0038-sign-in-and-forms.md
+      - adr/0039-3d-scene.md
   - Design:
       - design/index.md
   - Development:
@@ -150,6 +151,7 @@ nav:
       - Deutsch: user-guide/de.md
   - Reports:
       - reports/phase-0-gate.md
+      - reports/3d-scene-benchmark.md
   - Reference:
       - requirements.md
       - traceability.md

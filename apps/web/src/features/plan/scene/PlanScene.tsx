@@ -1,0 +1,73 @@
+import { useEffect, useMemo, useState } from "react";
+
+import type { components } from "../../../api/schema";
+import { usePreferences } from "../../../app/context";
+import { useMediaQuery } from "../../../app/media";
+import type { PlacedBox } from "../model";
+import { lightFor, readPalette } from "./palette";
+import { Studio, type CameraMove } from "./Studio";
+import { vehicleParts } from "./vehicle-parts";
+import type { WallMode } from "./VehicleModel";
+
+/** Props of {@link PlanScene}. */
+export interface PlanSceneProps {
+  /** The vehicle of the plan. */
+  vehicle: components["schemas"]["Vehicle"];
+  /** Its tractor, or `null`. */
+  tractor: components["schemas"]["Tractor"] | null;
+  /** The placed units. */
+  boxes: readonly PlacedBox[];
+  /** Line whose units are highlighted, or `null`. */
+  selected: string | null;
+  /** Called with the line of a unit the user points at. */
+  onSelect: (lineId: string) => void;
+  /** How the walls are shown. */
+  walls: WallMode;
+  /** Distance of the section from the front wall (cm), or `null`. */
+  sectionCm: number | null;
+  /** The last wish of the toolbar. */
+  move: CameraMove;
+  /** Called when the user has left the ready-made view. */
+  onFree: () => void;
+  /** Called when the first picture is complete. */
+  onReady: () => void;
+  /** Called when the graphics card gives up. */
+  onLost: () => void;
+}
+
+/**
+ * The load of a plan in 3D. Loaded only when it is shown: three.js is by far the largest part of
+ * the app.
+ *
+ * @param props - Plan, selection and what the toolbar asks for.
+ * @returns The picture; it fills its parent.
+ */
+export default function PlanScene({ vehicle, tractor, ...props }: PlanSceneProps) {
+  const theme = usePreferences((p) => p.theme);
+  const darkDevice = useMediaQuery("(prefers-color-scheme: dark)");
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const dark = theme === "dark" || (theme === "system" && darkDevice);
+  const drawing = useMemo(() => vehicleParts(vehicle, tractor), [vehicle, tractor]);
+  // The theme class changes in an effect of the app: read the colours after it.
+  const [palette, setPalette] = useState(readPalette);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setPalette((current) => {
+        const next = readPalette();
+        return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [dark]);
+  return (
+    <Studio
+      {...props}
+      drawing={drawing}
+      palette={palette}
+      light={lightFor(dark)}
+      reducedMotion={reducedMotion}
+    />
+  );
+}
