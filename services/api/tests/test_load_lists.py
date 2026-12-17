@@ -74,6 +74,8 @@ def test_an_import_goes_through_the_same_checks_as_manual_input() -> None:
     assert "suspicious_density" in codes  # a 1 m³ box of 0.1 kg (SA-05)
     assert "stop_order_assumed" in codes  # no stop_sequence column: assumed and reported
     assert [e["line_id"] for e in body["excluded"]] == ["L5"]  # file row 5: no size (DM-01)
+    # The line comes back as it was given, so that the user only adds what is missing.
+    assert body["incomplete"] == [d for d in drafts_from_csv() if d["id"] == "L5"]
     stops = body["load_list"]["stops"]
     assert [(s["id"], s["sequence"]) for s in stops] == [("S1", 1), ("S2", 2)]
 

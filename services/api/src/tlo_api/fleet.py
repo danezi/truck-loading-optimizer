@@ -92,18 +92,27 @@ class CatalogueCopy(BaseModel):
 
     ``changes`` fill or replace catalogue values (cm, kg); ``accept_unverified`` confirms the
     unverified values shown with their sources; ``supports`` are the axle groups and kingpin
-    of the actual vehicle, from its papers.
+    of the actual vehicle, from its papers. ``make`` and ``registration`` identify it (FL-01).
     """
 
     model_config = ConfigDict(extra="forbid")
 
     entry_id: Annotated[str, Field(min_length=1, max_length=64)]
     name: Label
+    make: Label | None = None
+    registration: Label | None = None
     changes: dict[CatalogField, Annotated[float, Field(gt=0, le=1_000_000)]] = {}
     licence: LicenceCategory | None = None
     accept_unverified: bool = False
     supports: Annotated[list[Support], Field(max_length=8)] = []
     site_id: uuid.UUID | None = None
+
+
+class SiteOut(BaseModel):
+    """A site (depot, warehouse) of the tenant."""
+
+    id: uuid.UUID
+    name: str
 
 
 class ArticleOut(BaseModel):
@@ -177,6 +186,16 @@ def catalogue(_: Reader) -> list[CatalogEntry]:
     return list(_catalogue().entries)
 
 
+# --- sites -------------------------------------------------------------------------------------
+
+
+@router.get("/sites", tags=["fleet"], summary="List the sites")
+def sites(request: Request, principal: Reader) -> list[SiteOut]:
+    """The sites the reader's roles cover, to say where a vehicle belongs (FL-01)."""
+    with _repository(request, principal) as repo:
+        return [SiteOut(id=i, name=n) for i, n in repo.sites(_sites(principal, READ_ROLES))]
+
+
 # --- vehicles ----------------------------------------------------------------------------------
 
 
@@ -239,6 +258,8 @@ def copy_vehicle(body: CatalogueCopy, request: Request, principal: Writer) -> Cr
                       name=body.name, licence=body.licence)  # fmt: skip
         vehicle = to_vehicle(copy, accept_unverified=body.accept_unverified,
                              supports=tuple(body.supports))  # fmt: skip
+        vehicle = vehicle.model_copy(update={"make": body.make,
+                                             "registration": body.registration})  # fmt: skip
     except IncompleteEntryError as error:
         details = [FieldError(path=f"changes.{f}", message="missing", type="missing")
                    for f in error.missing] + [

@@ -42,6 +42,7 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | POST | `/v1/plans/{plan_id}/suggestions` | Suggest positions for one more item |
 | POST | `/v1/plans/{plan_id}/what-fits` | Tell which items still fit |
 | POST | `/v1/rental` | Find the smallest vehicle that takes a load list |
+| GET | `/v1/sites` | List the sites |
 | POST | `/v1/users` | Create an account (administrators) |
 | GET | `/v1/vehicles` | List the vehicles |
 | POST | `/v1/vehicles` | Create a vehicle |

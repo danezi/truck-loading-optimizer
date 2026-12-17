@@ -169,6 +169,12 @@ def test_a_catalogue_model_is_copied_with_the_users_values(world: World) -> None
     assert copied.status_code == 201
     stored = api.get(f"/v1/vehicles/{copied.json()['id']}", headers=admin).json()
     assert (stored["catalogue_entry"], stored["vehicle"]["name"]) == ("container-20-gp", "My box")
+    assert (stored["vehicle"]["make"], stored["vehicle"]["registration"]) == (None, None)
+    named = api.post("/v1/vehicles/from-catalogue", headers=admin, json={
+        "entry_id": "container-20-gp", "name": "My box", "accept_unverified": True,
+        "make": "CIMC", "registration": "MSKU 123"}).json()["id"]  # fmt: skip
+    vehicle = api.get(f"/v1/vehicles/{named}", headers=admin).json()["vehicle"]
+    assert (vehicle["make"], vehicle["registration"]) == ("CIMC", "MSKU 123")
     incomplete = api.post("/v1/vehicles/from-catalogue", headers=admin, json={
         "entry_id": "semi-trailer-standard", "name": "T", "accept_unverified": True})  # fmt: skip
     missing = {d["path"] for d in incomplete.json()["error"]["details"]}
@@ -322,6 +328,24 @@ def test_site_writers_and_other_tenants_stay_within_their_reach(
         "entry_id": "container-20-gp", "name": "Box", "accept_unverified": True,
         "site_id": str(world.site_a)})  # fmt: skip
     assert foreign_site.json()["error"]["details"][0]["path"] == "site_id"
+
+
+@pytest.mark.req("FL-01")
+def test_the_sites_listed_are_those_the_readers_roles_cover(world: World,
+                                                            engines: tuple[Engine, Engine]
+                                                            ) -> None:  # fmt: skip
+    api = world.client
+
+    def names(headers: dict[str, str]) -> list[str]:
+        return [site["name"] for site in api.get("/v1/sites", headers=headers).json()]
+
+    assert names(world.admin) == ["A", "B"]
+    assert names(world.sign_in("planner-a")) == ["A"]
+    assert api.get("/v1/sites", headers=world.sign_in("driver-1")).status_code == 403
+    assert api.get("/v1/sites").status_code == 401
+    other = World(*engines)  # another tenant never sees these sites
+    ids = {s["id"] for s in other.client.get("/v1/sites", headers=other.admin).json()}
+    assert ids == {str(other.site_a), str(other.site_b)}
 
 
 @pytest.mark.req("FL-01")
