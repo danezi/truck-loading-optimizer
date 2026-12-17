@@ -52,6 +52,30 @@
   --stop-none: oklch(0.47 0.02 255);
   --stop-foreground: oklch(0.99 0 0);
 
+  /* Materials of the 3D scene, read by its code (features/plan/scene/palette.ts). */
+  --scene-paint: oklch(0.96 0.004 250);
+  --scene-steel: oklch(0.42 0.016 255);
+  --scene-rubber: oklch(0.27 0.008 255);
+  --scene-rim: oklch(0.76 0.01 255);
+  --scene-window: oklch(0.3 0.03 250);
+  --scene-floor: oklch(0.52 0.04 62);
+  --scene-wall: oklch(0.83 0.014 250);
+  --scene-lamp: oklch(0.52 0.2 27);
+  --scene-beam: oklch(0.97 0.01 100);
+  --scene-zone: oklch(0.6 0.02 255);
+  --scene-carton: oklch(0.74 0.075 68);
+  --scene-tape: oklch(0.88 0.05 82);
+  --scene-wood: oklch(0.79 0.085 76);
+  --scene-film: oklch(0.72 0.035 240);
+  --scene-plastic: oklch(0.66 0.06 250);
+  --scene-metal: oklch(0.7 0.012 250);
+  --scene-textile: oklch(0.58 0.04 240);
+  /* Edges and grain of the goods, goods that are not selected, and the face of a section. */
+  --scene-grain: oklch(0.36 0.05 60);
+  --scene-quiet: oklch(0.9 0.006 250);
+  --scene-cut: oklch(0.45 0.015 255);
+  --scene-shadow: oklch(0.2 0.02 255);
+
   /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -115,6 +139,27 @@
   --stop-6: oklch(0.73 0.14 355);
   --stop-none: oklch(0.72 0.015 255);
   --stop-foreground: oklch(0.15 0.01 255);
+  --scene-paint: oklch(0.66 0.016 255);
+  --scene-steel: oklch(0.5 0.016 255);
+  --scene-rubber: oklch(0.31 0.01 255);
+  --scene-rim: oklch(0.6 0.01 255);
+  --scene-window: oklch(0.2 0.02 250);
+  --scene-floor: oklch(0.45 0.035 62);
+  --scene-wall: oklch(0.45 0.02 255);
+  --scene-lamp: oklch(0.5 0.19 27);
+  --scene-beam: oklch(0.9 0.02 100);
+  --scene-zone: oklch(0.45 0.02 255);
+  --scene-carton: oklch(0.66 0.07 66);
+  --scene-tape: oklch(0.78 0.05 80);
+  --scene-wood: oklch(0.71 0.08 74);
+  --scene-film: oklch(0.6 0.03 240);
+  --scene-plastic: oklch(0.56 0.055 250);
+  --scene-metal: oklch(0.58 0.012 250);
+  --scene-textile: oklch(0.5 0.035 240);
+  --scene-grain: oklch(0.24 0.035 60);
+  --scene-quiet: oklch(0.33 0.012 255);
+  --scene-cut: oklch(0.72 0.012 255);
+  --scene-shadow: oklch(0.05 0.01 255);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
   /* Shadows hardly show on dark ground: a thin edge lifts the panel. */

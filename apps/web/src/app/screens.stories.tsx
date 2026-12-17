@@ -32,13 +32,18 @@ interface ScreenProps {
   fetch: typeof globalThis.fetch;
   /** Theme of the toolbar. */
   theme?: "light" | "dark";
+  /** How the load is shown: drawn, unless the story is about the 3D picture. */
+  view?: "scene" | "drawing";
   /** Who is signed in: an administrator unless said otherwise, `null` for nobody. */
   account?: Account | null;
 }
 
 // The whole app at an address, with a stub server.
-function Screen({ path, fetch, theme = "light", account = ADMIN }: ScreenProps) {
+function Screen(props: ScreenProps) {
+  const { path, fetch, theme = "light", view = "drawing", account = ADMIN } = props;
   const [app] = useState(() => {
+    const workspace = createWorkspace();
+    workspace.setState({ view });
     const preferences = createPreferences("en");
     preferences.setState({ theme });
     const session = createSession();
@@ -48,7 +53,7 @@ function Screen({ path, fetch, theme = "light", account = ADMIN }: ScreenProps) 
     return {
       services: {
         preferences,
-        workspace: createWorkspace(),
+        workspace,
         session,
         api: createApiClient({
           baseUrl: "http://api.test",
@@ -89,7 +94,8 @@ const never = () => new Promise<Response>(() => undefined);
 const down: typeof globalThis.fetch = () => Promise.reject(new TypeError("network down"));
 const plan = (answer: unknown) => server({ [PLAN_PATH]: () => json(answer) });
 
-export const Plan: Story = { args: { path: PLAN_PAGE, fetch: plan(PLAN) } };
+export const Plan: Story = { args: { path: PLAN_PAGE, fetch: plan(PLAN), view: "scene" } };
+export const PlanDrawing: Story = { args: { path: PLAN_PAGE, fetch: plan(PLAN) } };
 export const PlanRefused: Story = { args: { path: PLAN_PAGE, fetch: plan(REFUSED) } };
 export const PlanOutdated: Story = { args: { path: PLAN_PAGE, fetch: plan(OUTDATED) } };
 export const PlanIncomplete: Story = { args: { path: PLAN_PAGE, fetch: plan(INCOMPLETE) } };

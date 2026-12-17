@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { DATA, open, openPlan, serve } from "./server.ts";
+import { DATA, open, openPlan, pictureReady, serve } from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
 // CI runs (docs/testing.md says how to update them).
@@ -20,14 +20,41 @@ for (const theme of ["light", "dark"] as const) {
         await page.setViewportSize(viewport);
         await serve(page);
         await openPlan(page);
+        await pictureReady(page);
         await expect(page).toHaveScreenshot(`plan-${device}-${theme}.png`);
       });
     }
+
+    // Only the picture: the rest of the screen is in the pictures above.
+    test("3D view", async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await openPlan(page);
+      await pictureReady(page);
+      const picture = page.getByRole("img", { name: /^3D view of/ });
+      for (const [view, name] of [
+        ["Doors", "doors"],
+        ["Left side", "side"],
+        ["Top", "top"],
+      ] as const) {
+        await page.getByRole("button", { name: view, exact: true }).click();
+        await expect(picture).toHaveScreenshot(`scene-${name}-${theme}.png`);
+      }
+      await page.getByRole("button", { name: "Overview" }).click();
+      await page.getByRole("combobox", { name: "Walls" }).selectOption("glass");
+      await page.getByRole("button", { name: /^Drinks/ }).click();
+      await expect(picture).toHaveScreenshot(`scene-glass-selected-${theme}.png`);
+      await page.getByRole("combobox", { name: "Walls" }).selectOption("open");
+      await page.getByRole("slider", { name: "Section" }).fill("300");
+      await expect(picture).toHaveScreenshot(`scene-section-${theme}.png`);
+    });
 
     test("command palette", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);
       await openPlan(page);
+      await pictureReady(page);
       await page.keyboard.press("Control+k");
       await expect(page.getByRole("listbox")).toBeVisible();
       await expect(page).toHaveScreenshot(`palette-${theme}.png`, {

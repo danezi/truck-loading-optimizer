@@ -128,6 +128,36 @@
     "description": "{{view}} von {{vehicle}} mit {{units}} Einheiten. Alle Teile stehen in der Ladeliste.",
     "interior": "Laderaum {{size}}"
   },
+  "scene": {
+    "title": "3D-Ansicht",
+    "controls": "Bedienung der 3D-Ansicht",
+    "loading": "3D-Ansicht wird vorbereitet…",
+    "show": "In 3D zeigen",
+    "drawing": "Zeichnung",
+    "showDrawing": "Zeichnung von der Seite und von oben zeigen",
+    "command": "3D-Ansicht: {{view}}",
+    "views": {
+      "overview": "Übersicht",
+      "doors": "Türen",
+      "side": "Linke Seite",
+      "top": "Oben"
+    },
+    "turnLeft": "Nach links drehen",
+    "turnRight": "Nach rechts drehen",
+    "zoomIn": "Näher",
+    "zoomOut": "Weiter weg",
+    "walls": "Wände",
+    "wallModes": {
+      "open": "Zu Ihnen offen",
+      "glass": "Durchsichtig",
+      "hidden": "Ausgeblendet"
+    },
+    "section": "Schnitt",
+    "noSection": "Keiner",
+    "simplified": "Fahrerhaus, Räder und Oberflächen sind vereinfacht. Laderaum, Güter und Achsen sind maßstäblich.",
+    "spacingAssumed": "Der Abstand zwischen den Achsen einer Gruppe ist nicht bekannt und wie üblich gezeichnet.",
+    "unavailable": "Dieses Gerät kann die 3D-Ansicht nicht zeigen."
+  },
   "panel": {
     "hideList": "Ladeliste ausblenden",
     "showList": "Ladeliste einblenden",

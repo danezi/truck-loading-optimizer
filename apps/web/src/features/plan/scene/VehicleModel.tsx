@@ -1,0 +1,227 @@
+import { useLayoutEffect, useRef } from "react";
+import {
+  BackSide,
+  CylinderGeometry,
+  DoubleSide,
+  Matrix4,
+  Vector3,
+  type InstancedMesh,
+  type Plane,
+} from "three";
+
+import type { Vector } from "../model";
+import {
+  boxBetween,
+  cabGeometry,
+  doorLines,
+  merged,
+  panelGeometry,
+  windowGeometry,
+} from "./geometry";
+import type { Palette } from "./palette";
+import { floorTexture } from "./textures";
+import { useDisposable } from "./useDisposable";
+import type { Finish, VehicleParts, Wheel } from "./vehicle-parts";
+
+/** How walls, roof and doors are shown: open towards the viewer, see-through, or not at all. */
+export const WALL_MODES = ["open", "glass", "hidden"] as const;
+
+/** How walls, roof and doors are shown. */
+export type WallMode = (typeof WALL_MODES)[number];
+
+/** Props of {@link VehicleModel}. */
+export interface VehicleModelProps {
+  /** The parts. */
+  drawing: VehicleParts;
+  /** How the walls are shown. */
+  walls: WallMode;
+  /** Section: walls beyond this plane are cut away. */
+  cut: Plane | null;
+  /** Colours of the theme. */
+  palette: Palette;
+}
+
+const FINISHES: readonly Exclude<Finish, "floor">[] = ["paint", "steel", "lamp", "beam", "zone"];
+
+const FINISH: Readonly<
+  Record<(typeof FINISHES)[number], { roughness: number; metalness: number }>
+> = {
+  paint: { roughness: 0.42, metalness: 0.05 },
+  steel: { roughness: 0.55, metalness: 0.45 },
+  lamp: { roughness: 0.3, metalness: 0 },
+  beam: { roughness: 0.15, metalness: 0.1 },
+  zone: { roughness: 0.8, metalness: 0 },
+};
+
+/**
+ * The vehicle: chassis, wheels, cab, floor and walls.
+ *
+ * @param props - Parts, walls, section and colours.
+ * @returns The meshes, in the vehicle frame.
+ */
+export function VehicleModel({ drawing, walls, cut, palette }: VehicleModelProps) {
+  return (
+    <>
+      {FINISHES.map((finish) => (
+        <Solid key={finish} drawing={drawing} finish={finish} colour={palette[`scene-${finish}`]} />
+      ))}
+      <Floor drawing={drawing} palette={palette} />
+      <Wheels wheels={drawing.wheels} palette={palette} />
+      {drawing.cab !== null && <CabModel cab={drawing.cab} palette={palette} />}
+      {walls !== "hidden" && (
+        <Walls drawing={drawing} glass={walls === "glass"} cut={cut} palette={palette} />
+      )}
+    </>
+  );
+}
+
+function Solid({
+  drawing,
+  finish,
+  colour,
+}: {
+  drawing: VehicleParts;
+  finish: (typeof FINISHES)[number];
+  colour: string;
+}) {
+  const geometry = useDisposable(
+    () =>
+      merged(
+        drawing.parts
+          .filter((part) => part.finish === finish)
+          .map((part) => boxBetween(part.min, part.max)),
+      ),
+    [drawing, finish],
+  );
+  if (!drawing.parts.some((part) => part.finish === finish)) {
+    return null;
+  }
+  return (
+    <mesh name={finish} geometry={geometry} castShadow receiveShadow>
+      <meshStandardMaterial color={colour} {...FINISH[finish]} />
+    </mesh>
+  );
+}
+
+const TILE_CM = 180;
+
+function Floor({ drawing, palette }: { drawing: VehicleParts; palette: Palette }) {
+  const floor = drawing.parts.find((part) => part.finish === "floor");
+  const size: Vector = floor
+    ? [floor.max[0] - floor.min[0], floor.max[1] - floor.min[1], floor.max[2] - floor.min[2]]
+    : [1, 1, 1];
+  const [length, width] = size;
+  const texture = useDisposable(() => {
+    const result = floorTexture(palette);
+    result.repeat.set(length / TILE_CM, width / TILE_CM);
+    return result;
+  }, [palette, length, width]);
+  if (floor === undefined) {
+    return null;
+  }
+  return (
+    <mesh
+      name="floor"
+      position={[length / 2, width / 2, (floor.min[2] + floor.max[2]) / 2]}
+      castShadow
+      receiveShadow
+    >
+      <boxGeometry args={[...size]} />
+      <meshStandardMaterial map={texture} roughness={0.85} />
+    </mesh>
+  );
+}
+
+function Wheels({ wheels, palette }: { wheels: readonly Wheel[]; palette: Palette }) {
+  const tyres = useRef<InstancedMesh>(null);
+  const rims = useRef<InstancedMesh>(null);
+  // Cylinders stand along y in three.js, which is across the vehicle: just like a wheel.
+  const tyre = useDisposable(() => new CylinderGeometry(1, 1, 1, 44), []);
+  const rim = useDisposable(() => new CylinderGeometry(0.56, 0.5, 1.04, 32), []);
+  useLayoutEffect(() => {
+    wheels.forEach(({ center, radius, width }, i) => {
+      const matrix = new Matrix4()
+        .makeScale(radius, width, radius)
+        .setPosition(new Vector3(...center));
+      tyres.current?.setMatrixAt(i, matrix);
+      rims.current?.setMatrixAt(i, matrix);
+    });
+    for (const mesh of [tyres.current, rims.current]) {
+      if (mesh !== null) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingSphere();
+      }
+    }
+  }, [wheels]);
+  if (wheels.length === 0) {
+    return null;
+  }
+  return (
+    <group key={wheels.length}>
+      <instancedMesh ref={tyres} name="tyres" args={[tyre, undefined, wheels.length]} castShadow>
+        <meshStandardMaterial color={palette["scene-rubber"]} roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh ref={rims} name="rims" args={[rim, undefined, wheels.length]}>
+        <meshStandardMaterial color={palette["scene-rim"]} roughness={0.35} metalness={0.7} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function CabModel({ cab, palette }: { cab: NonNullable<VehicleParts["cab"]>; palette: Palette }) {
+  const body = useDisposable(() => cabGeometry(cab), [cab]);
+  const windows = useDisposable(() => windowGeometry(cab), [cab]);
+  return (
+    <>
+      <mesh name="cab" geometry={body} castShadow receiveShadow>
+        <meshStandardMaterial color={palette["scene-paint"]} {...FINISH.paint} />
+      </mesh>
+      <mesh name="windows" geometry={windows}>
+        <meshStandardMaterial
+          color={palette["scene-window"]}
+          roughness={0.08}
+          metalness={0.3}
+          side={DoubleSide}
+        />
+      </mesh>
+    </>
+  );
+}
+
+function Walls({
+  drawing,
+  glass,
+  cut,
+  palette,
+}: {
+  drawing: VehicleParts;
+  glass: boolean;
+  cut: Plane | null;
+  palette: Palette;
+}) {
+  const surface = useDisposable(() => panelGeometry(drawing.panels), [drawing]);
+  const doors = useDisposable(() => doorLines(drawing.panels), [drawing]);
+  const clippingPlanes = cut === null ? [] : [cut];
+  return (
+    <>
+      <mesh name="walls" geometry={surface} receiveShadow={!glass}>
+        {/* Drawn from the inside only: whatever stands between viewer and load is open. */}
+        <meshStandardMaterial
+          key={String(glass)}
+          color={palette["scene-wall"]}
+          roughness={0.7}
+          side={glass ? DoubleSide : BackSide}
+          transparent={glass}
+          opacity={glass ? 0.22 : 1}
+          depthWrite={!glass}
+          clippingPlanes={clippingPlanes}
+        />
+      </mesh>
+      {glass && (
+        <lineSegments name="doors" geometry={doors}>
+          <lineBasicMaterial color={palette["scene-steel"]} clippingPlanes={clippingPlanes} />
+        </lineSegments>
+      )}
+    </>
+  );
+}

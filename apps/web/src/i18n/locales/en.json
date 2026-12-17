@@ -128,6 +128,36 @@
     "description": "{{view}} of {{vehicle}} with {{units}} units. Every unit is listed in the load list.",
     "interior": "Cargo space {{size}}"
   },
+  "scene": {
+    "title": "3D view",
+    "controls": "3D view controls",
+    "loading": "Preparing the 3D view…",
+    "show": "Show in 3D",
+    "drawing": "Drawing",
+    "showDrawing": "Show the drawing from the side and from above",
+    "command": "3D view: {{view}}",
+    "views": {
+      "overview": "Overview",
+      "doors": "Doors",
+      "side": "Left side",
+      "top": "Top"
+    },
+    "turnLeft": "Turn to the left",
+    "turnRight": "Turn to the right",
+    "zoomIn": "Closer",
+    "zoomOut": "Further away",
+    "walls": "Walls",
+    "wallModes": {
+      "open": "Open towards you",
+      "glass": "See-through",
+      "hidden": "Hidden"
+    },
+    "section": "Section",
+    "noSection": "None",
+    "simplified": "Cab, wheels and surfaces are simplified. Cargo space, goods and axles are to scale.",
+    "spacingAssumed": "The distance between the axles of a group is not known and drawn as usual.",
+    "unavailable": "This device cannot show the 3D view."
+  },
   "panel": {
     "hideList": "Hide the load list",
     "showList": "Show the load list",

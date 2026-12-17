@@ -138,3 +138,11 @@
 @utility data-colour {
   forced-color-adjust: none;
 }
+
+/* The 3D picture has no frame: shadows on the ground fade out before its edges. */
+@utility scene-fade {
+  mask-image:
+    linear-gradient(to right, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent),
+    linear-gradient(to bottom, transparent, black 1.5rem, black calc(100% - 2.5rem), transparent);
+  mask-composite: intersect;
+}

@@ -1,5 +1,6 @@
 /**
- * Arrangement of the plan workspace: which panels are open and how wide they are.
+ * Arrangement of the plan workspace: which panels are open, how wide they are, and how the load is
+ * shown.
  *
  * Kept in the browser's local storage like the preferences (a display choice, no personal data).
  */
@@ -20,8 +21,15 @@ export interface PanelState {
   width: number;
 }
 
+/** How the load is shown: in 3D, or drawn from the side and from above. */
+export type LoadViewMode = "scene" | "drawing";
+
 /** The arrangement and its setters. */
 export interface Workspace {
+  /** How the load is shown. */
+  view: LoadViewMode;
+  /** Show the load in another way. */
+  setView: (view: LoadViewMode) => void;
   /** The load list. */
   left: PanelState;
   /** The inspector. */
@@ -32,7 +40,7 @@ export interface Workspace {
   open: (side: PanelSide) => void;
   /** Change a panel's width; values outside the limits are moved to the limit. */
   setWidth: (side: PanelSide, width: number) => void;
-  /** Both panels open at their first widths. */
+  /** Both panels open at their first widths; the view stays. */
   reset: () => void;
 }
 
@@ -70,6 +78,10 @@ export function createWorkspace() {
     persist(
       (set) => ({
         ...initial(),
+        view: "scene",
+        setView: (view) => {
+          set({ view });
+        },
         toggle: (side) => {
           set((state) => ({ [side]: { ...state[side], open: !state[side].open } }));
         },
@@ -88,13 +100,14 @@ export function createWorkspace() {
         version: 1,
         // createJSONStorage turns a throwing getter into "no persistence".
         storage: createJSONStorage(() => localStorage),
-        partialize: ({ left, right }) => ({ left, right }),
+        partialize: ({ left, right, view }) => ({ left, right, view }),
         merge: (stored, current) => {
           const value = (stored ?? {}) as Partial<Record<string, unknown>>;
           return {
             ...current,
             left: restored(value.left, current.left),
             right: restored(value.right, current.right),
+            view: value.view === "drawing" ? "drawing" : current.view,
           };
         },
       },

@@ -5,6 +5,7 @@
  * server's figures and are never computed here (ADR-0037).
  */
 import type { components } from "../../api/schema";
+import { goodsForm, type GoodsForm } from "./scene/goods";
 
 /** The API's answer for a plan. */
 export type PlanAnswer = components["schemas"]["PlanOut"];
@@ -69,6 +70,8 @@ export interface PlacedBox {
   origin: Vector;
   /** Size along the vehicle, across it and upwards (cm). */
   size: Vector;
+  /** How it looks in the 3D scene. */
+  form: GoodsForm;
 }
 
 /** Pieces of a line left out for one reason (CA-06). */
@@ -227,6 +230,7 @@ export function planView(answer: PlanAnswer): PlanView {
       stop: stopOf(line)?.sequence ?? null,
       origin: [placement.position.x_cm, placement.position.y_cm, placement.position.z_cm],
       size: rotatedSize(articleSize(article), placement.rotation),
+      form: goodsForm(article, placement.rotation),
     });
     loadedMass.set(line.id, (loadedMass.get(line.id) ?? 0) + article.gross_mass_kg);
     ranks.set(line.id, [...(ranks.get(line.id) ?? []), placement.loading_rank]);

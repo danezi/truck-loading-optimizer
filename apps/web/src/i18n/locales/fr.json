@@ -128,6 +128,36 @@
     "description": "{{view}} de {{vehicle}} avec {{units}} unités. Toutes les unités figurent dans la liste de chargement.",
     "interior": "Espace de chargement {{size}}"
   },
+  "scene": {
+    "title": "Vue 3D",
+    "controls": "Commandes de la vue 3D",
+    "loading": "Préparation de la vue 3D…",
+    "show": "Afficher en 3D",
+    "drawing": "Dessin",
+    "showDrawing": "Afficher le dessin de côté et de dessus",
+    "command": "Vue 3D : {{view}}",
+    "views": {
+      "overview": "Vue d’ensemble",
+      "doors": "Portes",
+      "side": "Côté gauche",
+      "top": "Dessus"
+    },
+    "turnLeft": "Tourner vers la gauche",
+    "turnRight": "Tourner vers la droite",
+    "zoomIn": "Plus près",
+    "zoomOut": "Plus loin",
+    "walls": "Parois",
+    "wallModes": {
+      "open": "Ouvertes vers vous",
+      "glass": "Transparentes",
+      "hidden": "Masquées"
+    },
+    "section": "Coupe",
+    "noSection": "Aucune",
+    "simplified": "Cabine, roues et surfaces sont simplifiées. Espace de chargement, marchandises et essieux sont à l’échelle.",
+    "spacingAssumed": "La distance entre les essieux d’un groupe n’est pas connue ; elle est dessinée comme d’habitude.",
+    "unavailable": "Cet appareil ne peut pas afficher la vue 3D."
+  },
   "panel": {
     "hideList": "Masquer la liste de chargement",
     "showList": "Afficher la liste de chargement",

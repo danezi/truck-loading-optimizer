@@ -1,0 +1,370 @@
+import { CameraControls, Environment, Lightformer } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { NeutralToneMapping, Object3D, Plane, Vector3, VSMShadowMap } from "three";
+
+import type { PlacedBox, Vector } from "../model";
+import { FIELD_OF_VIEW, placeFor, type SceneView } from "./camera";
+import { LoadModel } from "./LoadModel";
+import type { Light, Palette } from "./palette";
+import { FRAMES_MEASURED, nextQuality, type Quality } from "./quality";
+import { spotTexture } from "./textures";
+import { useDisposable } from "./useDisposable";
+import { VehicleModel, type WallMode } from "./VehicleModel";
+import { boundsOf, type VehicleParts } from "./vehicle-parts";
+
+/** Something the toolbar asks the camera to do. */
+export type CameraMove =
+  { kind: "view"; view: SceneView } | { kind: "zoom"; by: number } | { kind: "turn"; by: number };
+
+/** Props of {@link SceneContent}. */
+export interface SceneContentProps {
+  /** The vehicle. */
+  drawing: VehicleParts;
+  /** The placed units. */
+  boxes: readonly PlacedBox[];
+  /** Line whose units are highlighted, or `null`. */
+  selected: string | null;
+  /** Called with the line of a unit the user points at. */
+  onSelect: (lineId: string) => void;
+  /** How the walls are shown. */
+  walls: WallMode;
+  /** Distance of the section from the front wall (cm), or `null` for no section. */
+  sectionCm: number | null;
+  /** Colours of the theme. */
+  palette: Palette;
+}
+
+/**
+ * Vehicle and load. The group turns the vehicle frame of the plan (z up) into that of three.js
+ * (y up), so that everything inside uses the plan's own coordinates.
+ *
+ * @param props - What to show.
+ * @returns The group.
+ */
+export function SceneContent(props: SceneContentProps) {
+  const { drawing, boxes, selected, onSelect, walls, sectionCm, palette } = props;
+  // The x axis is the same in both frames.
+  const cut = useMemo(
+    () => (sectionCm === null ? null : new Plane(new Vector3(-1, 0, 0), sectionCm)),
+    [sectionCm],
+  );
+  return (
+    <group name="vehicle-frame" rotation={[-Math.PI / 2, 0, 0]}>
+      <VehicleModel {...{ drawing, walls, cut, palette }} />
+      <LoadModel {...{ boxes, selected, onSelect, cut, palette }} />
+    </group>
+  );
+}
+
+/** Props of {@link Studio}. */
+export interface StudioProps extends SceneContentProps {
+  /** Strength of the light. */
+  light: Light;
+  /** The last wish of the toolbar; every new object is carried out once. */
+  move: CameraMove;
+  /** Whether the camera jumps instead of gliding. */
+  reducedMotion: boolean;
+  /** Called when the first picture is complete. */
+  onReady: () => void;
+  /** Called when the graphics card gives up. */
+  onLost: () => void;
+  /** More content, e.g. a measurement. */
+  children?: ReactNode;
+}
+
+/**
+ * The 3D picture (SI-01): the vehicle and its load in a studio (ADR-0036). A frame is drawn only
+ * when something has changed, so a plan left open costs no battery.
+ *
+ * @param props - What to show and how.
+ * @returns The canvas; give it a parent with a size.
+ */
+export function Studio(props: StudioProps) {
+  const { drawing, boxes, walls, sectionCm, palette, light, move } = props;
+  const { reducedMotion, onReady, onLost, children } = props;
+  const [quality, setQuality] = useState<Quality>(2);
+  const bounds = useMemo(() => boundsOf(drawing), [drawing]);
+  return (
+    <Canvas
+      // Read by the benchmark.
+      data-quality={quality}
+      frameloop="demand"
+      shadows={quality > 0 ? { type: VSMShadowMap } : false}
+      dpr={quality === 0 ? 1 : [1, 2]}
+      camera={{ fov: FIELD_OF_VIEW, near: 20, far: 20_000 }}
+      gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping }}
+      onCreated={({ gl }) => {
+        gl.localClippingEnabled = true;
+        gl.domElement.addEventListener("webglcontextlost", onLost, { once: true });
+      }}
+    >
+      <SceneContent {...props} />
+      <Lights light={light} bounds={bounds} shadows={quality > 0} />
+      <Ground drawing={drawing} bounds={bounds} light={light} palette={palette} />
+      <Camera {...{ bounds, drawing, move, reducedMotion, quality }} onQuality={setQuality} />
+      {quality === 2 && (
+        <EffectComposer multisampling={4} enableNormalPass={false}>
+          <N8AO aoRadius={45} distanceFalloff={0.6} intensity={2.2} halfRes quality="medium" />
+          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        </EffectComposer>
+      )}
+      <StillShadows about={[drawing, boxes, walls, sectionCm, palette, quality]} />
+      <Ready onReady={onReady} />
+      {children}
+    </Canvas>
+  );
+}
+
+interface Bounds {
+  min: Vector;
+  max: Vector;
+}
+
+// Three large soft boxes around and above, like in a photo studio, and one sun for the shadows.
+function Lights({ light, bounds, shadows }: { light: Light; bounds: Bounds; shadows: boolean }) {
+  const { min, max } = bounds;
+  const middle = useMemo(
+    () => new Vector3((min[0] + max[0]) / 2, 60, -(min[1] + max[1]) / 2),
+    [min, max],
+  );
+  const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 60;
+  const target = useMemo(() => {
+    const object = new Object3D();
+    object.position.copy(middle);
+    return object;
+  }, [middle]);
+  return (
+    <>
+      <primitive object={target} />
+      <directionalLight
+        // The size of the shadow map cannot change later.
+        key={reach}
+        position={[middle.x + 700, middle.y + 1500, middle.z + 1000]}
+        target={target}
+        intensity={light.sun}
+        castShadow={shadows}
+        shadow-mapSize={[2048, 2048]}
+        shadow-radius={5}
+        shadow-blurSamples={12}
+        shadow-bias={-0.0006}
+        shadow-normalBias={1.2}
+      >
+        <orthographicCamera
+          attach="shadow-camera"
+          args={[-reach, reach, reach, -reach, 100, 2000 + 2 * reach]}
+        />
+      </directionalLight>
+      <Environment resolution={128} frames={1} environmentIntensity={light.sky}>
+        <Lightformer
+          intensity={1.6}
+          position={[0, 6, 0]}
+          rotation-x={Math.PI / 2}
+          scale={[14, 14, 1]}
+        />
+        <Lightformer intensity={1.1} position={[0, 1.5, 7]} scale={[14, 5, 1]} />
+        <Lightformer
+          intensity={0.9}
+          position={[7, 2, 0]}
+          rotation-y={-Math.PI / 2}
+          scale={[12, 5, 1]}
+        />
+        <Lightformer
+          intensity={0.5}
+          position={[-7, 2, 0]}
+          rotation-y={Math.PI / 2}
+          scale={[12, 5, 1]}
+        />
+        {/* What the ground throws back: without it the roof is black from below. */}
+        <Lightformer
+          intensity={0.45}
+          position={[0, -5, 0]}
+          rotation-x={-Math.PI / 2}
+          scale={[14, 14, 1]}
+        />
+        <Lightformer
+          intensity={0.5}
+          position={[0, 2, -7]}
+          rotation-y={Math.PI}
+          scale={[14, 5, 1]}
+        />
+      </Environment>
+    </>
+  );
+}
+
+// The ground is invisible but for the shadows on it: the page's own background shines through.
+function Ground({
+  drawing,
+  bounds: { min, max },
+  light,
+  palette,
+}: {
+  drawing: VehicleParts;
+  bounds: Bounds;
+  light: Light;
+  palette: Palette;
+}) {
+  const spot = useDisposable(() => spotTexture(palette), [palette]);
+  const [length, width] = [max[0] - min[0], max[1] - min[1]];
+  const center = [(min[0] + max[0]) / 2, drawing.ground, -(min[1] + max[1]) / 2] as const;
+  return (
+    <>
+      <mesh rotation-x={-Math.PI / 2} position={[...center]} receiveShadow>
+        <planeGeometry args={[length * 5, length * 5]} />
+        <shadowMaterial color={palette["scene-shadow"]} opacity={light.shadow} />
+      </mesh>
+      <mesh
+        rotation-x={-Math.PI / 2}
+        position={[center[0], center[1] + 0.6, center[2]]}
+        renderOrder={1}
+      >
+        <planeGeometry args={[length * 1.36, width * 1.9]} />
+        <meshBasicMaterial
+          map={spot}
+          transparent
+          opacity={light.shadow * 1.7}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </>
+  );
+}
+
+const LOWEST_ANGLE = Math.PI / 2 - 0.02;
+
+function Camera({
+  bounds,
+  drawing,
+  move,
+  reducedMotion,
+  quality,
+  onQuality,
+}: {
+  bounds: Bounds;
+  drawing: VehicleParts;
+  move: CameraMove;
+  reducedMotion: boolean;
+  quality: Quality;
+  onQuality: (quality: Quality) => void;
+}) {
+  const controls = useRef<CameraControls>(null);
+  const size = useThree((state) => state.size);
+  const aspect = size.width / Math.max(size.height, 1);
+  // The ready-made view in use; none once the user has turned the picture.
+  const view = useRef<SceneView | null>(null);
+  const done = useRef<CameraMove | null>(null);
+  const turning = useRef(false);
+  const resting = useRef(true);
+  const frames = useRef<number[]>([]);
+
+  useLayoutEffect(() => {
+    const camera = controls.current;
+    if (camera === null) {
+      return;
+    }
+    const first = done.current === null;
+    const asked = done.current !== move;
+    done.current = move;
+    const smooth = asked && !first && !reducedMotion;
+    if (asked && move.kind === "zoom") {
+      view.current = null;
+      void camera.dollyTo(camera.distance / move.by, smooth);
+    } else if (asked && move.kind === "turn") {
+      view.current = null;
+      void camera.rotate(move.by, 0, smooth);
+    } else {
+      if (asked && move.kind === "view") {
+        view.current = move.view;
+      }
+      if (view.current === null) {
+        return; // a new window size: what the user has set stays
+      }
+      // From the doors only the cargo space counts, not the cab behind it.
+      const box = view.current === "doors" ? cargoOf(drawing, bounds) : bounds;
+      const place = placeFor(view.current, box, aspect);
+      const [x, y, z] = place.target;
+      camera.maxDistance = place.distance * 2.5;
+      camera.normalizeRotations();
+      void camera.rotateTo(place.azimuth, place.polar, smooth);
+      void camera.dollyTo(place.distance, smooth);
+      void camera.moveTo(x, z, -y, smooth);
+    }
+  }, [move, aspect, bounds, drawing, reducedMotion]);
+
+  useFrame((_, delta) => {
+    if (!turning.current) {
+      return;
+    }
+    if (resting.current) {
+      resting.current = false; // this one counts the time nothing was drawn
+      return;
+    }
+    frames.current.push(delta);
+    const next = nextQuality(quality, frames.current);
+    if (next !== quality || frames.current.length === FRAMES_MEASURED) {
+      frames.current = [];
+    }
+    if (next !== quality) {
+      onQuality(next);
+    }
+  });
+
+  return (
+    <CameraControls
+      ref={controls}
+      makeDefault
+      minDistance={120}
+      maxPolarAngle={LOWEST_ANGLE}
+      smoothTime={0.28}
+      draggingSmoothTime={0.08}
+      onControlStart={() => {
+        turning.current = true;
+        resting.current = true;
+        frames.current = [];
+        view.current = null;
+      }}
+      onControlEnd={() => {
+        turning.current = false;
+      }}
+    />
+  );
+}
+
+function cargoOf(drawing: VehicleParts, { max }: Bounds): Bounds {
+  const floor = drawing.parts.find((part) => part.finish === "floor");
+  return { min: [0, 0, drawing.ground], max: floor ? [floor.max[0], floor.max[1], max[2]] : max };
+}
+
+// Turning the view moves no shadow: they are drawn again only when the scene itself has changed,
+// which saves a large part of every frame (NF-03).
+function StillShadows({ about }: { about: readonly unknown[] }) {
+  const get = useThree((state) => state.get);
+  useLayoutEffect(() => {
+    const { gl, invalidate } = get();
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a list of what throws the shadows
+  }, [get, ...about]);
+  return null;
+}
+
+// The first frames come before light and textures are there; the picture counts from the third.
+function Ready({ onReady }: { onReady: () => void }) {
+  const left = useRef(3);
+  const invalidate = useThree((state) => state.invalidate);
+  useFrame(() => {
+    if (left.current > 0) {
+      left.current -= 1;
+      invalidate();
+      if (left.current === 0) {
+        onReady();
+      }
+    }
+  });
+  return null;
+}

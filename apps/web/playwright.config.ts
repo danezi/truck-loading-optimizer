@@ -17,7 +17,9 @@ export default defineConfig({
   },
   // One picture per name: they are made on Linux only (e2e/visual.spec.ts).
   snapshotPathTemplate: "{testDir}/snapshots/{arg}{ext}",
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
+  // Machines without a graphics card (CI) draw the 3D view with the processor.
+  timeout: 90_000,
+  expect: { timeout: 15_000, toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,
