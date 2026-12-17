@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { renderApp } from "../test/render";
+import { healthyFetch, renderApp } from "../test/render";
 
 const offline: typeof globalThis.fetch = () => Promise.reject(new TypeError("network down"));
 
@@ -21,6 +21,20 @@ describe("app shell", () => {
     expect(status.closest("[role=status]")?.textContent).toContain("needs a connection");
     expect(screen.getByRole("heading", { level: 1, name: "Load plans" })).toBeDefined();
   });
+
+  it("never calls the server connected while a page has no connection, and the other way round", async () => {
+    let reachable = true;
+    const { queryClient } = renderApp({
+      fetch: (...request) => (reachable ? healthyFetch(...request) : offline(...request)),
+    });
+    await screen.findByText("Server connected (version 9.9.9)");
+    reachable = false;
+    void queryClient.refetchQueries({ queryKey: ["plans"] });
+    await screen.findByText("Server unavailable", {}, { timeout: 8000 });
+    reachable = true;
+    void queryClient.refetchQueries({ queryKey: ["plans"] });
+    await screen.findByText("Server connected (version 9.9.9)", {}, { timeout: 8000 });
+  }, 20_000);
 
   it("answers an unknown address with a way back", () => {
     renderApp({ path: "/nowhere" });

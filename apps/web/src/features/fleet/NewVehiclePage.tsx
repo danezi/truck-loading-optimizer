@@ -202,7 +202,8 @@ function Source({ text }: { text: string }) {
       >
         {new URL(url).hostname}
       </a>
-      {text.slice(address.index + url.length)}
+      {/* "(read 2026-12-06)" stays in one piece: the browser would break the date at a hyphen. */}
+      <span className="sm:whitespace-nowrap">{text.slice(address.index + url.length)}</span>
     </>
   );
 }
