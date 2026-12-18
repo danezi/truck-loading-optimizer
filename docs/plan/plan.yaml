@@ -1155,7 +1155,7 @@ steps:
       - Filter by stop and fragile-only work on the golden scenario (e2e)
     requirement_ids: [CF-01, CF-02, CF-03, CF-06]
     depends_on: [P1.41]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
