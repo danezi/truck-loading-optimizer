@@ -26,13 +26,15 @@ const LEVEL_TONE: Readonly<Record<LoadLevel, Tone | null>> = {
 /**
  * Compare a load with its limit, as the validator does.
  *
- * @param loadKg - The load (kg); below zero when the axle lifts off.
+ * @param loadKg - The highest load (kg); below zero when the axle lifts off.
  * @param limitKg - Its limit (kg), or `null` when unknown.
+ * @param lowestKg - The lowest load over the mass ranges (kg), when known: lift-off is judged on
+ *   it, as the validator does.
  * @returns `lifted` below zero, `unknown` without a limit, `over` above it, `near` from 95 %, else
  *   `ok`.
  */
-export function loadLevel(loadKg: number, limitKg: number | null): LoadLevel {
-  if (loadKg < -TOLERANCE_KG) {
+export function loadLevel(loadKg: number, limitKg: number | null, lowestKg = loadKg): LoadLevel {
+  if (Math.min(loadKg, lowestKg) < -TOLERANCE_KG) {
     return "lifted";
   }
   if (limitKg === null) {
@@ -58,6 +60,10 @@ export interface LoadGaugeProps {
   detail: string;
   /** Says in words how the load stands to its limit; shown unless the level is `ok`. */
   levelText: Readonly<Record<LoadLevel, string>>;
+  /** The lowest load (kg), for lift-off; the load itself when not given. */
+  lowestKg?: number;
+  /** Only label, value and bar: the detail stays in the meter's text for screen readers. */
+  compact?: boolean;
 }
 
 /**
@@ -68,9 +74,9 @@ export interface LoadGaugeProps {
  * @returns The gauge.
  */
 export function LoadGauge(props: LoadGaugeProps) {
-  const { label, loadKg, limitKg, valueText, detail, levelText } = props;
+  const { label, loadKg, limitKg, valueText, detail, levelText, lowestKg, compact = false } = props;
   const id = useId();
-  const level = loadLevel(loadKg, limitKg);
+  const level = loadLevel(loadKg, limitKg, lowestKg);
   const tone = LEVEL_TONE[level];
   const Icon = tone === null ? null : TONES[tone].icon;
   const share = limitKg ? loadKg / limitKg : 0;
@@ -106,7 +112,7 @@ export function LoadGauge(props: LoadGaugeProps) {
           style={{ left: `${String(100 / SCALE_END)}%` }}
         />
       </div>
-      <p className="text-muted-foreground">{detail}</p>
+      {!compact && <p className="text-muted-foreground">{detail}</p>}
       {tone !== null && Icon !== null && (
         <p className={cn("flex items-center gap-1.5 font-medium", TONES[tone].text)}>
           <Icon aria-hidden="true" className="size-4 shrink-0" />

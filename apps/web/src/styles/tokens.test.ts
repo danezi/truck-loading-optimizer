@@ -79,6 +79,15 @@ describe.each([
     expect(contrast(tokens, stop, "surface")).toBeGreaterThanOrEqual(3);
   });
 
+  it("orders the heat scale by lightness, so that it reads without hue (SI-04)", () => {
+    const lightness = ["heat-1", "heat-2", "heat-3", "heat-4"].map((name) =>
+      Number(/^oklch\(([\d.]+)/.exec(tokens[name] ?? "")?.[1]),
+    );
+    lightness.slice(1).forEach((value, i) => {
+      expect(value).toBeLessThanOrEqual((lightness[i] ?? 0) - 0.08);
+    });
+  });
+
   it("keeps the hover fill, secondary text on muted, control borders and focus ring readable", () => {
     expect(contrast(tokens, "primary-foreground", "primary-hover")).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tokens, "danger-foreground", "danger-hover")).toBeGreaterThanOrEqual(4.5);

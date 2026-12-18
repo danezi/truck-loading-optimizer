@@ -55,6 +55,21 @@ for (const theme of ["light", "dark"] as const) {
       await expect(picture).toHaveScreenshot(`scene-section-${theme}.png`);
     });
 
+    // Colours by load versus capacity, with their legend over the picture (SI-04).
+    test("colour mode", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await openPlan(page);
+      await pictureReady(page);
+      await page.getByRole("button", { name: "Display" }).click();
+      await page.getByRole("combobox", { name: "Colours" }).selectOption("capacity");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("region", { name: "Load vs. capacity" })).toBeVisible();
+      await expect(page.getByRole("img", { name: /^3D view of/ })).toHaveScreenshot(
+        `scene-capacity-${theme}.png`,
+      );
+    });
+
     // A loading step: the card in the inspector, the step's unit outlined, the next one as a ghost.
     test("loading step", async ({ page }) => {
       test.setTimeout(180_000);

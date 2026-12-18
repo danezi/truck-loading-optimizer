@@ -483,6 +483,37 @@
         "title": "BoxShape",
         "type": "object"
       },
+      "CapacityOut": {
+        "description": "The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).\n\nAttributes:\n    load_n: Static load on top times the vertical dynamic factor (N).\n    limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the\n        unit; ``None`` when it cannot be determined.\n    nothing_on_top: Whether nothing may rest on the unit.",
+        "properties": {
+          "limit_n": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit N"
+          },
+          "load_n": {
+            "title": "Load N",
+            "type": "number"
+          },
+          "nothing_on_top": {
+            "title": "Nothing On Top",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "load_n",
+          "limit_n",
+          "nothing_on_top"
+        ],
+        "title": "CapacityOut",
+        "type": "object"
+      },
       "CatalogEntry": {
         "additionalProperties": false,
         "description": "A standard model or rental category with every catalogue field listed once.",
@@ -4258,6 +4289,48 @@
         "title": "Stacking",
         "type": "object"
       },
+      "StepAxleOut": {
+        "description": "An axle load at a loading step, with the lowest load for lift-off (SI-05, RE-01).\n\n``load_kg`` is the highest load over the mass ranges, as for the full load; ``lowest_kg`` the\nlowest, as the validator's lift-off check takes it. Below zero the support lifts off.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limit_kg": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Kg"
+          },
+          "load_kg": {
+            "title": "Load Kg",
+            "type": "number"
+          },
+          "lowest_kg": {
+            "title": "Lowest Kg",
+            "type": "number"
+          },
+          "tractor": {
+            "title": "Tractor",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tractor",
+          "label",
+          "load_kg",
+          "limit_kg",
+          "lowest_kg"
+        ],
+        "title": "StepAxleOut",
+        "type": "object"
+      },
       "StepHintOut": {
         "description": "A securing measure for a void next to the step's unit (AR-03, RP-04).\n\nAttributes:\n    kind: The proposed measure.\n    size_cm: Width of the void (cm).\n    direction: Side of the unit where the void lies.\n    wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right\n        wall``), or ``None`` when another unit bounds it.\n    other_rank: The step of the unit on the other side, or ``None`` for a wall.",
         "properties": {
@@ -4310,9 +4383,45 @@
         "title": "StepHintOut",
         "type": "object"
       },
-      "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.",
+      "StepLoadOut": {
+        "description": "The load on board once the step's unit is in, from the validator (SI-05, RE-01, RE-02).\n\nAttributes:\n    mass_kg: Total high mass of the units loaded so far (kg).\n    centre_of_gravity: Their centre of gravity with high masses, in the vehicle frame (cm).\n    axles: The highest and lowest load on every support against its limit, as the\n        validator's axle check judges them; empty without axle data or rule set. A load\n        beyond its limit while loading is not a plan finding: the check judges the full load\n        and the load after each stop.",
         "properties": {
+          "axles": {
+            "items": {
+              "$ref": "#/components/schemas/StepAxleOut"
+            },
+            "title": "Axles",
+            "type": "array"
+          },
+          "centre_of_gravity": {
+            "$ref": "#/components/schemas/Point3"
+          },
+          "mass_kg": {
+            "title": "Mass Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mass_kg",
+          "centre_of_gravity",
+          "axles"
+        ],
+        "title": "StepLoadOut",
+        "type": "object"
+      },
+      "StepOut": {
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.",
+        "properties": {
+          "capacity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapacityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "estimated": {
             "title": "Estimated",
             "type": "boolean"
@@ -4337,6 +4446,9 @@
             },
             "title": "Later Hints",
             "type": "array"
+          },
+          "load": {
+            "$ref": "#/components/schemas/StepLoadOut"
           },
           "on_floor": {
             "title": "On Floor",
@@ -4366,7 +4478,9 @@
           "estimated",
           "hints",
           "later_hints",
-          "findings"
+          "findings",
+          "load",
+          "capacity"
         ],
         "title": "StepOut",
         "type": "object"

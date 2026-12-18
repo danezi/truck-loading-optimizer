@@ -4,6 +4,7 @@
  *
  * - the edges of every unit and a small bevel that catches the light,
  * - the number of its stop on its colour on every visible face,
+ * - the colour of a colour mode over the surface (SI-04),
  * - units that are not selected in quiet grey,
  * - the cut face where the section plane goes through a unit.
  *
@@ -24,6 +25,12 @@ import type { Palette } from "./palette";
 /** Name of the instance attribute: cell of the stop number (-1 for none), quiet (1), standing (1). */
 export const TAG = "aTag";
 
+/** Name of the instance attribute: colour of the colour mode (linear RGB) and its strength. */
+export const TINT = "aTint";
+
+/** How much of the surface a colour mode covers: a little texture keeps the goods recognisable. */
+export const TINT_STRENGTH = 0.7;
+
 const SURFACE: Readonly<Record<Look, { roughness: number; metalness: number }>> = {
   carton: { roughness: 0.88, metalness: 0 },
   crate: { roughness: 0.85, metalness: 0 },
@@ -35,7 +42,9 @@ const SURFACE: Readonly<Record<Look, { roughness: number; metalness: number }>> 
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec3 ${TAG};
+attribute vec4 ${TINT};
 varying vec3 vTag;
+varying vec4 vTint;
 varying vec3 vAt;
 varying vec3 vHalf;
 varying vec3 vFace;
@@ -48,6 +57,7 @@ vHalf = 0.5 * vec3(
 vAt = position * 2.0 * vHalf;
 vFace = normal;
 vTag = ${TAG};
+vTint = ${TINT};
 `;
 
 const FRAGMENT_HEAD = /* glsl */ `
@@ -58,6 +68,7 @@ uniform vec3 uQuiet;
 uniform vec3 uCut;
 uniform mat3 normalMatrix;
 varying vec3 vTag;
+varying vec4 vTint;
 varying vec3 vAt;
 varying vec3 vHalf;
 varying vec3 vFace;
@@ -134,7 +145,9 @@ vec4 label = labelHere(face);
 {
   float soft = max(fwidth(face.edge), 0.001);
   float line = 1.0 - smoothstep(0.35, 0.35 + soft * 1.4, face.edge);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vTint.rgb, vTint.a);
+  // Flat colours merge neighbours: their edges are drawn darker.
+  diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * (vTint.a > 0.0 ? 0.8 : 0.55));
   diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.8);
   label.a *= 1.0 - 0.4 * vTag.y;
   diffuseColor.rgb *= 1.0 - label.a;

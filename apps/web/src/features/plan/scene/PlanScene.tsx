@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { components } from "../../../api/schema";
 import { usePreferences } from "../../../app/context";
 import { useMediaQuery } from "../../../app/media";
-import type { PlacedBox } from "../model";
-import { lightFor, readPalette } from "./palette";
+import type { PlacedBox, Vector } from "../model";
+import { lightFor, readPalette, type SceneToken } from "./palette";
 import { Studio, type CameraMove } from "./Studio";
 import { vehicleParts } from "./vehicle-parts";
 import type { WallMode } from "./VehicleModel";
@@ -39,6 +39,12 @@ export interface PlanSceneProps {
   entering: boolean;
   /** How long that takes (ms); 0 for no motion. */
   motionMs: number;
+  /** Centre of gravity of the load on board (cm), or `null` to hide it (SI-05). */
+  centre: Vector | null;
+  /** Colour of every unit in a colour mode, or `null` for the natural look (SI-04). */
+  tints: ReadonlyMap<string, SceneToken> | null;
+  /** Whether the stop numbers are drawn on the goods. */
+  stopLabels: boolean;
 }
 
 /**

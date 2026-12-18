@@ -90,17 +90,26 @@ function PlanScreen({ planId }: { planId: string }) {
       }
       details={
         step !== null && view.simulation !== null ? (
-          <div className="grid gap-4">
-            <StepCard
-              simulation={view.simulation}
-              step={step}
-              playing={state.playing}
-              className="shadow-none"
-            />
-            <PlanDetails view={view} line={line} hint={false} />
-          </div>
+          <PlanDetails
+            view={view}
+            line={line}
+            hint={false}
+            step={step}
+            card={
+              <StepCard
+                simulation={view.simulation}
+                step={step}
+                playing={state.playing}
+                className="shadow-none"
+              />
+            }
+          />
         ) : (
-          <PlanDetails view={view} line={line} />
+          <PlanDetails
+            view={view}
+            line={line}
+            fullLoad={view.simulation?.steps.at(-1)?.load ?? null}
+          />
         )
       }
     >

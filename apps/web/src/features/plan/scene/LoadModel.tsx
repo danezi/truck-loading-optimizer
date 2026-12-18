@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import {
+  Color,
   DoubleSide,
   FrontSide,
   InstancedBufferAttribute,
@@ -30,9 +31,9 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import type { PlacedBox } from "../model";
 import { edgePoints, unitBox, unitCylinder, unitPallet } from "./geometry";
 import { bodyOf, LOOKS, type Look } from "./goods";
-import { goodsMaterial, TAG } from "./goods-material";
+import { goodsMaterial, TAG, TINT, TINT_STRENGTH } from "./goods-material";
 import { arrivalShift } from "./motion";
-import { labelGrid, type Palette } from "./palette";
+import { labelGrid, type Palette, type SceneToken } from "./palette";
 import { goodsTexture, labelTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
 
@@ -56,6 +57,10 @@ export interface LoadModelProps {
   current?: PlacedBox | null;
   /** The unit of the next step, shown as a ghost, or `null`. */
   ghost?: PlacedBox | null;
+  /** Colour of every unit in a colour mode (SI-04), or `null` for the natural look. */
+  tints?: ReadonlyMap<string, SceneToken> | null;
+  /** Whether the stop numbers are drawn on the goods; off in modes they would contradict. */
+  stopLabels?: boolean;
 }
 
 /** A unit moving into place. */
@@ -77,6 +82,7 @@ export interface Arrival {
 export function LoadModel(props: LoadModelProps) {
   const { boxes, selected, onSelect, cut, palette } = props;
   const { arriving = null, current = null, ghost = null, all = boxes } = props;
+  const { tints = null, stopLabels = true } = props;
   // From the whole load: stepping must not draw the labels again or compile new materials.
   const stops = useMemo(
     () =>
@@ -108,7 +114,7 @@ export function LoadModel(props: LoadModelProps) {
           // Another number of units needs another buffer.
           key={`${group.look} ${String(group.round)} ${String(group.boxes.length)}`}
           {...group}
-          {...{ labels, stops, selected, onSelect, cut, palette, arriving }}
+          {...{ labels, stops, selected, onSelect, cut, palette, arriving, tints, stopLabels }}
         />
       ))}
       {pallets.length > 0 && (
@@ -184,6 +190,7 @@ function usePointer(
 
 function Units(props: UnitsProps) {
   const { look, round, boxes, labels, stops, selected, onSelect, cut, palette } = props;
+  const { tints = null, stopLabels = true } = props;
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useDisposable(() => (round ? unitCylinder() : unitBox()), [round]);
   const map = useDisposable(() => goodsTexture(look, palette), [look, palette]);
@@ -197,12 +204,24 @@ function Units(props: UnitsProps) {
   useArrival(mesh, boxes, props.arriving ?? null, bodyMatrix);
   useLayoutEffect(() => {
     const tags = boxes.flatMap((box) => [
-      box.stop === null ? -1 : stops.indexOf(box.stop),
+      box.stop === null || !stopLabels ? -1 : stops.indexOf(box.stop),
       selected !== null && box.lineId !== selected ? 1 : 0,
       box.form.axis === 2 ? 1 : 0,
     ]);
     geometry.setAttribute(TAG, new InstancedBufferAttribute(new Float32Array(tags), 3));
-  }, [geometry, boxes, stops, selected]);
+  }, [geometry, boxes, stops, selected, stopLabels]);
+  useLayoutEffect(() => {
+    const colour = new Color();
+    const values = boxes.flatMap((box) => {
+      const token = tints?.get(box.id);
+      if (token === undefined) {
+        return [0, 0, 0, 0];
+      }
+      colour.set(palette[token]);
+      return [colour.r, colour.g, colour.b, TINT_STRENGTH];
+    });
+    geometry.setAttribute(TINT, new InstancedBufferAttribute(new Float32Array(values), 4));
+  }, [geometry, boxes, tints, palette]);
   const pointer = usePointer(boxes, cut, onSelect);
   return (
     <instancedMesh

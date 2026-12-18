@@ -708,3 +708,53 @@ def test_estimated_units_are_flagged_on_their_steps() -> None:
         article = checked.plan.unit(unit_id).article
         assert DataSource.ESTIMATED in (article.mass_source, article.dimensions_source)
     assert flagged <= estimated_units(checked.plan)
+
+
+@pytest.mark.req("SI-05", "RE-01", "RE-02")
+def test_the_last_step_shows_the_full_load_figures_of_the_top_bar() -> None:
+    from tlo_api.figures import plan_figures
+    from tlo_api.instructions import loading_instructions
+
+    checked = reference()
+    shown = loading_instructions(checked)
+    assert shown is not None
+    figures = plan_figures(checked)
+    last = shown.steps[-1].load
+    assert figures.axles  # the reference truck has axle data: the test is not vacuous
+    assert last.mass_kg == figures.mass_kg
+    assert [(a.tractor, a.label, a.load_kg, a.limit_kg) for a in last.axles] == [
+        (a.tractor, a.label, a.load_kg, a.limit_kg) for a in figures.axles]  # fmt: skip
+    assert all(a.lowest_kg <= a.load_kg for s in shown.steps for a in s.load.axles)
+    masses = [s.load.mass_kg for s in shown.steps]
+    assert masses == sorted(masses)  # loading only adds mass
+    # Every step's centre of gravity lies inside the cargo space.
+    interior = checked.plan.vehicle.interior.as_tuple()
+    for step in shown.steps:
+        assert all(0 <= c <= size for c, size in zip(step.load.centre_of_gravity.as_tuple(),
+                                                       interior, strict=True))  # fmt: skip
+
+
+@pytest.mark.req("SI-04", "EM-03")
+def test_each_step_carries_the_validator_load_against_capacity() -> None:
+    from tlo_api.instructions import loading_instructions
+    from tlo_api.planning import reference as reference_tables
+    from tlo_validator.loads import load_capacities
+
+    checked = reference()
+    shown = loading_instructions(checked)
+    assert shown is not None
+    assert checked.rules is not None
+    expected = {
+        c.unit_id: c
+        for c in load_capacities(checked.plan, checked.rules, reference_tables().compatibility)
+    }
+    assert any(s.capacity is not None and s.capacity.load_n > 0 for s in shown.steps)
+    for step in shown.steps:
+        found = expected[step.unit_id]
+        assert step.capacity is not None
+        assert (step.capacity.load_n, step.capacity.limit_n, step.capacity.nothing_on_top) == (
+            found.design_n, found.limit_n, found.nothing_on_top)  # fmt: skip
+    # Without a rule set the limits are unknown: no capacities and no axle figures.
+    blind = loading_instructions(dataclasses.replace(checked, rules=None))
+    assert blind is not None
+    assert all(s.capacity is None and s.load.axles == [] for s in blind.steps)

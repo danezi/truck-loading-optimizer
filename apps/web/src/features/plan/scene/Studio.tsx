@@ -7,8 +7,9 @@ import { NeutralToneMapping, Object3D, Plane, Vector3, VSMShadowMap } from "thre
 
 import type { PlacedBox, Vector } from "../model";
 import { FIELD_OF_VIEW, placeFor, type SceneView } from "./camera";
+import { CentreOfGravity } from "./CentreOfGravity";
 import { LoadModel } from "./LoadModel";
-import type { Light, Palette } from "./palette";
+import type { Light, Palette, SceneToken } from "./palette";
 import { FRAMES_MEASURED, nextQuality, type Quality } from "./quality";
 import { poolTexture, spotTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
@@ -47,6 +48,12 @@ export interface SceneContentProps {
   entering?: boolean;
   /** How long that takes (ms); 0 when the user prefers reduced motion. */
   motionMs?: number;
+  /** Centre of gravity of the load on board (cm), or `null` to hide it (SI-05). */
+  centre?: Vector | null;
+  /** Colour of every unit in a colour mode, or `null` for the natural look (SI-04). */
+  tints?: ReadonlyMap<string, SceneToken> | null;
+  /** Whether the stop numbers are drawn on the goods. */
+  stopLabels?: boolean;
 }
 
 /**
@@ -59,6 +66,7 @@ export interface SceneContentProps {
 export function SceneContent(props: SceneContentProps) {
   const { drawing, boxes, selected, onSelect, walls, sectionCm, palette } = props;
   const { stepIndex = null, entering = false, motionMs = 0 } = props;
+  const { centre = null, tints = null, stopLabels = true } = props;
   // One plane for all sections: moving it changes no material, so nothing is compiled again. The x
   // axis is the same in both frames.
   const [plane] = useState(() => new Plane(TO_FRONT, 0));
@@ -84,8 +92,9 @@ export function SceneContent(props: SceneContentProps) {
       <LoadModel
         boxes={shown}
         all={boxes}
-        {...{ selected, onSelect, cut, palette, arriving, current, ghost }}
+        {...{ selected, onSelect, cut, palette, arriving, current, ghost, tints, stopLabels }}
       />
+      {centre !== null && <CentreOfGravity at={centre} palette={palette} />}
     </group>
   );
 }

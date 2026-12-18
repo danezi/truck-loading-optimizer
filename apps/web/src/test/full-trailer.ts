@@ -73,6 +73,13 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
       hints: [],
       later_hints: [],
       findings: [],
+      // Figures of a test only: the server computes them (ADR-0041).
+      load: {
+        mass_kg: p.loading_rank * 400,
+        centre_of_gravity: { x_cm: p.position.x_cm / 2, y_cm: 122, z_cm: 60 },
+        axles: answer.figures.axles.map((axle) => ({ ...axle, lowest_kg: axle.load_kg * 0.9 })),
+      },
+      capacity: { load_n: 0, limit_n: 5000, nothing_on_top: false },
     })),
   };
   answer.figures.units_loaded = answer.figures.units_total = count;

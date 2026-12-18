@@ -215,3 +215,34 @@ export function poolTexture(): DataTexture {
   result.needsUpdate = true;
   return result;
 }
+
+/** Side of the centre-of-gravity symbol's texture (px). */
+const COG_PX = 128;
+
+/**
+ * The centre-of-gravity symbol: a disc in quarters of two colours, as on drawings and in load
+ * securing guides, with a rim, so that it reads on light and dark goods alike.
+ *
+ * @param palette - Colours of the theme (`scene-cog` and `scene-ground`).
+ * @returns The texture; dispose it when it is no longer used.
+ */
+export function cogTexture(palette: Palette): CanvasTexture {
+  return texture(COG_PX, COG_PX, (context) => {
+    const middle = COG_PX / 2;
+    const radius = middle - 6;
+    const quarter = Math.PI / 2;
+    for (let i = 0; i < 4; i += 1) {
+      context.beginPath();
+      context.moveTo(middle, middle);
+      context.arc(middle, middle, radius, i * quarter, (i + 1) * quarter);
+      context.closePath();
+      context.fillStyle = i % 2 === 0 ? palette["scene-cog"] : palette["scene-ground"];
+      context.fill();
+    }
+    context.beginPath();
+    context.arc(middle, middle, radius, 0, 2 * Math.PI);
+    context.lineWidth = 8;
+    context.strokeStyle = palette["scene-cog"];
+    context.stroke();
+  });
+}

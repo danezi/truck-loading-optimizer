@@ -118,7 +118,18 @@
     "tractor": "Zugmaschine: {{label}}",
     "findings": "Befunde",
     "noFindings": "Die Prüfung hat nichts gefunden.",
-    "more": "Einzelheiten der Prüfung"
+    "more": "Einzelheiten der Prüfung",
+    "axlesAtStep": "Achsen nach Schritt {{rank}}",
+    "onBoard": "Ladung an Bord",
+    "centre": "Schwerpunkt der Ladung",
+    "centreAt": "{{x}} von der Stirnwand, {{y}} von der linken Wand, {{z}} über dem Boden",
+    "duringLoading": "Während des Beladens dienen diese Werte zur Information. Die Prüfung bewertet die volle Ladung und die Ladung nach jedem Stopp.",
+    "stepBeyond": "In diesem Schritt liegt eine Achse über ihrer Grenze oder hebt ab. Bewegen Sie das Fahrzeug in diesem Zustand nicht: Die Achs-, Reifen- und Sattelkupplungsgrenzen des Herstellers gelten auch im Stand. Lassen Sie die Ladereihenfolge von einer geschulten Person prüfen.",
+    "coupled": "Bei einem Sattelauflieger gelten diese Werte für den an die Zugmaschine gekuppelten Zustand. Wird er abgekuppelt beladen, nutzen Sie seine Stützbeine und einen Aufliegerbock.",
+    "loadOnIt": "Last auf dieser Einheit",
+    "loadShare": "{{share}} ihrer Grenze, bei voller Ladung",
+    "loadNothingOnTop": "Nichts darf darauf liegen",
+    "loadUnknown": "Grenze unbekannt"
   },
   "view": {
     "side": "Seitenansicht",
@@ -162,7 +173,8 @@
     "selectedCut": "Das gewählte Teil liegt hinter dem Schnitt.",
     "showAll": "Alles zeigen",
     "failed": "Die 3D-Ansicht wurde beendet. Die Zeichnung zeigt denselben Plan.",
-    "retry": "3D-Ansicht erneut versuchen"
+    "retry": "3D-Ansicht erneut versuchen",
+    "centre": "Schwerpunkt der Ladung"
   },
   "panel": {
     "hideList": "Ladeliste ausblenden",
@@ -792,5 +804,48 @@
     "notice": "Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung.",
     "followShort": "Kamera folgt",
     "size": "{{size}} · {{mass}}"
+  },
+  "colours": {
+    "mode": "Farben",
+    "capacityRefused": "Last gegenüber Tragfähigkeit wird nur für Pläne gezeigt, die die Prüfung bestanden haben.",
+    "capacityNote": "Last auf jeder Einheit bei voller Ladung, mit dynamischem Faktor, gegenüber der Grenze, die die Prüfung anwendet (angegeben oder geschätzt).",
+    "unitsOne": "{{count}} Einheit",
+    "unitsMany": "{{count}} Einheiten",
+    "modes": {
+      "packaging": "Verpackung",
+      "stop": "Nach Stopp",
+      "type": "Nach Warenart",
+      "fragility": "Nach Zerbrechlichkeit",
+      "capacity": "Last gegenüber Tragfähigkeit"
+    },
+    "stop": {
+      "none": "Ohne Stopp",
+      "number": "Stopp {{number}}"
+    },
+    "type": {
+      "box": "Kisten und Kartons",
+      "crate": "Holzkisten",
+      "pallet": "Paletten",
+      "round": "Rollen, Fässer und Zylinder",
+      "bag": "Säcke",
+      "other": "Maschinen, IBC, Rollcontainer, Langgut"
+    },
+    "capacity": {
+      "light": "Bis {{high}} der Grenze",
+      "medium": "{{low}} bis {{high}} der Grenze",
+      "heavy": "{{low}} bis {{high}} der Grenze",
+      "over": "Über der Grenze",
+      "nothingOnTop": "Nichts darf darauf liegen",
+      "unknown": "Grenze unbekannt"
+    },
+    "fragilityUnknown": "Nicht angegeben: wie zerbrechlich behandelt (begrenzte Last obenauf)",
+    "hide": "Legende ausblenden",
+    "show": "Legende einblenden",
+    "legend": {
+      "stop": "Stopp",
+      "type": "Warenart",
+      "fragility": "Zerbrechlichkeit",
+      "capacity": "Last/Tragfähigkeit"
+    }
   }
 }

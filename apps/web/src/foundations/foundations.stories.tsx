@@ -64,6 +64,28 @@ export const Colours: Story = {
           </Sample>
         ))}
       </Group>
+      {[
+        [
+          "Delivery stops (always with their number)",
+          ["stop-1", "stop-2", "stop-3", "stop-4", "stop-5", "stop-6", "stop-none"],
+        ],
+        [
+          "Ordered classes: fragility, load versus capacity",
+          ["heat-1", "heat-2", "heat-3", "heat-4"],
+        ],
+        ["Types of goods", ["type-1", "type-2", "type-3", "type-4", "type-5", "type-6"]],
+      ].map(([title, names]) => (
+        <Group key={String(title)} title={String(title)}>
+          {(names as string[]).map((name) => (
+            <Sample key={name} name={name}>
+              <div
+                className="h-16 rounded-md border border-border"
+                style={{ backgroundColor: `var(--${name})` }}
+              />
+            </Sample>
+          ))}
+        </Group>
+      ))}
       <Group title="Text">
         <p>foreground: main text</p>
         <p className="text-muted-foreground">muted-foreground: secondary text</p>

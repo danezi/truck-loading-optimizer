@@ -18,14 +18,19 @@ from typing import Final, Literal
 
 from pydantic import BaseModel
 from tlo_domain.article import DataSource
+from tlo_domain.geometry import Point3
 from tlo_domain.plan import LoadPlan, ViolationCode
+from tlo_validator.axles import loading_progress
 from tlo_validator.geometry import TOLERANCE_CM
+from tlo_validator.loads import LoadCapacity, load_capacities
 from tlo_validator.securing import Direction, Hint, HintKind
 
-from tlo_api.planning import Checked, PlanStatus
+from tlo_api.figures import AxleFigure, plan_figures
+from tlo_api.planning import Checked, PlanStatus, reference
 
-__all__ = ["Corners", "InstructionsOut", "StepHintOut", "StepOut", "Wall", "estimated_units",
-           "hint_key", "loading_instructions", "support_ranks"]  # fmt: skip
+__all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepAxleOut", "StepHintOut",
+           "StepLoadOut", "StepOut", "Wall", "estimated_units", "hint_key",
+           "loading_instructions", "step_loads", "support_ranks"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -62,6 +67,48 @@ class StepHintOut(BaseModel):
     other_rank: int | None
 
 
+class StepAxleOut(AxleFigure):
+    """An axle load at a loading step, with the lowest load for lift-off (SI-05, RE-01).
+
+    ``load_kg`` is the highest load over the mass ranges, as for the full load; ``lowest_kg`` the
+    lowest, as the validator's lift-off check takes it. Below zero the support lifts off.
+    """
+
+    lowest_kg: float
+
+
+class StepLoadOut(BaseModel):
+    """The load on board once the step's unit is in, from the validator (SI-05, RE-01, RE-02).
+
+    Attributes:
+        mass_kg: Total high mass of the units loaded so far (kg).
+        centre_of_gravity: Their centre of gravity with high masses, in the vehicle frame (cm).
+        axles: The highest and lowest load on every support against its limit, as the
+            validator's axle check judges them; empty without axle data or rule set. A load
+            beyond its limit while loading is not a plan finding: the check judges the full load
+            and the load after each stop.
+    """
+
+    mass_kg: float
+    centre_of_gravity: Point3
+    axles: list[StepAxleOut]
+
+
+class CapacityOut(BaseModel):
+    """The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).
+
+    Attributes:
+        load_n: Static load on top times the vertical dynamic factor (N).
+        limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the
+            unit; ``None`` when it cannot be determined.
+        nothing_on_top: Whether nothing may rest on the unit.
+    """
+
+    load_n: float
+    limit_n: float | None
+    nothing_on_top: bool
+
+
 class StepOut(BaseModel):
     """One loading step (SI-03).
 
@@ -76,6 +123,9 @@ class StepOut(BaseModel):
         later_hints: Steps at which a void next to this unit is filled.
         findings: Indices into the plan answer's ``validation`` of the findings that name this
             unit, without the void findings already given as hints.
+        load: Mass, centre of gravity and axle loads once this unit is in (SI-05).
+        capacity: Load on this unit against its limit with the full load (SI-04); ``None``
+            without a rule set.
     """
 
     rank: int
@@ -86,6 +136,8 @@ class StepOut(BaseModel):
     hints: list[StepHintOut]
     later_hints: list[int]
     findings: list[int]
+    load: StepLoadOut
+    capacity: CapacityOut | None
 
 
 class InstructionsOut(BaseModel):
@@ -198,13 +250,19 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
             kind=hint.kind, size_cm=gap.size_cm, direction=direction, wall=wall,
             other_rank=other))  # fmt: skip
     below = {p.unit_id: support_ranks(p.unit_id, boxes, rank) for p in sequence}
+    loads = step_loads(checked)
+    capacities: dict[str, LoadCapacity] = {}
+    if checked.rules is not None:
+        found = load_capacities(plan, checked.rules, reference().compatibility)
+        capacities = {c.unit_id: c for c in found}
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
                 estimated=p.unit_id in estimated, hints=hints.get(p.unit_id, []),
                 later_hints=sorted(set(later.get(p.unit_id, []))),
-                findings=findings.get(p.unit_id, []))
-        for p in sequence
+                findings=findings.get(p.unit_id, []), load=load,
+                capacity=_capacity(capacities.get(p.unit_id)))
+        for p, load in zip(sequence, loads, strict=True)
     ]  # fmt: skip
     unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)
     rules = checked.rules
@@ -212,6 +270,50 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     checked_voids = rules is not None and limit is not None and not unchecked
     return InstructionsOut(steps=steps, voids_checked=checked_voids,
                            max_gap_cm=limit.value if limit is not None else None)  # fmt: skip
+
+
+def step_loads(checked: Checked) -> list[StepLoadOut]:
+    """Mass, centre of gravity and axle loads after each loading step (SI-05, RE-01, RE-02).
+
+    The figures are the validator's (:func:`tlo_validator.axles.loading_progress`): the browser
+    never computes a load (ADR-0037). The last step gives the full load's figures. A plan
+    checked without a rule set has no axle figures: their limits would be unknown.
+
+    Args:
+        checked: The checked plan.
+
+    Returns:
+        One entry per placed unit, in loading order.
+    """
+    progress = loading_progress(checked.plan, checked.rules)
+    result = [
+        StepLoadOut(mass_kg=s.mass_kg, centre_of_gravity=_point(s.centre_of_gravity_cm),
+                    axles=[StepAxleOut(tractor=a.tractor, label=a.label, load_kg=a.load_kg,
+                                       limit_kg=a.limit_kg, lowest_kg=low)
+                           for a, low in zip(s.supports, s.lowest_kg, strict=True)])
+        for s in progress
+    ]  # fmt: skip
+    if result:
+        # The last step is the full load: the very figures of the top bar, not a sum rounded
+        # in another order (a 4,500.000001 kg would show 4,501 kg there).
+        full = plan_figures(checked)
+        last = result[-1]
+        last.mass_kg = full.mass_kg
+        for axle, figure in zip(last.axles, full.axles, strict=True):
+            axle.load_kg = figure.load_kg
+    return result
+
+
+def _point(xyz: tuple[float, float, float]) -> Point3:
+    x, y, z = xyz
+    return Point3(x_cm=x, y_cm=y, z_cm=z)
+
+
+def _capacity(found: LoadCapacity | None) -> CapacityOut | None:
+    if found is None:
+        return None
+    return CapacityOut(load_n=found.design_n, limit_n=found.limit_n,
+                       nothing_on_top=found.nothing_on_top)  # fmt: skip
 
 
 def _wall(name: str) -> Wall:

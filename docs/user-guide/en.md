@@ -19,6 +19,19 @@ For each step, the details panel says:
 
 The movement is only an illustration: only the final position is part of the plan.
 
+## Axle loads, centre of gravity and colours
+
+During the steps, the details panel shows the axle loads, the load on board and the centre of
+gravity of the load after the current step. In the 3D view a quartered disc marks the centre of
+gravity, with a dashed line down to the floor. While loading, these figures are for information:
+the check judges the full load and the load left after each stop. If an axle is beyond its limit
+or lifts off at a step, the panel says so: do not move the vehicle in that state and have the
+loading order checked. For a semi-trailer the figures assume it is coupled to its tractor.
+
+Under **Display → Colours** you can colour the goods by stop, by type of goods, by fragility, or by
+load versus capacity: how much each unit carries with the full load, against the limit the check
+applies. A legend explains every colour with an icon and a text.
+
 ## What TLO will do for you
 
 - **Planners:** compute a safe and legal plan for a vehicle and a list of shipments, with axle

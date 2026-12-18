@@ -976,6 +976,24 @@ export interface components {
       size: components["schemas"]["Dimensions"];
     };
     /**
+     * CapacityOut
+     * @description The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).
+     *
+     *     Attributes:
+     *         load_n: Static load on top times the vertical dynamic factor (N).
+     *         limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the
+     *             unit; ``None`` when it cannot be determined.
+     *         nothing_on_top: Whether nothing may rest on the unit.
+     */
+    CapacityOut: {
+      /** Limit N */
+      limit_n: number | null;
+      /** Load N */
+      load_n: number;
+      /** Nothing On Top */
+      nothing_on_top: boolean;
+    };
+    /**
      * CatalogEntry
      * @description A standard model or rental category with every catalogue field listed once.
      */
@@ -2729,6 +2747,25 @@ export interface components {
       nothing_on_top?: boolean | null;
     };
     /**
+     * StepAxleOut
+     * @description An axle load at a loading step, with the lowest load for lift-off (SI-05, RE-01).
+     *
+     *     ``load_kg`` is the highest load over the mass ranges, as for the full load; ``lowest_kg`` the
+     *     lowest, as the validator's lift-off check takes it. Below zero the support lifts off.
+     */
+    StepAxleOut: {
+      /** Label */
+      label: string;
+      /** Limit Kg */
+      limit_kg: number | null;
+      /** Load Kg */
+      load_kg: number;
+      /** Lowest Kg */
+      lowest_kg: number;
+      /** Tractor */
+      tractor: boolean;
+    };
+    /**
      * StepHintOut
      * @description A securing measure for a void next to the step's unit (AR-03, RP-04).
      *
@@ -2751,6 +2788,25 @@ export interface components {
       wall: ("headboard" | "rear wall" | "left wall" | "right wall") | null;
     };
     /**
+     * StepLoadOut
+     * @description The load on board once the step's unit is in, from the validator (SI-05, RE-01, RE-02).
+     *
+     *     Attributes:
+     *         mass_kg: Total high mass of the units loaded so far (kg).
+     *         centre_of_gravity: Their centre of gravity with high masses, in the vehicle frame (cm).
+     *         axles: The highest and lowest load on every support against its limit, as the
+     *             validator's axle check judges them; empty without axle data or rule set. A load
+     *             beyond its limit while loading is not a plan finding: the check judges the full load
+     *             and the load after each stop.
+     */
+    StepLoadOut: {
+      /** Axles */
+      axles: components["schemas"]["StepAxleOut"][];
+      centre_of_gravity: components["schemas"]["Point3"];
+      /** Mass Kg */
+      mass_kg: number;
+    };
+    /**
      * StepOut
      * @description One loading step (SI-03).
      *
@@ -2765,8 +2821,12 @@ export interface components {
      *         later_hints: Steps at which a void next to this unit is filled.
      *         findings: Indices into the plan answer's ``validation`` of the findings that name this
      *             unit, without the void findings already given as hints.
+     *         load: Mass, centre of gravity and axle loads once this unit is in (SI-05).
+     *         capacity: Load on this unit against its limit with the full load (SI-04); ``None``
+     *             without a rule set.
      */
     StepOut: {
+      capacity: components["schemas"]["CapacityOut"] | null;
       /** Estimated */
       estimated: boolean;
       /** Findings */
@@ -2775,6 +2835,7 @@ export interface components {
       hints: components["schemas"]["StepHintOut"][];
       /** Later Hints */
       later_hints: number[];
+      load: components["schemas"]["StepLoadOut"];
       /** On Floor */
       on_floor: boolean;
       /** Rank */

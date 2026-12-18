@@ -62,9 +62,10 @@ from tlo_domain.vehicle import BodyType, Vehicle, ZoneKind
 
 from tlo_validator.geometry import TOLERANCE_CM, extents
 from tlo_validator.stacking import Rect, _below_map, _intersection, _union_area, _Unit
-from tlo_validator.strength import StrengthError, admissible_load
+from tlo_validator.strength import Strength, StrengthError, admissible_load
 
-__all__ = ["STANDARD_GRAVITY_M_S2", "LoadDistribution", "check_loads", "propagate_loads"]
+__all__ = ["STANDARD_GRAVITY_M_S2", "LoadCapacity", "LoadDistribution", "check_loads",
+           "load_capacities", "propagate_loads"]  # fmt: skip
 
 #: Standard gravity in m/s² (3rd CGPM, 1901; ISO 80000-3), kg to N.
 STANDARD_GRAVITY_M_S2: Final = 9.80665
@@ -290,6 +291,18 @@ def _mass_limit_kg(article: Article) -> tuple[float, str] | None:
     return None
 
 
+def _strength(unit: _Unit, contacts_of: _Contacts, rules: RuleSet, data: CompatibilityData,
+              vehicle_humid: bool) -> Strength | None:  # fmt: skip
+    """The admissible load of a carton as placed (ADR-0013); raises :class:`StrengthError`."""
+    size = (unit.box.high[0] - unit.box.low[0], unit.box.high[1] - unit.box.low[1])
+    return admissible_load(
+        unit.article, rules, placed_base_cm=size,
+        upright=unit.placement.rotation.value[5] == "H",
+        humid=_humid(unit, vehicle_humid, data),
+        overhang=_overhang(unit, contacts_of), misaligned=_misaligned(unit, contacts_of),
+    )  # fmt: skip
+
+
 def _check_unit(
     unit: _Unit,
     load_n: float,
@@ -319,14 +332,8 @@ def _check_unit(
         ))  # fmt: skip
     if not has_strength_model(article):
         return found
-    size = (unit.box.high[0] - unit.box.low[0], unit.box.high[1] - unit.box.low[1])
     try:
-        strength = admissible_load(
-            article, rules, placed_base_cm=size,
-            upright=unit.placement.rotation.value[5] == "H",
-            humid=_humid(unit, vehicle_humid, data),
-            overhang=_overhang(unit, contacts_of), misaligned=_misaligned(unit, contacts_of),
-        )  # fmt: skip
+        strength = _strength(unit, contacts_of, rules, data, vehicle_humid)
     except StrengthError as error:
         return [*found, _error(ViolationCode.CRUSH,
                                f"the packaging strength of {label} cannot be checked: {error}",
@@ -389,3 +396,89 @@ def check_loads(
             continue  # reported as nothing_on_top by the stacking check
         found.extend(_check_unit(unit, load, contacts_of, rules, compatibility, vehicle_humid))
     return tuple(found)
+
+
+@dataclass(frozen=True)
+class LoadCapacity:
+    """The load on a unit against what it may carry, with the full load (EM-01, EM-03, EM-05).
+
+    The figures are those the checks judge: ``design_n`` above a ``limit_n`` above 0 is a
+    ``load_on_top`` or ``crush`` error of :func:`check_loads`; a load on a ``limit_n`` of 0 is a
+    ``nothing_on_top`` error of the stacking check; ``limit_n`` ``None`` goes with a "cannot be
+    checked" error, unless the unit carries nothing.
+
+    Attributes:
+        unit_id: The unit.
+        design_n: Static load on top times the vertical dynamic factor (N); the static load
+            alone when the rule set has no factor.
+        limit_n: The lowest limit that applies (N): the mass limit on top and, for a carton,
+            its admissible load; 0 for "nothing on top"; ``None`` when no limit can be
+            determined (no factor in the rule set, a strength gap, or no stacking data).
+        nothing_on_top: Whether nothing may rest on the unit.
+    """
+
+    unit_id: str
+    design_n: float
+    limit_n: float | None
+    nothing_on_top: bool
+
+
+def load_capacities(
+    plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData
+) -> tuple[LoadCapacity, ...]:
+    """The load on every placed unit against its limit, for a load-versus-capacity view (SI-04).
+
+    Args:
+        plan: The plan; loads come from its geometry (:func:`propagate_loads`).
+        rules: The combined rule set (packaging factors, vertical dynamic factor).
+        compatibility: Content handling data ("nothing on top").
+
+    Returns:
+        One entry per placed unit, by loading order then label. The full load is the worst
+        case: loading only adds load on top and unloading only removes it.
+
+    Example:
+        A 10 kg box on a carton declared for 50 kg on top, with ``f_dyn`` 1.8, gives the carton
+        ``design_n`` 176.5 N against ``limit_n`` 490.3 N.
+    """
+    units = _units(plan)
+    contacts_of = _adjacency(units)
+    distribution = _propagate(units, contacts_of)
+    vehicle_humid = _humid_vehicle(plan.vehicle)
+    dynamic = rules.accelerations.vertical_dynamic_factor
+    result = []
+    for unit in sorted(units, key=lambda u: (u.placement.loading_rank, u.label)):
+        load_n = distribution.on_top_n[unit.label]
+        design_n = load_n * dynamic.value if dynamic is not None else load_n
+        stacking = conservative_stacking(unit.article)
+        handling = effective_handling(unit.article, compatibility).handling
+        if stacking.nothing_on_top or handling.nothing_on_top:
+            result.append(LoadCapacity(unit.label, design_n, 0.0, nothing_on_top=True))
+            continue
+        result.append(LoadCapacity(unit.label, design_n,
+                                   _limit_n(unit, design_n, contacts_of, rules, compatibility,
+                                            vehicle_humid) if dynamic is not None else None,
+                                   nothing_on_top=False))  # fmt: skip
+    return tuple(result)
+
+
+def _limit_n(unit: _Unit, design_n: float, contacts_of: _Contacts, rules: RuleSet,
+             data: CompatibilityData, vehicle_humid: bool) -> float | None:  # fmt: skip
+    """The lowest limit that :func:`_check_unit` applies to a unit (N), ``None`` if unknown.
+
+    A known limit that the load exceeds wins over a gap: "unknown" must never hide "over".
+    """
+    limits: list[float] = []
+    mass_limit = _mass_limit_kg(unit.article)
+    if mass_limit is not None:
+        limits.append(mass_limit[0] * STANDARD_GRAVITY_M_S2)
+    if has_strength_model(unit.article):
+        try:
+            strength = _strength(unit, contacts_of, rules, data, vehicle_humid)
+        except StrengthError:
+            # A "cannot be checked" crush error in check_loads.
+            exceeded = [limit for limit in limits if design_n > limit]
+            return min(exceeded) if exceeded else None
+        if strength is not None:  # pragma: no branch - has_strength_model was checked above
+            limits.append(strength.admissible_n)
+    return min(limits) if limits else None

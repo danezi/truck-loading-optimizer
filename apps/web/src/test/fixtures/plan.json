@@ -1342,7 +1342,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 260.0,
+          "centre_of_gravity": {
+            "x_cm": 45.0,
+            "y_cm": 60.0,
+            "z_cm": 50.0
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 4691.454545454545,
+              "limit_kg": 7100.0,
+              "lowest_kg": 4691.454545454545
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3568.5454545454545,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3568.5454545454545
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 757.269513,
+          "limit_n": 2549.729,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 2,
@@ -1352,7 +1381,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 520.0,
+          "centre_of_gravity": {
+            "x_cm": 45.0,
+            "y_cm": 120.0,
+            "z_cm": 50.0
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 4882.90909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 4882.90909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3637.090909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3637.090909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 757.269513,
+          "limit_n": 2549.729,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 3,
@@ -1362,7 +1420,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 780.0,
+          "centre_of_gravity": {
+            "x_cm": 75.0,
+            "y_cm": 100.0,
+            "z_cm": 50.0
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5031.818181818181,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5031.818181818181
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3748.181818181818,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3748.181818181818
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 504.84634200000005,
+          "limit_n": 2549.729,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 4,
@@ -1372,7 +1459,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1040.0,
+          "centre_of_gravity": {
+            "x_cm": 90.0,
+            "y_cm": 120.0,
+            "z_cm": 50.0
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5180.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5180.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3859.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3859.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 504.84634200000005,
+          "limit_n": 2549.729,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 5,
@@ -1382,7 +1498,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1062.0,
+          "centre_of_gravity": {
+            "x_cm": 88.65348399246705,
+            "y_cm": 118.3427495291902,
+            "z_cm": 51.65725047080979
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5197.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5197.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3864.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3864.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 6,
@@ -1392,7 +1537,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1084.0,
+          "centre_of_gravity": {
+            "x_cm": 87.36162361623616,
+            "y_cm": 118.37638376383764,
+            "z_cm": 53.247232472324725
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5214.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5214.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3869.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3869.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 7,
@@ -1402,7 +1576,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1106.0,
+          "centre_of_gravity": {
+            "x_cm": 86.12115732368898,
+            "y_cm": 120.0,
+            "z_cm": 54.77396021699819
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5231.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5231.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3874.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3874.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 8,
@@ -1412,7 +1615,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1128.0,
+          "centre_of_gravity": {
+            "x_cm": 85.90425531914893,
+            "y_cm": 118.43971631205673,
+            "z_cm": 56.241134751773046
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5246.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5246.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3881.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3881.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 9,
@@ -1422,7 +1654,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1150.0,
+          "centre_of_gravity": {
+            "x_cm": 85.69565217391305,
+            "y_cm": 118.4695652173913,
+            "z_cm": 57.65217391304348
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5261.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5261.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3888.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3888.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 10,
@@ -1432,7 +1693,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1172.0,
+          "centre_of_gravity": {
+            "x_cm": 85.49488054607508,
+            "y_cm": 120.0,
+            "z_cm": 59.01023890784983
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5276.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5276.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3895.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3895.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 11,
@@ -1442,7 +1732,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [22],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1194.0,
+          "centre_of_gravity": {
+            "x_cm": 86.22278056951424,
+            "y_cm": 118.52596314907872,
+            "z_cm": 60.31825795644891
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5289.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5289.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3904.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3904.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 12,
@@ -1452,7 +1771,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [24],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1216.0,
+          "centre_of_gravity": {
+            "x_cm": 86.92434210526316,
+            "y_cm": 118.55263157894737,
+            "z_cm": 61.578947368421055
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5302.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5302.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3913.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3913.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 13,
@@ -1462,7 +1810,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [26],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1238.0,
+          "centre_of_gravity": {
+            "x_cm": 87.60096930533118,
+            "y_cm": 120.0,
+            "z_cm": 62.794830371567045
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5315.727272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5315.727272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3922.272727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3922.272727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 14,
@@ -1472,7 +1849,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1260.0,
+          "centre_of_gravity": {
+            "x_cm": 89.65079365079364,
+            "y_cm": 118.60317460317461,
+            "z_cm": 62.22222222222222
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5325.527272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5325.527272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3934.472727272727,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3934.472727272727
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 15,
@@ -1482,7 +1888,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1282.0,
+          "centre_of_gravity": {
+            "x_cm": 91.63026521060843,
+            "y_cm": 118.62714508580343,
+            "z_cm": 61.66926677067082
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5335.327272727272,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5335.327272727272
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3946.6727272727267,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3946.6727272727267
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 16,
@@ -1492,7 +1927,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1304.0,
+          "centre_of_gravity": {
+            "x_cm": 93.54294478527608,
+            "y_cm": 120.0,
+            "z_cm": 61.13496932515337
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5345.127272727273,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5345.127272727273
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 3958.8727272727265,
+              "limit_kg": 11500.0,
+              "lowest_kg": 3958.8727272727265
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 300.0080063653511,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 17,
@@ -1502,7 +1966,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 1924.0,
+          "centre_of_gravity": {
+            "x_cm": 150.40540540540542,
+            "y_cm": 100.66528066528066,
+            "z_cm": 55.935550935550935
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5548.036363636364,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5548.036363636364
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 4375.9636363636355,
+              "limit_kg": 11500.0,
+              "lowest_kg": 4375.9636363636355
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 6080.123,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 18,
@@ -1512,7 +2005,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 2544.0,
+          "centre_of_gravity": {
+            "x_cm": 179.55188679245282,
+            "y_cm": 120.0,
+            "z_cm": 53.270440251572325
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5750.945454545455,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5750.945454545455
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 4793.0545454545445,
+              "limit_kg": 11500.0,
+              "lowest_kg": 4793.0545454545445
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 6080.123,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 19,
@@ -1522,7 +2044,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 2724.0,
+          "centre_of_gravity": {
+            "x_cm": 191.47577092511014,
+            "y_cm": 114.7136563876652,
+            "z_cm": 52.393538913362704
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5780.4,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5780.4
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 4943.599999999999,
+              "limit_kg": 11500.0,
+              "lowest_kg": 4943.599999999999
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 382.45935000000003,
+          "limit_n": 1765.197,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 20,
@@ -1532,7 +2083,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 2904.0,
+          "centre_of_gravity": {
+            "x_cm": 201.9214876033058,
+            "y_cm": 115.04132231404958,
+            "z_cm": 51.62534435261708
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5809.854545454545,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5809.854545454545
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5094.145454545454,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5094.145454545454
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 382.45935000000003,
+          "limit_n": 1765.197,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 21,
@@ -1542,7 +2122,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3084.0,
+          "centre_of_gravity": {
+            "x_cm": 211.14785992217898,
+            "y_cm": 120.0,
+            "z_cm": 50.94682230869001
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5839.30909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5839.30909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5244.690909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5244.690909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 382.45935000000003,
+          "limit_n": 1765.197,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 22,
@@ -1560,7 +2169,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3093.0,
+          "centre_of_gravity": {
+            "x_cm": 211.52279340446168,
+            "y_cm": 119.7090203685742,
+            "z_cm": 51.08955706433883
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5841.10909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5841.10909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5251.890909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5251.890909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 23,
@@ -1570,7 +2208,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3102.0,
+          "centre_of_gravity": {
+            "x_cm": 211.89555125725337,
+            "y_cm": 119.5357833655706,
+            "z_cm": 51.2314635718891
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5842.90909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5842.90909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5259.090909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5259.090909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 24,
@@ -1588,7 +2255,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3111.0,
+          "centre_of_gravity": {
+            "x_cm": 212.26615236258436,
+            "y_cm": 119.47926711668273,
+            "z_cm": 51.372549019607845
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5844.70909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5844.70909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5266.290909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5266.290909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 25,
@@ -1598,7 +2294,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3120.0,
+          "centre_of_gravity": {
+            "x_cm": 212.6346153846154,
+            "y_cm": 119.53846153846153,
+            "z_cm": 51.51282051282051
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5846.50909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5846.50909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5273.490909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5273.490909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 26,
@@ -1616,7 +2341,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3129.0,
+          "centre_of_gravity": {
+            "x_cm": 213.00095877277084,
+            "y_cm": 119.712368168744,
+            "z_cm": 51.65228507510387
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5848.309090909091,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5848.309090909091
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5280.6909090909085,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5280.6909090909085
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 27,
@@ -1626,7 +2380,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3138.0,
+          "centre_of_gravity": {
+            "x_cm": 213.36520076481835,
+            "y_cm": 120.0,
+            "z_cm": 51.790949649458256
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5850.109090909091,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5850.109090909091
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5287.890909090908,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5287.890909090908
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 28,
@@ -1636,7 +2419,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3147.0,
+          "centre_of_gravity": {
+            "x_cm": 213.8703527168732,
+            "y_cm": 119.74261201143946,
+            "z_cm": 51.9288210994598
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5851.090909090909,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5851.090909090909
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5295.90909090909,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5295.90909090909
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 29,
@@ -1646,7 +2458,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3156.0,
+          "centre_of_gravity": {
+            "x_cm": 214.37262357414448,
+            "y_cm": 119.65779467680608,
+            "z_cm": 52.0659062103929
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5852.072727272727,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5852.072727272727
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5303.927272727272,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5303.927272727272
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 30,
@@ -1656,7 +2497,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3165.0,
+          "centre_of_gravity": {
+            "x_cm": 214.87203791469193,
+            "y_cm": 119.74407582938389,
+            "z_cm": 52.20221169036335
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5853.054545454545,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5853.054545454545
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5311.945454545454,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5311.945454545454
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 31,
@@ -1666,7 +2536,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3174.0,
+          "centre_of_gravity": {
+            "x_cm": 215.36862003780718,
+            "y_cm": 120.0,
+            "z_cm": 52.337744171392565
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5854.036363636364,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5854.036363636364
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5319.9636363636355,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5319.9636363636355
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 32,
@@ -1676,7 +2575,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 3654.0,
+          "centre_of_gravity": {
+            "x_cm": 248.8177339901478,
+            "y_cm": 109.49096880131363,
+            "z_cm": 53.672687465790915
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5836.581818181819,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5836.581818181819
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 5817.4181818181805,
+              "limit_kg": 11500.0,
+              "lowest_kg": 5817.4181818181805
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 4707.192,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 33,
@@ -1686,7 +2614,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4134.0,
+          "centre_of_gravity": {
+            "x_cm": 274.49927431059507,
+            "y_cm": 110.71117561683599,
+            "z_cm": 54.697629414610546
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5819.1272727272735,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5819.1272727272735
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6314.872727272726,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6314.872727272726
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 4707.192,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 34,
@@ -1696,7 +2653,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4614.0,
+          "centre_of_gravity": {
+            "x_cm": 294.8374512353706,
+            "y_cm": 120.0,
+            "z_cm": 55.50931946250542
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5801.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5801.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6812.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6812.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 4707.192,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 35,
@@ -1706,7 +2692,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4625.0,
+          "centre_of_gravity": {
+            "x_cm": 295.4443243243243,
+            "y_cm": 119.78594594594594,
+            "z_cm": 55.424864864864865
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5799.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5799.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6825.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6825.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 36,
@@ -1716,7 +2731,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4636.0,
+          "centre_of_gravity": {
+            "x_cm": 296.0483175150992,
+            "y_cm": 119.71527178602243,
+            "z_cm": 55.34081104400345
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5797.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5797.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6838.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6838.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 37,
@@ -1726,7 +2770,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4647.0,
+          "centre_of_gravity": {
+            "x_cm": 296.6494512588767,
+            "y_cm": 119.7869593285991,
+            "z_cm": 55.257155153862705
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5795.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5795.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6851.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6851.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 38,
@@ -1736,7 +2809,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4658.0,
+          "centre_of_gravity": {
+            "x_cm": 297.2477458136539,
+            "y_cm": 120.0,
+            "z_cm": 55.173894375268354
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5793.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5793.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6864.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6864.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 39,
@@ -1746,7 +2848,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4669.0,
+          "centre_of_gravity": {
+            "x_cm": 297.8432212465196,
+            "y_cm": 119.78796316127651,
+            "z_cm": 55.18526451060184
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5791.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5791.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6877.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6877.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 40,
@@ -1756,7 +2887,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4680.0,
+          "centre_of_gravity": {
+            "x_cm": 298.43589743589746,
+            "y_cm": 119.71794871794872,
+            "z_cm": 55.1965811965812
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5789.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5789.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6890.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6890.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 41,
@@ -1766,7 +2926,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4691.0,
+          "centre_of_gravity": {
+            "x_cm": 299.0257940737583,
+            "y_cm": 119.78895757834151,
+            "z_cm": 55.20784480920912
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5787.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5787.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6903.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6903.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 42,
@@ -1776,7 +2965,36 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4702.0,
+          "centre_of_gravity": {
+            "x_cm": 299.6129306678009,
+            "y_cm": 120.0,
+            "z_cm": 55.2190557209698
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5785.6727272727285,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5785.6727272727285
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6916.327272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6916.327272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 43,
@@ -1794,7 +3012,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4713.0,
+          "centre_of_gravity": {
+            "x_cm": 300.29068533842565,
+            "y_cm": 119.78994271164864,
+            "z_cm": 55.136855506047105
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5782.872727272728,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5782.872727272728
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6930.127272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6930.127272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 44,
@@ -1812,7 +3059,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4724.0,
+          "centre_of_gravity": {
+            "x_cm": 300.96528365791704,
+            "y_cm": 119.72057578323455,
+            "z_cm": 55.05503810330229
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5780.072727272728,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5780.072727272728
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6943.927272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6943.927272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 45,
@@ -1830,7 +3106,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4735.0,
+          "centre_of_gravity": {
+            "x_cm": 301.636747624076,
+            "y_cm": 119.7909186906019,
+            "z_cm": 54.97360084477297
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5777.272727272728,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5777.272727272728
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6957.727272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6957.727272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 46,
@@ -1848,7 +3153,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4746.0,
+          "centre_of_gravity": {
+            "x_cm": 302.30509903076273,
+            "y_cm": 120.0,
+            "z_cm": 54.89254108723135
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5774.472727272728,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5774.472727272728
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6971.527272727271,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6971.527272727271
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 140.235095,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 47,
@@ -1866,7 +3200,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4757.0,
+          "centre_of_gravity": {
+            "x_cm": 302.9703594702544,
+            "y_cm": 119.79188564221148,
+            "z_cm": 54.904351482026485
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5771.672727272728,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5771.672727272728
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6985.3272727272715,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6985.3272727272715
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 48,
@@ -1884,7 +3247,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4768.0,
+          "centre_of_gravity": {
+            "x_cm": 303.63255033557044,
+            "y_cm": 119.72315436241611,
+            "z_cm": 54.91610738255034
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5768.872727272727,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5768.872727272727
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 6999.127272727272,
+              "limit_kg": 11500.0,
+              "lowest_kg": 6999.127272727272
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 49,
@@ -1902,7 +3294,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4779.0,
+          "centre_of_gravity": {
+            "x_cm": 304.29169282276627,
+            "y_cm": 119.79284369114878,
+            "z_cm": 54.9278091650973
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5766.072727272727,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5766.072727272727
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 7012.927272727272,
+              "limit_kg": 11500.0,
+              "lowest_kg": 7012.927272727272
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       },
       {
         "rank": 50,
@@ -1920,7 +3341,36 @@
           }
         ],
         "later_hints": [],
-        "findings": []
+        "findings": [],
+        "load": {
+          "mass_kg": 4790.0,
+          "centre_of_gravity": {
+            "x_cm": 304.94780793319416,
+            "y_cm": 120.0,
+            "z_cm": 54.93945720250522
+          },
+          "axles": [
+            {
+              "tractor": false,
+              "label": "front",
+              "load_kg": 5763.272727272727,
+              "limit_kg": 7100.0,
+              "lowest_kg": 5763.272727272727
+            },
+            {
+              "tractor": false,
+              "label": "rear",
+              "load_kg": 7026.727272727272,
+              "limit_kg": 11500.0,
+              "lowest_kg": 7026.727272727272
+            }
+          ]
+        },
+        "capacity": {
+          "load_n": 0.0,
+          "limit_n": 945.0000000000001,
+          "nothing_on_top": false
+        }
       }
     ],
     "voids_checked": true,
