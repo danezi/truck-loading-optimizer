@@ -6,7 +6,8 @@ import { answered, ASK_AGAIN, retryOnce } from "../../api/problem";
 import type { components } from "../../api/schema";
 import { useLoaded } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
-import { planView, type PlanAnswer } from "./model";
+import { planView, type PlanAnswer, type PlanView } from "./model";
+import { simulationOf, type Simulation } from "./steps";
 
 /** How often a running computation is asked for (ms). */
 const POLL_MS = 1_000;
@@ -100,6 +101,18 @@ export async function readPlan(
   return "state" in data ? finished(api, data, signal) : data;
 }
 
+/** A plan, ready for the screens, with its loading steps. */
+export type LoadedPlan = PlanView & {
+  /** Its loading steps, `null` when it is refused (SI-03). */
+  simulation: Simulation | null;
+};
+
+// A broken answer fails here, like any other, and is shown as a problem.
+function loaded(answer: PlanAnswer): LoadedPlan {
+  const view = planView(answer);
+  return { ...view, simulation: simulationOf(view) };
+}
+
 /**
  * A plan, ready for the screens.
  *
@@ -112,7 +125,7 @@ export function usePlan(planId: string) {
     useQuery({
       queryKey: ["plan", planId],
       queryFn: ({ signal }) => readPlan(api, planId, signal),
-      select: planView,
+      select: loaded,
       ...ASK_AGAIN,
     }),
   );

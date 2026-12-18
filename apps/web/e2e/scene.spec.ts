@@ -31,7 +31,8 @@ test("[SI-01] a click on the load in the 3D view shows its details", async ({ pa
   const picture = page.getByRole("img", { name: /^3D view of/ });
   await picture.click();
   await expect(hint).toHaveCount(0);
-  await expect(page.locator("[aria-pressed=true]")).toHaveCount(2); // the view and the line
+  // The view and the line; the playback's speed and camera mode are pressed too.
+  await expect(page.locator("[aria-pressed=true]")).toHaveCount(4);
 
   // Everything comes from our own server (threat model T29), and the shaders compile.
   expect(foreign).toEqual([]);
@@ -55,4 +56,49 @@ test("[SI-01] the drawing replaces the 3D view on request and stays after a relo
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "Show in 3D" }).click();
   await pictureReady(page);
+});
+
+test("[SI-02] [SI-03] Space plays and pauses, the arrow keys step, each step says what to do", async ({
+  page,
+}) => {
+  await serve(page);
+  await openPlan(page);
+  await pictureReady(page);
+  const timeline = page.getByRole("slider", { name: "Loading step" });
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 50 units");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 1 of 50");
+  const card = page.getByRole("region", { name: "Machine base, crate" });
+  for (const part of ["Position", "Orientation", "Rests on", "Securing"]) {
+    await expect(card.getByText(part, { exact: true })).toBeVisible();
+  }
+  await expect(card.getByText(/^Against the front wall/)).toBeVisible();
+  await expect(card.getByText(/not a certification of load securing/)).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 3 of 50");
+  await page.keyboard.press("ArrowLeft");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 2 of 50");
+
+  // Space plays: the steps move on by themselves until Space again.
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 3 of 50", { timeout: 10_000 });
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Play the loading steps" })).toBeVisible();
+  const paused = await timeline.getAttribute("aria-valuetext");
+  await page.waitForTimeout(4000);
+  await expect(timeline).toHaveAttribute("aria-valuetext", paused ?? "");
+
+  // In a field, the keys type: the playback does not move.
+  await page
+    .getByRole("button", { name: /Search or run a command|Ctrl K/ })
+    .first()
+    .click();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Escape");
+  await expect(timeline).toHaveAttribute("aria-valuetext", paused ?? "");
+  await page.getByRole("button", { name: "Show the whole load" }).click();
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 50 units");
 });

@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tools" / "design"))
 
 import sample_plans  # noqa: E402  (tools are scripts, not a package)
 from tlo_api.figures import plan_figures  # noqa: E402
+from tlo_api.instructions import loading_instructions  # noqa: E402
 from tlo_api.planning import check, rules_for, with_rule_sets  # noqa: E402
 from tlo_api.plans import PlanOut  # noqa: E402
 from tlo_domain.plan import LoadPlan  # noqa: E402
@@ -41,7 +42,8 @@ def answer(plan: LoadPlan) -> PlanOut:
     names = tuple(sorted(sample_plans.RULE_SETS))
     checked = check(with_rule_sets(plan, names), rules_for(names))
     return PlanOut(id=PLAN_ID, status=checked.status, plan=checked.plan,
-                   figures=plan_figures(checked), validation=list(checked.findings))  # fmt: skip
+                   figures=plan_figures(checked), validation=list(checked.findings),
+                   instructions=loading_instructions(checked))  # fmt: skip
 
 
 def main() -> int:

@@ -17,6 +17,8 @@ export interface PlanDetailsProps {
   view: PlanView;
   /** The selected line, or `null`. */
   line: PlanLine | null;
+  /** Whether to ask for a selection when there is none; not beside a loading step. */
+  hint?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface PlanDetailsProps {
  * @param props - The plan and the selected line.
  * @returns The panel's content.
  */
-export function PlanDetails({ view, line }: PlanDetailsProps) {
+export function PlanDetails({ view, line, hint = true }: PlanDetailsProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -98,13 +100,15 @@ export function PlanDetails({ view, line }: PlanDetailsProps) {
   );
   return (
     <div className="space-y-5 px-2 [&>section+section]:border-t [&>section+section]:border-border [&>section+section]:pt-5">
-      <section aria-live="polite">
-        {line === null ? (
-          <p className="text-sm text-muted-foreground">{t("details.hint")}</p>
-        ) : (
-          <LineDetails line={line} />
-        )}
-      </section>
+      {(line !== null || hint) && (
+        <section aria-live="polite">
+          {line === null ? (
+            <p className="text-sm text-muted-foreground">{t("details.hint")}</p>
+          ) : (
+            <LineDetails line={line} />
+          )}
+        </section>
+      )}
       {refused ? [findingsPart, axlesPart] : [axlesPart, findingsPart]}
     </div>
   );

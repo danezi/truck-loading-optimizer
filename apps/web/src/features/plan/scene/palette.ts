@@ -28,6 +28,7 @@ export const SCENE_TOKENS = [
   "scene-glass",
   "scene-ground",
   "scene-shadow",
+  "scene-focus",
   "stop-1",
   "stop-2",
   "stop-3",

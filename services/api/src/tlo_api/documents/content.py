@@ -22,7 +22,6 @@ from __future__ import annotations
 import dataclasses
 from collections import Counter
 from dataclasses import dataclass
-from typing import Final
 
 from tlo_domain.load_list import Priority
 from tlo_domain.plan import LoadPlan, Placement, Severity, ViolationCode
@@ -33,19 +32,15 @@ from tlo_validator.distribution import (
     LoadDistribution,
     NotComputableError,
 )
-from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.securing import Hint
 
 from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.figures import units_total, volume_share
+from tlo_api.instructions import Corners, estimated_units, hint_key, support_ranks
 from tlo_api.planning import Checked, PlanStatus
 
 __all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
            "StatePoint", "Step", "Unloaded", "number", "plan_document"]  # fmt: skip
-
-#: Two faces closer than this touch (cm): the validator's own tolerance, so that "rests on"
-#: names the supports the validator judged.
-_TOUCH_CM: Final = TOLERANCE_CM
 
 
 class NotDocumentableError(ValueError):
@@ -234,13 +229,6 @@ def _hint_text(hint: Hint, texts: dict[str, str]) -> str:
                                 measure=texts[f"measure.{hint.kind.value}"])  # fmt: skip
 
 
-def _hint_key(hint: Hint) -> tuple[ViolationCode, tuple[str, ...], float]:
-    """Code, unit ids and size of the void finding that goes with a hint (the validator's own)."""
-    gap = hint.gap
-    ids = (gap.unit_id,) if gap.wall is not None else (gap.unit_id, gap.towards)
-    return ViolationCode.VOID, ids, gap.size_cm
-
-
 def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDocument:
     """The content of the load plan document for a checked plan (DO-01).
 
@@ -257,8 +245,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
     if checked.status is PlanStatus.REFUSED:
         raise NotDocumentableError("the validator refused this plan; it cannot be printed")
     plan, texts = checked.plan, dict(TEXTS[language])
-    estimated = {u for v in plan.violations if v.code is ViolationCode.ESTIMATED_DATA
-                 for u in v.unit_ids}  # fmt: skip
+    estimated = estimated_units(plan)
     sequence = plan.loading_sequence()
     boxes = {p.unit_id: _corners(plan, p) for p in sequence}
     rank = {p.unit_id: p.loading_rank for p in sequence}
@@ -288,7 +275,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
     flags += tuple(f"{e.designation} ({e.quantity} x): {texts[f'reason.{e.reason.value}']}"
                    + (f" ({e.detail})" if e.detail else "")
                    for e in plan.excluded_lines)  # fmt: skip
-    shown = {_hint_key(h) for h in checked.hints}  # already listed, translated, as hints
+    shown = {hint_key(h) for h in checked.hints}  # already listed, translated, as hints
     findings = tuple(f"{v.code.value}: {v.message}" for v in checked.findings
                      if v.severity is not Severity.ERROR
                      and (v.code, v.unit_ids, v.measured) not in shown)  # fmt: skip
@@ -319,19 +306,12 @@ def _stop(plan: LoadPlan, stop_id: str | None) -> str | None:
     return f"{stop.sequence}: {stop.name}" if stop.name else f"{stop.sequence}"
 
 
-def _support(unit_id: str,
-             boxes: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]],
-             rank: dict[str, int], texts: dict[str, str]) -> str:  # fmt: skip
-    """``floor`` or the steps whose tops touch this unit's bottom with overlapping footprints."""
-    low, high = boxes[unit_id]
-    if low[2] <= _TOUCH_CM:
+def _support(unit_id: str, boxes: dict[str, Corners], rank: dict[str, int],
+             texts: dict[str, str]) -> str:  # fmt: skip
+    """``floor`` or the steps whose tops touch this unit's bottom (the screens' own rule)."""
+    below = support_ranks(unit_id, boxes, rank)
+    if below is None:
         return texts["floor"]
-    below = sorted(
-        rank[other] for other, (o_low, o_high) in boxes.items()
-        if other != unit_id and abs(o_high[2] - low[2]) <= _TOUCH_CM
-        and min(high[0], o_high[0]) - max(low[0], o_low[0]) > _TOUCH_CM
-        and min(high[1], o_high[1]) - max(low[1], o_low[1]) > _TOUCH_CM
-    )  # fmt: skip
     return f"{texts['steps.on']} {', '.join(str(r) for r in below)}" if below else "-"
 
 
@@ -432,8 +412,7 @@ def _distribution(checked: Checked, texts: dict[str, str]) -> Distribution:
     except NotComputableError as error:
         return dataclasses.replace(empty, reason=str(error))
     points = model.curve()
-    estimated = {u for v in plan.violations if v.code is ViolationCode.ESTIMATED_DATA
-                 for u in v.unit_ids}  # fmt: skip
+    estimated = estimated_units(plan)
     states = []
     for index, state in enumerate(load_states(plan)):
         label = (texts["state.full"] if state.stop_id is None

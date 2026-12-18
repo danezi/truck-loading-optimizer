@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 import { useParams } from "react-router";
 
+import { useWorkspace } from "../../app/context";
+
 import { useMediaQuery, WORKSPACE_QUERY } from "../../app/media";
 import { usePageTitle } from "../../app/usePageTitle";
 import { useShowPanel, Workspace } from "../../app/Workspace";
@@ -17,7 +19,9 @@ import { LoadView } from "./LoadView";
 import { isOutdated, type PlanView } from "./model";
 import { FINDINGS_ID, PlanDetails } from "./PlanDetails";
 import { PlanFigures, PlanFiguresSkeleton } from "./PlanFigures";
+import { usePlayback } from "./playback";
 import { usePlan } from "./queries";
+import { StepCard } from "./StepPlayer";
 import { StatusBadge } from "./StatusBadge";
 
 /**
@@ -40,6 +44,8 @@ function PlanScreen({ planId }: { planId: string }) {
   usePageTitle(name);
   const wide = useMediaQuery(WORKSPACE_QUERY);
   const [selected, setSelected] = useState<string | null>(null);
+  const [state, dispatch] = usePlayback(view?.simulation?.steps ?? null);
+  const scene = useWorkspace((w) => w.view) === "scene";
   if (view === undefined) {
     return error === null ? (
       <Workspace
@@ -56,6 +62,8 @@ function PlanScreen({ planId }: { planId: string }) {
       </Workspace>
     );
   }
+  const step =
+    scene && state.current !== null ? (view.simulation?.steps[state.current] ?? null) : null;
   const line =
     view.stops.flatMap((stop) => stop.lines).find((entry) => entry.id === selected) ?? null;
   return (
@@ -80,12 +88,31 @@ function PlanScreen({ planId }: { planId: string }) {
           inline={!wide}
         />
       }
-      details={<PlanDetails view={view} line={line} />}
+      details={
+        step !== null && view.simulation !== null ? (
+          <div className="grid gap-4">
+            <StepCard
+              simulation={view.simulation}
+              step={step}
+              playing={state.playing}
+              className="shadow-none"
+            />
+            <PlanDetails view={view} line={line} hint={false} />
+          </div>
+        ) : (
+          <PlanDetails view={view} line={line} />
+        )
+      }
     >
       {view.boxes.length === 0 ? (
         <EmptyState icon={PackageX} title={t("plan.emptyTitle")} body={t("plan.emptyBody")} />
       ) : (
-        <LoadView view={view} selected={selected} onSelect={setSelected} />
+        <LoadView
+          view={view}
+          selected={selected}
+          onSelect={setSelected}
+          playback={{ state, dispatch }}
+        />
       )}
     </Workspace>
   );

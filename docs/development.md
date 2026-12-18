@@ -155,6 +155,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Forms | Zod 4 schemas, `useForm`, form fields | `src/lib/fields.ts`, `src/lib/useForm.ts`, `src/components/form.tsx` |
 | Plan screens | Reading model, load list, details, drawings | `src/features/plan/` |
 | 3D scene | react-three-fiber, loaded when a plan is opened (ADR-0039) | `src/features/plan/scene/` |
+| Loading steps | Playback reducer, keys, instruction card from the server's `instructions` (ADR-0040) | `src/features/plan/playback.ts`, `steps.ts`, `StepPlayer.tsx` |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
@@ -180,6 +181,11 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   the `--scene-*` tokens. Whatever throws a shadow belongs in the list of `StillShadows`. Afterwards
   measure with `pnpm bench:scene` on a computer with a graphics card and update the
   [benchmark](reports/3d-scene-benchmark.md).
+- **Change the loading steps:** what a step says about support, voids and findings comes from
+  `instructions` in the plan answer (`services/api/src/tlo_api/instructions.py`, shared with the PDF).
+  Never work it out in the browser. A new key for the playback goes into `keyAction`, which leaves
+  keys to fields, dialogs and controls that use them. The motion must end exactly at the plan's
+  position (`arrivalShift`).
 - **Add a form:** keep the text the user types (`NumberValue` for numbers) and let a Zod schema turn it
   into cm and kg when the form is sent (`src/lib/fields.ts`). Error messages are codes under
   `form.error`. Carry along what the form does not show. Use `useUnsavedGuard`, so that nobody leaves

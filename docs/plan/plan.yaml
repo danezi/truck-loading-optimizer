@@ -1120,9 +1120,9 @@ steps:
       - Instruction text per step states position, orientation, support and securing
     requirement_ids: [SI-02, SI-03]
     depends_on: [P1.39, P1.30]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-18
+    pr: 61
 
   - id: P1.41
     phase: 1

@@ -55,6 +55,23 @@ for (const theme of ["light", "dark"] as const) {
       await expect(picture).toHaveScreenshot(`scene-section-${theme}.png`);
     });
 
+    // A loading step: the card in the inspector, the step's unit outlined, the next one as a ghost.
+    test("loading step", async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await openPlan(page);
+      await pictureReady(page);
+      for (let step = 0; step < 22; step += 1) {
+        await page.keyboard.press("ArrowRight");
+      }
+      await expect(page.getByRole("slider", { name: "Loading step" })).toHaveAttribute(
+        "aria-valuetext",
+        "Step 22 of 50",
+      );
+      await expect(page).toHaveScreenshot(`plan-step-desktop-${theme}.png`);
+    });
+
     test("command palette", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);

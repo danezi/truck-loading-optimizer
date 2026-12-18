@@ -9,7 +9,10 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { cn } from "../../lib/utils";
 import { formatLength } from "../../lib/units";
 import { FlatView } from "./FlatView";
-import type { PlanView } from "./model";
+import type { PlacedBox } from "./model";
+import { MOTION_MS, type StepPlayback } from "./playback";
+import type { LoadedPlan } from "./queries";
+import { PlaybackBar, StepCard } from "./StepPlayer";
 import type { SceneView } from "./scene/camera";
 import { hasUnknownSpacing, USUAL_AXLE_SPACING_CM } from "./scene/vehicle-parts";
 import type { CameraMove } from "./scene/Studio";
@@ -29,11 +32,13 @@ function hasGraphics(): boolean {
 /** Props of {@link LoadView}. */
 export interface LoadViewProps {
   /** The plan; it has placed units. */
-  view: PlanView;
+  view: LoadedPlan;
   /** Line whose units are highlighted, or `null`. */
   selected: string | null;
   /** Called with the line of a unit the user points at. */
   onSelect: (lineId: string) => void;
+  /** The step-by-step playback (SI-02). */
+  playback: StepPlayback;
 }
 
 /**
@@ -118,8 +123,33 @@ interface SceneProps extends LoadViewProps {
   onLost: () => void;
 }
 
-function Scene({ view, selected, onSelect, PlanScene, onLost }: SceneProps) {
+// How much of the cargo space around the step's unit the camera shows when it follows (cm).
+const FOLLOW_MARGIN_CM = 220;
+
+function followMove(
+  focus: PlacedBox | null,
+  lengthCm: number,
+  widthCm: number,
+  heightCm: number,
+): CameraMove {
+  if (focus === null) {
+    return { kind: "view", view: "overview" };
+  }
+  const start = Math.max(0, focus.origin[0] - FOLLOW_MARGIN_CM);
+  const end = Math.min(lengthCm, focus.origin[0] + focus.size[0] + FOLLOW_MARGIN_CM);
+  return { kind: "frame", min: [start, 0, 0], max: [end, widthCm, heightCm] };
+}
+
+function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneProps) {
   const { t } = useTranslation();
+  const { simulation } = view;
+  const { state: playState, dispatch } = playback;
+  // The inspector shows the step's instruction; without it, the picture does.
+  const inspector = useWorkspace((w) => w.right.open);
+  const [follow, setFollow] = useState(true);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const stepIndex = simulation === null ? null : playState.current;
+  const step = stepIndex === null ? null : (simulation?.steps[stepIndex] ?? null);
   const setView = useWorkspace((w) => w.setView);
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
@@ -139,7 +169,25 @@ function Scene({ view, selected, onSelect, PlanScene, onLost }: SceneProps) {
   }, []);
   const free = useCallback(() => {
     setPreset(null);
+    // Turning the picture by hand ends the cinematic camera: the user decides now.
+    setFollow(false);
   }, []);
+  const { length_cm: cargoLength, width_cm: cargoWidth, height_cm: cargoHeight } = vehicle.interior;
+  const focus = step?.box ?? null;
+  // The camera frames each new step while it follows (adjusted while rendering, as React advises
+  // for state that depends on other state).
+  const [framed, setFramed] = useState<{ focus: PlacedBox | null; follow: boolean }>({
+    focus: null,
+    follow,
+  });
+  if (framed.focus !== focus || framed.follow !== follow) {
+    setFramed({ focus, follow });
+    if (follow) {
+      const next = followMove(focus, cargoLength, cargoWidth, cargoHeight);
+      setMove(next);
+      setPreset(next.kind === "view" ? next.view : null);
+    }
+  }
   const done = useCallback(() => {
     setReady(true);
   }, []);
@@ -168,6 +216,9 @@ function Scene({ view, selected, onSelect, PlanScene, onLost }: SceneProps) {
               boxes={view.boxes}
               onReady={done}
               onFree={free}
+              stepIndex={stepIndex}
+              entering={playState.entering}
+              motionMs={reducedMotion ? 0 : MOTION_MS / playState.speed}
               {...{ selected, onSelect, walls, sectionCm, move, onLost }}
             />
           </Suspense>
@@ -180,6 +231,14 @@ function Scene({ view, selected, onSelect, PlanScene, onLost }: SceneProps) {
             </div>
           </div>
         )}
+        {wide && !inspector && simulation !== null && step !== null && (
+          <StepCard
+            simulation={simulation}
+            step={step}
+            playing={playState.playing}
+            className="absolute top-3 right-3 max-h-[calc(100%-1.5rem)] w-80"
+          />
+        )}
         {sectionCm !== null && (
           <SectionNote
             hidden={selectedHidden}
@@ -190,6 +249,27 @@ function Scene({ view, selected, onSelect, PlanScene, onLost }: SceneProps) {
           />
         )}
       </figure>
+      {simulation === null ? (
+        <p role="status" className="text-center text-sm">
+          {t("steps.refused")}
+        </p>
+      ) : (
+        <div className="grid gap-1">
+          <PlaybackBar
+            state={playState}
+            dispatch={dispatch}
+            follow={follow}
+            onFollowChange={setFollow}
+          />
+          <p className="text-center text-xs text-muted-foreground">
+            <span className="pointer-coarse:hidden">{t("steps.keys")} </span>
+            {t("steps.motion")}
+          </p>
+        </div>
+      )}
+      {!wide && simulation !== null && step !== null && (
+        <StepCard simulation={simulation} step={step} playing={playState.playing} />
+      )}
       <SceneToolbar
         lengthCm={vehicle.interior.length_cm}
         onWallsChange={setWalls}

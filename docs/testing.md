@@ -139,6 +139,16 @@ Three kinds of tests share the work:
   takes several seconds: wait with `pictureReady(page)`.
 - `pnpm bench:scene` measures the frame rate by hand; see the [benchmark](reports/3d-scene-benchmark.md).
 
+The loading steps (SI-02, SI-03) are tested in three places:
+
+- `services/api/tests/test_documents.py` checks that the steps on screen give the same support as
+  the PDF, that every hint appears once on the step where both sides of the void are loaded, and
+  that no finding is lost. It also checks that a refused plan has no steps.
+- `steps.test.tsx` covers the playback reducer, which keys belong to fields and controls, and the
+  motion ending in place. It also checks that the card says position, orientation, support and
+  securing, and never says "safe".
+- `e2e/scene.spec.ts` presses Space and the arrow keys in a real browser.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in

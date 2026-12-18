@@ -46,3 +46,4 @@ a safety rule needs a new ADR.
 | [0037](0037-application-shell.md) | Application shell: plan workspace, commands and the server's key figures | accepted |
 | [0038](0038-sign-in-and-forms.md) | Sign-in, forms and load list editor: token in memory, Zod, checks by the server | accepted |
 | [0039](0039-3d-scene.md) | 3D scene: instanced goods with their own shader, shadows on change, drawing as fallback | accepted |
+| [0040](0040-step-by-step-simulation.md) | Step-by-step simulation: structured steps from the server, playback keys, illustrative motion | accepted |

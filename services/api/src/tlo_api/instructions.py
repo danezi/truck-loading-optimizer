@@ -1,0 +1,226 @@
+"""Loading instructions per unit, as structured data for the screens (SI-02, SI-03, DO-03, AR-03).
+
+:func:`loading_instructions` gives one step per placed unit in loading order: what it rests on,
+the validator's securing hints and the validator's findings that name it. The screens only
+translate and lay this out (ADR-0040); the PDF document (:mod:`tlo_api.documents.content`) uses
+the same support rule, so both say the same.
+
+A refused plan has no instructions: it is never a loading instruction (CLAUDE.md 2.2).
+
+Example:
+    >>> # see services/api/tests/test_documents.py
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Final, Literal
+
+from pydantic import BaseModel
+from tlo_domain.article import DataSource
+from tlo_domain.plan import LoadPlan, ViolationCode
+from tlo_validator.geometry import TOLERANCE_CM
+from tlo_validator.securing import Direction, Hint, HintKind
+
+from tlo_api.planning import Checked, PlanStatus
+
+__all__ = ["Corners", "InstructionsOut", "StepHintOut", "StepOut", "Wall", "estimated_units",
+           "hint_key", "loading_instructions", "support_ranks"]  # fmt: skip
+
+#: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
+Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
+
+
+#: Two faces closer than this touch (cm): the validator's own tolerance, so that "rests on"
+#: names the supports the validator judged.
+TOUCH_CM: Final = TOLERANCE_CM
+
+#: The same void seen from the unit on its other side.
+_OPPOSITE: Final = {Direction.FORWARD: Direction.REARWARD, Direction.REARWARD: Direction.FORWARD,
+                    Direction.LEFT: Direction.RIGHT, Direction.RIGHT: Direction.LEFT}  # fmt: skip
+
+#: Lowest and highest corner of a placed unit (cm).
+Corners = tuple[tuple[float, float, float], tuple[float, float, float]]
+
+
+class StepHintOut(BaseModel):
+    """A securing measure for a void next to the step's unit (AR-03, RP-04).
+
+    Attributes:
+        kind: The proposed measure.
+        size_cm: Width of the void (cm).
+        direction: Side of the unit where the void lies.
+        wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right
+            wall``), or ``None`` when another unit bounds it.
+        other_rank: The step of the unit on the other side, or ``None`` for a wall.
+    """
+
+    kind: HintKind
+    size_cm: float
+    direction: Direction
+    wall: Wall | None
+    other_rank: int | None
+
+
+class StepOut(BaseModel):
+    """One loading step (SI-03).
+
+    Attributes:
+        rank: Loading order, 1 first.
+        unit_id: The unit.
+        on_floor: Whether it stands on the floor.
+        support: Steps whose tops carry this unit (empty on the floor).
+        estimated: Whether its size or weight is estimated (DM-02).
+        hints: Voids to fill at this step: next to a wall, or between this unit and an earlier
+            one (a void between two units exists only once both are loaded).
+        later_hints: Steps at which a void next to this unit is filled.
+        findings: Indices into the plan answer's ``validation`` of the findings that name this
+            unit, without the void findings already given as hints.
+    """
+
+    rank: int
+    unit_id: str
+    on_floor: bool
+    support: list[int]
+    estimated: bool
+    hints: list[StepHintOut]
+    later_hints: list[int]
+    findings: list[int]
+
+
+class InstructionsOut(BaseModel):
+    """The steps of a plan and what the void check could judge.
+
+    Attributes:
+        steps: One per placed unit, in loading order.
+        voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,
+            "no void found" must never be said.
+        max_gap_cm: The void allowed without a measure (cm), when known.
+    """
+
+    steps: list[StepOut]
+    voids_checked: bool
+    max_gap_cm: float | None
+
+
+def support_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[str, int]
+                  ) -> list[int] | None:  # fmt: skip
+    """The steps whose tops touch this unit's bottom with overlapping footprints (SI-03).
+
+    Args:
+        unit_id: The unit.
+        boxes: Corners of every placed unit (cm).
+        rank: Loading rank of every placed unit.
+
+    Returns:
+        ``None`` when the unit stands on the floor, else the supporting ranks in order (empty if
+        nothing touches, which the validator reports as a support finding).
+    """
+    low, high = boxes[unit_id]
+    if low[2] <= TOUCH_CM:
+        return None
+    return sorted(
+        rank[other] for other, (o_low, o_high) in boxes.items()
+        if other != unit_id and abs(o_high[2] - low[2]) <= TOUCH_CM
+        and min(high[0], o_high[0]) - max(low[0], o_low[0]) > TOUCH_CM
+        and min(high[1], o_high[1]) - max(low[1], o_low[1]) > TOUCH_CM
+    )  # fmt: skip
+
+
+def estimated_units(plan: LoadPlan) -> set[str]:
+    """The units whose size or weight is estimated (DM-02).
+
+    From the articles' own data sources, and from what the plan records as estimated, so that
+    the flag does not depend on the engine reporting it.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        The ids of the placed and unplaced units with an estimated size or weight.
+    """
+    flagged = {u for v in plan.violations if v.code is ViolationCode.ESTIMATED_DATA
+               for u in v.unit_ids}  # fmt: skip
+    ids = [p.unit_id for p in plan.placements] + [u.unit_id for u in plan.unplaced]
+    for unit_id in ids:
+        article = plan.unit(unit_id).article
+        if DataSource.ESTIMATED in (article.mass_source, article.dimensions_source):
+            flagged.add(unit_id)
+    return flagged
+
+
+def hint_key(hint: Hint) -> tuple[ViolationCode, tuple[str, ...], float]:
+    """Code, unit ids and size of the void finding that goes with a hint (the validator's own)."""
+    gap = hint.gap
+    ids = (gap.unit_id,) if gap.wall is not None else (gap.unit_id, gap.towards)
+    return ViolationCode.VOID, ids, gap.size_cm
+
+
+def loading_instructions(checked: Checked) -> InstructionsOut | None:
+    """The loading steps of a checked plan (SI-03), ``None`` when the validator refused it.
+
+    Args:
+        checked: The plan with the independent validator's findings and hints.
+
+    Returns:
+        The steps, or ``None`` for a refused plan.
+    """
+    if checked.status is PlanStatus.REFUSED:
+        return None
+    plan = checked.plan
+    sequence = plan.loading_sequence()
+    rank = {p.unit_id: p.loading_rank for p in sequence}
+    boxes: dict[str, Corners] = {}
+    for placement in sequence:
+        box = plan.placed_box(placement)
+        boxes[placement.unit_id] = (box.origin.as_tuple(), box.max_corner_cm)
+    estimated = estimated_units(plan)
+    given = {hint_key(h) for h in checked.hints}
+    findings: dict[str, list[int]] = {}
+    for index, finding in enumerate(checked.findings):
+        if (finding.code, finding.unit_ids, finding.measured) in given:
+            continue  # said as a hint, with its measure
+        for unit in dict.fromkeys(finding.unit_ids):
+            findings.setdefault(unit, []).append(index)
+    hints: dict[str, list[StepHintOut]] = {}
+    later: dict[str, list[int]] = {}
+    for hint in checked.hints:
+        gap = hint.gap
+        # A unit the validator names is placed: a missing one fails loudly here.
+        other = None if gap.wall is not None else rank[gap.towards]
+        # A void between two units is filled when the later of them is loaded.
+        here, direction = gap.unit_id, gap.direction
+        if other is not None and other > rank[here]:
+            later.setdefault(here, []).append(other)
+            here, other, direction = gap.towards, rank[here], _OPPOSITE[direction]
+        wall = _wall(gap.towards) if gap.wall is not None else None
+        hints.setdefault(here, []).append(StepHintOut(
+            kind=hint.kind, size_cm=gap.size_cm, direction=direction, wall=wall,
+            other_rank=other))  # fmt: skip
+    below = {p.unit_id: support_ranks(p.unit_id, boxes, rank) for p in sequence}
+    steps = [
+        StepOut(rank=p.loading_rank, unit_id=p.unit_id,
+                on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
+                estimated=p.unit_id in estimated, hints=hints.get(p.unit_id, []),
+                later_hints=sorted(set(later.get(p.unit_id, []))),
+                findings=findings.get(p.unit_id, []))
+        for p in sequence
+    ]  # fmt: skip
+    unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)
+    rules = checked.rules
+    limit = rules.stowage.max_gap_cm if rules is not None else None
+    checked_voids = rules is not None and limit is not None and not unchecked
+    return InstructionsOut(steps=steps, voids_checked=checked_voids,
+                           max_gap_cm=limit.value if limit is not None else None)  # fmt: skip
+
+
+def _wall(name: str) -> Wall:
+    if name == "headboard":
+        return "headboard"
+    if name == "rear wall":
+        return "rear wall"
+    if name == "left wall":
+        return "left wall"
+    if name == "right wall":
+        return "right wall"
+    raise ValueError(f"unknown wall {name!r}")

@@ -1,0 +1,393 @@
+import { Focus, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { useEffect, useId, useMemo, type Dispatch } from "react";
+import { useTranslation } from "react-i18next";
+
+import { useCommands, type Command } from "../../app/commands";
+import { usePreferences } from "../../app/context";
+import { Button } from "../../components/ui/button";
+import { Slider } from "../../components/ui/slider";
+import { StopMark } from "../../components/ui/stop-mark";
+import { Tooltip } from "../../components/ui/tooltip";
+import { cn } from "../../lib/utils";
+import { formatLength, formatMass, formatSize } from "../../lib/units";
+import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
+import { AGAINST_WALL_CM, WALLS, type LoadingStep, type Simulation } from "./steps";
+
+/** Props of {@link PlaybackBar}. */
+export interface PlaybackBarProps {
+  /** The playback. */
+  state: PlaybackState;
+  /** Changes it. */
+  dispatch: Dispatch<PlaybackAction>;
+  /** Whether the camera frames each step (cinematic) or stays where the user puts it (expert). */
+  follow: boolean;
+  /** Called with the other camera mode. */
+  onFollowChange: (follow: boolean) => void;
+}
+
+/**
+ * Controls of the step-by-step playback (SI-02): back, play or pause, forward, the timeline, the
+ * speed and the camera mode. Space and the arrow keys work anywhere on the page outside fields,
+ * and every control is in the command palette too.
+ *
+ * @param props - Playback and camera mode.
+ * @returns The bar.
+ */
+export function PlaybackBar({ state, dispatch, follow, onFollowChange }: PlaybackBarProps) {
+  const { t } = useTranslation();
+  const { count, current, playing, speed } = state;
+  usePlaybackKeys(dispatch);
+  const commands = useMemo<Command[]>(() => {
+    const group = t("steps.controls");
+    const run = (action: PlaybackAction) => () => {
+      dispatch(action);
+    };
+    return [
+      {
+        id: "steps.toggle",
+        group,
+        label: `${t("steps.play")} / ${t("steps.pause")}`,
+        run: run({ kind: "toggle" }),
+      },
+      { id: "steps.next", group, label: t("steps.next"), run: run({ kind: "next" }) },
+      { id: "steps.previous", group, label: t("steps.previous"), run: run({ kind: "previous" }) },
+      { id: "steps.whole", group, label: t("steps.whole"), run: run({ kind: "go", to: null }) },
+      {
+        id: "steps.follow",
+        group,
+        label: t("steps.follow"),
+        current: follow,
+        run: () => {
+          onFollowChange(!follow);
+        },
+      },
+    ];
+  }, [t, dispatch, follow, onFollowChange]);
+  useCommands(commands);
+  const language = usePreferences((p) => p.language);
+  const position = current === null ? count : current + 1;
+  const icon = (
+    label: string,
+    Icon: typeof Play,
+    action: PlaybackAction,
+    options: { big?: boolean; off?: boolean } = {},
+  ) => (
+    <Tooltip text={label}>
+      <Button
+        variant={options.big ? "primary" : "ghost"}
+        size="icon"
+        aria-label={label}
+        // Stays in place when it has nothing to do: the focus must not fall to the page.
+        aria-disabled={options.off ? true : undefined}
+        className={cn(options.big && "rounded-full", "aria-disabled:opacity-50")}
+        onClick={() => {
+          if (!options.off) {
+            dispatch(action);
+          }
+        }}
+      >
+        <Icon aria-hidden="true" />
+      </Button>
+    </Tooltip>
+  );
+  // Laid out by the width of the view, not of the window: one row when there is room, else the
+  // timeline above the buttons.
+  return (
+    <div className="@container">
+      <div
+        role="group"
+        aria-label={t("steps.controls")}
+        className="grid gap-1 rounded-lg bg-surface px-2 py-1 text-surface-foreground shadow-panel @5xl:flex @5xl:items-center @5xl:gap-x-3"
+      >
+        <div className="min-w-0 px-2 @5xl:order-2 @5xl:flex-1 @5xl:px-0">
+          <Slider
+            label={t("steps.timeline")}
+            min={1}
+            max={count}
+            step={1}
+            value={position}
+            valueText={
+              current === null
+                ? t("steps.wholeLoad", { count })
+                : t("steps.stepOf", { rank: position, count })
+            }
+            onValueChange={(value) => {
+              dispatch({ kind: "go", to: value - 1 });
+            }}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 @5xl:contents">
+          <div className="flex items-center @5xl:order-1">
+            {icon(t("steps.previous"), SkipBack, { kind: "previous" })}
+            {icon(
+              playing ? t("steps.pause") : t("steps.play"),
+              playing ? Pause : Play,
+              {
+                kind: "toggle",
+              },
+              { big: true },
+            )}
+            {icon(t("steps.next"), SkipForward, { kind: "next" })}
+          </div>
+          <div
+            role="group"
+            aria-label={t("steps.speed")}
+            className="flex items-center @5xl:order-3"
+          >
+            {SPEEDS.map((value) => (
+              <Button
+                key={value}
+                variant="ghost"
+                aria-pressed={speed === value}
+                className="min-w-11 px-2 tabular-nums aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-8"
+                onClick={() => {
+                  dispatch({ kind: "speed", speed: value });
+                }}
+              >
+                {t("steps.speedValue", { speed: new Intl.NumberFormat(language).format(value) })}
+              </Button>
+            ))}
+          </div>
+          <div className="flex items-center @5xl:order-4">
+            <Tooltip text={t("steps.follow")}>
+              <Button
+                variant="ghost"
+                aria-pressed={follow}
+                className="px-3 aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-8"
+                onClick={() => {
+                  onFollowChange(!follow);
+                }}
+              >
+                <Focus aria-hidden="true" />
+                {t("steps.followShort")}
+              </Button>
+            </Tooltip>
+            {icon(t("steps.whole"), X, { kind: "go", to: null }, { off: current === null })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function usePlaybackKeys(dispatch: Dispatch<PlaybackAction>): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) {
+        return;
+      }
+      const action = keyAction(event);
+      if (action === null) {
+        return;
+      }
+      // Space would scroll the page, the arrows too.
+      event.preventDefault();
+      if (!event.repeat || action.kind !== "toggle") {
+        dispatch(action);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dispatch]);
+}
+
+/** Props of {@link StepCard}. */
+export interface StepCardProps {
+  /** The plan's steps. */
+  simulation: Simulation;
+  /** The step shown. */
+  step: LoadingStep;
+  /** Whether the playback runs: the step is then not announced. */
+  playing?: boolean;
+  /** Additional classes, e.g. to place it over the picture. */
+  className?: string;
+}
+
+/**
+ * The instruction of one loading step (SI-03): where the unit goes, how it is turned, what it rests
+ * on and how the voids next to it are filled. Every statement comes from the server's check;
+ * "no void" is never said when voids were not checked, and "secured" is never said.
+ *
+ * @param props - Steps and the step.
+ * @returns The card; screen readers hear it when the step changes.
+ */
+export function StepCard({ simulation, step, playing = false, className }: StepCardProps) {
+  const { t } = useTranslation();
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
+  const length = (cm: number) => formatLength(Math.round(cm * 10) / 10, units, language);
+  const [x, y, z] = step.box.origin;
+  const list = (ranks: readonly number[]) => ranks.join(", ");
+  const place = [
+    x < AGAINST_WALL_CM ? t("steps.againstFront") : t("steps.fromFront", { distance: length(x) }),
+    y < AGAINST_WALL_CM ? t("steps.againstLeft") : t("steps.fromLeft", { distance: length(y) }),
+    step.onFloor ? t("steps.onFloor") : t("steps.above", { distance: length(z) }),
+  ].join(", ");
+  const position = place.charAt(0).toLocaleUpperCase(language) + place.slice(1);
+  const securing: string[] = [
+    ...step.hints.map((hint) =>
+      t("steps.hint", {
+        size: length(hint.size_cm),
+        towards:
+          hint.other_rank === null
+            ? t(`steps.towards.${towardsKey(hint.wall)}`)
+            : t("steps.towards.step", { rank: hint.other_rank }),
+        measure: t(`steps.measure.${hint.kind}`),
+      }),
+    ),
+    ...(step.laterHints.length === 0
+      ? []
+      : [
+          t(step.laterHints.length === 1 ? "steps.laterHintsOne" : "steps.laterHintsMany", {
+            list: list(step.laterHints),
+          }),
+        ]),
+  ];
+  // "No void" only when the check ran and nothing at all concerns this unit (AR-03, DM-03).
+  const quiet =
+    step.hints.length === 0 && step.findings.length === 0 && step.laterHints.length === 0;
+  const { handling } = step;
+  const flags = [
+    ...(handling.thisSideUp ? [t("steps.thisSideUp")] : []),
+    ...(handling.nothingOnTop ? [t("steps.nothingOnTop")] : []),
+    handling.fragility === null
+      ? t("steps.fragilityUnknown")
+      : t("steps.fragility", { level: t(`fragility.${handling.fragility}`) }),
+    ...(handling.unNumber === null ? [] : [t("steps.dangerous", { un: handling.unNumber })]),
+  ];
+  const titleId = useId();
+  const heading = t("steps.stepOf", { rank: step.rank, count: simulation.steps.length });
+  return (
+    <section
+      aria-labelledby={titleId}
+      className={cn(
+        "max-h-full overflow-y-auto rounded-lg bg-surface p-4 text-sm text-surface-foreground shadow-panel",
+        className,
+      )}
+    >
+      {/* One short line for screen readers, and none while it plays: a whole card every few
+          seconds would drown everything else. */}
+      <p className="sr-only" aria-live="polite">
+        {playing ? "" : `${heading}, ${step.name}: ${position}`}
+      </p>
+      <header className="mb-3 flex items-start gap-2">
+        {step.stop !== null && <StopMark number={step.stop} />}
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground tabular-nums">
+            {heading}
+            {step.stop !== null && ` · ${t("steps.stop", { stop: step.stopName ?? step.stop })}`}
+          </p>
+          <h3 id={titleId} className="text-base font-semibold">
+            {step.name}
+          </h3>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {t("steps.size", {
+              size: formatSize(step.box.size, units, language),
+              mass: formatMass(step.massKg, units, language),
+            })}
+          </p>
+        </div>
+      </header>
+      <dl className="grid gap-3">
+        <Entry term={t("steps.position")}>
+          <span className="block text-base font-medium tabular-nums">{position}</span>
+          <span className="block text-xs text-muted-foreground">{t("steps.corner")}</span>
+        </Entry>
+        <Entry term={t("steps.orientation")}>
+          {t("steps.orientationText", {
+            pose: t(`steps.pose.${step.pose}`),
+            along: t(`steps.along.${step.along}`),
+          })}{" "}
+          <span className="text-xs text-muted-foreground tabular-nums">{step.rotation}</span>
+        </Entry>
+        <Entry term={t("steps.support")}>
+          {step.onFloor
+            ? t("steps.floor")
+            : step.support.length === 0
+              ? t("steps.nothingBelow")
+              : t(step.support.length === 1 ? "steps.restsOnOne" : "steps.restsOnMany", {
+                  list: list(step.support),
+                })}
+          {step.supportEstimated.length > 0 && (
+            <span className="block text-xs">
+              {t(
+                step.supportEstimated.length === 1
+                  ? "steps.supportEstimatedOne"
+                  : "steps.supportEstimatedMany",
+                { list: list(step.supportEstimated) },
+              )}
+            </span>
+          )}
+        </Entry>
+        <Entry term={t("steps.securing")}>
+          <ul className="grid gap-1">
+            {securing.map((text, index) => (
+              <li key={index}>{text}</li>
+            ))}
+            {step.findings.map((finding, index) => (
+              <li key={`${finding.code} ${String(index)}`}>
+                <span
+                  className={cn(
+                    "font-medium",
+                    finding.severity === "error" ? "text-danger" : "text-warning",
+                  )}
+                >
+                  {t(`finding.${finding.code}`)}
+                </span>
+                <span className="block text-xs text-muted-foreground">{finding.message}</span>
+              </li>
+            ))}
+            {quiet && (
+              <li>
+                {simulation.voidsChecked && simulation.maxGapCm !== null
+                  ? t("steps.noVoid", { gap: length(simulation.maxGapCm) })
+                  : t("steps.voidsUnchecked")}
+              </li>
+            )}
+          </ul>
+        </Entry>
+        <Entry term={t("steps.handling")}>
+          <ul className="grid gap-0.5">
+            {step.estimated && <li className="font-medium">{t("steps.estimated")}</li>}
+            {flags.map((flag) => (
+              <li key={flag}>{flag}</li>
+            ))}
+          </ul>
+        </Entry>
+      </dl>
+      <div className="mt-3 border-t border-border pt-2 text-xs">
+        <p className="font-medium">{t("steps.planNotes")}</p>
+        <ul className="grid gap-1">
+          {simulation.planNotes.map((finding) => (
+            <li key={`${finding.code} ${finding.message}`}>
+              <span className="font-medium">{t(`finding.${finding.code}`)}</span>
+              {`: ${finding.message}`}
+            </li>
+          ))}
+          <li>{t("steps.straps")}</li>
+          <li>{t("steps.completed")}</li>
+        </ul>
+      </div>
+      <p className="mt-3 border-t border-border pt-2 text-xs font-medium">{t("steps.notice")}</p>
+    </section>
+  );
+}
+
+function towardsKey(wall: string | null | undefined): (typeof WALLS)[number] {
+  const found = WALLS.find((name) => name === wall);
+  if (found === undefined) {
+    throw new RangeError(`unknown wall ${String(wall)}`);
+  }
+  return found;
+}
+
+function Entry({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}

@@ -4,6 +4,21 @@
     L'application est en cours de développement. Ce guide décrira pas à pas comment saisir une
     liste de chargement, choisir un véhicule, lire le plan et suivre le guidage 3D.
 
+## Suivre les étapes de chargement
+
+Dans la vue 3D d'un plan, appuyez sur **Lire** ou sur la barre d'espace. Les unités entrent alors une
+par une, dans l'ordre de chargement. Les flèches avancent ou reculent d'une étape, et la frise permet
+d'aller à n'importe quelle étape. Le volume pâle montre où va l'unité suivante.
+
+Pour chaque étape, le panneau de détails indique :
+
+- où va l'unité, mesuré depuis la paroi avant, la paroi gauche et le plancher ;
+- comment elle est tournée ;
+- sur quoi elle repose ;
+- quels vides combler et ce que la vérification a trouvé.
+
+Le mouvement n'est qu'une illustration : seule la position finale fait partie du plan.
+
 ## Ce que TLO fera pour vous
 
 - **Planificateurs :** calculer un plan sûr et conforme pour un véhicule et une liste d'envois,

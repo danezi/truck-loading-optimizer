@@ -77,6 +77,8 @@
   --scene-glass: oklch(0.72 0.05 245);
   --scene-ground: oklch(0.97 0.004 250);
   --scene-shadow: oklch(0.2 0.02 255);
+  /* The unit of the loading step: ink, apart from every stop colour. */
+  --scene-focus: oklch(0.22 0.03 255);
 
   /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -165,6 +167,7 @@
   /* The tone curve of the scene darkens it to about 0.28. */
   --scene-ground: oklch(0.4 0.012 255);
   --scene-shadow: oklch(0.05 0.01 255);
+  --scene-focus: oklch(0.97 0.01 255);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
   /* Shadows hardly show on dark ground: a thin edge lifts the panel. */

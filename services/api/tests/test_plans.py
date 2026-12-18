@@ -445,6 +445,8 @@ def test_a_stored_plan_changed_behind_the_api_is_read_as_refused(
     read = acme.client.get(f"/v1/plans/{plan['id']}", headers=planner).json()
     assert read["status"] == "refused"
     assert "overlap" in {v["code"] for v in read["validation"]}
+    assert plan["instructions"]["steps"]  # the stored plan was a loading instruction
+    assert read["instructions"] is None  # a refused plan is none (CLAUDE.md 2.2)
 
 
 @pytest.mark.req("CA-07", "OP-07")
