@@ -1137,7 +1137,7 @@ steps:
       - Each colour mode has a legend with icons and text
     requirement_ids: [SI-04, SI-05, RE-01, RE-02]
     depends_on: [P1.40]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
