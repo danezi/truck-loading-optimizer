@@ -402,8 +402,10 @@ def check_loads(
 class LoadCapacity:
     """The load on a unit against what it may carry, with the full load (EM-01, EM-03, EM-05).
 
-    The figures are those :func:`check_loads` judges: ``design_n`` above ``limit_n`` is a
-    ``load_on_top`` or ``crush`` error there.
+    The figures are those the checks judge: ``design_n`` above a ``limit_n`` above 0 is a
+    ``load_on_top`` or ``crush`` error of :func:`check_loads`; a load on a ``limit_n`` of 0 is a
+    ``nothing_on_top`` error of the stacking check; ``limit_n`` ``None`` goes with a "cannot be
+    checked" error, unless the unit carries nothing.
 
     Attributes:
         unit_id: The unit.
@@ -454,15 +456,18 @@ def load_capacities(
             result.append(LoadCapacity(unit.label, design_n, 0.0, nothing_on_top=True))
             continue
         result.append(LoadCapacity(unit.label, design_n,
-                                   _limit_n(unit, contacts_of, rules, compatibility,
+                                   _limit_n(unit, design_n, contacts_of, rules, compatibility,
                                             vehicle_humid) if dynamic is not None else None,
                                    nothing_on_top=False))  # fmt: skip
     return tuple(result)
 
 
-def _limit_n(unit: _Unit, contacts_of: _Contacts, rules: RuleSet, data: CompatibilityData,
-             vehicle_humid: bool) -> float | None:  # fmt: skip
-    """The lowest limit that :func:`_check_unit` applies to a unit (N), ``None`` if unknown."""
+def _limit_n(unit: _Unit, design_n: float, contacts_of: _Contacts, rules: RuleSet,
+             data: CompatibilityData, vehicle_humid: bool) -> float | None:  # fmt: skip
+    """The lowest limit that :func:`_check_unit` applies to a unit (N), ``None`` if unknown.
+
+    A known limit that the load exceeds wins over a gap: "unknown" must never hide "over".
+    """
     limits: list[float] = []
     mass_limit = _mass_limit_kg(unit.article)
     if mass_limit is not None:
@@ -471,7 +476,9 @@ def _limit_n(unit: _Unit, contacts_of: _Contacts, rules: RuleSet, data: Compatib
         try:
             strength = _strength(unit, contacts_of, rules, data, vehicle_humid)
         except StrengthError:
-            return None  # a "cannot be checked" crush error in check_loads
+            # A "cannot be checked" crush error in check_loads.
+            exceeded = [limit for limit in limits if design_n > limit]
+            return min(exceeded) if exceeded else None
         if strength is not None:  # pragma: no branch - has_strength_model was checked above
             limits.append(strength.admissible_n)
     return min(limits) if limits else None

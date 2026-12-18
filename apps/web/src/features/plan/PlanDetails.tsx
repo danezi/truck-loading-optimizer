@@ -1,13 +1,22 @@
+import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
-import { LoadGauge } from "../../components/ui/load-gauge";
+import { LoadGauge, loadLevel } from "../../components/ui/load-gauge";
 import { TONES } from "../../components/ui/tone";
 import { formatLength, formatLoadShare, formatMass, formatSize } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { axleName } from "./axle-name";
-import { axleShare, isOutdated, type FindingGroup, type PlanLine, type PlanView } from "./model";
-import type { LoadingStep } from "./steps";
+import {
+  axleShare,
+  isOutdated,
+  type AxleFigure,
+  type FindingGroup,
+  type PlanLine,
+  type PlanView,
+} from "./model";
+import type { Capacity, LoadingStep, StepLoad } from "./steps";
 
 /** Id of the heading of the findings, the target of the refusal message. */
 export const FINDINGS_ID = "findings-title";
@@ -22,6 +31,23 @@ export interface PlanDetailsProps {
   hint?: boolean;
   /** The loading step on screen: its axle loads replace those of the full load (SI-05). */
   step?: LoadingStep | null;
+  /** Mass and centre of gravity of the full load (the last step), shown without a step. */
+  fullLoad?: StepLoad | null;
+  /** The step's instruction card, placed after the axle loads. */
+  card?: ReactNode;
+}
+
+function capacityText(capacity: Capacity, t: TFunction, language: string): string {
+  if (capacity.nothingOnTop || capacity.limitN === 0) {
+    return t("details.loadNothingOnTop");
+  }
+  if (capacity.limitN === null) {
+    return t("details.loadUnknown");
+  }
+  // Rounded up, like the axle loads: never below the validator's figure.
+  return t("details.loadShare", {
+    share: formatLoadShare(capacity.loadN / capacity.limitN, language),
+  });
 }
 
 /**
@@ -32,7 +58,8 @@ export interface PlanDetailsProps {
  * @param props - The plan, the selected line and the step.
  * @returns The panel's content.
  */
-export function PlanDetails({ view, line, hint = true, step = null }: PlanDetailsProps) {
+export function PlanDetails(props: PlanDetailsProps) {
+  const { view, line, hint = true, step = null, fullLoad = null, card = null } = props;
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -40,33 +67,28 @@ export function PlanDetails({ view, line, hint = true, step = null }: PlanDetail
   const refused = view.answer.status === "refused";
   const outdated = isOutdated(view);
   const { units_loaded: loaded } = view.answer.figures;
-  const axles = step === null ? view.answer.figures.axles : step.load.axles;
+  const axles: (AxleFigure & { lowest_kg?: number })[] =
+    step === null ? view.answer.figures.axles : step.load.axles;
+  const load = step?.load ?? fullLoad;
   const length = (cm: number) => formatLength(cm, units, language);
   const { icon: DangerIcon, text: danger } = TONES.danger;
+  // During loading nothing else reports a peak: the step says it in words (RE-01).
+  const beyond =
+    step !== null &&
+    axles.some((axle) => {
+      const level = loadLevel(axle.load_kg, axle.limit_kg, axle.lowest_kg);
+      return level === "over" || level === "lifted";
+    });
   const axlesPart = (
-    <section key="axles" aria-labelledby="axles-title" className="space-y-4">
+    <section key="axles" aria-labelledby="axles-title" className="space-y-3">
       <h3 id="axles-title" className="font-semibold">
         {step === null ? t("details.axles") : t("details.axlesAtStep", { rank: step.rank })}
       </h3>
-      {step !== null && (
-        <dl className="text-sm">
-          <div className="flex flex-wrap justify-between gap-x-4 py-1">
-            <dt className="text-muted-foreground">{t("details.onBoard")}</dt>
-            <dd className="ml-auto tabular-nums">
-              {formatMass(Math.ceil(step.load.massKg), units, language)}
-            </dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-x-4 py-1">
-            <dt className="text-muted-foreground">{t("details.centre")}</dt>
-            <dd className="ml-auto text-right tabular-nums">
-              {t("details.centreAt", {
-                x: length(step.load.centreOfGravityCm[0]),
-                y: length(step.load.centreOfGravityCm[1]),
-                z: length(step.load.centreOfGravityCm[2]),
-              })}
-            </dd>
-          </div>
-        </dl>
+      {beyond && (
+        <p role="status" className="flex items-start gap-2 text-sm font-medium">
+          <DangerIcon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", danger)} />
+          {t("details.stepBeyond")}
+        </p>
       )}
       {axles.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -75,19 +97,21 @@ export function PlanDetails({ view, line, hint = true, step = null }: PlanDetail
       )}
       {axles.map((axle, index) => {
         const share = axleShare(axle);
-        const load = formatMass(Math.ceil(axle.load_kg), units, language);
+        const mass = formatMass(Math.ceil(axle.load_kg), units, language);
         return (
           <LoadGauge
             key={index}
+            compact={step !== null}
             label={axleName(axle, t, language)}
             loadKg={axle.load_kg}
             limitKg={axle.limit_kg}
+            {...(axle.lowest_kg === undefined ? {} : { lowestKg: axle.lowest_kg })}
             valueText={share === null ? t("figures.unknown") : formatLoadShare(share, language)}
             detail={
               share === null || axle.limit_kg === null
-                ? load
+                ? mass
                 : t("figures.ratio", {
-                    value: load,
+                    value: mass,
                     limit: formatMass(axle.limit_kg, units, language),
                   })
             }
@@ -101,8 +125,39 @@ export function PlanDetails({ view, line, hint = true, step = null }: PlanDetail
           />
         );
       })}
+      {load !== null && (
+        <dl className="text-sm">
+          <div className="flex flex-wrap justify-between gap-x-4 py-1">
+            <dt className="text-muted-foreground">{t("details.onBoard")}</dt>
+            <dd className="ml-auto tabular-nums">
+              {formatMass(Math.ceil(load.massKg), units, language)}
+            </dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-4 py-1">
+            <dt className="text-muted-foreground">{t("details.centre")}</dt>
+            <dd className="ml-auto text-right tabular-nums">
+              {t("details.centreAt", {
+                x: length(load.centreOfGravityCm[0]),
+                y: length(load.centreOfGravityCm[1]),
+                z: length(load.centreOfGravityCm[2]),
+              })}
+            </dd>
+          </div>
+          {step?.capacity && (
+            <div className="flex flex-wrap justify-between gap-x-4 py-1">
+              <dt className="text-muted-foreground">{t("details.loadOnIt")}</dt>
+              <dd className="ml-auto text-right tabular-nums">
+                {capacityText(step.capacity, t, language)}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
       {step !== null && axles.length > 0 && (
-        <p className="text-xs text-muted-foreground">{t("details.duringLoading")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("details.duringLoading")}
+          {view.answer.plan.tractor ? ` ${t("details.coupled")}` : ""}
+        </p>
       )}
     </section>
   );
@@ -129,6 +184,8 @@ export function PlanDetails({ view, line, hint = true, step = null }: PlanDetail
   );
   return (
     <div className="space-y-5 px-2 [&>section+section]:border-t [&>section+section]:border-border [&>section+section]:pt-5">
+      {/* At a step the live axle loads come first, beside the instruction (SI-05). */}
+      {card !== null && [axlesPart, <div key="card">{card}</div>]}
       {(line !== null || hint) && (
         <section aria-live="polite">
           {line === null ? (
@@ -138,7 +195,11 @@ export function PlanDetails({ view, line, hint = true, step = null }: PlanDetail
           )}
         </section>
       )}
-      {refused ? [findingsPart, axlesPart] : [axlesPart, findingsPart]}
+      {card !== null
+        ? findingsPart
+        : refused
+          ? [findingsPart, axlesPart]
+          : [axlesPart, findingsPart]}
     </div>
   );
 }

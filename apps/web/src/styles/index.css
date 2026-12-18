@@ -52,6 +52,12 @@
   --color-heat-2: var(--heat-2);
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
+  --color-type-1: var(--type-1);
+  --color-type-2: var(--type-2);
+  --color-type-3: var(--type-3);
+  --color-type-4: var(--type-4);
+  --color-type-5: var(--type-5);
+  --color-type-6: var(--type-6);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --radius-sm: var(--radius-sm);

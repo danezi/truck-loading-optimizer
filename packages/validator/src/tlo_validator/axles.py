@@ -1105,12 +1105,16 @@ class LoadingStep:
         supports: The highest load on every support against its limit, as
             :func:`support_loads` gives it for the units on board; empty when the vehicle has no
             supports or its axle loads cannot be computed.
+        lowest_kg: The lowest load on each of those supports over the mass ranges (kg), as the
+            lift-off check of :func:`check_axles` judges it (unassigned tare excess taken off).
+            Below zero the support lifts off at this step.
     """
 
     unit_id: str
     mass_kg: float
     centre_of_gravity_cm: tuple[float, float, float]
     supports: tuple[SupportLoad, ...]
+    lowest_kg: tuple[float, ...] = ()
 
 
 def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep, ...]:
@@ -1120,7 +1124,8 @@ def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep
     after that unit, up to rounding. The loads are linear in the masses and each unit's share of
     a support does not depend on the other units (lever rule, spec §5.2), so the highest load
     over the mass ranges is a running sum: each unit adds its coefficient times its low or high
-    mass, whichever is larger. This keeps a 500-unit plan linear instead of quadratic.
+    mass, whichever is larger. The lowest load, for lift-off, is the same sum with the smaller of
+    the two. This keeps a 500-unit plan linear instead of quadratic.
 
     Args:
         plan: The plan.
@@ -1129,32 +1134,49 @@ def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep
 
     Returns:
         One step per placed unit, by loading rank; empty for a plan without placements.
+
+    Example:
+        Two 500 kg units on a van, the first midway between its axles and the second above its
+        rear axle: the first step adds 250 kg to each axle, the second 500 kg to the rear axle.
     """
     state = _states(plan)[0]
     if not state.units:
         return ()
     supports = _progress_supports(plan, state, rules) if rules is not None else []
-    totals = [item[1] for item in supports]
+    highest = [item.highest for item in supports]
+    lowest = [item.lowest for item in supports]
     mass, moments = 0.0, [0.0, 0.0, 0.0]
     result = []
     for unit in state.units:
         mass += unit.high
         moments = [moments[i] + unit.high * unit.position[i] for i in range(3)]
         loads = []
-        for index, (template, _, coefs) in enumerate(supports):
-            coef = coefs.get(unit.name, 0.0)
-            totals[index] += max(coef * unit.low, coef * unit.high)
-            loads.append(SupportLoad(template.tractor, template.label, totals[index],
-                                     template.limit_kg))  # fmt: skip
+        for index, item in enumerate(supports):
+            coef = item.coefs.get(unit.name, 0.0)
+            highest[index] += max(coef * unit.low, coef * unit.high)
+            lowest[index] += min(coef * unit.low, coef * unit.high)
+            loads.append(SupportLoad(item.tractor, item.label, highest[index], item.limit_kg))
         result.append(LoadingStep(unit.name, mass,
                                   (moments[0] / mass, moments[1] / mass, moments[2] / mass),
-                                  tuple(loads)))  # fmt: skip
+                                  tuple(loads), tuple(lowest)))  # fmt: skip
     return tuple(result)
 
 
+@dataclass(frozen=True)
+class _ProgressSupport:
+    """One support for :func:`loading_progress`: its loads without units and each unit's share."""
+
+    tractor: bool
+    label: str
+    limit_kg: float | None
+    highest: float
+    lowest: float
+    coefs: Mapping[str, float]
+
+
 def _progress_supports(plan: LoadPlan, state: _State, rules: RuleSet
-                       ) -> list[tuple[SupportLoad, float, Mapping[str, float]]]:  # fmt: skip
-    """Per support: its label and limit, its load without units (kg), each unit's coefficient."""
+                       ) -> list[_ProgressSupport]:  # fmt: skip
+    """Per support: label, limit, highest and lowest load without units (kg), unit coefficients."""
     vehicle, tractor = plan.vehicle, plan.tractor
     if not vehicle.supports:
         return []
@@ -1169,10 +1191,17 @@ def _progress_supports(plan: LoadPlan, state: _State, rules: RuleSet
     for item in loads.supports:
         report = _Report()
         limit, _ = _overload_limit(report, item, rules, tractor)
-        load = item.load + Affine(item.over)
-        corner = _corner(load, loads.ranges, highest=True)
-        base = load.const + fsum(c * corner[n] for n, c in load.coefs.items() if n not in units)
-        template = SupportLoad(item.body is tractor_body, item.support.label, base,
-                               None if report.gaps else limit)  # fmt: skip
-        result.append((template, base, load.coefs))
+        # As the checks: the overload adds the unassigned tare shortfall, the lift-off check
+        # takes the unassigned excess off (ADR-0015).
+        high = item.load + Affine(item.over)
+        low = item.load + Affine(-item.under)
+        top = _corner(high, loads.ranges, highest=True)
+        bottom = _corner(low, loads.ranges, highest=False)
+        result.append(_ProgressSupport(
+            tractor=item.body is tractor_body, label=item.support.label,
+            limit_kg=None if report.gaps else limit,
+            highest=high.const + fsum(c * top[n] for n, c in high.coefs.items() if n not in units),
+            lowest=low.const + fsum(c * bottom[n] for n, c in low.coefs.items() if n not in units),
+            coefs=item.load.coefs,
+        ))  # fmt: skip
     return result

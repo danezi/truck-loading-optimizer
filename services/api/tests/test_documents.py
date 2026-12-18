@@ -721,11 +721,10 @@ def test_the_last_step_shows_the_full_load_figures_of_the_top_bar() -> None:
     figures = plan_figures(checked)
     last = shown.steps[-1].load
     assert figures.axles  # the reference truck has axle data: the test is not vacuous
-    assert last.mass_kg == pytest.approx(figures.mass_kg)
-    assert [(a.tractor, a.label, a.limit_kg) for a in last.axles] == [
-        (a.tractor, a.label, a.limit_kg) for a in figures.axles]  # fmt: skip
-    assert [a.load_kg for a in last.axles] == pytest.approx(
-        [a.load_kg for a in figures.axles], abs=1e-6)  # fmt: skip
+    assert last.mass_kg == figures.mass_kg
+    assert [(a.tractor, a.label, a.load_kg, a.limit_kg) for a in last.axles] == [
+        (a.tractor, a.label, a.load_kg, a.limit_kg) for a in figures.axles]  # fmt: skip
+    assert all(a.lowest_kg <= a.load_kg for s in shown.steps for a in s.load.axles)
     masses = [s.load.mass_kg for s in shown.steps]
     assert masses == sorted(masses)  # loading only adds mass
     # Every step's centre of gravity lies inside the cargo space.

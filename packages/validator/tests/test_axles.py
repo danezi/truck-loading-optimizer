@@ -22,9 +22,13 @@ from tlo_domain.rules import SourcedValue, load_default_rule_sets, strictest, wi
 from tlo_domain.vehicle import Support
 from tlo_validator.axles import (
     Affine,
+    _carrier,
     _corner,
     _legal_axle_field,
+    _state_loads,
+    _states,
     _tare_split,
+    _tractor,
     check_axles,
     load_states,
     loading_progress,
@@ -1045,6 +1049,13 @@ def loading_cases(draw: st.DrawFn) -> tuple[list[dict[str, Any]], dict[str, Any]
     fuel = [{"label": "fuel", "mass_min_kg": 10, "mass_max_kg": 160, "x_cm": 100}]
     if draw(st.booleans()):
         vehicle = vehicle_with(vehicle, operating_masses=fuel)
+    if tractor is not None and draw(st.booleans()):
+        tractor = vehicle_with(tractor, operating_masses=fuel)
+    # A declared tare above or below the support tares: unassigned shortfall or excess (ADR-0015).
+    spare = draw(st.integers(-50, 50))
+    old = vehicle["weights"]
+    weights = dict(old, tare_kg=old["tare_kg"] + spare, payload_kg=old["payload_kg"] - 50)
+    vehicle = vehicle_with(vehicle, weights=weights)
     count = draw(st.integers(min_value=1, max_value=length))
     slots = draw(st.lists(st.integers(0, length - 1), min_size=count, max_size=count,
                           unique=True))  # fmt: skip
@@ -1056,6 +1067,19 @@ def loading_cases(draw: st.DrawFn) -> tuple[list[dict[str, Any]], dict[str, Any]
             extra = {"mass_source": "estimated", "mass_low_kg": mass * 0.8}
         units.append(unit(box(mass, **extra), slot * 100, width))
     return units, vehicle, tractor
+
+
+def _lowest(prefix: LoadPlan) -> list[float]:
+    """The lowest load of every support, as the lift-off check evaluates it (independently)."""
+    state = _states(prefix)[0]
+    carrier = _carrier(prefix.vehicle)
+    tractor = _tractor(prefix.tractor) if prefix.tractor is not None else None
+    loads = _state_loads(state, carrier, prefix.tractor, tractor)
+    result = []
+    for item in loads.supports:
+        low = item.load + Affine(-item.under)
+        result.append(low.at(_corner(low, loads.ranges, highest=False)))
+    return result
 
 
 @pytest.mark.req("SI-05", "RE-01", "RE-02")

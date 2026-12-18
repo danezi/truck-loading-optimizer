@@ -64,7 +64,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Display" }).click();
       await page.getByRole("combobox", { name: "Colours" }).selectOption("capacity");
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("region", { name: "Load versus capacity" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Load vs. capacity" })).toBeVisible();
       await expect(page.getByRole("img", { name: /^3D view of/ })).toHaveScreenshot(
         `scene-capacity-${theme}.png`,
       );

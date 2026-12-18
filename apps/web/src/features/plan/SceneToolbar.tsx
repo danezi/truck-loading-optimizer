@@ -190,7 +190,8 @@ function Display({
         )}
       </div>
       <Switch label={t("scene.centre")} checked={centre} onCheckedChange={onCentreChange} />
-      <div className="grid gap-1 text-sm">
+      {/* What is drawn over the load above, the vehicle below. */}
+      <div className="grid gap-1 border-t border-border pt-3 text-sm">
         <label htmlFor={wallsId} className="font-medium">
           {t("scene.walls")}
         </label>

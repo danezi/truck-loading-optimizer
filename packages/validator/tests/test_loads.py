@@ -17,6 +17,7 @@ from tlo_domain.plan import LoadPlan, Severity, ViolationCode
 from tlo_domain.rules import load_default_rule_sets
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2 as G
 from tlo_validator.loads import check_loads, load_capacities, propagate_loads
+from tlo_validator.stacking import check_stacking
 from tlo_validator.strength import admissible_load, mckee_bct_n
 
 RULES = load_default_rule_sets()["TLO-DEFAULTS"]
@@ -524,9 +525,11 @@ def test_five_hundred_units_are_checked_quickly() -> None:
 
 @st.composite
 def loaded_columns(draw: st.DrawFn) -> list[dict[str, Any]]:
-    """Columns of cartons, crates and plain boxes with random masses, some overloaded."""
+    """Columns of cartons, crates, plain boxes and nothing-on-top boxes, some overloaded."""
     kinds = [lambda m: carton(mass=m), lambda m: carton(mass=m, bct_n=2500),
-             lambda m: crate((40, 40, 40), m), lambda m: box((40, 40, 40), m)]  # fmt: skip
+             lambda m: {**carton(mass=m), "stacking": {"max_load_on_top_kg": 60}},
+             lambda m: crate((40, 40, 40), m), lambda m: box((40, 40, 40), m),
+             lambda m: box((40, 40, 40), m, stacking={"nothing_on_top": True})]  # fmt: skip
     units = []
     for column in range(draw(st.integers(min_value=1, max_value=3))):
         for level in range(draw(st.integers(min_value=1, max_value=4))):
@@ -536,16 +539,46 @@ def loaded_columns(draw: st.DrawFn) -> list[dict[str, Any]]:
     return units
 
 
+_GAP = RULES.model_copy(
+    update={"packaging": RULES.packaging.model_copy(update={"k_duration": None})}
+)
+
+
 @pytest.mark.req("SI-04", "EM-03", "EM-05")
-@given(units=loaded_columns())
-def test_a_unit_above_its_capacity_is_exactly_one_the_check_reports(units: Any) -> None:
+@given(units=loaded_columns(), gap=st.booleans())
+def test_each_capacity_matches_what_the_checks_report(units: Any, gap: bool) -> None:
+    rules = _GAP if gap else RULES
     loaded = plan(units, VAN)
-    over = {c.unit_id for c in load_capacities(loaded, RULES, COMPAT)
-            if c.limit_n is not None and c.design_n > c.limit_n}  # fmt: skip
-    reported = {u for v in check_loads(loaded, RULES, COMPAT)
-                if v.code in (ViolationCode.CRUSH, ViolationCode.LOAD_ON_TOP)
-                for u in v.unit_ids}  # fmt: skip
-    assert over == reported
+    capacities = load_capacities(loaded, rules, COMPAT)
+    crushed = {u for v in check_loads(loaded, rules, COMPAT)
+               if v.code in (ViolationCode.CRUSH, ViolationCode.LOAD_ON_TOP)
+               for u in v.unit_ids}  # fmt: skip
+    stacked = {u for v in check_stacking(loaded, rules, COMPAT)
+               if v.code is ViolationCode.NOTHING_ON_TOP for u in v.unit_ids}  # fmt: skip
+    for found in capacities:
+        loaded_on = found.design_n > 0
+        if found.nothing_on_top:
+            assert found.limit_n == 0
+            # The stacking check names the unit on top too: only the loaded one is asserted.
+            assert not loaded_on or found.unit_id in stacked
+        elif found.limit_n is None:
+            # Unknown only for a gap, which check_loads reports as "cannot be checked".
+            assert not loaded_on or found.unit_id in crushed
+        elif found.design_n > found.limit_n:
+            assert found.unit_id in crushed
+        else:
+            # Below its known limit: reported only as "cannot be checked" (a strength gap).
+            assert found.unit_id not in crushed or gap
+
+
+@pytest.mark.req("SI-04", "EM-05", "DM-03")
+def test_a_known_exceeded_limit_is_never_hidden_by_a_gap() -> None:
+    limited = {**carton(), "stacking": {"max_load_on_top_kg": 60}}
+    loaded = plan([{"position": (0, 0, 0), "article": limited},
+                   {"position": (0, 0, 40), "article": crate((40, 40, 40), 100)}], VAN)  # fmt: skip
+    capacity = load_capacities(loaded, _GAP, COMPAT)[0]
+    assert capacity.limit_n == pytest.approx(60 * G)
+    assert capacity.design_n > capacity.limit_n
 
 
 @pytest.mark.req("SI-04", "EM-03")

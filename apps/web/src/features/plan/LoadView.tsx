@@ -164,9 +164,15 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
   const [ready, setReady] = useState(false);
   const [colourMode, setColourMode] = useState<ColourMode>("packaging");
   const [centreShown, setCentreShown] = useState(true);
+  // The legend counts what is on board at the step on screen.
+  const onBoard = useMemo(
+    () =>
+      stepIndex === null ? null : new Set(view.boxes.slice(0, stepIndex + 1).map((box) => box.id)),
+    [view.boxes, stepIndex],
+  );
   const colours = useMemo(
-    () => colouring(colourMode, view.answer, simulation),
-    [colourMode, view.answer, simulation],
+    () => colouring(colourMode, view.answer, simulation, onBoard),
+    [colourMode, view.answer, simulation, onBoard],
   );
   // The centre of gravity of the load on board: at the step, else with the full load (the last
   // step). A refused plan has no steps, and no figures to show it from.
@@ -273,6 +279,8 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
           />
         )}
       </figure>
+      {/* On a narrow screen the colours are explained right under the picture. */}
+      {!wide && legend}
       {simulation === null ? (
         <p role="status" className="text-center text-sm">
           {t("steps.refused")}
@@ -294,7 +302,6 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
       {!wide && simulation !== null && step !== null && (
         <StepCard simulation={simulation} step={step} playing={playState.playing} />
       )}
-      {!wide && legend}
       <SceneToolbar
         lengthCm={vehicle.interior.length_cm}
         onWallsChange={setWalls}

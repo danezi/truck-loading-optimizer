@@ -117,16 +117,16 @@ test("[SI-04] [SI-05] axle loads follow the steps and each colour mode has a leg
 
   const display = page.getByRole("button", { name: "Display" });
   for (const [mode, legend] of [
-    ["stop", "By stop"],
-    ["type", "By type of goods"],
-    ["fragility", "By fragility"],
-    ["capacity", "Load versus capacity"],
+    ["stop", "Stop"],
+    ["type", "Type of goods"],
+    ["fragility", "Fragility"],
+    ["capacity", "Load vs. capacity"],
   ] as const) {
     await display.click();
     await page.getByRole("combobox", { name: "Colours" }).selectOption(mode);
     await page.keyboard.press("Escape");
     const region = page.getByRole("region", { name: legend });
     await expect(region).toBeVisible();
-    await expect(region.getByRole("listitem").first()).toContainText(/\d+ items?/);
+    await expect(region.getByRole("listitem").first()).toContainText(/\d+ units?/);
   }
 });

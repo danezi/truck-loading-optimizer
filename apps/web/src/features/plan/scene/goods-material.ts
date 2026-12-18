@@ -29,7 +29,7 @@ export const TAG = "aTag";
 export const TINT = "aTint";
 
 /** How much of the surface a colour mode covers: a little texture keeps the goods recognisable. */
-export const TINT_STRENGTH = 0.85;
+export const TINT_STRENGTH = 0.7;
 
 const SURFACE: Readonly<Record<Look, { roughness: number; metalness: number }>> = {
   carton: { roughness: 0.88, metalness: 0 },
@@ -146,7 +146,8 @@ vec4 label = labelHere(face);
   float soft = max(fwidth(face.edge), 0.001);
   float line = 1.0 - smoothstep(0.35, 0.35 + soft * 1.4, face.edge);
   diffuseColor.rgb = mix(diffuseColor.rgb, vTint.rgb, vTint.a);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * 0.55);
+  // Flat colours merge neighbours: their edges are drawn darker.
+  diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * (vTint.a > 0.0 ? 0.8 : 0.55));
   diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.8);
   label.a *= 1.0 - 0.4 * vTag.y;
   diffuseColor.rgb *= 1.0 - label.a;

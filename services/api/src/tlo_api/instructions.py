@@ -25,12 +25,12 @@ from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.loads import LoadCapacity, load_capacities
 from tlo_validator.securing import Direction, Hint, HintKind
 
-from tlo_api.figures import AxleFigure
+from tlo_api.figures import AxleFigure, plan_figures
 from tlo_api.planning import Checked, PlanStatus, reference
 
-__all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepHintOut", "StepLoadOut", "StepOut",
-           "Wall", "estimated_units", "hint_key", "loading_instructions", "step_loads",
-           "support_ranks"]  # fmt: skip
+__all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepAxleOut", "StepHintOut",
+           "StepLoadOut", "StepOut", "Wall", "estimated_units", "hint_key",
+           "loading_instructions", "step_loads", "support_ranks"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -67,20 +67,31 @@ class StepHintOut(BaseModel):
     other_rank: int | None
 
 
+class StepAxleOut(AxleFigure):
+    """An axle load at a loading step, with the lowest load for lift-off (SI-05, RE-01).
+
+    ``load_kg`` is the highest load over the mass ranges, as for the full load; ``lowest_kg`` the
+    lowest, as the validator's lift-off check takes it. Below zero the support lifts off.
+    """
+
+    lowest_kg: float
+
+
 class StepLoadOut(BaseModel):
     """The load on board once the step's unit is in, from the validator (SI-05, RE-01, RE-02).
 
     Attributes:
         mass_kg: Total high mass of the units loaded so far (kg).
-        centre_of_gravity: Their centre of gravity with high masses, in the cargo frame (cm).
-        axles: The highest load on every support against its limit, as the validator's axle
-            check judges it; empty without axle data or rule set. A load above its limit while
-            loading is information: only the full load is a plan finding.
+        centre_of_gravity: Their centre of gravity with high masses, in the vehicle frame (cm).
+        axles: The highest and lowest load on every support against its limit, as the
+            validator's axle check judges them; empty without axle data or rule set. A load
+            beyond its limit while loading is not a plan finding: the check judges the full load
+            and the load after each stop.
     """
 
     mass_kg: float
     centre_of_gravity: Point3
-    axles: list[AxleFigure]
+    axles: list[StepAxleOut]
 
 
 class CapacityOut(BaseModel):
@@ -274,12 +285,23 @@ def step_loads(checked: Checked) -> list[StepLoadOut]:
     Returns:
         One entry per placed unit, in loading order.
     """
-    return [
+    progress = loading_progress(checked.plan, checked.rules)
+    result = [
         StepLoadOut(mass_kg=s.mass_kg, centre_of_gravity=_point(s.centre_of_gravity_cm),
-                    axles=[AxleFigure(tractor=a.tractor, label=a.label, load_kg=a.load_kg,
-                                      limit_kg=a.limit_kg) for a in s.supports])
-        for s in loading_progress(checked.plan, checked.rules)
+                    axles=[StepAxleOut(tractor=a.tractor, label=a.label, load_kg=a.load_kg,
+                                       limit_kg=a.limit_kg, lowest_kg=low)
+                           for a, low in zip(s.supports, s.lowest_kg, strict=True)])
+        for s in progress
     ]  # fmt: skip
+    if result:
+        # The last step is the full load: the very figures of the top bar, not a sum rounded
+        # in another order (a 4,500.000001 kg would show 4,501 kg there).
+        full = plan_figures(checked)
+        last = result[-1]
+        last.mass_kg = full.mass_kg
+        for axle, figure in zip(last.axles, full.axles, strict=True):
+            axle.load_kg = figure.load_kg
+    return result
 
 
 def _point(xyz: tuple[float, float, float]) -> Point3:

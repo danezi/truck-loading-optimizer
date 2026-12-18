@@ -22,13 +22,17 @@ Le mouvement n'est qu'une illustration : seule la position finale fait partie du
 ## Charges par essieu, centre de gravité et couleurs
 
 Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le
-centre de gravité après l’étape en cours. Dans la vue 3D, une boule sombre marque le centre de
-gravité, avec une ligne jusqu’au plancher. Pendant le chargement, ces valeurs sont données à titre
-d’information : le contrôle juge le chargement complet et la charge restante après chaque arrêt.
+centre de gravité de la charge après l’étape en cours. Dans la vue 3D, un disque en quartiers marque
+le centre de gravité, avec une ligne pointillée jusqu’au plancher. Pendant le chargement, ces valeurs
+sont données à titre d’information : le contrôle juge le chargement complet et la charge restante
+après chaque arrêt. Si un essieu dépasse sa limite ou se soulève à une étape, le panneau le dit : ne
+déplacez pas le véhicule dans cet état et faites vérifier l’ordre de chargement. Pour une
+semi-remorque, les valeurs supposent qu’elle est attelée à son tracteur.
 
 Sous **Affichage → Couleurs**, vous pouvez colorer les marchandises par arrêt, par type de
-marchandise, par fragilité ou selon la charge par rapport à la capacité : ce que chaque colis porte
-avec le chargement complet, par rapport à ce qu’il peut porter. Une légende explique chaque couleur
+marchandise, par fragilité ou selon la charge par rapport à la capacité : ce que chaque unité porte
+avec le chargement complet, par rapport à la limite appliquée par le contrôle (déclarée ou
+estimée). Une légende explique chaque couleur
 par une icône et un texte.
 
 ## Ce que TLO fera pour vous

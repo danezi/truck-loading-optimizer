@@ -86,16 +86,41 @@ describe("[SI-05] [RE-01] [RE-02] loads at every step", () => {
     }
   });
 
+  it("warns in words when an axle is beyond its limit or lifts off at a step", async () => {
+    const peak = planWith((answer) => {
+      const [first, second] = answer.instructions?.steps ?? [];
+      const front = first?.load.axles[0];
+      if (front && front.limit_kg !== null) {
+        front.load_kg = front.limit_kg + 10;
+      }
+      const rear = second?.load.axles[1];
+      if (rear) {
+        rear.lowest_kg = -5;
+      }
+    });
+    await open(peak);
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(screen.getByText(/Do not move the vehicle in this state/)).toBeDefined();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(screen.getByText(/Do not move the vehicle in this state/)).toBeDefined();
+    expect(screen.getByRole("meter", { name: "Rear" }).getAttribute("aria-valuetext")).toMatch(
+      /lift/i,
+    );
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(screen.queryByText(/Do not move the vehicle in this state/)).toBeNull();
+  });
+
   it("shows the full load's figures and centre of gravity without a step", async () => {
     await open();
     expect(scene().stepIndex).toBeNull();
     expect(screen.getByRole("heading", { name: "Axles, fully loaded" })).toBeDefined();
+    expect(screen.getByText("Centre of gravity of the load")).toBeDefined();
     const last = STEPS.at(-1);
     expect(last?.load.mass_kg).toBe(PLAN.figures.mass_kg);
     const { x_cm, y_cm, z_cm } = last?.load.centre_of_gravity ?? { x_cm: 0, y_cm: 0, z_cm: 0 };
     expect(scene().centre).toEqual([x_cm, y_cm, z_cm]);
     fireEvent.click(screen.getByRole("button", { name: "Display" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Centre of gravity" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Centre of gravity of the load" }));
     expect(scene().centre).toBeNull();
   });
 });
@@ -109,17 +134,21 @@ describe("[SI-04] colour modes", () => {
     vi.restoreAllMocks();
   });
 
-  it("sorts load versus capacity into bands, never optimistic at a boundary", () => {
-    expect(capacityBand(0, 0)).toBe("light");
-    expect(capacityBand(0, null)).toBe("light");
-    expect(capacityBand(50, 100)).toBe("light");
-    expect(capacityBand(50.01, 100)).toBe("medium");
-    expect(capacityBand(80, 100)).toBe("medium");
-    expect(capacityBand(80.01, 100)).toBe("heavy");
-    expect(capacityBand(100, 100)).toBe("heavy");
-    expect(capacityBand(100.01, 100)).toBe("over");
-    expect(capacityBand(1, 0)).toBe("over");
-    expect(capacityBand(1, null)).toBe("unknown");
+  it("sorts load versus capacity into bands like the validator's strict limit", () => {
+    const band = (loadN: number, limitN: number | null, nothingOnTop = false) =>
+      capacityBand({ loadN, limitN, nothingOnTop });
+    expect(band(0, 100)).toBe("light");
+    expect(band(50, 100)).toBe("light");
+    expect(band(50.01, 100)).toBe("medium");
+    expect(band(80, 100)).toBe("medium");
+    expect(band(80.01, 100)).toBe("heavy");
+    expect(band(100, 100)).toBe("heavy");
+    expect(band(100.01, 100)).toBe("over");
+    // An unknown limit is never spare capacity, and "nothing on top" is its own class.
+    expect(band(0, null)).toBe("unknown");
+    expect(band(1, null)).toBe("unknown");
+    expect(band(0, 0, true)).toBe("nothingOnTop");
+    expect(band(1, 0, true)).toBe("over");
   });
 
   it("puts every unit into exactly one class of every mode", () => {
@@ -137,6 +166,10 @@ describe("[SI-04] colour modes", () => {
     }
     const stops = colouring("stop", PLAN, simulation).legend.map((entry) => entry.stop);
     expect(stops).toEqual([1, 2, 3]);
+    // At a step the legend counts what is on board.
+    const first = new Set([PLAN.plan.placements[0]?.unit_id ?? ""]);
+    const counted = colouring("type", PLAN, simulation, first).legend;
+    expect(counted.reduce((sum, entry) => sum + entry.units, 0)).toBe(1);
     // Without steps (a refused plan) nothing is coloured by capacity.
     expect(colouring("capacity", PLAN, null).tints.size).toBe(0);
     const pallet = PLAN.plan.load_list.lines.find((line) => line.article.shape.kind === "pallet");
@@ -149,21 +182,29 @@ describe("[SI-04] colour modes", () => {
     expect(scene().stopLabels).toBe(true);
     chooseColours("stop");
     expect(scene().tints?.size).toBe(PLAN.plan.placements.length);
-    const legend = screen.getByRole("region", { name: "By stop" });
+    const legend = screen.getByRole("region", { name: "Stop" });
     expect(within(legend).getAllByRole("listitem")).toHaveLength(3);
-    expect(legend.textContent).toMatch(/items?/);
+    expect(legend.textContent).toMatch(/\d+ units?/);
+    // The legend folds away to free the picture.
+    fireEvent.click(within(legend).getByRole("button", { name: "Hide the legend" }));
+    expect(within(legend).queryByRole("listitem")).toBeNull();
   });
 
   it("colours by load versus capacity with icons and texts, and hides the stop numbers", async () => {
     await open();
     chooseColours("capacity");
     expect(scene().stopLabels).toBe(false);
-    const legend = screen.getByRole("region", { name: "Load versus capacity" });
-    expect(within(legend).getByText(/dynamic factor included/)).toBeDefined();
-    for (const item of within(legend).getAllByRole("listitem")) {
+    const legend = screen.getByRole("region", { name: "Load vs. capacity" });
+    expect(within(legend).getByText(/the limit the check applies/)).toBeDefined();
+    // Every band of the scale, with its icon and its text, also those no unit falls into.
+    const items = within(legend).getAllByRole("listitem");
+    expect(items).toHaveLength(6);
+    for (const item of items) {
       expect(item.querySelector("svg")).not.toBeNull();
-      expect(item.textContent).toMatch(/limit|Limit/);
+      expect(item.textContent).toMatch(/limit|Limit|Nothing may rest/);
     }
+    expect(items[0]?.textContent).toContain("Up to 50%");
+    expect(items[1]?.textContent).toContain("50% to 80%");
   });
 
   it("offers no load versus capacity for a refused plan", async () => {
@@ -183,6 +224,8 @@ describe("[SI-04] colour modes", () => {
       }
     });
     const { legend } = colouring("capacity", blind, simulationOf(planView(blind)));
-    expect(legend.map((entry) => entry.key)).toEqual(["unknown"]);
+    expect(legend.filter((entry) => entry.units > 0).map((entry) => entry.key)).toEqual([
+      "unknown",
+    ]);
   });
 });

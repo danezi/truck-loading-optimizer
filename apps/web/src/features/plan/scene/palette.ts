@@ -29,6 +29,7 @@ export const SCENE_TOKENS = [
   "scene-ground",
   "scene-shadow",
   "scene-focus",
+  "scene-cog",
   "stop-1",
   "stop-2",
   "stop-3",
@@ -41,6 +42,12 @@ export const SCENE_TOKENS = [
   "heat-2",
   "heat-3",
   "heat-4",
+  "type-1",
+  "type-2",
+  "type-3",
+  "type-4",
+  "type-5",
+  "type-6",
   "primary",
 ] as const;
 

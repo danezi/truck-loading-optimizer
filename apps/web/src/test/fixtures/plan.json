@@ -1355,13 +1355,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 4691.454545454545,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 4691.454545454545
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3568.5454545454545,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3568.5454545454545
             }
           ]
         },
@@ -1392,13 +1394,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 4882.90909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 4882.90909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3637.090909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3637.090909090909
             }
           ]
         },
@@ -1429,13 +1433,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5031.818181818181,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5031.818181818181
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3748.181818181818,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3748.181818181818
             }
           ]
         },
@@ -1466,13 +1472,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5180.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5180.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3859.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3859.272727272727
             }
           ]
         },
@@ -1503,13 +1511,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5197.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5197.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3864.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3864.272727272727
             }
           ]
         },
@@ -1540,13 +1550,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5214.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5214.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3869.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3869.272727272727
             }
           ]
         },
@@ -1577,13 +1589,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5231.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5231.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3874.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3874.272727272727
             }
           ]
         },
@@ -1614,13 +1628,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5246.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5246.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3881.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3881.272727272727
             }
           ]
         },
@@ -1651,13 +1667,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5261.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5261.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3888.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3888.272727272727
             }
           ]
         },
@@ -1688,13 +1706,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5276.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5276.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3895.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3895.272727272727
             }
           ]
         },
@@ -1725,13 +1745,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5289.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5289.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3904.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3904.272727272727
             }
           ]
         },
@@ -1762,13 +1784,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5302.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5302.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3913.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3913.272727272727
             }
           ]
         },
@@ -1799,13 +1823,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5315.727272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5315.727272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3922.272727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3922.272727272727
             }
           ]
         },
@@ -1836,13 +1862,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5325.527272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5325.527272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3934.472727272727,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3934.472727272727
             }
           ]
         },
@@ -1873,13 +1901,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5335.327272727272,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5335.327272727272
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3946.6727272727267,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3946.6727272727267
             }
           ]
         },
@@ -1910,13 +1940,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5345.127272727273,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5345.127272727273
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 3958.8727272727265,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 3958.8727272727265
             }
           ]
         },
@@ -1947,13 +1979,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5548.036363636364,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5548.036363636364
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 4375.9636363636355,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 4375.9636363636355
             }
           ]
         },
@@ -1984,13 +2018,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5750.945454545455,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5750.945454545455
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 4793.0545454545445,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 4793.0545454545445
             }
           ]
         },
@@ -2021,13 +2057,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5780.4,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5780.4
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 4943.599999999999,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 4943.599999999999
             }
           ]
         },
@@ -2058,13 +2096,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5809.854545454545,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5809.854545454545
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5094.145454545454,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5094.145454545454
             }
           ]
         },
@@ -2095,13 +2135,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5839.30909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5839.30909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5244.690909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5244.690909090909
             }
           ]
         },
@@ -2140,13 +2182,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5841.10909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5841.10909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5251.890909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5251.890909090909
             }
           ]
         },
@@ -2177,13 +2221,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5842.90909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5842.90909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5259.090909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5259.090909090909
             }
           ]
         },
@@ -2222,13 +2268,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5844.70909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5844.70909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5266.290909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5266.290909090909
             }
           ]
         },
@@ -2259,13 +2307,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5846.50909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5846.50909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5273.490909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5273.490909090909
             }
           ]
         },
@@ -2304,13 +2354,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5848.309090909091,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5848.309090909091
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5280.6909090909085,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5280.6909090909085
             }
           ]
         },
@@ -2341,13 +2393,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5850.109090909091,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5850.109090909091
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5287.890909090908,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5287.890909090908
             }
           ]
         },
@@ -2378,13 +2432,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5851.090909090909,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5851.090909090909
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5295.90909090909,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5295.90909090909
             }
           ]
         },
@@ -2415,13 +2471,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5852.072727272727,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5852.072727272727
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5303.927272727272,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5303.927272727272
             }
           ]
         },
@@ -2452,13 +2510,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5853.054545454545,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5853.054545454545
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5311.945454545454,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5311.945454545454
             }
           ]
         },
@@ -2489,13 +2549,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5854.036363636364,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5854.036363636364
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5319.9636363636355,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5319.9636363636355
             }
           ]
         },
@@ -2526,13 +2588,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5836.581818181819,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5836.581818181819
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 5817.4181818181805,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 5817.4181818181805
             }
           ]
         },
@@ -2563,13 +2627,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5819.1272727272735,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5819.1272727272735
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6314.872727272726,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6314.872727272726
             }
           ]
         },
@@ -2600,13 +2666,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5801.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5801.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6812.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6812.327272727271
             }
           ]
         },
@@ -2637,13 +2705,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5799.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5799.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6825.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6825.327272727271
             }
           ]
         },
@@ -2674,13 +2744,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5797.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5797.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6838.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6838.327272727271
             }
           ]
         },
@@ -2711,13 +2783,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5795.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5795.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6851.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6851.327272727271
             }
           ]
         },
@@ -2748,13 +2822,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5793.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5793.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6864.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6864.327272727271
             }
           ]
         },
@@ -2785,13 +2861,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5791.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5791.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6877.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6877.327272727271
             }
           ]
         },
@@ -2822,13 +2900,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5789.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5789.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6890.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6890.327272727271
             }
           ]
         },
@@ -2859,13 +2939,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5787.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5787.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6903.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6903.327272727271
             }
           ]
         },
@@ -2896,13 +2978,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5785.6727272727285,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5785.6727272727285
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6916.327272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6916.327272727271
             }
           ]
         },
@@ -2941,13 +3025,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5782.872727272728,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5782.872727272728
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6930.127272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6930.127272727271
             }
           ]
         },
@@ -2986,13 +3072,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5780.072727272728,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5780.072727272728
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6943.927272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6943.927272727271
             }
           ]
         },
@@ -3031,13 +3119,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5777.272727272728,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5777.272727272728
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6957.727272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6957.727272727271
             }
           ]
         },
@@ -3076,13 +3166,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5774.472727272728,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5774.472727272728
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6971.527272727271,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6971.527272727271
             }
           ]
         },
@@ -3121,13 +3213,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5771.672727272728,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5771.672727272728
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6985.3272727272715,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6985.3272727272715
             }
           ]
         },
@@ -3166,13 +3260,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5768.872727272727,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5768.872727272727
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 6999.127272727272,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 6999.127272727272
             }
           ]
         },
@@ -3211,13 +3307,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5766.072727272727,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5766.072727272727
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 7012.927272727272,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 7012.927272727272
             }
           ]
         },
@@ -3256,13 +3354,15 @@
               "tractor": false,
               "label": "front",
               "load_kg": 5763.272727272727,
-              "limit_kg": 7100.0
+              "limit_kg": 7100.0,
+              "lowest_kg": 5763.272727272727
             },
             {
               "tractor": false,
               "label": "rear",
               "load_kg": 7026.727272727272,
-              "limit_kg": 11500.0
+              "limit_kg": 11500.0,
+              "lowest_kg": 7026.727272727272
             }
           ]
         },

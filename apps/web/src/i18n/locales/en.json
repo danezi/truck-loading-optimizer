@@ -121,9 +121,15 @@
     "more": "Details of the check",
     "axlesAtStep": "Axles after step {{rank}}",
     "onBoard": "Load on board",
-    "centre": "Centre of gravity",
-    "centreAt": "{{x}} from the headboard, {{y}} from the left wall, {{z}} high",
-    "duringLoading": "While loading, these figures are for information. The check judges the full load and the load left after each stop."
+    "centre": "Centre of gravity of the load",
+    "centreAt": "{{x}} from the headboard, {{y}} from the left wall, {{z}} above the floor",
+    "duringLoading": "While loading, these figures are for information. The check judges the full load and the load left after each stop.",
+    "stepBeyond": "At this step an axle is beyond its limit or lifts off. Do not move the vehicle in this state: the manufacturer’s axle, tyre and fifth-wheel limits also apply when standing. Have a trained person check the loading order.",
+    "coupled": "For a semi-trailer these figures assume it is coupled to its tractor. If it is loaded uncoupled, use its landing legs and a trailer stand.",
+    "loadOnIt": "Load on this unit",
+    "loadShare": "{{share}} of its limit, with the full load",
+    "loadNothingOnTop": "Nothing may rest on it",
+    "loadUnknown": "Limit unknown"
   },
   "view": {
     "side": "Side view",
@@ -168,7 +174,7 @@
     "showAll": "Show all",
     "failed": "The 3D view has stopped. The drawing shows the same plan.",
     "retry": "Try the 3D view again",
-    "centre": "Centre of gravity"
+    "centre": "Centre of gravity of the load"
   },
   "panel": {
     "hideList": "Hide the load list",
@@ -802,9 +808,9 @@
   "colours": {
     "mode": "Colours",
     "capacityRefused": "Load versus capacity is shown only for plans that passed the check.",
-    "capacityNote": "Load on each item with the full load, dynamic factor included, against what it may carry.",
-    "unitsOne": "{{count}} item",
-    "unitsMany": "{{count}} items",
+    "capacityNote": "Load on each unit with the full load, dynamic factor included, against the limit the check applies (declared or estimated).",
+    "unitsOne": "{{count}} unit",
+    "unitsMany": "{{count}} units",
     "modes": {
       "packaging": "Packaging",
       "stop": "By stop",
@@ -825,11 +831,21 @@
       "other": "Machines, IBCs, roll cages, long goods"
     },
     "capacity": {
-      "light": "Up to 50 % of its limit",
-      "medium": "50 to 80 % of its limit",
-      "heavy": "80 to 100 % of its limit",
+      "light": "Up to {{high}} of its limit",
+      "medium": "{{low}} to {{high}} of its limit",
+      "heavy": "{{low}} to {{high}} of its limit",
       "over": "Above its limit",
+      "nothingOnTop": "Nothing may rest on it",
       "unknown": "Limit unknown"
+    },
+    "fragilityUnknown": "Not declared: handled as fragile (limited load on top)",
+    "hide": "Hide the legend",
+    "show": "Show the legend",
+    "legend": {
+      "stop": "Stop",
+      "type": "Type of goods",
+      "fragility": "Fragility",
+      "capacity": "Load vs. capacity"
     }
   }
 }

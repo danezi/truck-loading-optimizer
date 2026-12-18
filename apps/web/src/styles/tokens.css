@@ -52,12 +52,20 @@
   --stop-none: oklch(0.47 0.02 255);
   --stop-foreground: oklch(0.99 0 0);
 
-  /* Ordered classes (fragility, load versus capacity), calm to alarming. Always shown with an
-     icon and a text in the legend. */
-  --heat-1: oklch(0.62 0.09 170);
-  --heat-2: oklch(0.78 0.13 95);
-  --heat-3: oklch(0.66 0.16 55);
-  --heat-4: oklch(0.52 0.19 27);
+  /* Ordered classes (fragility, load versus capacity), calm to alarming. Lightness falls step by
+     step, so the order survives colour blindness and grey print; the legend adds icons and text. */
+  --heat-1: oklch(0.86 0.07 170);
+  --heat-2: oklch(0.76 0.12 95);
+  --heat-3: oklch(0.64 0.15 55);
+  --heat-4: oklch(0.5 0.19 27);
+
+  /* Types of goods: earthy hues apart from the stop colours, so that no type reads as a stop. */
+  --type-1: oklch(0.76 0.08 75);
+  --type-2: oklch(0.5 0.07 45);
+  --type-3: oklch(0.62 0.03 250);
+  --type-4: oklch(0.84 0.05 205);
+  --type-5: oklch(0.66 0.07 140);
+  --type-6: oklch(0.38 0.02 270);
 
   /* Materials of the 3D scene, read by its code (features/plan/scene/palette.ts). */
   --scene-paint: oklch(0.96 0.004 250);
@@ -86,6 +94,8 @@
   --scene-shadow: oklch(0.2 0.02 255);
   /* The unit of the loading step: ink, apart from every stop colour. */
   --scene-focus: oklch(0.22 0.03 255);
+  /* The centre of gravity: a quartered disc in this colour and the ground colour. */
+  --scene-cog: oklch(0.3 0.02 255);
 
   /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -150,10 +160,16 @@
   --stop-6: oklch(0.73 0.14 355);
   --stop-none: oklch(0.72 0.015 255);
   --stop-foreground: oklch(0.15 0.01 255);
-  --heat-1: oklch(0.72 0.09 170);
-  --heat-2: oklch(0.83 0.12 95);
-  --heat-3: oklch(0.74 0.14 55);
-  --heat-4: oklch(0.65 0.18 27);
+  --heat-1: oklch(0.86 0.07 170);
+  --heat-2: oklch(0.76 0.12 95);
+  --heat-3: oklch(0.66 0.15 55);
+  --heat-4: oklch(0.56 0.19 27);
+  --type-1: oklch(0.78 0.08 75);
+  --type-2: oklch(0.58 0.07 45);
+  --type-3: oklch(0.66 0.03 250);
+  --type-4: oklch(0.86 0.05 205);
+  --type-5: oklch(0.7 0.07 140);
+  --type-6: oklch(0.48 0.02 270);
   --scene-paint: oklch(0.66 0.016 255);
   --scene-steel: oklch(0.58 0.016 255);
   --scene-rubber: oklch(0.38 0.01 255);
@@ -179,6 +195,7 @@
   --scene-ground: oklch(0.4 0.012 255);
   --scene-shadow: oklch(0.05 0.01 255);
   --scene-focus: oklch(0.97 0.01 255);
+  --scene-cog: oklch(0.95 0.01 255);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
   /* Shadows hardly show on dark ground: a thin edge lifts the panel. */

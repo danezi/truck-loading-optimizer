@@ -121,9 +121,15 @@
     "more": "Détails du contrôle",
     "axlesAtStep": "Essieux après l’étape {{rank}}",
     "onBoard": "Charge à bord",
-    "centre": "Centre de gravité",
-    "centreAt": "{{x}} de la face avant, {{y}} de la paroi gauche, {{z}} de haut",
-    "duringLoading": "Pendant le chargement, ces valeurs sont données à titre d’information. Le contrôle juge le chargement complet et la charge restante après chaque arrêt."
+    "centre": "Centre de gravité de la charge",
+    "centreAt": "{{x}} de la face avant, {{y}} de la paroi gauche, à {{z}} du plancher",
+    "duringLoading": "Pendant le chargement, ces valeurs sont données à titre d’information. Le contrôle juge le chargement complet et la charge restante après chaque arrêt.",
+    "stepBeyond": "À cette étape, un essieu dépasse sa limite ou se soulève. Ne déplacez pas le véhicule dans cet état : les limites du constructeur pour les essieux, les pneus et la sellette s’appliquent aussi à l’arrêt. Faites vérifier l’ordre de chargement par une personne formée.",
+    "coupled": "Pour une semi-remorque, ces valeurs supposent qu’elle est attelée à son tracteur. Si elle est chargée dételée, utilisez ses béquilles et une chandelle de semi-remorque.",
+    "loadOnIt": "Charge sur cette unité",
+    "loadShare": "{{share}} de sa limite, avec le chargement complet",
+    "loadNothingOnTop": "Rien ne doit reposer dessus",
+    "loadUnknown": "Limite inconnue"
   },
   "view": {
     "side": "Vue de côté",
@@ -168,7 +174,7 @@
     "showAll": "Tout afficher",
     "failed": "La vue 3D s’est arrêtée. Le dessin montre le même plan.",
     "retry": "Réessayer la vue 3D",
-    "centre": "Centre de gravité"
+    "centre": "Centre de gravité de la charge"
   },
   "panel": {
     "hideList": "Masquer la liste de chargement",
@@ -802,9 +808,9 @@
   "colours": {
     "mode": "Couleurs",
     "capacityRefused": "La charge par rapport à la capacité n’est affichée que pour les plans qui ont passé le contrôle.",
-    "capacityNote": "Charge sur chaque colis avec le chargement complet, facteur dynamique compris, par rapport à ce qu’il peut porter.",
-    "unitsOne": "{{count}} colis",
-    "unitsMany": "{{count}} colis",
+    "capacityNote": "Charge sur chaque unité avec le chargement complet, facteur dynamique compris, par rapport à la limite appliquée par le contrôle (déclarée ou estimée).",
+    "unitsOne": "{{count}} unité",
+    "unitsMany": "{{count}} unités",
     "modes": {
       "packaging": "Emballage",
       "stop": "Par arrêt",
@@ -825,11 +831,21 @@
       "other": "Machines, GRV, rolls, charges longues"
     },
     "capacity": {
-      "light": "Jusqu’à 50 % de sa limite",
-      "medium": "De 50 à 80 % de sa limite",
-      "heavy": "De 80 à 100 % de sa limite",
+      "light": "Jusqu’à {{high}} de sa limite",
+      "medium": "De {{low}} à {{high}} de sa limite",
+      "heavy": "De {{low}} à {{high}} de sa limite",
       "over": "Au-delà de sa limite",
+      "nothingOnTop": "Rien ne doit reposer dessus",
       "unknown": "Limite inconnue"
+    },
+    "fragilityUnknown": "Non déclarée : traitée comme fragile (charge limitée au-dessus)",
+    "hide": "Masquer la légende",
+    "show": "Afficher la légende",
+    "legend": {
+      "stop": "Arrêt",
+      "type": "Type de marchandise",
+      "fragility": "Fragilité",
+      "capacity": "Charge/capacité"
     }
   }
 }

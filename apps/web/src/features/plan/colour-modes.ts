@@ -6,16 +6,18 @@
  */
 import {
   Ban,
-  Box,
   Circle,
   CircleHelp,
   Cog,
-  Gauge,
+  GlassWater,
   Grid2x2,
   Layers,
+  OctagonAlert,
   Package,
-  ShieldCheck,
   ShoppingBag,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
   TriangleAlert,
   Wine,
   type LucideIcon,
@@ -24,7 +26,7 @@ import {
 import type { components } from "../../api/schema";
 import { articleOf, lineIdOf, type PlanAnswer } from "./model";
 import { stopToken, type SceneToken } from "./scene/palette";
-import type { Simulation } from "./steps";
+import type { Capacity, Simulation } from "./steps";
 
 type Article = components["schemas"]["Article"];
 
@@ -40,8 +42,18 @@ export const GOODS_TYPES = ["box", "crate", "pallet", "round", "bag", "other"] a
 /** Fragility classes; `unknown` when the article does not say. */
 export const FRAGILITY_CLASSES = ["none", "low", "medium", "high", "unknown"] as const;
 
-/** Bands of load versus capacity; `unknown` when the limit cannot be determined. */
-export const CAPACITY_BANDS = ["light", "medium", "heavy", "over", "unknown"] as const;
+/**
+ * Bands of load versus capacity: shares of the limit, `nothingOnTop` for a unit nothing may
+ * rest on (and that carries nothing), `unknown` when the limit cannot be determined.
+ */
+export const CAPACITY_BANDS = [
+  "light",
+  "medium",
+  "heavy",
+  "over",
+  "nothingOnTop",
+  "unknown",
+] as const;
 
 /** Upper ends of the bands `light` and `medium` (share of the limit). */
 export const CAPACITY_STEPS = [0.5, 0.8] as const;
@@ -58,7 +70,7 @@ export interface ColourClass {
   stop?: number;
   /** Name of the stop, if it has one. */
   stopName?: string | null;
-  /** How many units fall into it. */
+  /** How many of the units on board fall into it. */
   units: number;
 }
 
@@ -66,26 +78,26 @@ export interface ColourClass {
 export interface Colouring {
   /** The colour token of every unit, by unit id; empty for `packaging`. */
   tints: ReadonlyMap<string, SceneToken>;
-  /** The classes that occur, in a fixed order. */
+  /** The classes in a fixed order: for an ordered mode all of them, else those that occur. */
   legend: ColourClass[];
 }
 
 const TYPE_STYLE: Readonly<
   Record<(typeof GOODS_TYPES)[number], { token: SceneToken; icon: LucideIcon }>
 > = {
-  box: { token: "stop-1", icon: Package },
-  crate: { token: "stop-5", icon: Grid2x2 },
-  pallet: { token: "stop-2", icon: Layers },
-  round: { token: "stop-3", icon: Circle },
-  bag: { token: "stop-4", icon: ShoppingBag },
-  other: { token: "stop-6", icon: Cog },
+  box: { token: "type-1", icon: Package },
+  crate: { token: "type-2", icon: Grid2x2 },
+  pallet: { token: "type-3", icon: Layers },
+  round: { token: "type-4", icon: Circle },
+  bag: { token: "type-5", icon: ShoppingBag },
+  other: { token: "type-6", icon: Cog },
 };
 
 const FRAGILITY_STYLE: Readonly<
   Record<(typeof FRAGILITY_CLASSES)[number], { token: SceneToken; icon: LucideIcon }>
 > = {
-  none: { token: "heat-1", icon: ShieldCheck },
-  low: { token: "heat-2", icon: Box },
+  none: { token: "heat-1", icon: Package },
+  low: { token: "heat-2", icon: GlassWater },
   medium: { token: "heat-3", icon: Wine },
   high: { token: "heat-4", icon: TriangleAlert },
   unknown: { token: "stop-none", icon: CircleHelp },
@@ -94,10 +106,12 @@ const FRAGILITY_STYLE: Readonly<
 const CAPACITY_STYLE: Readonly<
   Record<(typeof CAPACITY_BANDS)[number], { token: SceneToken; icon: LucideIcon }>
 > = {
-  light: { token: "heat-1", icon: ShieldCheck },
-  medium: { token: "heat-2", icon: Gauge },
-  heavy: { token: "heat-3", icon: TriangleAlert },
-  over: { token: "heat-4", icon: Ban },
+  light: { token: "heat-1", icon: SignalLow },
+  medium: { token: "heat-2", icon: SignalMedium },
+  heavy: { token: "heat-3", icon: SignalHigh },
+  over: { token: "heat-4", icon: OctagonAlert },
+  // Dark like no load band: nothing may go on it, whatever room is left.
+  nothingOnTop: { token: "type-6", icon: Ban },
   unknown: { token: "stop-none", icon: CircleHelp },
 };
 
@@ -123,24 +137,23 @@ export function goodsType(article: Article): (typeof GOODS_TYPES)[number] {
 }
 
 /**
- * The band of a load against its limit. A unit that carries nothing is `light` whatever its
- * limit, also when nothing may stand on it.
+ * The band of a load against its limit, as the validator compares them (strictly above the limit
+ * is over). An unknown limit is never shown as spare capacity, and a unit nothing may rest on is
+ * its own class unless something does.
  *
- * @param loadN - Load on top with the dynamic factor (N).
- * @param limitN - Its limit (N), 0 for "nothing on top", or `null` when unknown.
+ * @param capacity - Load on top with the dynamic factor (N) and its limit (N): 0 for "nothing
+ *   on top", `null` when unknown.
  * @returns The band.
  */
-export function capacityBand(
-  loadN: number,
-  limitN: number | null,
-): (typeof CAPACITY_BANDS)[number] {
-  if (loadN <= 0) {
-    return "light";
+export function capacityBand(capacity: Capacity): (typeof CAPACITY_BANDS)[number] {
+  const { loadN, limitN, nothingOnTop } = capacity;
+  if (nothingOnTop || limitN === 0) {
+    return loadN > 0 ? "over" : "nothingOnTop";
   }
   if (limitN === null) {
     return "unknown";
   }
-  const share = limitN > 0 ? loadN / limitN : Number.POSITIVE_INFINITY;
+  const share = loadN / limitN;
   if (share > 1) {
     return "over";
   }
@@ -163,12 +176,15 @@ interface Entry {
  * @param mode - The colour mode.
  * @param answer - The plan answer.
  * @param simulation - Its steps, needed for `capacity`; `null` for a refused plan.
+ * @param onBoard - The units on board at the step on screen, counted in the legend; `null` for
+ *   all.
  * @returns Colours by unit and the legend. `capacity` without steps colours nothing.
  */
 export function colouring(
   mode: ColourMode,
   answer: PlanAnswer,
   simulation: Simulation | null,
+  onBoard: ReadonlySet<string> | null = null,
 ): Colouring {
   if (mode === "packaging" || (mode === "capacity" && simulation === null)) {
     return { tints: new Map(), legend: [] };
@@ -209,18 +225,29 @@ export function colouring(
       }
       case "capacity": {
         const capacity = capacities.get(unitId) ?? null;
-        const band = capacity === null ? "unknown" : capacityBand(capacity.loadN, capacity.limitN);
+        const band = capacity === null ? "unknown" : capacityBand(capacity);
         return { key: band, ...CAPACITY_STYLE[band], order: CAPACITY_BANDS.indexOf(band) };
       }
     }
   };
   const tints = new Map<string, SceneToken>();
   const found = new Map<string, Entry & { units: number }>();
+  // An ordered scale shows every class, so that the user sees where the load stands on it.
+  const scale =
+    mode === "fragility"
+      ? FRAGILITY_CLASSES.map((key, order) => ({ key, ...FRAGILITY_STYLE[key], order }))
+      : mode === "capacity"
+        ? CAPACITY_BANDS.map((key, order) => ({ key, ...CAPACITY_STYLE[key], order }))
+        : [];
+  for (const entry of scale) {
+    found.set(entry.key, { ...entry, units: 0 });
+  }
   for (const placement of answer.plan.placements) {
     const entry = classify(placement.unit_id);
     tints.set(placement.unit_id, entry.token);
     const known = found.get(entry.key);
-    found.set(entry.key, { ...entry, units: (known?.units ?? 0) + 1 });
+    const counted = onBoard === null || onBoard.has(placement.unit_id) ? 1 : 0;
+    found.set(entry.key, { ...entry, units: (known?.units ?? 0) + counted });
   }
   const legend = [...found.values()]
     .sort((a, b) => a.order - b.order)

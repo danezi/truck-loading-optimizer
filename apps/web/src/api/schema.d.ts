@@ -2747,6 +2747,25 @@ export interface components {
       nothing_on_top?: boolean | null;
     };
     /**
+     * StepAxleOut
+     * @description An axle load at a loading step, with the lowest load for lift-off (SI-05, RE-01).
+     *
+     *     ``load_kg`` is the highest load over the mass ranges, as for the full load; ``lowest_kg`` the
+     *     lowest, as the validator's lift-off check takes it. Below zero the support lifts off.
+     */
+    StepAxleOut: {
+      /** Label */
+      label: string;
+      /** Limit Kg */
+      limit_kg: number | null;
+      /** Load Kg */
+      load_kg: number;
+      /** Lowest Kg */
+      lowest_kg: number;
+      /** Tractor */
+      tractor: boolean;
+    };
+    /**
      * StepHintOut
      * @description A securing measure for a void next to the step's unit (AR-03, RP-04).
      *
@@ -2774,14 +2793,15 @@ export interface components {
      *
      *     Attributes:
      *         mass_kg: Total high mass of the units loaded so far (kg).
-     *         centre_of_gravity: Their centre of gravity with high masses, in the cargo frame (cm).
-     *         axles: The highest load on every support against its limit, as the validator's axle
-     *             check judges it; empty without axle data or rule set. A load above its limit while
-     *             loading is information: only the full load is a plan finding.
+     *         centre_of_gravity: Their centre of gravity with high masses, in the vehicle frame (cm).
+     *         axles: The highest and lowest load on every support against its limit, as the
+     *             validator's axle check judges them; empty without axle data or rule set. A load
+     *             beyond its limit while loading is not a plan finding: the check judges the full load
+     *             and the load after each stop.
      */
     StepLoadOut: {
       /** Axles */
-      axles: components["schemas"]["AxleFigure"][];
+      axles: components["schemas"]["StepAxleOut"][];
       centre_of_gravity: components["schemas"]["Point3"];
       /** Mass Kg */
       mass_kg: number;

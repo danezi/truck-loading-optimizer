@@ -337,6 +337,13 @@ The fully loaded state is the worst case when the loading order holds. The area 
 only when the resultant lies above the centroid of the contacts; it under-loads one support of
 an eccentric load (ADR-0014).
 
+**Load versus capacity (P1.41, ADR-0041).** `load_capacities(plan, rules, compatibility)` gives,
+for every placed unit, the design load `L × f_dyn` and the lowest limit that the crush check
+applies: the mass limit on top times g and, for a carton, `F_adm`. The limit is 0 for "nothing
+on top" (judged by the stacking check) and `None` when it cannot be determined. A known limit
+that the load exceeds wins over a strength gap, so "unknown" never hides "over". The 3D view
+colours the units by this ratio (SI-04).
+
 ## Validator: payload, axle loads, load curve and centre of gravity (P1.13, ADR-0015)
 
 `tlo_validator.check_axles(plan, rules)` reports the breaches; `load_states(plan)` gives, for
@@ -374,6 +381,22 @@ gravity is found by sorting the masses along the axis and trying every split.
 
 Legal limits and thresholds come from the rule sets (`EU-96-53`, `TLO-DEFAULTS`); all are
 secondary sources or project assumptions, flagged unverified (risk R1).
+
+**Loads during loading (P1.41, ADR-0041).** `loading_progress(plan, rules)` gives, after each
+unit in loading order, the mass on board, its centre of gravity and the highest and lowest load
+on every support (SI-05). The lever rule makes each unit's share of a support depend only on its
+own x and the support positions, also through the kingpin to the tractor. Tare shortfall or
+excess and the operating masses do not change from step to step. So the highest load is
+
+```text
+F_high(k) = base_high + Σ_{i ≤ k} max(c_i · m_low,i , c_i · m_high,i)
+```
+
+and the lowest load (for lift-off) the same with `min` and the tare excess taken off. One pass
+gives all steps: linear in the number of units. A property test compares every step with
+`support_loads` and the lift-off evaluation of the plan cut after that unit. The figures during
+loading are information; the checks judge the full load and the load after each stop (RE-01). A
+semi-trailer is assumed coupled to its tractor.
 
 ## Load distribution plan (P1.33, ADR-0033)
 

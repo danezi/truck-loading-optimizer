@@ -73,6 +73,33 @@ export const LoadGauges: Story = {
   ),
 };
 
+/** Compact, as during the loading steps: the lowest load decides on lift-off. */
+export const CompactLoadGauges: Story = {
+  render: () => (
+    <Card className="max-w-xs space-y-3">
+      <LoadGauge
+        compact
+        label="Front axle"
+        loadKg={3200}
+        limitKg={7100}
+        valueText="45.1%"
+        detail="3,200 kg of 7,100 kg"
+        levelText={LEVELS}
+      />
+      <LoadGauge
+        compact
+        label="Front axle, may lift off"
+        loadKg={40}
+        lowestKg={-15}
+        limitKg={7100}
+        valueText="0.6%"
+        detail="40 kg of 7,100 kg"
+        levelText={LEVELS}
+      />
+    </Card>
+  ),
+};
+
 export const Stops: Story = {
   render: () => (
     <div className="flex gap-2">

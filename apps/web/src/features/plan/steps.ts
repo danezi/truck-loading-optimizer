@@ -11,16 +11,16 @@ import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
 type Violation = components["schemas"]["Violation"];
 type StepHint = components["schemas"]["StepHintOut"];
 type Fragility = components["schemas"]["Fragility"];
-type AxleFigure = components["schemas"]["AxleFigure"];
+type StepAxle = components["schemas"]["StepAxleOut"];
 
 /** The load on board once a step's unit is in, as the server computed it (SI-05, ADR-0041). */
 export interface StepLoad {
   /** Total mass on board (kg). */
   massKg: number;
-  /** Centre of gravity of the load on board, in the cargo frame (cm). */
+  /** Centre of gravity of the load on board, in the vehicle frame (cm). */
   centreOfGravityCm: [number, number, number];
-  /** Load on every support against its limit; empty without axle data. */
-  axles: AxleFigure[];
+  /** Highest and lowest load on every support against its limit; empty without axle data. */
+  axles: StepAxle[];
 }
 
 /** The load on a unit against what it may carry, with the full load (SI-04, EM-03). */
@@ -29,6 +29,8 @@ export interface Capacity {
   loadN: number;
   /** The lowest limit that applies (N); 0 for "nothing on top"; `null` when unknown. */
   limitN: number | null;
+  /** Whether nothing may rest on the unit. */
+  nothingOnTop: boolean;
 }
 
 /** How a unit stands (SI-03): which of its own sides points up. */
@@ -209,7 +211,11 @@ export function simulationOf(view: PlanView): Simulation | null {
       capacity:
         step.capacity === null
           ? null
-          : { loadN: step.capacity.load_n, limitN: step.capacity.limit_n ?? null },
+          : {
+              loadN: step.capacity.load_n,
+              limitN: step.capacity.limit_n ?? null,
+              nothingOnTop: step.capacity.nothing_on_top,
+            },
     };
   });
   const seen = new Set<string>();
