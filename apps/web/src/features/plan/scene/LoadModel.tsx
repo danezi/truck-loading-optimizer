@@ -102,20 +102,21 @@ export function LoadModel(props: LoadModelProps) {
     [all],
   );
   const labels = useDisposable(() => labelTexture(stops, palette), [stops, palette]);
+  // The meshes hold every unit of the plan and draw only those on board: a step changes one
+  // number, never the buffers or the materials (NF-03, the dock mode on a tablet, ADR-0044).
   const groups = useMemo(
     () =>
       LOOKS.flatMap((look) =>
         [false, true].map((round) => ({
           look,
           round,
-          boxes: boxes.filter(
-            (box) => box.form.look === look && (box.form.axis !== null) === round,
-          ),
+          boxes: all.filter((box) => box.form.look === look && (box.form.axis !== null) === round),
         })),
       ).filter((group) => group.boxes.length > 0),
-    [boxes],
+    [all],
   );
-  const pallets = useMemo(() => boxes.filter((box) => box.form.palletCm > 0), [boxes]);
+  const pallets = useMemo(() => all.filter((box) => box.form.palletCm > 0), [all]);
+  const onBoard = useMemo(() => new Set(boxes.map((box) => box.id)), [boxes]);
   const chosen = useMemo(
     () => boxes.filter((box) => highlight?.chosen.has(box.id) === true),
     [boxes, highlight],
@@ -128,21 +129,27 @@ export function LoadModel(props: LoadModelProps) {
     <>
       {groups.map((group) => (
         <Units
-          // Another number of units needs another buffer.
+          // Another plan needs other buffers.
           key={`${group.look} ${String(group.round)} ${String(group.boxes.length)}`}
           {...group}
+          shown={shownOf(group.boxes, onBoard)}
           {...{ labels, stops, dimmed, onSelect, cut, palette, arriving, tints, stopLabels }}
         />
       ))}
       {pallets.length > 0 && (
-        <Pallets key={pallets.length} boxes={pallets} {...{ cut, palette, onSelect, arriving }} />
+        <Pallets
+          key={pallets.length}
+          boxes={pallets}
+          shown={shownOf(pallets, onBoard)}
+          {...{ cut, palette, onSelect, arriving }}
+        />
       )}
       {chosen.length > 0 && <Outline boxes={chosen} colour={palette.primary} cut={cut} />}
       {/* What carries the selected unit: thinner, so the two never read as one selection. */}
       {support.length > 0 && <Outline boxes={support} colour={palette.primary} cut={cut} faint />}
       {/* Where the unit lands and what comes next appear once it has landed: during the motion
           they would look alike. The step's unit is drawn in ink, apart from every stop colour. */}
-      <Landed key={current?.id ?? ""} delayMs={arriving?.motionMs ?? 0}>
+      <Landed id={current?.id ?? ""} delayMs={arriving?.motionMs ?? 0}>
         {current !== null && (
           <Outline boxes={[current]} colour={palette["scene-focus"]} cut={cut} />
         )}
@@ -150,6 +157,27 @@ export function LoadModel(props: LoadModelProps) {
       </Landed>
     </>
   );
+}
+
+// The units on board are the first ones of every group: the plan loads in this order.
+function shownOf(boxes: readonly PlacedBox[], onBoard: ReadonlySet<string>): number {
+  const first = boxes.findIndex((box) => !onBoard.has(box.id));
+  return first < 0 ? boxes.length : first;
+}
+
+// Draws the first `shown` instances only; the others keep their places for the next steps.
+function useShown(mesh: RefObject<InstancedMesh | null>, shown: number): void {
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    showFirst(mesh.current, shown);
+    invalidate();
+  }, [mesh, shown, invalidate]);
+}
+
+function showFirst(mesh: InstancedMesh | null, count: number): void {
+  if (mesh !== null) {
+    mesh.count = count;
+  }
 }
 
 // For a cylinder along x, y or z: the direction of its own x, y and z axis (right-handed).
@@ -173,6 +201,7 @@ function bodyMatrix({ origin, size, form }: PlacedBox): Matrix4 {
 }
 
 interface UnitsProps extends LoadModelProps {
+  shown: number;
   look: Look;
   round: boolean;
   labels: Texture;
@@ -224,6 +253,7 @@ function Units(props: UnitsProps) {
   useLayoutEffect(() => {
     place(mesh.current, boxes.map(bodyMatrix));
   }, [boxes]);
+  useShown(mesh, props.shown);
   useArrival(mesh, boxes, props.arriving ?? null, bodyMatrix);
   useLayoutEffect(() => {
     const tags = boxes.flatMap((box) => [
@@ -277,8 +307,13 @@ function place(mesh: InstancedMesh | null, matrices: readonly Matrix4[]): void {
     mesh.setMatrixAt(i, matrix);
   });
   mesh.instanceMatrix.needsUpdate = true;
+  // three.js bounds only the first `count` instances. A step shows fewer units than are placed;
+  // bounds of only those would let the camera cull units that come later, so bound them all.
+  const shown = mesh.count;
+  mesh.count = matrices.length;
   mesh.computeBoundingSphere();
   mesh.computeBoundingBox();
+  mesh.count = shown;
 }
 
 const QUARTER_TURN = new Matrix4().makeRotationZ(Math.PI / 2);
@@ -298,11 +333,12 @@ function palletMatrix({ origin, size, form }: PlacedBox): Matrix4 {
 
 function Pallets({
   boxes,
+  shown,
   cut,
   palette,
   onSelect,
   arriving,
-}: Omit<LoadModelProps, "highlight" | "dimmed">) {
+}: Omit<LoadModelProps, "highlight" | "dimmed"> & { shown: number }) {
   const mesh = useRef<InstancedMesh>(null);
   const pointer = usePointer(boxes, cut, onSelect);
   const geometry = useDisposable<BufferGeometry>(unitPallet, []);
@@ -321,6 +357,7 @@ function Pallets({
   useLayoutEffect(() => {
     place(mesh.current, boxes.map(palletMatrix));
   }, [boxes]);
+  useShown(mesh, shown);
   useArrival(mesh, boxes, arriving ?? null, palletMatrix);
   return (
     <instancedMesh
@@ -361,31 +398,44 @@ export function Outline({
       ),
     [boxes],
   );
-  const lines = useMemo(() => {
+  // The materials outlive the boxes: a step changes the lines' positions only. A material that
+  // is disposed may take its compiled shader with it, and compiling one again costs a tablet a
+  // large part of a second (NF-03, ADR-0044).
+  const materials = useMemo(() => {
     const clippingPlanes = cut === null ? [] : [...cut];
-    const line = (options: ConstructorParameters<typeof LineMaterial>[0]) => {
-      const result = new LineSegments2(geometry, new LineMaterial({ color: colour, ...options }));
-      result.raycast = () => undefined;
-      return result;
-    };
+    const material = (options: ConstructorParameters<typeof LineMaterial>[0]) =>
+      new LineMaterial({ color: colour, ...options });
     if (faint) {
-      return [line({ linewidth: 1.5, transparent: true, opacity: 0.7, clippingPlanes })];
+      return [material({ linewidth: 1.5, transparent: true, opacity: 0.7, clippingPlanes })];
     }
     return [
-      line({ linewidth: 1.5, transparent: true, opacity: 0.25, depthTest: false }),
-      line({ linewidth: 3, polygonOffset: true, polygonOffsetFactor: -2, clippingPlanes }),
+      material({ linewidth: 1.5, transparent: true, opacity: 0.25, depthTest: false }),
+      material({ linewidth: 3, polygonOffset: true, polygonOffsetFactor: -2, clippingPlanes }),
     ];
-  }, [geometry, colour, cut, faint]);
+  }, [colour, cut, faint]);
   useEffect(
     () => () => {
-      for (const line of lines) {
-        line.material.dispose();
+      for (const material of materials) {
+        material.dispose();
       }
     },
-    [lines],
+    [materials],
+  );
+  const lines = useMemo(
+    () =>
+      materials.map((material) => {
+        const line = new LineSegments2(geometry, material);
+        line.raycast = () => undefined;
+        return line;
+      }),
+    [geometry, materials],
   );
   return lines.map((line, i) => <primitive key={i} object={line} name="outline" />);
 }
+
+// The soft shadow map is the dearest part of a frame: while a unit moves, its shadow follows on
+// every fourth frame only, and exactly once it has landed (NF-03, dock mode on a tablet).
+const SHADOW_EVERY_FRAMES = 4;
 
 // The arriving unit moves from behind the doors into its place (SI-02). Its last frame is exactly
 // the plan's place: the motion only adds a shift that ends at zero.
@@ -397,6 +447,7 @@ function useArrival(
 ): void {
   const get = useThree((state) => state.get);
   const start = useRef<number | null>(null);
+  const frames = useRef(0);
   const index = arriving === null ? -1 : boxes.findIndex((box) => box.id === arriving.id);
   const shifted = (t: number) => {
     const box = boxes[index];
@@ -408,8 +459,10 @@ function useArrival(
     matrix.setPosition(new Vector3().setFromMatrixPosition(matrix).add(new Vector3(...shift)));
     moveOne(mesh.current, index, matrix);
     const { gl, invalidate } = get();
-    // The shadow moves with the unit.
-    gl.shadowMap.needsUpdate = true;
+    frames.current += 1;
+    if (t <= 0 || t >= 1 || frames.current % SHADOW_EVERY_FRAMES === 0) {
+      gl.shadowMap.needsUpdate = true;
+    }
     invalidate();
   };
   useLayoutEffect(() => {
@@ -480,9 +533,16 @@ function Ghost({
   );
 }
 
-// Its content appears after the given time, and the picture is drawn again then.
-function Landed({ delayMs, children }: { delayMs: number; children: ReactNode }) {
+// Its content appears after the given time for every new step `id`, and the picture is drawn
+// again then. It stays mounted, only hidden: its materials and shaders are kept (NF-03).
+function Landed({ id, delayMs, children }: { id: string; delayMs: number; children: ReactNode }) {
   const [shown, setShown] = useState(delayMs <= 0);
+  const [step, setStep] = useState(id);
+  // A new step hides it again (adjusted while rendering, as React advises).
+  if (step !== id) {
+    setStep(id);
+    setShown(delayMs <= 0);
+  }
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
     if (delayMs <= 0) {
@@ -495,6 +555,6 @@ function Landed({ delayMs, children }: { delayMs: number; children: ReactNode })
     return () => {
       window.clearTimeout(timer);
     };
-  }, [delayMs, invalidate]);
-  return shown ? children : null;
+  }, [id, delayMs, invalidate]);
+  return <group visible={shown}>{children}</group>;
 }

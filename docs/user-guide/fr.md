@@ -19,6 +19,16 @@ Pour chaque étape, le panneau de détails indique :
 
 Le mouvement n'est qu'une illustration : seule la position finale fait partie du plan.
 
+## Charger au quai avec une tablette
+
+**Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape
+après l’autre au quai : une grande fiche avec la marchandise, où elle va, comment elle est tournée,
+sur quoi elle repose et comment ses vides sont sécurisés, la vue 3D qui montre l’emplacement, et deux
+grands boutons, **Précédent** et **Suivant**, utilisables avec des gants. Les flèches du clavier
+avancent aussi. Après la dernière marchandise, l’écran rappelle de vérifier l’arrimage avant de
+fermer les portes. **Au plan** en haut, et **Retour au plan** à la fin, reviennent au plan. L’écran reste allumé tant que le mode quai est
+ouvert, si le navigateur le permet.
+
 ## Charges par essieu, centre de gravité et couleurs
 
 Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le

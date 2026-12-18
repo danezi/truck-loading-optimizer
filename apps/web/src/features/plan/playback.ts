@@ -41,7 +41,7 @@ export type PlaybackAction =
   | { kind: "go"; to: number | null }
   | { kind: "tick" }
   | { kind: "speed"; speed: Speed }
-  | { kind: "reset"; count: number; source: unknown };
+  | { kind: "reset"; count: number; source: unknown; start?: number | null };
 
 /**
  * The playback after an action.
@@ -60,7 +60,7 @@ export function playback(state: PlaybackState, action: PlaybackAction): Playback
       ...state,
       count: action.count,
       source: action.source,
-      current: null,
+      current: action.start ?? null,
       playing: false,
       entering: false,
     };
@@ -126,21 +126,24 @@ export interface StepPlayback {
  * Playback state with its timer.
  *
  * @param steps - The steps to play, or `null` for none.
+ * @param start - Index of the step shown first, or `null` for the whole load (the default). The
+ *   dock mode starts at a step: from its first paint, never at the whole load.
  * @returns The state and its dispatcher.
  */
-export function usePlayback(steps: readonly unknown[] | null) {
+export function usePlayback(steps: readonly unknown[] | null, start: number | null = null) {
   const count = steps?.length ?? 0;
+  const first = start === null || count === 0 ? null : Math.min(Math.max(start, 0), count - 1);
   const [state, dispatch] = useReducer(playback, {
     count,
     source: steps,
-    current: null,
+    current: first,
     playing: false,
     speed: 1,
     entering: false,
   });
   // Other steps (the plan was loaded or computed again) start from the whole load.
   if (state.source !== steps) {
-    dispatch({ kind: "reset", count, source: steps });
+    dispatch({ kind: "reset", count, source: steps, start: first });
   }
   const { playing, current, speed } = state;
   useEffect(() => {

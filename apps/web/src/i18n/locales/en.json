@@ -964,5 +964,21 @@
     "added": "Item added",
     "addedBody": "This is a new plan; the previous one is unchanged.",
     "backToPlan": "Back to the previous plan"
+  },
+  "dock": {
+    "title": "Dock mode",
+    "open": "Dock mode",
+    "openLong": "Open the dock mode for the loading bay",
+    "exit": "Plan",
+    "steps": "Loading steps",
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Done",
+    "itemOf": "Item {{rank}} of {{count}}",
+    "allLoaded": "All {{count}} items are loaded",
+    "finished": "Check the load securing before the doors close. A trained person must check and approve the load.",
+    "noSteps": "This plan has no loading steps: the check refused it. Open the plan to see why.",
+    "backToPlan": "Back to the plan",
+    "progress": "Loading progress"
   }
 }

@@ -964,5 +964,21 @@
     "added": "Marchandise ajoutée",
     "addedBody": "Ceci est un nouveau plan ; le précédent reste inchangé.",
     "backToPlan": "Revenir au plan précédent"
+  },
+  "dock": {
+    "title": "Mode quai",
+    "open": "Mode quai",
+    "openLong": "Ouvrir le mode quai pour le chargement",
+    "exit": "Au plan",
+    "steps": "Étapes de chargement",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "finish": "Terminé",
+    "itemOf": "Marchandise {{rank}} sur {{count}}",
+    "allLoaded": "Les {{count}} marchandises sont chargées",
+    "finished": "Vérifiez l’arrimage avant de fermer les portes. Une personne formée doit vérifier et approuver le chargement.",
+    "noSteps": "Ce plan n’a pas d’étapes de chargement : le contrôle l’a refusé. Ouvrez le plan pour en voir la raison.",
+    "backToPlan": "Retour au plan",
+    "progress": "Avancement du chargement"
   }
 }

@@ -203,7 +203,35 @@ export interface StepCardProps {
   playing?: boolean;
   /** Additional classes, e.g. to place it over the picture. */
   className?: string;
+  /**
+   * `panel` for the workspace; `dock` for the loading bay (ER-01): larger text readable at arm's
+   * length, and every line in the full text colour for high contrast.
+   */
+  size?: "panel" | "dock";
 }
+
+// Typography of the two sizes; the dock never uses the muted colour (contrast at the bay).
+const CARD = {
+  panel: {
+    card: "p-4 text-sm",
+    count: "text-xs font-medium text-muted-foreground",
+    small: "text-xs text-muted-foreground",
+    term: "text-xs font-medium text-muted-foreground",
+    title: "text-base font-semibold",
+    position: "text-base font-medium",
+    gap: "gap-3",
+  },
+  dock: {
+    card: "p-6 text-lg",
+    // The step count is the headline at the bay: read first, from arm's length.
+    count: "text-2xl font-bold",
+    small: "text-base",
+    term: "text-base font-semibold uppercase tracking-wide",
+    title: "text-3xl font-bold",
+    position: "text-2xl font-bold",
+    gap: "gap-5",
+  },
+} as const;
 
 /**
  * The instruction of one loading step (SI-03): where the unit goes, how it is turned, what it rests
@@ -213,7 +241,14 @@ export interface StepCardProps {
  * @param props - Steps and the step.
  * @returns The card; screen readers hear it when the step changes.
  */
-export function StepCard({ simulation, step, playing = false, className }: StepCardProps) {
+export function StepCard({
+  simulation,
+  step,
+  playing = false,
+  className,
+  size = "panel",
+}: StepCardProps) {
+  const look = CARD[size];
   const { t } = useTranslation();
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
@@ -256,8 +291,11 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
   return (
     <section
       aria-labelledby={titleId}
+      // It scrolls when the text is longer than its room: the keyboard must reach it (WCAG 2.1.1).
+      tabIndex={0}
       className={cn(
-        "max-h-full overflow-y-auto rounded-lg bg-surface p-4 text-sm text-surface-foreground shadow-panel",
+        "focus-ring max-h-full overflow-y-auto rounded-lg bg-surface text-surface-foreground shadow-panel",
+        look.card,
         className,
       )}
     >
@@ -269,14 +307,14 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
       <header className="mb-3 flex items-start gap-2">
         {step.stop !== null && <StopMark number={step.stop} />}
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground tabular-nums">
+          <p className={cn(look.count, "tabular-nums")}>
             {heading}
             {step.stop !== null && ` · ${t("steps.stop", { stop: step.stopName ?? step.stop })}`}
           </p>
-          <h3 id={titleId} className="text-base font-semibold">
+          <h3 id={titleId} className={look.title}>
             {step.name}
           </h3>
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className={cn(look.small, "tabular-nums")}>
             {t("steps.size", {
               size: formatSize(step.box.size, units, language),
               mass: formatMass(step.massKg, units, language),
@@ -284,19 +322,22 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
           </p>
         </div>
       </header>
-      <dl className="grid gap-3">
-        <Entry term={t("steps.position")}>
-          <span className="block text-base font-medium tabular-nums">{position}</span>
-          <span className="block text-xs text-muted-foreground">{t("steps.corner")}</span>
+      <dl className={cn("grid", look.gap)}>
+        <Entry term={t("steps.position")} termClass={look.term}>
+          <span className={cn("block tabular-nums", look.position)}>{position}</span>
+          <span className={cn("block", look.small)}>{t("steps.corner")}</span>
         </Entry>
-        <Entry term={t("steps.orientation")}>
+        <Entry term={t("steps.orientation")} termClass={look.term}>
           {t("steps.orientationText", {
             pose: t(`steps.pose.${step.pose}`),
             along: t(`steps.along.${step.along}`),
           })}{" "}
-          <span className="text-xs text-muted-foreground tabular-nums">{step.rotation}</span>
+          {/* The rotation code helps at the desk; at the bay the sentence says it. */}
+          {size === "panel" && (
+            <span className={cn(look.small, "tabular-nums")}>{step.rotation}</span>
+          )}
         </Entry>
-        <Entry term={t("steps.support")}>
+        <Entry term={t("steps.support")} termClass={look.term}>
           {step.onFloor
             ? t("steps.floor")
             : step.support.length === 0
@@ -305,7 +346,7 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
                   list: list(step.support),
                 })}
           {step.supportEstimated.length > 0 && (
-            <span className="block text-xs">
+            <span className={cn("block", look.small)}>
               {t(
                 step.supportEstimated.length === 1
                   ? "steps.supportEstimatedOne"
@@ -315,7 +356,7 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
             </span>
           )}
         </Entry>
-        <Entry term={t("steps.securing")}>
+        <Entry term={t("steps.securing")} termClass={look.term}>
           <ul className="grid gap-1">
             {securing.map((text, index) => (
               <li key={index}>{text}</li>
@@ -330,7 +371,7 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
                 >
                   {t(`finding.${finding.code}`)}
                 </span>
-                <span className="block text-xs text-muted-foreground">{finding.message}</span>
+                <span className={cn("block", look.small)}>{finding.message}</span>
               </li>
             ))}
             {quiet && (
@@ -342,7 +383,7 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
             )}
           </ul>
         </Entry>
-        <Entry term={t("steps.handling")}>
+        <Entry term={t("steps.handling")} termClass={look.term}>
           <ul className="grid gap-0.5">
             {step.estimated && <li className="font-medium">{t("steps.estimated")}</li>}
             {flags.map((flag) => (
@@ -351,7 +392,12 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
           </ul>
         </Entry>
       </dl>
-      <div className="mt-3 border-t border-border pt-2 text-xs">
+      <div
+        className={cn(
+          "mt-3 border-t border-border pt-2",
+          size === "dock" ? "text-base" : "text-xs",
+        )}
+      >
         <p className="font-medium">{t("steps.planNotes")}</p>
         <ul className="grid gap-1">
           {simulation.planNotes.map((finding) => (
@@ -364,7 +410,10 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
           <li>{t("steps.completed")}</li>
         </ul>
       </div>
-      <p className="mt-3 border-t border-border pt-2 text-xs font-medium">{t("steps.notice")}</p>
+      {/* The dock shows the decision-support notice on the page itself. */}
+      {size === "panel" && (
+        <p className="mt-3 border-t border-border pt-2 text-xs font-medium">{t("steps.notice")}</p>
+      )}
     </section>
   );
 }
@@ -377,10 +426,18 @@ function towardsKey(wall: string | null | undefined): (typeof WALLS)[number] {
   return found;
 }
 
-function Entry({ term, children }: { term: string; children: React.ReactNode }) {
+function Entry({
+  term,
+  termClass,
+  children,
+}: {
+  term: string;
+  termClass: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
-      <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
+      <dt className={termClass}>{term}</dt>
       <dd>{children}</dd>
     </div>
   );

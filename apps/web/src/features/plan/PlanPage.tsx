@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { PackageX } from "lucide-react";
+import { PackageX, Tablet } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useCommands, type Command } from "../../app/commands";
 import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -209,7 +210,12 @@ function PlanScreen({ planId }: { planId: string }) {
   return (
     <Workspace
       title={name}
-      status={<StatusBadge status={view.answer.status} />}
+      status={
+        <>
+          <StatusBadge status={view.answer.status} />
+          {view.simulation !== null && view.boxes.length > 0 && <DockLink planId={planId} />}
+        </>
+      }
       figures={<PlanFigures figures={view.answer.figures} />}
       message={
         <>
@@ -354,6 +360,33 @@ function PlanScreen({ planId }: { planId: string }) {
         />
       )}
     </Workspace>
+  );
+}
+
+// The loading bay mode of the plan (ER-01, ADR-0044), also from the command palette.
+function DockLink({ planId }: { planId: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const to = `/plans/${encodeURIComponent(planId)}/dock`;
+  const commands = useMemo<Command[]>(
+    () => [
+      {
+        id: "plan.dock",
+        group: t("dock.title"),
+        label: t("dock.openLong"),
+        run: () => void navigate(to),
+      },
+    ],
+    [t, navigate, to],
+  );
+  useCommands(commands);
+  return (
+    <Button asChild variant="secondary">
+      <Link to={to}>
+        <Tablet aria-hidden="true" />
+        {t("dock.open")}
+      </Link>
+    </Button>
   );
 }
 

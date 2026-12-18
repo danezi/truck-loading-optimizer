@@ -23,12 +23,21 @@ import type { CameraMove } from "./scene/Studio";
 import type { WallMode } from "./scene/VehicleModel";
 import { SceneToolbar } from "./SceneToolbar";
 
-// A download that failed stays failed: trying again needs a new one.
-const loadPicture = () => lazy(() => import("./scene/PlanScene"));
+/**
+ * A lazy 3D picture; a download that failed stays failed, so trying again needs a new one.
+ *
+ * @returns The lazy component.
+ */
+export const loadPicture = () => lazy(() => import("./scene/PlanScene"));
 
 // Without WebGL 2 the drawing takes the place of the scene; asked once, the answer never changes.
 let graphics: boolean | undefined;
-function hasGraphics(): boolean {
+/**
+ * Whether the device draws 3D (WebGL 2).
+ *
+ * @returns The answer, asked once.
+ */
+export function hasGraphics(): boolean {
   graphics ??= document.createElement("canvas").getContext("webgl2") != null;
   return graphics;
 }
@@ -116,18 +125,32 @@ export function LoadView(props: LoadViewProps) {
   );
 }
 
-// The 3D picture must never take the plan down with it (CLAUDE.md 2.5).
-class Guard extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+/** Keeps a failing 3D picture from taking the page down with it (CLAUDE.md 2.5). */
+export class Guard extends Component<
+  { onError: () => void; children: ReactNode },
+  { failed: boolean }
+> {
   override state = { failed: false };
 
+  /**
+   * The state after an error below.
+   *
+   * @returns Failed.
+   */
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
+  /** Tells the page, which shows the drawing instead. */
   override componentDidCatch() {
     this.props.onError();
   }
 
+  /**
+   * The picture, or nothing once it failed.
+   *
+   * @returns The children or `null`.
+   */
   override render() {
     return this.state.failed ? null : this.props.children;
   }
@@ -141,7 +164,17 @@ interface SceneProps extends LoadViewProps {
 // How much of the cargo space around the step's unit the camera shows when it follows (cm).
 const FOLLOW_MARGIN_CM = 220;
 
-function followMove(
+/**
+ * Where the camera goes when it follows the steps: the cargo space around the step's unit, or
+ * the whole vehicle without a step (SI-02).
+ *
+ * @param focus - The unit of the step, or `null`.
+ * @param lengthCm - Length of the cargo space (cm).
+ * @param widthCm - Its width (cm).
+ * @param heightCm - Its height (cm).
+ * @returns The camera move.
+ */
+export function followMove(
   focus: PlacedBox | null,
   lengthCm: number,
   widthCm: number,

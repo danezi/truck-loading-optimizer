@@ -159,6 +159,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Overlays and colour modes | Axle loads and centre of gravity per step, colour modes with legends (ADR-0041) | `src/features/plan/colour-modes.ts`, `ColourLegend.tsx`, `scene/CentreOfGravity.tsx` |
 | Control view | Unit list with filters, unit card, selection marks, slice, what is left (ADR-0042) | `src/features/plan/control.ts`, `UnitList.tsx`, `PlanDetails.tsx` |
 | Free space | Ranked free spaces, gaps to fill, one more item at a checked place (ADR-0043) | `src/features/plan/fill.ts`, `FreeSpacePanel.tsx`, `scene/Volumes.tsx` |
+| Dock mode | One step at a time for the loading bay tablet, 64 px buttons, `/plans/{id}/dock` (ADR-0044) | `src/features/plan/DockPage.tsx`, `StepPlayer.tsx` (`size="dock"`) |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
