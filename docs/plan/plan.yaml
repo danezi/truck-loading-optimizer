@@ -1172,7 +1172,7 @@ steps:
       - Gaps above the threshold show a securing proposal
     requirement_ids: [CF-04, CF-05, RP-01, RP-02, RP-04]
     depends_on: [P1.42, P1.22]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
