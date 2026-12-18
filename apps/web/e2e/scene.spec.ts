@@ -125,7 +125,7 @@ test("[SI-04] [SI-05] axle loads follow the steps and each colour mode has a leg
     await display.click();
     await page.getByRole("combobox", { name: "Colours" }).selectOption(mode);
     await page.keyboard.press("Escape");
-    const region = page.getByRole("region", { name: legend });
+    const region = page.getByRole("region", { name: legend, exact: true });
     await expect(region).toBeVisible();
     await expect(region.getByRole("listitem").first()).toContainText(/\d+ units?/);
   }
