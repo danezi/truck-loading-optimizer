@@ -102,7 +102,10 @@
     "noStop": "Sans arrêt",
     "leftOut": "Non planifié",
     "pieces": "{{loaded}} pièces sur {{total}} planifiées",
-    "partly": "{{loaded}} sur {{total}}"
+    "partly": "{{loaded}} sur {{total}}",
+    "views": "Vues de la liste de chargement",
+    "byLine": "Par article",
+    "byUnit": "Chaque unité"
   },
   "details": {
     "title": "Détails",
@@ -129,7 +132,29 @@
     "loadOnIt": "Charge sur cette unité",
     "loadShare": "{{share}} de sa limite, avec le chargement complet",
     "loadNothingOnTop": "Rien ne doit reposer dessus",
-    "loadUnknown": "Limite inconnue"
+    "loadUnknown": "Limite inconnue",
+    "unitTitle": "Étape {{rank}} : {{name}}",
+    "sizeLoaded": "Dimensions telles que chargées",
+    "weight": "Poids",
+    "carries": "Porte",
+    "neighbours": "Voisins",
+    "nothing": "Rien",
+    "none": "Aucun",
+    "refusedUnknown": "Non indiqué pour un plan refusé",
+    "loadReceived": "Charge reçue et admissible",
+    "loadOf": "{{load}} sur {{limit}} ({{share}}), avec le chargement complet",
+    "loadNote": "La charge posée dessus multipliée par le coefficient dynamique des règles, face à la plus basse limite applicable.",
+    "selectStep": "Sélectionner l’étape {{rank}}",
+    "left": "Ce qui reste",
+    "remainingVolume": "Volume restant",
+    "remainingShare": "{{volume}}, {{share}} de l’espace de chargement",
+    "remainingWeight": "Poids restant",
+    "unusable": "Vides non exploitables",
+    "tooSmall": "Trop petits",
+    "inaccessible": "Inaccessibles",
+    "forbidden": "Zones interdites",
+    "leftNote": "Exploitable signifie au moins {{size}} de chaque côté et accessible depuis les portes. Remplir un espace peut en bloquer un autre : le volume restant est une borne supérieure.",
+    "leftUnchecked": "Le contrôle n’a pas pu confirmer ce qui reste."
   },
   "view": {
     "side": "Vue de côté",
@@ -137,7 +162,10 @@
     "front": "Avant",
     "doors": "Portes",
     "description": "{{view}} de {{vehicle}} avec {{units}} unités. Toutes les unités figurent dans la liste de chargement.",
-    "interior": "Espace de chargement {{size}}"
+    "interior": "Espace de chargement {{size}}",
+    "selectedUnit": "L’unité de l’étape {{rank}} ({{name}}) est entourée, et finement ce sur quoi elle repose.",
+    "selectedLine": "Les unités de {{name}} sont entourées.",
+    "filtered": "{{shown}} sur {{total}} unités correspondent aux filtres ; les autres sont estompées."
   },
   "scene": {
     "title": "Vue 3D",
@@ -170,11 +198,14 @@
     "unavailable": "Cet appareil ne peut pas afficher la vue 3D.",
     "display": "Affichage",
     "sectionAt": "Coupe à {{distance}}",
-    "selectedCut": "L’article sélectionné se trouve derrière la coupe.",
+    "selectedCut": "L’article sélectionné se trouve hors de la coupe.",
     "showAll": "Tout afficher",
     "failed": "La vue 3D s’est arrêtée. Le dessin montre le même plan.",
     "retry": "Réessayer la vue 3D",
-    "centre": "Centre de gravité de la charge"
+    "centre": "Centre de gravité de la charge",
+    "sliceFrom": "Coupe à partir de",
+    "frontWall": "Paroi avant",
+    "sliceAt": "Coupe de {{from}} à {{to}}"
   },
   "panel": {
     "hideList": "Masquer la liste de chargement",
@@ -847,5 +878,24 @@
       "fragility": "Fragilité",
       "capacity": "Charge/capacité"
     }
+  },
+  "control": {
+    "filters": "Filtres",
+    "stop": "Arrêt",
+    "allStops": "Tous les arrêts",
+    "type": "Type de marchandise",
+    "allTypes": "Tous les types",
+    "fragileOnly": "Marchandises fragiles seulement",
+    "fragileNote": "Fragilité moyenne ou élevée, ou non déclarée (traitée comme fragile).",
+    "shownOne": "{{shown}} sur {{total}} unité",
+    "shownMany": "{{shown}} sur {{total}} unités",
+    "reset": "Afficher toutes les unités",
+    "empty": "Aucune unité ne correspond à ces filtres.",
+    "step": "Étape {{rank}}",
+    "at": "x {{x}}, y {{y}}, z {{z}}",
+    "onFloor": "au sol",
+    "onOne": "sur l’étape {{list}}",
+    "onMany": "sur les étapes {{list}}",
+    "filtered": "Filtré : {{shown}} sur {{total}} unités"
   }
 }

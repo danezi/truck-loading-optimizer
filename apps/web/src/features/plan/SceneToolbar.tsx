@@ -35,6 +35,10 @@ export interface SceneToolbarProps {
   sectionCm: number | null;
   /** Called with another section. */
   onSectionChange: (sectionCm: number | null) => void;
+  /** Start of a slice along the length (cm), or `null`: the section then starts at the front. */
+  sliceFromCm: number | null;
+  /** Called with another start (CF-03). */
+  onSliceFromChange: (sliceFromCm: number | null) => void;
   /** Called with what the camera has to do. */
   onMove: (move: CameraMove) => void;
   /** Shows the drawing from the side and from above instead. */
@@ -150,6 +154,8 @@ function Display({
   onWallsChange,
   sectionCm,
   onSectionChange,
+  sliceFromCm,
+  onSliceFromChange,
   colourMode,
   onColourModeChange,
   capacityKnown,
@@ -212,9 +218,23 @@ function Display({
           ))}
         </Select>
       </div>
+      {/* A slice: the load between two distances from the front wall (CF-03). */}
+      <Slider
+        label={t("scene.sliceFrom")}
+        min={0}
+        max={(sectionCm ?? end) - SECTION_STEP_CM}
+        step={SECTION_STEP_CM}
+        value={sliceFromCm ?? 0}
+        valueText={
+          sliceFromCm === null ? t("scene.frontWall") : formatLength(sliceFromCm, units, language)
+        }
+        onValueChange={(value) => {
+          onSliceFromChange(value <= 0 ? null : value);
+        }}
+      />
       <Slider
         label={t("scene.section")}
-        min={0}
+        min={(sliceFromCm ?? 0) + SECTION_STEP_CM}
         max={end}
         step={SECTION_STEP_CM}
         value={sectionCm ?? end}

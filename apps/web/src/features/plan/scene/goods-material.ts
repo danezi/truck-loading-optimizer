@@ -193,8 +193,8 @@ export interface GoodsMaterialOptions {
   grid: number;
   /** Colours of the theme. */
   palette: Palette;
-  /** Everything on the far side of this plane is cut away; `null` shows all. */
-  cut: Plane | null;
+  /** Section: everything on the far side of any of these planes is cut away; `null` shows all. */
+  cut: readonly Plane[] | null;
 }
 
 /**
@@ -209,7 +209,7 @@ export function goodsMaterial(options: GoodsMaterialOptions): MeshStandardMateri
     map,
     ...SURFACE[look],
     side: cut === null ? FrontSide : DoubleSide,
-    clippingPlanes: cut === null ? [] : [cut],
+    clippingPlanes: cut === null ? [] : [...cut],
     clipShadows: true,
   });
   material.defines = {

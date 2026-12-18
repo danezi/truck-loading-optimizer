@@ -90,9 +90,9 @@ describe("[SI-01] 3D view of a plan", () => {
   it("selects in the load list what was clicked in the picture", async () => {
     await open();
     act(() => {
-      scene().onSelect("KE-110");
+      scene().onSelect("KE-110/2");
     });
-    expect(scene().selected).toBe("KE-110");
+    expect([...(scene().highlight?.chosen ?? [])]).toEqual(["KE-110/2"]);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Load list" }));
     expect(
       screen.getByRole("button", { name: /^Drinks, Euro pallet/ }).getAttribute("aria-pressed"),
@@ -164,15 +164,44 @@ describe("[SI-01] 3D view of a plan", () => {
   it("says when the section hides the selected item, and ends it", async () => {
     await open();
     act(() => {
-      scene().onSelect("KE-110");
+      scene().onSelect("KE-110/1");
     });
     display();
     fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "100" } });
     expect(screen.getByText("Cut at 100 cm")).toBeDefined();
-    expect(screen.getByText("The selected item lies behind the cut.")).toBeDefined();
+    expect(screen.getByText("The selected item lies outside the section.")).toBeDefined();
     fireEvent.click(screen.getByText("Show all"));
     expect(scene().sectionCm).toBeNull();
     expect(screen.queryByText("Cut at 100 cm")).toBeNull();
+  });
+
+  it("[CF-03] cuts a slice along the length, and says when the selected item is outside it", async () => {
+    await open();
+    act(() => {
+      scene().onSelect("KE-110/1");
+    });
+    display();
+    const start = screen.getByRole("slider", { name: "Section from" });
+    expect(start.getAttribute("aria-valuetext")).toBe("Front wall");
+    fireEvent.change(start, { target: { value: "300" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "500" } });
+    expect(scene().sliceFromCm).toBe(300);
+    expect(scene().sectionCm).toBe(500);
+    // The end cannot come before the start, nor the start after the end.
+    expect(screen.getByRole("slider", { name: "Section" }).getAttribute("min")).toBe("305");
+    expect(start.getAttribute("max")).toBe("495");
+    expect(screen.getByText("Section from 300 cm to 500 cm")).toBeDefined();
+    // The drinks stand from 410 cm to 530 cm: partly inside.
+    expect(screen.queryByText("The selected item lies outside the section.")).toBeNull();
+    fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "720" } });
+    fireEvent.change(start, { target: { value: "600" } });
+    expect(screen.getByText("Section from 600 cm to 720 cm")).toBeDefined();
+    expect(screen.getByText("The selected item lies outside the section.")).toBeDefined();
+    fireEvent.change(start, { target: { value: "0" } });
+    expect(scene().sliceFromCm).toBeNull();
+    // Both ends back at the walls: no section left.
+    expect(scene().sectionCm).toBeNull();
+    expect(screen.queryByText(/^Section from \d/)).toBeNull();
   });
 
   it("says that it is not possible without 3D graphics", async () => {

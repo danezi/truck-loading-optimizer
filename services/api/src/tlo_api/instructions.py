@@ -30,7 +30,7 @@ from tlo_api.planning import Checked, PlanStatus, reference
 
 __all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepAxleOut", "StepHintOut",
            "StepLoadOut", "StepOut", "Wall", "estimated_units", "hint_key",
-           "loading_instructions", "step_loads", "support_ranks"]  # fmt: skip
+           "loading_instructions", "neighbour_ranks", "step_loads", "support_ranks"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -117,6 +117,8 @@ class StepOut(BaseModel):
         unit_id: The unit.
         on_floor: Whether it stands on the floor.
         support: Steps whose tops carry this unit (empty on the floor).
+        neighbours: Steps whose units touch this one at a side: in front, behind, left or right
+            (CF-02). Units below and above are in ``support`` of one of the two.
         estimated: Whether its size or weight is estimated (DM-02).
         hints: Voids to fill at this step: next to a wall, or between this unit and an earlier
             one (a void between two units exists only once both are loaded).
@@ -132,6 +134,7 @@ class StepOut(BaseModel):
     unit_id: str
     on_floor: bool
     support: list[int]
+    neighbours: list[int]
     estimated: bool
     hints: list[StepHintOut]
     later_hints: list[int]
@@ -177,6 +180,47 @@ def support_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[str,
         and min(high[0], o_high[0]) - max(low[0], o_low[0]) > TOUCH_CM
         and min(high[1], o_high[1]) - max(low[1], o_low[1]) > TOUCH_CM
     )  # fmt: skip
+
+
+def neighbour_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[str, int]
+                    ) -> list[int]:  # fmt: skip
+    """The steps whose units touch this one at a side, with a shared face (CF-02).
+
+    Two units are neighbours when a face across x or y of one lies on a face of the other
+    (within the validator's tolerance) and the two faces overlap by more than that tolerance on
+    both other axes. Touching only along an edge or at a corner is no neighbourhood.
+
+    Args:
+        unit_id: The unit.
+        boxes: Corners of every placed unit (cm).
+        rank: Loading rank of every placed unit.
+
+    Returns:
+        The neighbouring ranks in order; empty when nothing touches the unit's sides.
+
+    Example:
+        >>> boxes = {"A": ((0.0, 0.0, 0.0), (60.0, 40.0, 40.0)),
+        ...          "B": ((60.0, 0.0, 0.0), (120.0, 40.0, 40.0))}
+        >>> neighbour_ranks("A", boxes, {"A": 1, "B": 2})
+        [2]
+    """
+    low, high = boxes[unit_id]
+
+    def overlap(o_low: tuple[float, float, float], o_high: tuple[float, float, float],
+                axis: int) -> bool:  # fmt: skip
+        return min(high[axis], o_high[axis]) - max(low[axis], o_low[axis]) > TOUCH_CM
+
+    found = []
+    for other, (o_low, o_high) in boxes.items():
+        if other == unit_id:
+            continue
+        for axis, (a, b) in ((0, (1, 2)), (1, (0, 2))):
+            touching = (abs(o_low[axis] - high[axis]) <= TOUCH_CM
+                        or abs(o_high[axis] - low[axis]) <= TOUCH_CM)  # fmt: skip
+            if touching and overlap(o_low, o_high, a) and overlap(o_low, o_high, b):
+                found.append(rank[other])
+                break
+    return sorted(found)
 
 
 def estimated_units(plan: LoadPlan) -> set[str]:
@@ -258,6 +302,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
+                neighbours=neighbour_ranks(p.unit_id, boxes, rank),
                 estimated=p.unit_id in estimated, hints=hints.get(p.unit_id, []),
                 later_hints=sorted(set(later.get(p.unit_id, []))),
                 findings=findings.get(p.unit_id, []), load=load,

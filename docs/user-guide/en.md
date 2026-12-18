@@ -32,6 +32,24 @@ Under **Display → Colours** you can colour the goods by stop, by type of goods
 load versus capacity: how much each unit carries with the full load, against the limit the check
 applies. A legend explains every colour with an icon and a text.
 
+## Check the finished load
+
+The tab **Each unit** in the load list shows every unit in loading order, with its weight,
+position, orientation and what it rests on. Select a unit there or click it in the 3D view: it is
+outlined, what it rests on is outlined thinly, and the rest of the load fades. The details panel
+then shows its size as loaded, its weight, what it rests on, what it carries, its neighbours and
+the load on it against what it may take. Select a step number in the panel to go to that unit.
+
+Filter the list by stop, by type of goods or for fragile goods only. Fragile means medium or high
+fragility, or not declared, as the check treats undeclared goods as fragile. The 3D view fades
+what the filters leave out; the note over the picture ends them. Under **Display**, **Section
+from** and **Section** cut a slice of the load along its length. **Top** and **Doors** show it
+from above and from the doors.
+
+Without a selected step, **What is left** gives the remaining volume, the remaining weight and
+the voids that cannot be used: too small, or out of reach from the doors. The remaining volume is
+an upper bound: filling one space can block another.
+
 ## What TLO will do for you
 
 - **Planners:** compute a safe and legal plan for a vehicle and a list of shipments, with axle

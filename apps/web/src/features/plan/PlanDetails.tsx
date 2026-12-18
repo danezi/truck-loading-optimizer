@@ -4,8 +4,19 @@ import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
 import { LoadGauge, loadLevel } from "../../components/ui/load-gauge";
+import { Button } from "../../components/ui/button";
+import { StopMark } from "../../components/ui/stop-mark";
 import { TONES } from "../../components/ui/tone";
-import { formatLength, formatLoadShare, formatMass, formatSize } from "../../lib/units";
+import {
+  formatForce,
+  formatLength,
+  formatLoadShare,
+  formatMass,
+  formatShare,
+  formatSize,
+  formatVolume,
+  type UnitSystem,
+} from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { axleName } from "./axle-name";
 import {
@@ -16,7 +27,8 @@ import {
   type PlanLine,
   type PlanView,
 } from "./model";
-import type { Capacity, LoadingStep, StepLoad } from "./steps";
+import type { UnitRow } from "./control";
+import { placeText, type Capacity, type LoadingStep, type StepLoad } from "./steps";
 
 /** Id of the heading of the findings, the target of the refusal message. */
 export const FINDINGS_ID = "findings-title";
@@ -27,6 +39,10 @@ export interface PlanDetailsProps {
   view: PlanView;
   /** The selected line, or `null`. */
   line: PlanLine | null;
+  /** The selected unit, or `null`: its details replace those of its line (CF-02). */
+  unit?: UnitRow | null;
+  /** Selects the unit of a step, e.g. one the selected unit rests on. */
+  onSelectRank?: (rank: number) => void;
   /** Whether to ask for a selection when there is none; not beside a loading step. */
   hint?: boolean;
   /** The loading step on screen: its axle loads replace those of the full load (SI-05). */
@@ -60,6 +76,7 @@ function capacityText(capacity: Capacity, t: TFunction, language: string): strin
  */
 export function PlanDetails(props: PlanDetailsProps) {
   const { view, line, hint = true, step = null, fullLoad = null, card = null } = props;
+  const { unit = null, onSelectRank = noop } = props;
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -188,7 +205,9 @@ export function PlanDetails(props: PlanDetailsProps) {
       {card !== null && [axlesPart, <div key="card">{card}</div>]}
       {(line !== null || hint) && (
         <section aria-live="polite">
-          {line === null ? (
+          {unit !== null ? (
+            <UnitDetails row={unit} onSelectRank={onSelectRank} />
+          ) : line === null ? (
             <p className="text-sm text-muted-foreground">{t("details.hint")}</p>
           ) : (
             <LineDetails line={line} />
@@ -199,9 +218,200 @@ export function PlanDetails(props: PlanDetailsProps) {
         ? findingsPart
         : refused
           ? [findingsPart, axlesPart]
-          : [axlesPart, findingsPart]}
+          : [axlesPart, <LeftPart key="left" view={view} />, findingsPart]}
     </div>
   );
+}
+
+function noop() {
+  // Nothing to select without a handler.
+}
+
+// What is left once the load is on board (CF-06): the server's figures, confirmed by the check.
+function LeftPart({ view }: { view: PlanView }) {
+  const { t } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const units = usePreferences((p) => p.units);
+  const found = view.answer.indicators ?? null;
+  const volume = (cm3: number) => formatVolume(cm3, units, language);
+  if (found === null) {
+    return (
+      <section aria-labelledby="left-title" className="space-y-3">
+        <h3 id="left-title" className="font-semibold">
+          {t("details.left")}
+        </h3>
+        <p className="text-sm text-muted-foreground">{t("details.leftUnchecked")}</p>
+      </section>
+    );
+  }
+  const rows: [string, string][] = [
+    [
+      t("details.remainingVolume"),
+      t("details.remainingShare", {
+        volume: volume(found.remaining_volume_cm3),
+        share: formatShare(found.remaining_volume_cm3 / found.body_volume_cm3, language),
+      }),
+    ],
+    // Rounded down: never more weight than is left.
+    [
+      t("details.remainingWeight"),
+      formatMass(Math.floor(found.remaining_weight_kg), units, language),
+    ],
+    [t("details.unusable"), volume(found.unusable_volume_cm3)],
+  ];
+  const parts: [string, number][] = [
+    [t("details.tooSmall"), found.too_small_volume_cm3],
+    [t("details.inaccessible"), found.inaccessible_volume_cm3],
+    [t("details.forbidden"), found.forbidden_volume_cm3],
+  ];
+  return (
+    <section aria-labelledby="left-title" className="space-y-3">
+      <h3 id="left-title" className="font-semibold">
+        {t("details.left")}
+      </h3>
+      <dl className="text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-4 py-1">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="ml-auto text-right tabular-nums">{value}</dd>
+          </div>
+        ))}
+        {parts
+          // Forbidden zones only where the vehicle has them.
+          .filter(([label, value]) => value > 0 || label !== t("details.forbidden"))
+          .map(([label, value]) => (
+            <div key={label} className="flex flex-wrap justify-between gap-x-4 py-1 pl-4">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="ml-auto text-right tabular-nums">{volume(value)}</dd>
+            </div>
+          ))}
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        {t("details.leftNote", { size: formatLength(found.min_usable_cm, units, language) })}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * The detail card of one placed unit (CF-02): its data, what it rests on, what it carries, its
+ * neighbours and the load on it against what it may take. Every relation and load is the
+ * server's; the steps it names can be selected in turn.
+ *
+ * @param props - `row`, the unit, and `onSelectRank`, called with a step to select.
+ * @returns Its heading and data.
+ */
+export function UnitDetails({
+  row,
+  onSelectRank,
+}: {
+  row: UnitRow;
+  onSelectRank: (rank: number) => void;
+}) {
+  const { t } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const units = usePreferences((p) => p.units);
+  const length = (cm: number) => formatLength(Math.round(cm * 10) / 10, units, language);
+  const ranks = (found: number[] | null, empty: string, floor = false): ReactNode => {
+    if (found === null) {
+      return t("details.refusedUnknown");
+    }
+    if (floor) {
+      return t("steps.floor");
+    }
+    if (found.length === 0) {
+      return empty;
+    }
+    return (
+      <span className="-mr-2 flex flex-wrap justify-end">
+        {found.map((rank) => (
+          <Button
+            key={rank}
+            variant="ghost"
+            className="min-w-11 px-2 tabular-nums underline underline-offset-4"
+            aria-label={t("details.selectStep", { rank })}
+            onClick={() => {
+              onSelectRank(rank);
+            }}
+          >
+            {rank}
+          </Button>
+        ))}
+      </span>
+    );
+  };
+  const rows: [string, ReactNode][] = [
+    [t("details.reference"), row.reference],
+    ...(row.stop === null
+      ? []
+      : ([
+          [
+            t("details.stop"),
+            row.stopName === null ? String(row.stop) : `${String(row.stop)}, ${row.stopName}`,
+          ],
+        ] as [string, ReactNode][])),
+    [t("details.sizeLoaded"), formatSize(row.box.size, units, language)],
+    [t("details.weight"), formatMass(row.massKg, units, language)],
+    [t("steps.position"), placeText(row.box.origin, row.onFloor, t, length, language)],
+    [
+      t("steps.orientation"),
+      t("steps.orientationText", {
+        pose: t(`steps.pose.${row.pose}`),
+        along: t(`steps.along.${row.along}`),
+      }),
+    ],
+    [t("steps.support"), ranks(row.support, t("steps.nothingBelow"), row.onFloor)],
+    [t("details.carries"), ranks(row.carries, t("details.nothing"))],
+    [t("details.neighbours"), ranks(row.neighbours, t("details.none"))],
+    [t("details.loadReceived"), loadText(row, t, units, language)],
+  ];
+  const { icon: Icon, text } = TONES.warning;
+  return (
+    <>
+      <h3 className="flex items-start gap-2 font-semibold break-words">
+        <span className="min-w-0 flex-1">
+          {t("details.unitTitle", { rank: row.rank, name: row.name })}
+        </span>
+        {row.stop !== null && <StopMark number={row.stop} />}
+      </h3>
+      <dl className="mt-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap items-center justify-between gap-x-4 py-1.5">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="ml-auto min-w-0 text-right break-words tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {row.capacity !== null && (
+        <p className="mt-1 text-xs text-muted-foreground">{t("details.loadNote")}</p>
+      )}
+      {row.estimated && (
+        <p className={cn("mt-2 flex items-start gap-2 text-sm font-medium", text)}>
+          <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("details.estimated")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function loadText(row: UnitRow, t: TFunction, units: UnitSystem, language: string): string {
+  const { capacity } = row;
+  if (capacity === null) {
+    return t("details.refusedUnknown");
+  }
+  if (capacity.nothingOnTop || capacity.limitN === 0) {
+    return t("details.loadNothingOnTop");
+  }
+  const load = formatForce(capacity.loadN, units, language, "up");
+  if (capacity.limitN === null) {
+    return `${load}, ${t("details.loadUnknown")}`;
+  }
+  return t("details.loadOf", {
+    load,
+    limit: formatForce(capacity.limitN, units, language, "down"),
+    share: formatLoadShare(capacity.loadN / capacity.limitN, language),
+  });
 }
 
 /**

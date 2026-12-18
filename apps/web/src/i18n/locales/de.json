@@ -102,7 +102,10 @@
     "noStop": "Ohne Stopp",
     "leftOut": "Nicht eingeplant",
     "pieces": "{{loaded}} von {{total}} Stück eingeplant",
-    "partly": "{{loaded}} von {{total}}"
+    "partly": "{{loaded}} von {{total}}",
+    "views": "Ansichten der Ladeliste",
+    "byLine": "Nach Artikel",
+    "byUnit": "Jede Einheit"
   },
   "details": {
     "title": "Details",
@@ -129,7 +132,29 @@
     "loadOnIt": "Last auf dieser Einheit",
     "loadShare": "{{share}} ihrer Grenze, bei voller Ladung",
     "loadNothingOnTop": "Nichts darf darauf liegen",
-    "loadUnknown": "Grenze unbekannt"
+    "loadUnknown": "Grenze unbekannt",
+    "unitTitle": "Schritt {{rank}}: {{name}}",
+    "sizeLoaded": "Maße wie geladen",
+    "weight": "Gewicht",
+    "carries": "Trägt",
+    "neighbours": "Nachbarn",
+    "nothing": "Nichts",
+    "none": "Keine",
+    "refusedUnknown": "Bei einem abgelehnten Plan nicht angegeben",
+    "loadReceived": "Aufgenommene und zulässige Last",
+    "loadOf": "{{load}} von {{limit}} ({{share}}), bei voller Beladung",
+    "loadNote": "Die Last darauf mal dem dynamischen Faktor der Regeln, gegen die niedrigste geltende Grenze.",
+    "selectStep": "Schritt {{rank}} auswählen",
+    "left": "Was übrig bleibt",
+    "remainingVolume": "Restvolumen",
+    "remainingShare": "{{volume}}, {{share}} des Laderaums",
+    "remainingWeight": "Restgewicht",
+    "unusable": "Nicht nutzbare Lücken",
+    "tooSmall": "Zu klein",
+    "inaccessible": "Nicht erreichbar",
+    "forbidden": "Sperrbereiche",
+    "leftNote": "Nutzbar heißt: mindestens {{size}} in jeder Richtung und von den Türen erreichbar. Wer einen Raum füllt, kann einen anderen versperren: Das Restvolumen ist eine Obergrenze.",
+    "leftUnchecked": "Was übrig bleibt, konnte die Prüfung nicht bestätigen."
   },
   "view": {
     "side": "Seitenansicht",
@@ -137,7 +162,10 @@
     "front": "Vorn",
     "doors": "Türen",
     "description": "{{view}} von {{vehicle}} mit {{units}} Einheiten. Alle Teile stehen in der Ladeliste.",
-    "interior": "Laderaum {{size}}"
+    "interior": "Laderaum {{size}}",
+    "selectedUnit": "Die Einheit von Schritt {{rank}} ({{name}}) ist umrandet, dünn auch das, worauf sie steht.",
+    "selectedLine": "Die Einheiten von {{name}} sind umrandet.",
+    "filtered": "{{shown}} von {{total}} Einheiten passen zu den Filtern; die übrigen sind blass."
   },
   "scene": {
     "title": "3D-Ansicht",
@@ -170,11 +198,14 @@
     "unavailable": "Dieses Gerät kann die 3D-Ansicht nicht zeigen.",
     "display": "Anzeige",
     "sectionAt": "Schnitt bei {{distance}}",
-    "selectedCut": "Das gewählte Teil liegt hinter dem Schnitt.",
+    "selectedCut": "Das gewählte Teil liegt außerhalb des Schnitts.",
     "showAll": "Alles zeigen",
     "failed": "Die 3D-Ansicht wurde beendet. Die Zeichnung zeigt denselben Plan.",
     "retry": "3D-Ansicht erneut versuchen",
-    "centre": "Schwerpunkt der Ladung"
+    "centre": "Schwerpunkt der Ladung",
+    "sliceFrom": "Schnitt ab",
+    "frontWall": "Stirnwand",
+    "sliceAt": "Schnitt von {{from}} bis {{to}}"
   },
   "panel": {
     "hideList": "Ladeliste ausblenden",
@@ -847,5 +878,24 @@
       "fragility": "Zerbrechlichkeit",
       "capacity": "Last/Tragfähigkeit"
     }
+  },
+  "control": {
+    "filters": "Filter",
+    "stop": "Halt",
+    "allStops": "Alle Halte",
+    "type": "Warenart",
+    "allTypes": "Alle Arten",
+    "fragileOnly": "Nur zerbrechliche Ware",
+    "fragileNote": "Mittlere oder hohe Zerbrechlichkeit, oder nicht angegeben (gilt als zerbrechlich).",
+    "shownOne": "{{shown}} von {{total}} Einheit",
+    "shownMany": "{{shown}} von {{total}} Einheiten",
+    "reset": "Alle Einheiten zeigen",
+    "empty": "Keine Einheit passt zu diesen Filtern.",
+    "step": "Schritt {{rank}}",
+    "at": "x {{x}}, y {{y}}, z {{z}}",
+    "onFloor": "auf dem Boden",
+    "onOne": "auf Schritt {{list}}",
+    "onMany": "auf den Schritten {{list}}",
+    "filtered": "Gefiltert: {{shown}} von {{total}} Einheiten"
   }
 }

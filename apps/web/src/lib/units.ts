@@ -115,3 +115,69 @@ export function formatSize(
   };
   return `${side(length)} × ${side(width)} × ${formatLength(height, system, locale)}`;
 }
+
+/** Cubic centimetres in one cubic foot (exact: 12 international inches, cubed). */
+export const CM3_PER_CUBIC_FOOT = (12 * CM_PER_INCH) ** 3;
+/** Newtons in one pound-force (exact by definition: one pound under standard gravity). */
+export const N_PER_POUND_FORCE = KG_PER_POUND * 9.80665;
+
+/**
+ * Format a volume for display, in cubic metres or cubic feet.
+ *
+ * @param cm3 - Volume in cubic centimetres.
+ * @param system - Unit system to show.
+ * @param locale - Language tag for the number format.
+ * @returns For example `"28.57 m³"` or `"1,008.8 ft³"`.
+ * @throws {RangeError} If `cm3` is not a finite number.
+ */
+export function formatVolume(cm3: number, system: UnitSystem, locale: string): string {
+  if (!Number.isFinite(cm3)) {
+    throw new RangeError("volume must be a finite number");
+  }
+  const metric = system === "metric";
+  const value = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: metric ? 2 : 1,
+  }).format(metric ? cm3 / 1e6 : cm3 / CM3_PER_CUBIC_FOOT);
+  return `${value} ${metric ? "m³" : "ft³"}`;
+}
+
+/**
+ * Format a force for display: newtons below 1 kN, else kilonewtons; pound-force in imperial.
+ *
+ * Rounded in the safe direction at the shown precision: a load up, a limit down, so that the
+ * text never makes a load look further from its limit than it is.
+ *
+ * @param n - Force in newtons.
+ * @param system - Unit system to show.
+ * @param locale - Language tag for the number format.
+ * @param round - `"up"` for a load, `"down"` for a limit.
+ * @returns For example `"850 N"`, `"3.4 kN"` or `"191 lbf"`.
+ * @throws {RangeError} If `n` is not a finite number.
+ */
+export function formatForce(
+  n: number,
+  system: UnitSystem,
+  locale: string,
+  round: "up" | "down",
+): string {
+  if (!Number.isFinite(n)) {
+    throw new RangeError("force must be a finite number");
+  }
+  const [value, unit, decimals] =
+    system === "imperial"
+      ? [n / N_PER_POUND_FORCE, "lbf", 0]
+      : Math.abs(n) < 1000
+        ? [n, "N", 0]
+        : [n / 1000, "kN", 1];
+  const scale = 10 ** decimals;
+  // A millionth keeps a value that is exact at the precision from moving through float noise.
+  const rounded =
+    round === "up"
+      ? Math.ceil(value * scale - 1e-6) / scale
+      : Math.floor(value * scale + 1e-6) / scale;
+  const text = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(rounded === 0 ? 0 : rounded);
+  return `${text} ${unit}`;
+}

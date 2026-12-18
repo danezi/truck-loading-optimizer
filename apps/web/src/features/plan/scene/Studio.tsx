@@ -8,7 +8,7 @@ import { NeutralToneMapping, Object3D, Plane, Vector3, VSMShadowMap } from "thre
 import type { PlacedBox, Vector } from "../model";
 import { FIELD_OF_VIEW, placeFor, type SceneView } from "./camera";
 import { CentreOfGravity } from "./CentreOfGravity";
-import { LoadModel } from "./LoadModel";
+import { LoadModel, type Highlight } from "./LoadModel";
 import type { Light, Palette, SceneToken } from "./palette";
 import { FRAMES_MEASURED, nextQuality, type Quality } from "./quality";
 import { poolTexture, spotTexture } from "./textures";
@@ -17,6 +17,7 @@ import { VehicleModel, type WallMode } from "./VehicleModel";
 import { boundsOf, type VehicleParts } from "./vehicle-parts";
 
 const TO_FRONT = new Vector3(-1, 0, 0);
+const TO_DOORS = new Vector3(1, 0, 0);
 
 /** Something the toolbar asks the camera to do. */
 export type CameraMove =
@@ -32,14 +33,18 @@ export interface SceneContentProps {
   drawing: VehicleParts;
   /** The placed units. */
   boxes: readonly PlacedBox[];
-  /** Line whose units are highlighted, or `null`. */
-  selected: string | null;
-  /** Called with the line of a unit the user points at. */
-  onSelect: (lineId: string) => void;
+  /** The selected units and what carries them, outlined, or `null` (CF-02). */
+  highlight?: Highlight | null;
+  /** Units drawn faded, or `null` (CF-03). */
+  dimmed?: ReadonlySet<string> | null;
+  /** Called with the unit the user points at. */
+  onSelect: (unitId: string) => void;
   /** How the walls are shown. */
   walls: WallMode;
   /** Distance of the section from the front wall (cm), or `null` for no section. */
   sectionCm: number | null;
+  /** Start of a slice along the length (cm): what lies before it is cut away too (CF-03). */
+  sliceFromCm?: number | null;
   /** Colours of the theme. */
   palette: Palette;
   /** Index of the playback step shown: units after it are not loaded yet; `null` for all. */
@@ -64,16 +69,23 @@ export interface SceneContentProps {
  * @returns The group.
  */
 export function SceneContent(props: SceneContentProps) {
-  const { drawing, boxes, selected, onSelect, walls, sectionCm, palette } = props;
-  const { stepIndex = null, entering = false, motionMs = 0 } = props;
-  const { centre = null, tints = null, stopLabels = true } = props;
-  // One plane for all sections: moving it changes no material, so nothing is compiled again. The x
-  // axis is the same in both frames.
-  const [plane] = useState(() => new Plane(TO_FRONT, 0));
+  const { drawing, boxes, onSelect, walls, sectionCm, palette } = props;
+  const { stepIndex = null, entering = false, motionMs = 0, sliceFromCm = null } = props;
+  const { centre = null, tints = null, stopLabels = true, highlight = null, dimmed = null } = props;
+  // The same planes for all sections: moving them changes no material, so nothing is compiled
+  // again. The x axis is the same in both frames.
+  const [end] = useState(() => new Plane(TO_FRONT, 0));
+  const [start] = useState(() => new Plane(TO_DOORS, 0));
   useLayoutEffect(() => {
-    plane.set(TO_FRONT, sectionCm ?? 0);
-  }, [plane, sectionCm]);
-  const cut = sectionCm === null ? null : plane;
+    end.set(TO_FRONT, sectionCm ?? 0);
+    start.set(TO_DOORS, -(sliceFromCm ?? 0));
+  }, [end, start, sectionCm, sliceFromCm]);
+  const ending = sectionCm !== null;
+  const starting = sliceFromCm !== null;
+  const cut = useMemo(() => {
+    const planes = [...(ending ? [end] : []), ...(starting ? [start] : [])];
+    return planes.length === 0 ? null : planes;
+  }, [end, start, ending, starting]);
   const shown = useMemo(
     () => (stepIndex === null ? boxes : boxes.slice(0, stepIndex + 1)),
     [boxes, stepIndex],
@@ -88,11 +100,12 @@ export function SceneContent(props: SceneContentProps) {
   );
   return (
     <group name="vehicle-frame" rotation={[-Math.PI / 2, 0, 0]}>
-      <VehicleModel {...{ drawing, walls, cut, sectionCm, palette }} />
+      <VehicleModel {...{ drawing, walls, cut, sectionCm, sliceFromCm, palette }} />
       <LoadModel
         boxes={shown}
         all={boxes}
-        {...{ selected, onSelect, cut, palette, arriving, current, ghost, tints, stopLabels }}
+        {...{ highlight, dimmed, onSelect, cut, palette, arriving, current, ghost }}
+        {...{ tints, stopLabels }}
       />
       {centre !== null && <CentreOfGravity at={centre} palette={palette} />}
     </group>
@@ -155,7 +168,18 @@ export function Studio(props: StudioProps) {
           <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         </EffectComposer>
       )}
-      <StillShadows about={[drawing, boxes, walls, sectionCm, palette, quality, props.stepIndex]} />
+      <StillShadows
+        about={[
+          drawing,
+          boxes,
+          walls,
+          sectionCm,
+          props.sliceFromCm,
+          palette,
+          quality,
+          props.stepIndex,
+        ]}
+      />
       <Loss onLost={onLost} />
       <Ready onReady={onReady} />
       {children}

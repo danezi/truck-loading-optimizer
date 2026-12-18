@@ -160,6 +160,17 @@ The overlays and colour modes (SI-04, SI-05) are tested like this:
   loads, the mass and the centre of gravity with the API values. It also checks that every colour
   mode puts each unit into exactly one class, with a legend that has icons and texts.
 
+The final control view (CF-01 to CF-03, CF-06) is tested like this:
+
+- `services/api/tests/test_control.py` checks that the final indicators equal the engine's report
+  and add up, that a report the validator does not confirm is never shown, and, with Hypothesis,
+  that the neighbours are mutual and exactly the units that share a side face.
+- `control.test.tsx` checks the unit rows against the API's steps, the filters on the reference
+  round (15 units for stop 2, 3 fragile pallets of drinks), the marks of a selection, the slice
+  and the card of a refused plan.
+- `e2e/control.spec.ts` selects a unit in the list and in the 3D view in a real browser, and
+  filters by stop and for fragile goods.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in

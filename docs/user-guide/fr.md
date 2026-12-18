@@ -35,6 +35,27 @@ avec le chargement complet, par rapport à la limite appliquée par le contrôle
 estimée). Une légende explique chaque couleur
 par une icône et un texte.
 
+## Contrôler le chargement terminé
+
+L’onglet **Chaque unité** de la liste de chargement montre chaque unité dans l’ordre de
+chargement, avec son poids, sa position, son orientation et ce sur quoi elle repose. Sélectionnez
+une unité dans la liste ou cliquez-la dans la vue 3D : elle est entourée, ce sur quoi elle repose
+est entouré finement, et le reste du chargement s’estompe. Le panneau de détails montre alors ses
+dimensions telles que chargées, son poids, ce sur quoi elle repose, ce qu’elle porte, ses voisins
+et la charge qu’elle reçoit face à ce qu’elle peut porter. Sélectionnez un numéro d’étape dans le
+panneau pour passer à cette unité.
+
+Filtrez la liste par arrêt, par type de marchandise ou pour les marchandises fragiles seulement.
+Fragile signifie une fragilité moyenne ou élevée, ou non déclarée, car le contrôle traite une
+marchandise non déclarée comme fragile. La vue 3D estompe ce que les filtres écartent ; la note
+au-dessus de l’image les annule. Sous **Affichage**, **Coupe à partir de** et **Coupe** découpent
+une tranche du chargement dans sa longueur. **Dessus** et **Portes** le montrent d’en haut et depuis
+les portes.
+
+Sans étape sélectionnée, **Ce qui reste** donne le volume restant, le poids restant et les vides
+non exploitables : trop petits, ou inaccessibles depuis les portes. Le volume restant est une borne
+supérieure : remplir un espace peut en bloquer un autre.
+
 ## Ce que TLO fera pour vous
 
 - **Planificateurs :** calculer un plan sûr et conforme pour un véhicule et une liste d'envois,

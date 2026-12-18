@@ -37,10 +37,12 @@ export interface VehicleModelProps {
   drawing: VehicleParts;
   /** How the walls are shown. */
   walls: WallMode;
-  /** Section: walls beyond this plane are cut away. */
-  cut: Plane | null;
+  /** Section: walls beyond any of these planes are cut away. */
+  cut: readonly Plane[] | null;
   /** Distance of the section from the front wall (cm), or `null`. */
   sectionCm: number | null;
+  /** Start of a slice: distance from the front wall (cm), or `null` (CF-03). */
+  sliceFromCm?: number | null;
   /** Colours of the theme. */
   palette: Palette;
 }
@@ -63,7 +65,8 @@ const FINISH: Readonly<
  * @param props - Parts, walls, section and colours.
  * @returns The meshes, in the vehicle frame.
  */
-export function VehicleModel({ drawing, walls, cut, sectionCm, palette }: VehicleModelProps) {
+export function VehicleModel(props: VehicleModelProps) {
+  const { drawing, walls, cut, sectionCm, sliceFromCm = null, palette } = props;
   return (
     <>
       {FINISHES.flatMap((finish) =>
@@ -82,6 +85,9 @@ export function VehicleModel({ drawing, walls, cut, sectionCm, palette }: Vehicl
       <Wheels wheels={drawing.wheels} palette={palette} />
       {drawing.cab !== null && <CabModel cab={drawing.cab} palette={palette} />}
       {sectionCm !== null && <SectionFrame drawing={drawing} at={sectionCm} palette={palette} />}
+      {sliceFromCm !== null && (
+        <SectionFrame drawing={drawing} at={sliceFromCm} palette={palette} />
+      )}
       {walls !== "hidden" && (
         <Walls drawing={drawing} glass={walls === "glass"} cut={cut} palette={palette} />
       )}
@@ -99,7 +105,7 @@ function Solid({
   drawing: VehicleParts;
   finish: (typeof FINISHES)[number];
   thin: boolean;
-  cut: Plane | null;
+  cut: readonly Plane[] | null;
   colour: string;
 }) {
   const parts = useMemo(
@@ -119,7 +125,7 @@ function Solid({
         color={colour}
         {...FINISH[finish]}
         side={cut === null ? FrontSide : DoubleSide}
-        clippingPlanes={cut === null ? [] : [cut]}
+        clippingPlanes={cut === null ? [] : [...cut]}
       />
     </mesh>
   );
@@ -132,7 +138,7 @@ function Clearances({
   palette,
 }: {
   drawing: VehicleParts;
-  cut: Plane | null;
+  cut: readonly Plane[] | null;
   palette: Palette;
 }) {
   const parts = useMemo(
@@ -153,7 +159,7 @@ function Clearances({
         transparent
         opacity={0.2}
         depthWrite={false}
-        clippingPlanes={cut === null ? [] : [cut]}
+        clippingPlanes={cut === null ? [] : [...cut]}
       />
     </mesh>
   );
@@ -252,12 +258,12 @@ function Walls({
 }: {
   drawing: VehicleParts;
   glass: boolean;
-  cut: Plane | null;
+  cut: readonly Plane[] | null;
   palette: Palette;
 }) {
   const surface = useDisposable(() => panelGeometry(drawing.panels), [drawing]);
   const doors = useDisposable(() => doorLines(drawing.panels), [drawing]);
-  const clippingPlanes = cut === null ? [] : [cut];
+  const clippingPlanes = cut === null ? [] : [...cut];
   return (
     <>
       <mesh name="walls" geometry={surface} receiveShadow={!glass}>

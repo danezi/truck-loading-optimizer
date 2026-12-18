@@ -5,6 +5,7 @@ import { useElementSize } from "../../app/media";
 import { stopFill } from "../../components/ui/stop-mark";
 import { formatSize } from "../../lib/units";
 import { cn } from "../../lib/utils";
+import type { Marks } from "./control";
 import type { PlacedBox, Vector } from "./model";
 
 // Smallest size of a stop number on the screen.
@@ -18,8 +19,8 @@ export interface FlatViewProps {
   interior: Vector;
   /** The placed units. */
   boxes: readonly PlacedBox[];
-  /** Line whose units are highlighted, or `null`. */
-  selected: string | null;
+  /** Outlined and faded units (CF-02, CF-03). */
+  marks: Pick<Marks, "chosen" | "dimmed">;
 }
 
 /**
@@ -29,7 +30,7 @@ export interface FlatViewProps {
  * @param props - Cargo space, units and selection.
  * @returns Both drawings.
  */
-export function FlatView({ vehicle, interior, boxes, selected }: FlatViewProps) {
+export function FlatView({ vehicle, interior, boxes, marks }: FlatViewProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -41,8 +42,8 @@ export function FlatView({ vehicle, interior, boxes, selected }: FlatViewProps) 
       className="mx-auto flex w-full flex-col gap-6"
       style={{ maxWidth: `min(56rem, calc(36cqh * ${String(ratio)}))` }}
     >
-      <Drawing view="side" {...{ vehicle, interior, boxes, selected }} />
-      <Drawing view="top" {...{ vehicle, interior, boxes, selected }} />
+      <Drawing view="side" {...{ vehicle, interior, boxes, marks }} />
+      <Drawing view="top" {...{ vehicle, interior, boxes, marks }} />
       <p className="text-center text-sm text-foreground">
         {vehicle}. {t("view.interior", { size: formatSize(interior, units, language) })}
       </p>
@@ -55,7 +56,7 @@ function Drawing({
   vehicle,
   interior,
   boxes,
-  selected,
+  marks,
 }: FlatViewProps & { view: "side" | "top" }) {
   const { t } = useTranslation();
   const [ref, size] = useElementSize();
@@ -99,7 +100,7 @@ function Drawing({
         <rect width={length} height={top} className="fill-surface" />
         {sorted.map((box) => {
           const { x, y, w, h } = flat(box);
-          const faded = selected !== null && selected !== box.lineId;
+          const faded = marks.dimmed?.has(box.id) === true;
           return (
             <g key={box.id}>
               <rect
@@ -129,7 +130,7 @@ function Drawing({
         })}
         {/* Outlines on top: a selected unit may be hidden behind others. */}
         {boxes
-          .filter((box) => box.lineId === selected)
+          .filter((box) => marks.chosen.has(box.id))
           .map((box) => {
             const { x, y, w, h } = flat(box);
             return (

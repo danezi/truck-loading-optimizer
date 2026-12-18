@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
@@ -90,7 +91,7 @@ export function LoadList({ stops, leftOut, selected, onSelect, inline = false }:
   );
 }
 
-function stopName(stop: PlanStop, t: ReturnType<typeof useTranslation>["t"]): string {
+function stopName(stop: PlanStop, t: TFunction): string {
   if (stop.number === null) {
     return t("list.noStop");
   }

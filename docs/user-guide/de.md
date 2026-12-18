@@ -35,6 +35,25 @@ Unter **Anzeige → Farben** färben Sie die Waren nach Stopp, nach Warenart, na
 oder nach Last gegenüber Tragfähigkeit: wie viel jede Einheit bei voller Ladung trägt, gegenüber der
 Grenze, die die Prüfung anwendet (angegeben oder geschätzt). Eine Legende erklärt jede Farbe mit einem Symbol und einem Text.
 
+## Die fertige Ladung kontrollieren
+
+Der Reiter **Jede Einheit** in der Ladeliste zeigt jede Einheit in Ladereihenfolge, mit Gewicht,
+Position, Ausrichtung und dem, worauf sie steht. Wählen Sie dort eine Einheit oder klicken Sie sie
+in der 3D-Ansicht an: Sie wird umrandet, das, worauf sie steht, dünn umrandet, und die übrige
+Ladung wird blass. Der Detailbereich zeigt dann ihre Maße wie geladen, ihr Gewicht, worauf sie
+steht, was sie trägt, ihre Nachbarn und die Last auf ihr gegenüber dem, was sie tragen darf.
+Wählen Sie im Detailbereich eine Schrittnummer, um zu dieser Einheit zu gehen.
+
+Filtern Sie die Liste nach Stopp, nach Warenart oder nur nach zerbrechlicher Ware. Zerbrechlich
+heißt: mittlere oder hohe Zerbrechlichkeit oder nicht angegeben, denn die Prüfung behandelt nicht
+angegebene Ware als zerbrechlich. Die 3D-Ansicht zeigt blass, was die Filter weglassen; der Hinweis
+über dem Bild beendet sie. Unter **Anzeige** schneiden **Schnitt ab** und **Schnitt** eine Scheibe
+der Ladung entlang ihrer Länge heraus. **Oben** und **Türen** zeigen sie von oben und von den Türen.
+
+Ohne gewählten Schritt nennt **Was übrig bleibt** das Restvolumen, das Restgewicht und die Lücken,
+die sich nicht nutzen lassen: zu klein oder von den Türen nicht erreichbar. Das Restvolumen ist eine
+Obergrenze: Wer einen Raum füllt, kann einen anderen versperren.
+
 ## Was TLO für Sie tun wird
 
 - **Disponenten:** einen sicheren und rechtskonformen Plan für ein Fahrzeug und eine Liste von

@@ -4,6 +4,7 @@ import type { components } from "../../../api/schema";
 import { usePreferences } from "../../../app/context";
 import { useMediaQuery } from "../../../app/media";
 import type { PlacedBox, Vector } from "../model";
+import type { Highlight } from "./LoadModel";
 import { lightFor, readPalette, type SceneToken } from "./palette";
 import { Studio, type CameraMove } from "./Studio";
 import { vehicleParts } from "./vehicle-parts";
@@ -17,14 +18,18 @@ export interface PlanSceneProps {
   tractor: components["schemas"]["Tractor"] | null;
   /** The placed units. */
   boxes: readonly PlacedBox[];
-  /** Line whose units are highlighted, or `null`. */
-  selected: string | null;
-  /** Called with the line of a unit the user points at. */
-  onSelect: (lineId: string) => void;
+  /** The selected units and what carries them, outlined, or `null` (CF-02). */
+  highlight: Highlight | null;
+  /** Units drawn faded, or `null` (CF-03). */
+  dimmed: ReadonlySet<string> | null;
+  /** Called with the unit the user points at. */
+  onSelect: (unitId: string) => void;
   /** How the walls are shown. */
   walls: WallMode;
   /** Distance of the section from the front wall (cm), or `null`. */
   sectionCm: number | null;
+  /** Start of a slice along the length (cm), or `null` (CF-03). */
+  sliceFromCm: number | null;
   /** The last wish of the toolbar. */
   move: CameraMove;
   /** Called when the user has left the ready-made view. */

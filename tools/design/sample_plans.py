@@ -34,7 +34,8 @@ RULE_SETS = ["EU-96-53", "TLO-DEFAULTS", "EN-12195-1", "VDI-2700", "EN-12642", "
 
 def _line(line_id: str, name: str, size: tuple[float, float, float], mass_kg: float, quantity: int,
           *, stop: str | None = None, kind: str = "box", packaging: str = "none",
-          category: str = "general", upright: bool = False) -> dict[str, Any]:  # fmt: skip
+          category: str = "general", upright: bool = False, fragility: str = "low"
+          ) -> dict[str, Any]:  # fmt: skip
     shape: dict[str, Any] = {
         "kind": kind,
         "size": dict(zip(("length_cm", "width_cm", "height_cm"), size, strict=True)),
@@ -46,7 +47,7 @@ def _line(line_id: str, name: str, size: tuple[float, float, float], mass_kg: fl
         "designation": name,
         "gross_mass_kg": mass_kg,
         "shape": shape,
-        "contents": {"fragility": "low", "categories": [category]},
+        "contents": {"fragility": fragility, "categories": [category]},
         "packaging": {"type": packaging},
     }
     if packaging == "double_wall_carton":
@@ -70,8 +71,9 @@ ROUND = {
             {"id": "S3", "sequence": 3, "name": "Freiburg"},
         ],
         "lines": [
+            # Bottles: fragile, which the "fragile only" filter of the control view shows.
             _line("KE-110", "Drinks, Euro pallet", (120, 80, 125), 480, 3, stop="S1",
-                  kind="pallet", category="food", upright=True),
+                  kind="pallet", category="food", upright=True, fragility="medium"),
             _line("KE-130", "Paper goods, carton", (60, 40, 40), 11, 16, stop="S1",
                   packaging="double_wall_carton"),
             _line("OF-210", "Tiles, Euro pallet", (120, 80, 90), 620, 2, stop="S2",

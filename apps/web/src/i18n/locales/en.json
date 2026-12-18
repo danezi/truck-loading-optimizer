@@ -102,7 +102,10 @@
     "noStop": "Without a stop",
     "leftOut": "Not planned",
     "pieces": "{{loaded}} of {{total}} pieces planned",
-    "partly": "{{loaded}} of {{total}}"
+    "partly": "{{loaded}} of {{total}}",
+    "views": "Views of the load list",
+    "byLine": "By article",
+    "byUnit": "Each unit"
   },
   "details": {
     "title": "Details",
@@ -129,7 +132,29 @@
     "loadOnIt": "Load on this unit",
     "loadShare": "{{share}} of its limit, with the full load",
     "loadNothingOnTop": "Nothing may rest on it",
-    "loadUnknown": "Limit unknown"
+    "loadUnknown": "Limit unknown",
+    "unitTitle": "Step {{rank}}: {{name}}",
+    "sizeLoaded": "Size as loaded",
+    "weight": "Weight",
+    "carries": "Carries",
+    "neighbours": "Neighbours",
+    "nothing": "Nothing",
+    "none": "None",
+    "refusedUnknown": "Not given for a refused plan",
+    "loadReceived": "Load received and admissible",
+    "loadOf": "{{load}} of {{limit}} ({{share}}), with the full load",
+    "loadNote": "The load on top times the dynamic factor of the rules, against the lowest limit that applies.",
+    "selectStep": "Select step {{rank}}",
+    "left": "What is left",
+    "remainingVolume": "Remaining volume",
+    "remainingShare": "{{volume}}, {{share}} of the cargo space",
+    "remainingWeight": "Remaining weight",
+    "unusable": "Unusable voids",
+    "tooSmall": "Too small",
+    "inaccessible": "Out of reach",
+    "forbidden": "Forbidden zones",
+    "leftNote": "Usable means at least {{size}} on every side and reachable from the doors. Filling one space can block another: the remaining volume is an upper bound.",
+    "leftUnchecked": "What is left could not be confirmed by the check."
   },
   "view": {
     "side": "Side view",
@@ -137,7 +162,10 @@
     "front": "Front",
     "doors": "Doors",
     "description": "{{view}} of {{vehicle}} with {{units}} units. Every unit is listed in the load list.",
-    "interior": "Cargo space {{size}}"
+    "interior": "Cargo space {{size}}",
+    "selectedUnit": "The unit of step {{rank}} ({{name}}) is outlined, and thinly what it rests on.",
+    "selectedLine": "The units of {{name}} are outlined.",
+    "filtered": "{{shown}} of {{total}} units match the filters; the others are faded."
   },
   "scene": {
     "title": "3D view",
@@ -170,11 +198,14 @@
     "unavailable": "This device cannot show the 3D view.",
     "display": "Display",
     "sectionAt": "Cut at {{distance}}",
-    "selectedCut": "The selected item lies behind the cut.",
+    "selectedCut": "The selected item lies outside the section.",
     "showAll": "Show all",
     "failed": "The 3D view has stopped. The drawing shows the same plan.",
     "retry": "Try the 3D view again",
-    "centre": "Centre of gravity of the load"
+    "centre": "Centre of gravity of the load",
+    "sliceFrom": "Section from",
+    "frontWall": "Front wall",
+    "sliceAt": "Section from {{from}} to {{to}}"
   },
   "panel": {
     "hideList": "Hide the load list",
@@ -847,5 +878,24 @@
       "fragility": "Fragility",
       "capacity": "Load vs. capacity"
     }
+  },
+  "control": {
+    "filters": "Filters",
+    "stop": "Stop",
+    "allStops": "All stops",
+    "type": "Type of goods",
+    "allTypes": "All types",
+    "fragileOnly": "Fragile goods only",
+    "fragileNote": "Medium or high fragility, or not declared (handled as fragile).",
+    "shownOne": "{{shown}} of {{total}} unit",
+    "shownMany": "{{shown}} of {{total}} units",
+    "reset": "Show all units",
+    "empty": "No unit matches these filters.",
+    "step": "Step {{rank}}",
+    "at": "x {{x}}, y {{y}}, z {{z}}",
+    "onFloor": "on the floor",
+    "onOne": "on step {{list}}",
+    "onMany": "on steps {{list}}",
+    "filtered": "Filtered: {{shown}} of {{total}} units"
   }
 }

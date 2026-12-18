@@ -46,6 +46,7 @@ from tlo_engine.rental import Candidate, RentalOption
 
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.principal import Principal, Role
+from tlo_api.control import FinalIndicatorsOut, final_indicators
 from tlo_api.db.repository import NotFoundError, PlanRecord, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
 from tlo_api.documents.content import NotDocumentableError, plan_document
@@ -113,7 +114,9 @@ class PlanOut(BaseModel):
     ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
     ``refused``, possibly without an error finding, until it is computed again.
     ``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is
-    never a loading instruction (CLAUDE.md 2.2).
+    never a loading instruction (CLAUDE.md 2.2). ``indicators`` holds the final indicators of
+    the control view (CF-06): ``None`` for a refused plan, without a rule set, or when the
+    validator does not confirm them.
     """
 
     id: uuid.UUID
@@ -123,6 +126,7 @@ class PlanOut(BaseModel):
     figures: PlanFigures
     validation: list[Violation]
     instructions: InstructionsOut | None
+    indicators: FinalIndicatorsOut | None = None
 
 
 class PlanSummaryOut(BaseModel):
@@ -402,7 +406,8 @@ def _store(engine: Engine, principal: Principal, checked: Checked,
         repo.set_plan_status(plan_id, checked.status.value)
     return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
                    figures=plan_figures(checked), validation=list(checked.findings),
-                   instructions=loading_instructions(checked))  # fmt: skip
+                   instructions=loading_instructions(checked),
+                   indicators=final_indicators(checked))  # fmt: skip
 
 
 def _suggestion(s: Suggestion) -> SuggestionOut:
@@ -519,7 +524,8 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
         return PlanOut(id=plan_id, status=checked.status, outdated=outdated, plan=checked.plan,
                        figures=plan_figures(checked),
                        validation=list(checked.findings),
-                       instructions=loading_instructions(checked))  # fmt: skip
+                       instructions=loading_instructions(checked),
+                       indicators=final_indicators(checked))  # fmt: skip
 
     return await _answer(request, principal, work)
 
