@@ -1340,6 +1340,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [2, 3],
+        "walls": ["headboard", "left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1371,7 +1372,10 @@
         "capacity": {
           "load_n": 757.269513,
           "limit_n": 2549.729,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 59.4,
+          "limit_kg": 200.0
         }
       },
       {
@@ -1380,6 +1384,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [1, 4],
+        "walls": ["headboard"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1411,7 +1416,10 @@
         "capacity": {
           "load_n": 757.269513,
           "limit_n": 2549.729,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 59.4,
+          "limit_kg": 200.0
         }
       },
       {
@@ -1420,6 +1428,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [1, 4, 14, 15],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1451,7 +1460,10 @@
         "capacity": {
           "load_n": 504.84634200000005,
           "limit_n": 2549.729,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 39.6,
+          "limit_kg": 200.0
         }
       },
       {
@@ -1460,6 +1472,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [2, 3, 15, 16],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1491,7 +1504,10 @@
         "capacity": {
           "load_n": 504.84634200000005,
           "limit_n": 2549.729,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 39.6,
+          "limit_kg": 200.0
         }
       },
       {
@@ -1500,6 +1516,7 @@
         "on_floor": false,
         "support": [1],
         "neighbours": [6, 8],
+        "walls": ["headboard", "left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1531,7 +1548,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1540,6 +1560,7 @@
         "on_floor": false,
         "support": [1, 2],
         "neighbours": [5, 7, 9],
+        "walls": ["headboard"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1571,7 +1592,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1580,6 +1604,7 @@
         "on_floor": false,
         "support": [2],
         "neighbours": [6, 10],
+        "walls": ["headboard"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1611,7 +1636,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1620,6 +1648,7 @@
         "on_floor": false,
         "support": [1, 3],
         "neighbours": [5, 9, 11],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1651,7 +1680,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1660,6 +1692,7 @@
         "on_floor": false,
         "support": [1, 2, 3, 4],
         "neighbours": [6, 8, 10, 12],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1691,7 +1724,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1700,6 +1736,7 @@
         "on_floor": false,
         "support": [2, 4],
         "neighbours": [7, 9, 13],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1731,7 +1768,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1740,6 +1780,7 @@
         "on_floor": false,
         "support": [3],
         "neighbours": [8, 12],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [22],
@@ -1771,7 +1812,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1780,6 +1824,7 @@
         "on_floor": false,
         "support": [3, 4],
         "neighbours": [9, 11, 13],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [24],
@@ -1811,7 +1856,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1820,6 +1868,7 @@
         "on_floor": false,
         "support": [4],
         "neighbours": [10, 12],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [26],
@@ -1851,7 +1900,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1860,6 +1912,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [3, 15, 17],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1891,7 +1944,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1900,6 +1956,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [3, 4, 14, 16, 17, 18],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1931,7 +1988,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1940,6 +2000,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [4, 15, 18],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -1971,7 +2032,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 300.0080063653511,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 23.53254062414877
         }
       },
       {
@@ -1980,6 +2044,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [14, 15, 18, 19, 20, 22, 23, 24],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2011,7 +2076,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 6080.123,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 476.9230769230769
         }
       },
       {
@@ -2020,6 +2088,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [15, 16, 17, 20, 21, 25, 26, 27],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2051,7 +2120,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 6080.123,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 476.9230769230769
         }
       },
       {
@@ -2060,6 +2132,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [17, 20, 32],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2091,7 +2164,10 @@
         "capacity": {
           "load_n": 382.45935000000003,
           "limit_n": 1765.197,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 30.000000000000004,
+          "limit_kg": 138.46153846153845
         }
       },
       {
@@ -2100,6 +2176,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [17, 18, 19, 21, 33],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2131,7 +2208,10 @@
         "capacity": {
           "load_n": 382.45935000000003,
           "limit_n": 1765.197,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 30.000000000000004,
+          "limit_kg": 138.46153846153845
         }
       },
       {
@@ -2140,6 +2220,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [18, 20, 34],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2171,7 +2252,10 @@
         "capacity": {
           "load_n": 382.45935000000003,
           "limit_n": 1765.197,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 30.000000000000004,
+          "limit_kg": 138.46153846153845
         }
       },
       {
@@ -2180,6 +2264,7 @@
         "on_floor": false,
         "support": [19],
         "neighbours": [17, 23, 28],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [
           {
@@ -2219,7 +2304,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2228,6 +2316,7 @@
         "on_floor": false,
         "support": [19],
         "neighbours": [17, 22, 24, 28, 29],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2259,7 +2348,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2268,6 +2360,7 @@
         "on_floor": false,
         "support": [20],
         "neighbours": [17, 23, 25, 29],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -2307,7 +2400,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2316,6 +2412,7 @@
         "on_floor": false,
         "support": [20],
         "neighbours": [18, 24, 26, 30],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2347,7 +2444,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2356,6 +2456,7 @@
         "on_floor": false,
         "support": [21],
         "neighbours": [18, 25, 27, 30, 31],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -2395,7 +2496,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2404,6 +2508,7 @@
         "on_floor": false,
         "support": [21],
         "neighbours": [18, 26, 31],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2435,7 +2540,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2444,6 +2552,7 @@
         "on_floor": false,
         "support": [19],
         "neighbours": [22, 23, 29, 32],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2475,7 +2584,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2484,6 +2596,7 @@
         "on_floor": false,
         "support": [19, 20],
         "neighbours": [23, 24, 28, 30, 32, 33],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2515,7 +2628,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2524,6 +2640,7 @@
         "on_floor": false,
         "support": [20, 21],
         "neighbours": [25, 26, 29, 31, 33, 34],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2555,7 +2672,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2564,6 +2684,7 @@
         "on_floor": false,
         "support": [21],
         "neighbours": [26, 27, 30, 34],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2595,7 +2716,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2604,6 +2728,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [19, 28, 29, 33, 35, 36, 39, 40],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2635,7 +2760,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 4707.192,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 369.2307692307692
         }
       },
       {
@@ -2644,6 +2772,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [20, 29, 30, 32, 34, 36, 37, 40, 41],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2675,7 +2804,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 4707.192,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 369.2307692307692
         }
       },
       {
@@ -2684,6 +2816,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [21, 30, 31, 33, 37, 38, 41, 42],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2715,7 +2848,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 4707.192,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 369.2307692307692
         }
       },
       {
@@ -2724,6 +2860,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [32, 36, 43],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2755,7 +2892,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2764,6 +2904,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [32, 33, 35, 37, 44],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2795,7 +2936,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2804,6 +2948,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [33, 34, 36, 38, 45],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2835,7 +2980,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2844,6 +2992,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [34, 37, 46],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2875,7 +3024,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2884,6 +3036,7 @@
         "on_floor": false,
         "support": [35],
         "neighbours": [32, 40, 47],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2915,7 +3068,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2924,6 +3080,7 @@
         "on_floor": false,
         "support": [36],
         "neighbours": [32, 33, 39, 41, 48],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2955,7 +3112,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -2964,6 +3124,7 @@
         "on_floor": false,
         "support": [37],
         "neighbours": [33, 34, 40, 42, 49],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -2995,7 +3156,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3004,6 +3168,7 @@
         "on_floor": false,
         "support": [38],
         "neighbours": [34, 41, 50],
+        "walls": [],
         "estimated": false,
         "hints": [],
         "later_hints": [],
@@ -3035,7 +3200,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3044,6 +3212,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [35, 44],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [
           {
@@ -3083,7 +3252,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3092,6 +3264,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [36, 43, 45],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -3131,7 +3304,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3140,6 +3316,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [37, 44, 46],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -3179,7 +3356,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3188,6 +3368,7 @@
         "on_floor": true,
         "support": [],
         "neighbours": [38, 45],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -3227,7 +3408,10 @@
         "capacity": {
           "load_n": 140.235095,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 11.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3236,6 +3420,7 @@
         "on_floor": false,
         "support": [43],
         "neighbours": [39, 48],
+        "walls": ["left wall"],
         "estimated": false,
         "hints": [
           {
@@ -3275,7 +3460,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3284,6 +3472,7 @@
         "on_floor": false,
         "support": [44],
         "neighbours": [40, 47, 49],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -3323,7 +3512,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3332,6 +3524,7 @@
         "on_floor": false,
         "support": [45],
         "neighbours": [41, 48, 50],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -3371,7 +3564,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       },
       {
@@ -3380,6 +3576,7 @@
         "on_floor": false,
         "support": [46],
         "neighbours": [42, 49],
+        "walls": [],
         "estimated": false,
         "hints": [
           {
@@ -3419,7 +3616,10 @@
         "capacity": {
           "load_n": 0.0,
           "limit_n": 945.0000000000001,
-          "nothing_on_top": false
+          "nothing_on_top": false,
+          "dynamic_factor": 1.3,
+          "load_kg": 0.0,
+          "limit_kg": 74.12552471262633
         }
       }
     ],

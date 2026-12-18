@@ -375,6 +375,7 @@ def analyse_free_space(
     adr: AdrTables,
     *,
     min_usable_cm: float = DEFAULT_MIN_USABLE_CM,
+    with_loads: bool = True,
 ) -> FreeSpaceReport:
     """The free spaces of a plan, ranked, with the final indicators (CF-04, CF-05, CF-06).
 
@@ -384,11 +385,15 @@ def analyse_free_space(
         compatibility: Compatibility data (handling rules of the units below a space).
         adr: ADR tables (needed by the engine's checks; dangerous goods do not change spaces).
         min_usable_cm: Smallest usable size along each axis (cm).
+        with_loads: Whether to search the admissible load of every usable space. Without it,
+            only the spaces and the indicators are computed, much faster: every admissible
+            load is then 0 and ``axle_loads_checked`` is false, as when axle loads cannot be
+            computed (the final indicators of the control view need no loads, ADR-0042).
 
     Returns:
         The report: free spaces ranked by reachability and size, volumes and remaining weight.
-        When axle loads cannot be computed, every admissible load is 0 and
-        ``axle_loads_checked`` is false.
+        When axle loads cannot be computed (or are not asked for), every admissible load is 0
+        and ``axle_loads_checked`` is false.
 
     Raises:
         ValueError: If ``min_usable_cm`` is not positive.
@@ -400,10 +405,12 @@ def analyse_free_space(
         raise ValueError("min_usable_cm must be positive")
     vehicle = plan.vehicle
     limits = vehicle.interior.as_tuple()
-    try:
-        axles: AxleModel | None = AxleModel(vehicle, plan.tractor, rules)
-    except NotComputableError:
-        axles = None
+    axles: AxleModel | None = None
+    if with_loads:
+        try:
+            axles = AxleModel(vehicle, plan.tractor, rules)
+        except NotComputableError:
+            axles = None
     placed = placed_from_plan(plan)
     loads = None
     if axles is not None:

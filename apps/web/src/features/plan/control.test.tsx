@@ -94,11 +94,36 @@ describe("[CF-03] filters", () => {
     expect([...FRAGILE].sort()).toEqual(["high", "medium", "unknown"]);
     const base = row(1);
     const fragile = (fragility: typeof base.fragility) =>
-      matches({ ...base, fragility }, { ...NO_FILTER, fragileOnly: true });
+      matches(
+        { ...base, fragility, fragile: FRAGILE.has(fragility) },
+        {
+          ...NO_FILTER,
+          fragileOnly: true,
+        },
+      );
     expect(fragile("unknown")).toBe(true);
     expect(fragile("high")).toBe(true);
     expect(fragile("low")).toBe(false);
     expect(fragile("none")).toBe(false);
+  });
+
+  it("counts glass as fragile whatever its declared fragility", () => {
+    const glass = unitRows(
+      planView(
+        planWith((answer) => {
+          for (const line of answer.plan.load_list.lines) {
+            line.article.contents.fragility = "low";
+            line.article.contents.categories = ["glass"];
+            for (const part of line.dismantled_parts ?? []) {
+              part.article.contents.categories = ["glass"];
+            }
+          }
+        }),
+      ),
+      null,
+    );
+    expect(glass.every((entry) => entry.fragile)).toBe(true);
+    expect(ROWS.filter((entry) => entry.fragile)).toHaveLength(3);
   });
 });
 
@@ -128,6 +153,18 @@ describe("[CF-02] [CF-03] what the picture marks", () => {
     expect(marks.dimmed?.size).toBe(ROWS.length - 15);
     expect(marks.chosen.size).toBe(0);
   });
+
+  it("fades both what the filters leave out and, while selected, what is not marked", () => {
+    const top = ROWS.find((entry) => entry.stop === 2 && (entry.support ?? []).length > 0);
+    if (top === undefined) {
+      throw new Error("no stacked unit at stop 2");
+    }
+    const marks = marksOf(ROWS, unitSelection(top.id), { ...NO_FILTER, stop: 2 });
+    const kept = new Set([top.id, ...(top.support ?? []).map((rank) => row(rank).id)]);
+    for (const entry of ROWS) {
+      expect(marks.dimmed?.has(entry.id)).toBe(!kept.has(entry.id));
+    }
+  });
 });
 
 // The desktop workspace: the inspector stands beside the 3D view.
@@ -148,11 +185,11 @@ async function open(plan = PLAN) {
   await vi.waitFor(() => {
     expect(shown.props).toBeDefined();
   });
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Each unit" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "By unit" }));
   return app;
 }
 
-const unitList = () => screen.getByRole("list", { name: "Each unit" });
+const unitList = () => screen.getByRole("list", { name: "By unit" });
 const picture = () => screen.getByRole("img", { name: /^3D view of/ });
 
 describe("[CF-01] [CF-02] [CF-03] [CF-06] the control view", () => {
@@ -176,20 +213,42 @@ describe("[CF-01] [CF-02] [CF-03] [CF-06] the control view", () => {
       `The unit of step 5 (${top.name}) is outlined, and thinly what it rests on.`,
     );
     const card = screen.getByRole("heading", { name: `Step 5: ${top.name}` });
-    const details = card.parentElement;
+    const details = card.closest("section");
     if (details === null) {
       throw new Error("no details");
     }
     expect(within(details).getByText("Rests on")).toBeDefined();
-    expect(within(details).getByText(/^0 N of \d+ N \(0%\), with the full load$/)).toBeDefined();
-    // Its neighbours can be selected in turn.
+    expect(
+      within(details).getByText(
+        /^0 kg on it, may carry up to [\d,]+ kg \(0%\), with the full load$/,
+      ),
+    ).toBeDefined();
+    expect(within(details).getByText(/margin for bumps on the road \(×1\.3\)/)).toBeDefined();
+    // Its neighbours can be selected in turn, and the focus follows to the new card.
     fireEvent.click(within(details).getByRole("button", { name: "Select step 6" }));
     expect([...(scene().highlight?.chosen ?? [])]).toEqual([row(6).id]);
+    expect(document.activeElement?.textContent).toBe(`Step 6: ${row(6).name}`);
     expect(
       within(unitList())
         .getByRole("button", { name: /^Step 6,/ })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(scene().highlight?.chosen.size).toBe(0);
+  });
+
+  it("names the walls a unit touches among its neighbours", async () => {
+    await open();
+    const first = row(1);
+    expect(first.walls).toContain("headboard");
+    fireEvent.click(within(unitList()).getByRole("button", { name: /^Step 1,/ }));
+    const details = screen
+      .getByRole("heading", { name: `Step 1: ${first.name}` })
+      .closest("section");
+    if (details === null) {
+      throw new Error("no details");
+    }
+    expect(within(details).getByText(/^the front wall/)).toBeDefined();
   });
 
   it("selects in the list the unit clicked in the picture", async () => {
@@ -221,12 +280,13 @@ describe("[CF-01] [CF-02] [CF-03] [CF-06] the control view", () => {
     expect(within(unitList()).getAllByRole("button")).toHaveLength(3);
     fireEvent.change(screen.getByRole("combobox", { name: "Stop" }), { target: { value: "2" } });
     expect(screen.getByText("No unit matches these filters.")).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "Clear filters" }).length).toBeGreaterThan(1);
     // The note over the picture ends every filter.
     const note = screen.getByText("Filtered: 0 of 50 units").parentElement;
     if (note === null) {
       throw new Error("no note");
     }
-    fireEvent.click(within(note).getByRole("button", { name: "Show all units" }));
+    fireEvent.click(within(note).getByRole("button", { name: "Clear filters" }));
     expect(within(unitList()).getAllByRole("button")).toHaveLength(50);
     expect(scene().dimmed).toBeNull();
   });
@@ -241,16 +301,16 @@ describe("[CF-01] [CF-02] [CF-03] [CF-06] the control view", () => {
     if (section === null) {
       throw new Error("no section");
     }
-    const volume = (cm3: number) => formatVolume(cm3, "metric", "en");
-    expect(
-      within(section).getByText(`${volume(found.remaining_volume_cm3)}, 62.3% of the cargo space`),
-    ).toBeDefined();
+    const volume = (cm3: number) => formatVolume(cm3, "metric", "en", "down");
+    expect(within(section).getByText(volume(found.remaining_volume_cm3))).toBeDefined();
+    expect(within(section).getByText("62.3% of the cargo space")).toBeDefined();
     expect(within(section).getByText("5,210 kg")).toBeDefined();
+    expect(within(section).getByText(/^Total payload left\./)).toBeDefined();
     expect(within(section).getAllByText(volume(found.too_small_volume_cm3))).toHaveLength(2);
     expect(within(section).getByText("Out of reach")).toBeDefined();
     // The vehicle has no forbidden zone.
     expect(within(section).queryByText("Forbidden zones")).toBeNull();
-    expect(within(section).getByText(/^Usable means at least 10 cm on every side/)).toBeDefined();
+    expect(within(section).getByText(/^Counted: empty space of at least 10 cm/)).toBeDefined();
   });
 
   it("says when the check could not confirm what is left, and gives nothing for a refusal", async () => {
@@ -266,8 +326,15 @@ describe("[CF-01] [CF-02] [CF-03] [CF-06] the control view", () => {
       throw new Error("no unit");
     }
     fireEvent.click(
-      within(unitList()).getByRole("button", { name: new RegExp(`^Step ${String(first.rank)},`) }),
+      within(unitList()).getByRole("button", {
+        name: new RegExp(`^Position ${String(first.rank)},`),
+      }),
     );
-    expect(screen.getAllByText("Not given for a refused plan").length).toBeGreaterThan(1);
+    expect(
+      screen.getByRole("heading", { name: `Position ${String(first.rank)}: ${first.name}` }),
+    ).toBeDefined();
+    expect(screen.queryByText("Rests on")).toBeNull();
+    expect(screen.queryByText("Load received and admissible")).toBeNull();
+    expect(screen.getAllByText(/^This plan is refused: the positions/).length).toBeGreaterThan(1);
   });
 });

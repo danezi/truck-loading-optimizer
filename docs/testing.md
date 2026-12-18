@@ -164,12 +164,16 @@ The final control view (CF-01 to CF-03, CF-06) is tested like this:
 
 - `services/api/tests/test_control.py` checks that the final indicators equal the engine's report
   and add up, that a report the validator does not confirm is never shown, and, with Hypothesis,
-  that the neighbours are mutual and exactly the units that share a side face.
+  that the neighbours are mutual and exactly the units that share a side face. It also checks the
+  walls a unit touches, and that the static masses on the card give back the checked forces.
 - `control.test.tsx` checks the unit rows against the API's steps, the filters on the reference
-  round (15 units for stop 2, 3 fragile pallets of drinks), the marks of a selection, the slice
-  and the card of a refused plan.
+  round (15 units for stop 2, 3 fragile pallets of drinks, glass always fragile), the marks of a
+  selection with and without filters, the slice, the focus after a step is picked, and the card
+  of a refused plan.
 - `e2e/control.spec.ts` selects a unit in the list and in the 3D view in a real browser, and
-  filters by stop and for fragile goods.
+  filters by stop and for fragile goods. The reference round is the multi-stop golden scenario's
+  vehicle with the sample load (`tools/web/plan_fixture.py`). `e2e/visual.spec.ts` keeps a
+  snapshot of the control view in both themes.
 
 ## Visual snapshots
 

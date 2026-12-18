@@ -84,6 +84,9 @@ export function LoadView(props: LoadViewProps) {
         boxes={props.view.boxes}
         marks={props.marks}
       />
+      {/* The drawing says what is marked and filtered too, with the way back (CF-02, CF-03). */}
+      {props.marksText !== "" && <p className="sr-only">{props.marksText}</p>}
+      {props.filtered !== null && <FilterNote {...props.filtered} onReset={props.onResetFilter} />}
       {failed && (
         <p role="status" className="text-center text-sm">
           {t("scene.failed")}
@@ -414,7 +417,9 @@ function FilterNote({
   return (
     <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-surface py-1 pr-1 pl-4 text-sm text-surface-foreground shadow-panel">
       <ListFilter aria-hidden="true" className="size-4 shrink-0" />
-      <span>{t("control.filtered", { shown, total })}</span>
+      <span>
+        {t(total === 1 ? "control.filteredOne" : "control.filteredMany", { shown, total })}
+      </span>
       <Button variant="ghost" className="px-3" onClick={onReset}>
         {t("control.reset")}
       </Button>

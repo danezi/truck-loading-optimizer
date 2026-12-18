@@ -8,14 +8,7 @@
  */
 import { goodsType, type FRAGILITY_CLASSES, type GOODS_TYPES } from "./colour-modes";
 import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
-import {
-  AGAINST_WALL_CM,
-  alongOf,
-  poseOf,
-  type Capacity,
-  type Pose,
-  type Simulation,
-} from "./steps";
+import { alongOf, poseOf, type Capacity, type Pose, type Simulation } from "./steps";
 
 /** A kind of goods (SI-04). */
 export type GoodsType = (typeof GOODS_TYPES)[number];
@@ -24,8 +17,9 @@ export type FragilityClass = (typeof FRAGILITY_CLASSES)[number];
 
 /**
  * The classes the "fragile only" filter keeps: medium and high fragility, and goods whose
- * fragility is not declared, which the rules treat as fragile (DM-03). Low fragility is ordinary
- * goods that only need normal care.
+ * fragility is not declared, for which the rules assume limited stacking (DM-03). Low fragility
+ * is ordinary goods that only need normal care. Glass is kept whatever its declared fragility
+ * (see {@link UnitRow.fragile}).
  */
 export const FRAGILE: ReadonlySet<FragilityClass> = new Set(["medium", "high", "unknown"]);
 
@@ -53,20 +47,24 @@ export interface UnitRow {
   pose: Pose;
   /** Which of its own sides lies along the vehicle. */
   along: "L" | "W" | "H";
-  /** Whether it stands on the floor. */
-  onFloor: boolean;
+  /** Whether it stands on the floor; `null` when the server gives no steps (refused plan). */
+  onFloor: boolean | null;
   /** Steps it rests on; `null` when the server gives none (refused plan). */
   support: number[] | null;
   /** Steps resting on it; `null` when unknown. */
   carries: number[] | null;
   /** Steps touching it at a side; `null` when unknown. */
   neighbours: number[] | null;
+  /** Walls of the cargo space it touches; `null` when unknown. */
+  walls: string[] | null;
   /** Load on it against its limit, or `null` when the server could not judge it. */
   capacity: Capacity | null;
   /** Kind of goods. */
   type: GoodsType;
   /** Fragility class. */
   fragility: FragilityClass;
+  /** Whether the "fragile only" filter keeps it: a {@link FRAGILE} class, or glass (spec §4.3). */
+  fragile: boolean;
   /** Whether its size or weight is estimated (DM-02). */
   estimated: boolean;
 }
@@ -114,13 +112,17 @@ export function unitRows(view: PlanView, simulation: Simulation | null): UnitRow
       box,
       pose: poseOf(placement.rotation),
       along: alongOf(placement.rotation),
-      onFloor: step?.onFloor ?? box.origin[2] < AGAINST_WALL_CM,
+      onFloor: step?.onFloor ?? null,
       support: step?.support ?? null,
       carries: step === undefined ? null : (carries.get(rank) ?? []),
       neighbours: step?.neighbours ?? null,
+      walls: step?.walls ?? null,
       capacity: step?.capacity ?? null,
       type: goodsType(article),
       fragility: article.contents.fragility ?? "unknown",
+      fragile:
+        FRAGILE.has(article.contents.fragility ?? "unknown") ||
+        article.contents.categories.includes("glass"),
       estimated:
         step?.estimated ??
         (article.mass_source === "estimated" || article.dimensions_source === "estimated"),
@@ -166,7 +168,7 @@ export function matches(row: UnitRow, filter: ControlFilter): boolean {
     filter.stop === "all" ||
     (filter.stop === "none" ? row.stop === null : row.stop === filter.stop);
   const type = filter.type === "all" || row.type === filter.type;
-  return stop && type && (!filter.fragileOnly || FRAGILE.has(row.fragility));
+  return stop && type && (!filter.fragileOnly || row.fragile);
 }
 
 /** What is selected: a line of the load list, or one of its units. */
@@ -193,7 +195,7 @@ export interface Marks {
   chosen: ReadonlySet<string>;
   /** Outlined thinly: the units the selected unit rests on. */
   support: ReadonlySet<string>;
-  /** Faded: everything else while something is selected, else what the filter leaves out. */
+  /** Faded: what the filters leave out, and everything else while something is selected. */
   dimmed: ReadonlySet<string> | null;
 }
 
@@ -218,18 +220,15 @@ export function marksOf(
   );
   const below = new Set(rows.find((row) => row.id === unit)?.support ?? []);
   const support = new Set(rows.filter((row) => below.has(row.rank)).map((row) => row.id));
-  if (selection !== null) {
-    const dimmed = rows
-      .filter((row) => !chosen.has(row.id) && !support.has(row.id))
-      .map((row) => row.id);
-    return { chosen, support, dimmed: new Set(dimmed) };
-  }
-  if (!isFiltered(filter)) {
-    return { chosen, support, dimmed: null };
-  }
-  return {
-    chosen,
-    support,
-    dimmed: new Set(rows.filter((row) => !matches(row, filter)).map((row) => row.id)),
-  };
+  // Both fade: what the filters leave out, and while something is selected everything else. So
+  // "the others are faded" stays true whatever is selected.
+  const filtered = isFiltered(filter);
+  const dimmed = rows
+    .filter(
+      (row) =>
+        (filtered && !matches(row, filter)) ||
+        (selection !== null && !chosen.has(row.id) && !support.has(row.id)),
+    )
+    .map((row) => row.id);
+  return { chosen, support, dimmed: filtered || selection !== null ? new Set(dimmed) : null };
 }

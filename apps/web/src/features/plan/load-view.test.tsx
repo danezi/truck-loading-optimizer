@@ -78,8 +78,8 @@ describe("[SI-01] 3D view of a plan", () => {
     });
     expect(scene().walls).toBe("glass");
 
-    const section = screen.getByRole("slider", { name: "Section" });
-    expect(section.getAttribute("aria-valuetext")).toBe("Off");
+    const section = screen.getByRole("slider", { name: "Section to" });
+    expect(section.getAttribute("aria-valuetext")).toBe("Doors");
     fireEvent.change(section, { target: { value: "300" } });
     expect(scene().sectionCm).toBe(300);
     expect(section.getAttribute("aria-valuetext")).toBe("300 cm");
@@ -153,7 +153,7 @@ describe("[SI-01] 3D view of a plan", () => {
       }),
     );
     display();
-    const section = screen.getByRole("slider", { name: "Section" });
+    const section = screen.getByRole("slider", { name: "Section to" });
     fireEvent.change(section, { target: { value: "1360" } });
     expect(scene().sectionCm).toBe(1360);
     fireEvent.change(section, { target: { value: "1365" } });
@@ -167,10 +167,12 @@ describe("[SI-01] 3D view of a plan", () => {
       scene().onSelect("KE-110/1");
     });
     display();
-    fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "100" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Section to" }), {
+      target: { value: "100" },
+    });
     expect(screen.getByText("Cut at 100 cm")).toBeDefined();
     expect(screen.getByText("The selected item lies outside the section.")).toBeDefined();
-    fireEvent.click(screen.getByText("Show all"));
+    fireEvent.click(screen.getByText("End section"));
     expect(scene().sectionCm).toBeNull();
     expect(screen.queryByText("Cut at 100 cm")).toBeNull();
   });
@@ -184,16 +186,20 @@ describe("[SI-01] 3D view of a plan", () => {
     const start = screen.getByRole("slider", { name: "Section from" });
     expect(start.getAttribute("aria-valuetext")).toBe("Front wall");
     fireEvent.change(start, { target: { value: "300" } });
-    fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "500" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Section to" }), {
+      target: { value: "500" },
+    });
     expect(scene().sliceFromCm).toBe(300);
     expect(scene().sectionCm).toBe(500);
     // The end cannot come before the start, nor the start after the end.
-    expect(screen.getByRole("slider", { name: "Section" }).getAttribute("min")).toBe("305");
+    expect(screen.getByRole("slider", { name: "Section to" }).getAttribute("min")).toBe("305");
     expect(start.getAttribute("max")).toBe("495");
     expect(screen.getByText("Section from 300 cm to 500 cm")).toBeDefined();
     // The drinks stand from 410 cm to 530 cm: partly inside.
     expect(screen.queryByText("The selected item lies outside the section.")).toBeNull();
-    fireEvent.change(screen.getByRole("slider", { name: "Section" }), { target: { value: "720" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Section to" }), {
+      target: { value: "720" },
+    });
     fireEvent.change(start, { target: { value: "600" } });
     expect(screen.getByText("Section from 600 cm to 720 cm")).toBeDefined();
     expect(screen.getByText("The selected item lies outside the section.")).toBeDefined();

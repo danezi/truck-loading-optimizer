@@ -10,8 +10,8 @@ async function controlList(page: Page) {
   await serve(page);
   await openPlan(page);
   await pictureReady(page);
-  await page.getByRole("tab", { name: "Each unit" }).click();
-  return page.getByRole("list", { name: "Each unit" });
+  await page.getByRole("tab", { name: "By unit" }).click();
+  return page.getByRole("list", { name: "By unit" });
 }
 
 test("[CF-01] [CF-02] selecting in the list marks the unit in 3D, and the reverse", async ({
@@ -63,7 +63,7 @@ test("[CF-03] filters by stop and fragile goods only", async ({ page }) => {
     expect(name).toContain("Drinks, Euro pallet");
   }
 
-  await page.getByRole("button", { name: "Show all units" }).first().click();
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
   await expect(list.getByRole("button")).toHaveCount(50);
   await expect(picture).not.toHaveAttribute("aria-label", /match the filters/);
 });

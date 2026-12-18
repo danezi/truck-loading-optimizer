@@ -75,7 +75,10 @@ def final_indicators(checked: Checked) -> FinalIndicatorsOut | None:
     if checked.status is PlanStatus.REFUSED or checked.rules is None:
         return None
     data = reference()
-    report = analyse_free_space(checked.plan, checked.rules, data.compatibility, data.adr)
+    # The admissible loads stay behind (see the module docstring): not searching them saves most
+    # of the time of a plan read.
+    report = analyse_free_space(checked.plan, checked.rules, data.compatibility, data.adr,
+                                with_loads=False)  # fmt: skip
     problems = check_free_spaces(checked.plan, report)
     if problems:
         logger.error("free-space report not confirmed by the validator: %s",

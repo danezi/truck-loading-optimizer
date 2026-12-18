@@ -979,15 +979,29 @@ export interface components {
      * CapacityOut
      * @description The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).
      *
+     *     The forces are what the validator compares. A loader thinks in kilograms, and "10 N is about
+     *     1 kg" would overstate the limit by the dynamic factor, so the same figures are also given as
+     *     static masses: ``limit_kg * dynamic_factor * g == limit_n`` (ADR-0042).
+     *
      *     Attributes:
      *         load_n: Static load on top times the vertical dynamic factor (N).
      *         limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the
      *             unit; ``None`` when it cannot be determined.
      *         nothing_on_top: Whether nothing may rest on the unit.
+     *         dynamic_factor: The vertical dynamic factor of the rule set, ``None`` without one.
+     *         load_kg: Mass resting on the unit, directly or through others (kg, static).
+     *         limit_kg: Largest static mass it may carry under that factor (kg); ``None`` when the
+     *             limit is unknown.
      */
     CapacityOut: {
+      /** Dynamic Factor */
+      dynamic_factor: number | null;
+      /** Limit Kg */
+      limit_kg: number | null;
       /** Limit N */
       limit_n: number | null;
+      /** Load Kg */
+      load_kg: number;
       /** Load N */
       load_n: number;
       /** Nothing On Top */
@@ -2861,6 +2875,8 @@ export interface components {
      *         support: Steps whose tops carry this unit (empty on the floor).
      *         neighbours: Steps whose units touch this one at a side: in front, behind, left or right
      *             (CF-02). Units below and above are in ``support`` of one of the two.
+     *         walls: The walls of the cargo space it touches (CF-02): for blocking they matter as
+     *             much as the neighbours.
      *         estimated: Whether its size or weight is estimated (DM-02).
      *         hints: Voids to fill at this step: next to a wall, or between this unit and an earlier
      *             one (a void between two units exists only once both are loaded).
@@ -2892,6 +2908,8 @@ export interface components {
       support: number[];
       /** Unit Id */
       unit_id: string;
+      /** Walls */
+      walls: ("headboard" | "rear wall" | "left wall" | "right wall")[];
     };
     /**
      * Stop

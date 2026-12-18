@@ -33,6 +33,12 @@ export interface Capacity {
   limitN: number | null;
   /** Whether nothing may rest on the unit. */
   nothingOnTop: boolean;
+  /** Mass resting on it, directly or through others (kg, static), as the server gives it. */
+  loadKg: number;
+  /** Largest static mass it may carry (kg), or `null` when the limit is unknown. */
+  limitKg: number | null;
+  /** The vertical dynamic factor the check applies, or `null` without one. */
+  dynamicFactor: number | null;
 }
 
 /** How a unit stands (SI-03): which of its own sides points up. */
@@ -85,6 +91,8 @@ export interface LoadingStep {
   support: number[];
   /** Steps whose units touch it at a side (CF-02). */
   neighbours: number[];
+  /** The walls of the cargo space it touches (CF-02). */
+  walls: (typeof WALLS)[number][];
   /** Of those, the steps whose size or weight is estimated. */
   supportEstimated: number[];
   /** Whether its size or weight is estimated (DM-02). */
@@ -204,6 +212,7 @@ export function simulationOf(view: PlanView): Simulation | null {
       onFloor: step.on_floor,
       support: step.support,
       neighbours: step.neighbours,
+      walls: step.walls,
       supportEstimated: step.support.filter((rank) => estimated.has(rank)),
       estimated: step.estimated,
       hints: step.hints,
@@ -234,6 +243,9 @@ export function simulationOf(view: PlanView): Simulation | null {
               loadN: step.capacity.load_n,
               limitN: step.capacity.limit_n ?? null,
               nothingOnTop: step.capacity.nothing_on_top,
+              loadKg: step.capacity.load_kg,
+              limitKg: step.capacity.limit_kg ?? null,
+              dynamicFactor: step.capacity.dynamic_factor ?? null,
             },
     };
   });

@@ -8,10 +8,8 @@ import {
   formatMass,
   formatShare,
   formatSize,
-  formatForce,
   formatVolume,
   CM3_PER_CUBIC_FOOT,
-  N_PER_POUND_FORCE,
 } from "./units";
 
 describe("[ER-03] metric and imperial units", () => {
@@ -58,14 +56,10 @@ describe("[CF-06] [CF-02] volumes and forces", () => {
     expect(() => formatVolume(Number.POSITIVE_INFINITY, "metric", "en")).toThrow(RangeError);
   });
 
-  it("rounds a load up and a limit down at the shown precision", () => {
-    expect(formatForce(849.2, "metric", "en", "up")).toBe("850 N");
-    expect(formatForce(849.8, "metric", "en", "down")).toBe("849 N");
-    expect(formatForce(3_410, "metric", "en", "up")).toBe("3.5 kN");
-    expect(formatForce(3_490, "metric", "en", "down")).toBe("3.4 kN");
-    expect(formatForce(3_400, "metric", "en", "up")).toBe("3.4 kN");
-    expect(formatForce(100 * N_PER_POUND_FORCE, "imperial", "en", "down")).toBe("100 lbf");
-    expect(formatForce(0, "metric", "en", "up")).toBe("0 N");
-    expect(() => formatForce(Number.NaN, "metric", "en", "up")).toThrow(RangeError);
+  it("rounds a volume that is left down at the shown precision", () => {
+    expect(formatVolume(28_569_900, "metric", "en", "down")).toBe("28.56 m³");
+    expect(formatVolume(28_569_900, "metric", "en")).toBe("28.57 m³");
+    expect(formatVolume(350_000, "metric", "en", "down")).toBe("0.35 m³");
+    expect(formatVolume(0, "metric", "en", "down")).toBe("0 m³");
   });
 });

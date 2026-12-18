@@ -20,7 +20,13 @@ from hypothesis import strategies as st
 from tlo_api import control
 from tlo_api.control import final_indicators
 from tlo_api.figures import plan_figures
-from tlo_api.instructions import TOUCH_CM, Corners, loading_instructions, neighbour_ranks
+from tlo_api.instructions import (
+    TOUCH_CM,
+    Corners,
+    loading_instructions,
+    neighbour_ranks,
+    touched_walls,
+)
 from tlo_api.planning import Checked, PlanStatus, check, reference
 from tlo_engine.free_space import analyse_free_space
 
@@ -45,6 +51,7 @@ def test_the_indicators_are_the_engine_report_and_add_up(name: str) -> None:
     assert found is not None
     data = reference()
     report = analyse_free_space(checked.plan, checked.rules, data.compatibility, data.adr)
+    # Without the load search the spaces and indicators are the same.
     assert found.remaining_volume_cm3 == report.remaining_volume_cm3
     assert found.remaining_weight_kg == report.remaining_weight_kg
     # remaining = body - loaded - unusable, unusable = too small + inaccessible + forbidden.
@@ -145,9 +152,52 @@ def test_every_step_names_its_neighbours_apart_from_its_supports() -> None:
             assert step.rank in steps[other].neighbours
 
 
+@pytest.mark.req("CF-03")
 def test_the_sample_round_has_fragile_and_robust_goods() -> None:
     """The e2e plan needs both, for the "fragile only" filter (CF-03)."""
     fixture = ROOT / "apps" / "web" / "src" / "test" / "fixtures" / "plan.json"
     lines = json.loads(fixture.read_text("utf-8"))["plan"]["load_list"]["lines"]
     fragility = {line["article"]["contents"]["fragility"] for line in lines}
     assert {"low", "medium"} <= fragility
+
+
+@pytest.mark.req("CF-02")
+def test_the_walls_a_unit_touches_are_named() -> None:
+    checked = planned("multi-stop")
+    interior = checked.plan.vehicle.interior
+    size = (60.0, 40.0, 40.0)
+    corner = _box(0, interior.width_cm - 40, 0, size)
+    assert touched_walls(corner, checked.plan) == ["headboard", "right wall"]
+    rear = _box(interior.length_cm - 60, 0, 0, size)
+    assert touched_walls(rear, checked.plan) == ["rear wall", "left wall"]
+    # Half a centimetre away is no contact.
+    assert touched_walls(_box(0.5, 0.5, 0, size), checked.plan) == []
+    instructions = loading_instructions(checked)
+    assert instructions is not None
+    assert any("headboard" in step.walls for step in instructions.steps)
+
+
+@pytest.mark.req("CF-02", "EM-03")
+@pytest.mark.parametrize("name", ["truck-7t5-mixed", "multi-stop"])
+def test_the_card_gets_static_masses_that_give_back_the_checked_forces(name: str) -> None:
+    from tlo_validator.loads import STANDARD_GRAVITY_M_S2
+
+    checked = planned(name)
+    instructions = loading_instructions(checked)
+    assert instructions is not None
+    assert checked.rules is not None
+    dynamic = checked.rules.accelerations.vertical_dynamic_factor
+    assert dynamic is not None
+    capacities = [s.capacity for s in instructions.steps if s.capacity is not None]
+    assert capacities
+    for found in capacities:
+        assert found.dynamic_factor == dynamic.value
+        per_kg = dynamic.value * STANDARD_GRAVITY_M_S2
+        assert found.load_kg * per_kg == pytest.approx(found.load_n, rel=1e-9, abs=1e-9)
+        if found.limit_n is None:
+            assert found.limit_kg is None
+        else:
+            assert found.limit_kg is not None
+            assert found.limit_kg * per_kg == pytest.approx(found.limit_n, rel=1e-9, abs=1e-9)
+            # The static mass is below "10 N is 1 kg" whenever the factor is above 1.
+            assert found.limit_kg <= found.limit_n / 9.80665 + 1e-9

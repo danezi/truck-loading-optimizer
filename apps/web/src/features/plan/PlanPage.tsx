@@ -28,7 +28,7 @@ import {
 import { LoadList } from "./LoadList";
 import { LoadView } from "./LoadView";
 import { isOutdated, type PlanView } from "./model";
-import { FINDINGS_ID, PlanDetails, UnitDetails } from "./PlanDetails";
+import { FINDINGS_ID, PlanDetails, UNIT_TITLE_ID, UnitDetails } from "./PlanDetails";
 import { PlanFigures, PlanFiguresSkeleton } from "./PlanFigures";
 import { usePlayback } from "./playback";
 import { usePlan } from "./queries";
@@ -85,21 +85,47 @@ function PlanScreen({ planId }: { planId: string }) {
   const selectUnit = (unitId: string | null) => {
     setSelection(unitId === null ? null : unitSelection(unitId));
   };
+  const clearUnit = () => {
+    setSelection(null);
+  };
   const selectRank = (rank: number) => {
     const found = rows.find((row) => row.rank === rank);
     if (found !== undefined) {
-      setSelection(unitSelection(found.id));
+      // The button pressed goes away with the old card: the focus moves to the new one.
+      flushSync(() => {
+        setSelection(unitSelection(found.id));
+      });
+      document.getElementById(UNIT_TITLE_ID)?.focus();
     }
   };
+  const changeFilter = (next: ControlFilter) => {
+    setFilter(next);
+    // A unit the filters hide is no longer selected: it would be outlined but faded.
+    if (unit !== null && !matches(unit, next)) {
+      setSelection(null);
+    }
+  };
+  const refused = view.answer.status === "refused";
   const shown = rows.filter((row) => matches(row, filter)).length;
   const filtered = isFiltered(filter) ? { shown, total: rows.length } : null;
+  const unitText = (found: NonNullable<typeof unit>) => {
+    const values = { rank: found.rank, name: found.name };
+    if (refused) {
+      return t("view.selectedPosition", values);
+    }
+    return (found.support ?? []).length === 0
+      ? t("view.selectedUnitFloor", values)
+      : t("view.selectedUnit", values);
+  };
   const marksText = [
     unit !== null
-      ? t("view.selectedUnit", { rank: unit.rank, name: unit.name })
+      ? unitText(unit)
       : line !== null
         ? t("view.selectedLine", { name: line.name })
         : "",
-    filtered === null ? "" : t("view.filtered", filtered),
+    filtered === null
+      ? ""
+      : t(filtered.total === 1 ? "view.filteredOne" : "view.filteredMany", filtered),
   ]
     .filter((part) => part !== "")
     .join(" ");
@@ -142,13 +168,19 @@ function PlanScreen({ planId }: { planId: string }) {
                 <UnitList
                   rows={rows}
                   stops={view.stops}
+                  refused={refused}
                   filter={filter}
-                  onFilterChange={setFilter}
+                  onFilterChange={changeFilter}
                   selected={selection?.unit ?? null}
                   onSelect={selectUnit}
                   details={
                     !wide && unit !== null ? (
-                      <UnitDetails row={unit} onSelectRank={selectRank} />
+                      <UnitDetails
+                        row={unit}
+                        refused={refused}
+                        onSelectRank={selectRank}
+                        onClear={clearUnit}
+                      />
                     ) : null
                   }
                 />
@@ -164,6 +196,7 @@ function PlanScreen({ planId }: { planId: string }) {
             line={line}
             unit={unit}
             onSelectRank={selectRank}
+            onClear={clearUnit}
             hint={false}
             step={step}
             card={
@@ -181,6 +214,7 @@ function PlanScreen({ planId }: { planId: string }) {
             line={line}
             unit={unit}
             onSelectRank={selectRank}
+            onClear={clearUnit}
             fullLoad={view.simulation?.steps.at(-1)?.load ?? null}
           />
         )
@@ -196,7 +230,7 @@ function PlanScreen({ planId }: { planId: string }) {
           onSelect={selectUnit}
           filtered={filtered}
           onResetFilter={() => {
-            setFilter(NO_FILTER);
+            changeFilter(NO_FILTER);
           }}
           playback={{ state, dispatch }}
         />

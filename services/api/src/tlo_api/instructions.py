@@ -22,7 +22,7 @@ from tlo_domain.geometry import Point3
 from tlo_domain.plan import LoadPlan, ViolationCode
 from tlo_validator.axles import loading_progress
 from tlo_validator.geometry import TOLERANCE_CM
-from tlo_validator.loads import LoadCapacity, load_capacities
+from tlo_validator.loads import STANDARD_GRAVITY_M_S2, LoadCapacity, load_capacities
 from tlo_validator.securing import Direction, Hint, HintKind
 
 from tlo_api.figures import AxleFigure, plan_figures
@@ -30,7 +30,8 @@ from tlo_api.planning import Checked, PlanStatus, reference
 
 __all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepAxleOut", "StepHintOut",
            "StepLoadOut", "StepOut", "Wall", "estimated_units", "hint_key",
-           "loading_instructions", "neighbour_ranks", "step_loads", "support_ranks"]  # fmt: skip
+           "loading_instructions", "neighbour_ranks", "step_loads", "support_ranks",
+           "touched_walls"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -97,16 +98,27 @@ class StepLoadOut(BaseModel):
 class CapacityOut(BaseModel):
     """The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).
 
+    The forces are what the validator compares. A loader thinks in kilograms, and "10 N is about
+    1 kg" would overstate the limit by the dynamic factor, so the same figures are also given as
+    static masses: ``limit_kg * dynamic_factor * g == limit_n`` (ADR-0042).
+
     Attributes:
         load_n: Static load on top times the vertical dynamic factor (N).
         limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the
             unit; ``None`` when it cannot be determined.
         nothing_on_top: Whether nothing may rest on the unit.
+        dynamic_factor: The vertical dynamic factor of the rule set, ``None`` without one.
+        load_kg: Mass resting on the unit, directly or through others (kg, static).
+        limit_kg: Largest static mass it may carry under that factor (kg); ``None`` when the
+            limit is unknown.
     """
 
     load_n: float
     limit_n: float | None
     nothing_on_top: bool
+    dynamic_factor: float | None
+    load_kg: float
+    limit_kg: float | None
 
 
 class StepOut(BaseModel):
@@ -119,6 +131,8 @@ class StepOut(BaseModel):
         support: Steps whose tops carry this unit (empty on the floor).
         neighbours: Steps whose units touch this one at a side: in front, behind, left or right
             (CF-02). Units below and above are in ``support`` of one of the two.
+        walls: The walls of the cargo space it touches (CF-02): for blocking they matter as
+            much as the neighbours.
         estimated: Whether its size or weight is estimated (DM-02).
         hints: Voids to fill at this step: next to a wall, or between this unit and an earlier
             one (a void between two units exists only once both are loaded).
@@ -135,6 +149,7 @@ class StepOut(BaseModel):
     on_floor: bool
     support: list[int]
     neighbours: list[int]
+    walls: list[Wall]
     estimated: bool
     hints: list[StepHintOut]
     later_hints: list[int]
@@ -223,6 +238,33 @@ def neighbour_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[st
     return sorted(found)
 
 
+def touched_walls(box: Corners, plan: LoadPlan) -> list[Wall]:
+    """The walls of the cargo space a unit touches, within the validator's tolerance (CF-02).
+
+    Args:
+        box: Lowest and highest corner of the unit (cm).
+        plan: The plan, for the size of the cargo space.
+
+    Returns:
+        In the order headboard, rear wall, left wall, right wall.
+
+    Example:
+        >>> # see services/api/tests/test_control.py
+    """
+    (x0, y0, _), (x1, y1, _) = box
+    interior = plan.vehicle.interior
+    found: list[Wall] = []
+    if x0 <= TOUCH_CM:
+        found.append("headboard")
+    if x1 >= interior.length_cm - TOUCH_CM:
+        found.append("rear wall")
+    if y0 <= TOUCH_CM:
+        found.append("left wall")
+    if y1 >= interior.width_cm - TOUCH_CM:
+        found.append("right wall")
+    return found
+
+
 def estimated_units(plan: LoadPlan) -> set[str]:
     """The units whose size or weight is estimated (DM-02).
 
@@ -299,6 +341,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     if checked.rules is not None:
         found = load_capacities(plan, checked.rules, reference().compatibility)
         capacities = {c.unit_id: c for c in found}
+    dynamic = checked.rules.accelerations.vertical_dynamic_factor if checked.rules else None
+    factor = dynamic.value if dynamic is not None else None
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
@@ -306,7 +350,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
                 estimated=p.unit_id in estimated, hints=hints.get(p.unit_id, []),
                 later_hints=sorted(set(later.get(p.unit_id, []))),
                 findings=findings.get(p.unit_id, []), load=load,
-                capacity=_capacity(capacities.get(p.unit_id)))
+                walls=touched_walls(boxes[p.unit_id], plan),
+                capacity=_capacity(capacities.get(p.unit_id), factor))
         for p, load in zip(sequence, loads, strict=True)
     ]  # fmt: skip
     unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)
@@ -354,11 +399,16 @@ def _point(xyz: tuple[float, float, float]) -> Point3:
     return Point3(x_cm=x, y_cm=y, z_cm=z)
 
 
-def _capacity(found: LoadCapacity | None) -> CapacityOut | None:
+def _capacity(found: LoadCapacity | None, factor: float | None) -> CapacityOut | None:
     if found is None:
         return None
+    # The validator's design load is the static load times the factor (loads.py); undone here.
+    per_kg = STANDARD_GRAVITY_M_S2 * (factor if factor is not None else 1.0)
     return CapacityOut(load_n=found.design_n, limit_n=found.limit_n,
-                       nothing_on_top=found.nothing_on_top)  # fmt: skip
+                       nothing_on_top=found.nothing_on_top, dynamic_factor=factor,
+                       load_kg=found.design_n / per_kg,
+                       limit_kg=None if found.limit_n is None else found.limit_n / per_kg,
+                       )  # fmt: skip
 
 
 def _wall(name: str) -> Wall:

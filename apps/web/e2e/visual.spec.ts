@@ -50,7 +50,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(picture).toHaveScreenshot(`scene-glass-selected-${theme}.png`);
       await display.click();
       await page.getByRole("combobox", { name: "Walls" }).selectOption("open");
-      await page.getByRole("slider", { name: "Section" }).fill("400");
+      await page.getByRole("slider", { name: "Section to" }).fill("400");
       await page.keyboard.press("Escape");
       await expect(picture).toHaveScreenshot(`scene-section-${theme}.png`);
     });
@@ -85,6 +85,21 @@ for (const theme of ["light", "dark"] as const) {
         "Step 22 of 50",
       );
       await expect(page).toHaveScreenshot(`plan-step-desktop-${theme}.png`);
+    });
+
+    // The control view (CF-01 to CF-03): the unit list filtered by stop, one unit selected, its
+    // card and what is left in the inspector.
+    test("control view", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await openPlan(page);
+      await pictureReady(page);
+      await page.getByRole("tab", { name: "By unit" }).click();
+      await page.getByRole("combobox", { name: "Stop" }).selectOption("3");
+      const list = page.getByRole("list", { name: "By unit" });
+      await list.getByRole("button").nth(1).click();
+      await expect(page.getByRole("heading", { name: /^Step \d+: / })).toBeVisible();
+      await expect(page).toHaveScreenshot(`plan-control-desktop-${theme}.png`);
     });
 
     test("command palette", async ({ page }) => {

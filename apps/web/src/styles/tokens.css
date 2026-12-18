@@ -188,7 +188,7 @@
   --scene-metal: oklch(0.58 0.012 250);
   --scene-textile: oklch(0.5 0.035 240);
   --scene-grain: oklch(0.24 0.035 60);
-  --scene-quiet: oklch(0.33 0.012 255);
+  --scene-quiet: oklch(0.2 0.008 255);
   --scene-cut: oklch(0.5 0.03 255);
   --scene-glass: oklch(0.55 0.05 245);
   /* The tone curve of the scene darkens it to about 0.28. */

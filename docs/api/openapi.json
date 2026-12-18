@@ -484,8 +484,30 @@
         "type": "object"
       },
       "CapacityOut": {
-        "description": "The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).\n\nAttributes:\n    load_n: Static load on top times the vertical dynamic factor (N).\n    limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the\n        unit; ``None`` when it cannot be determined.\n    nothing_on_top: Whether nothing may rest on the unit.",
+        "description": "The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).\n\nThe forces are what the validator compares. A loader thinks in kilograms, and \"10 N is about\n1 kg\" would overstate the limit by the dynamic factor, so the same figures are also given as\nstatic masses: ``limit_kg * dynamic_factor * g == limit_n`` (ADR-0042).\n\nAttributes:\n    load_n: Static load on top times the vertical dynamic factor (N).\n    limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the\n        unit; ``None`` when it cannot be determined.\n    nothing_on_top: Whether nothing may rest on the unit.\n    dynamic_factor: The vertical dynamic factor of the rule set, ``None`` without one.\n    load_kg: Mass resting on the unit, directly or through others (kg, static).\n    limit_kg: Largest static mass it may carry under that factor (kg); ``None`` when the\n        limit is unknown.",
         "properties": {
+          "dynamic_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dynamic Factor"
+          },
+          "limit_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Kg"
+          },
           "limit_n": {
             "anyOf": [
               {
@@ -496,6 +518,10 @@
               }
             ],
             "title": "Limit N"
+          },
+          "load_kg": {
+            "title": "Load Kg",
+            "type": "number"
           },
           "load_n": {
             "title": "Load N",
@@ -509,7 +535,10 @@
         "required": [
           "load_n",
           "limit_n",
-          "nothing_on_top"
+          "nothing_on_top",
+          "dynamic_factor",
+          "load_kg",
+          "limit_kg"
         ],
         "title": "CapacityOut",
         "type": "object"
@@ -4474,7 +4503,7 @@
         "type": "object"
       },
       "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.",
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.",
         "properties": {
           "capacity": {
             "anyOf": [
@@ -4539,6 +4568,19 @@
           "unit_id": {
             "title": "Unit Id",
             "type": "string"
+          },
+          "walls": {
+            "items": {
+              "enum": [
+                "headboard",
+                "rear wall",
+                "left wall",
+                "right wall"
+              ],
+              "type": "string"
+            },
+            "title": "Walls",
+            "type": "array"
           }
         },
         "required": [
@@ -4547,6 +4589,7 @@
           "on_floor",
           "support",
           "neighbours",
+          "walls",
           "estimated",
           "hints",
           "later_hints",

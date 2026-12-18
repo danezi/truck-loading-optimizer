@@ -148,8 +148,8 @@ vec4 label = labelHere(face);
   diffuseColor.rgb = mix(diffuseColor.rgb, vTint.rgb, vTint.a);
   // Flat colours merge neighbours: their edges are drawn darker.
   diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * (vTint.a > 0.0 ? 0.8 : 0.55));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.8);
-  label.a *= 1.0 - 0.4 * vTag.y;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.85);
+  label.a *= 1.0 - 0.85 * vTag.y;
   diffuseColor.rgb *= 1.0 - label.a;
 }
 `;

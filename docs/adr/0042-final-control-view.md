@@ -42,30 +42,45 @@ section show in the picture?
 
 ## Decision Outcome
 
-Chosen option: 1, because both figures then follow the same rules as the rest of the check, and
-nothing the user reads is the browser's own geometry.
+Chosen option: "1. Neighbours and indicators from the server", because both figures then follow
+the same rules as the rest of the check, and nothing the user reads is the browser's own
+geometry.
 
 - **Neighbours.** `StepOut.neighbours` lists the steps whose units share a side face with the
   unit: a face across x or y on a face of the other within the validator's tolerance
   (`TOLERANCE_CM`), with an overlap above that tolerance on both other axes. Units above and
   below are supports, never neighbours. The same tolerance makes "rests on" and "neighbours"
-  agree with the checks.
+  agree with the checks. `StepOut.walls` names the walls of the cargo space the unit touches
+  (headboard, rear wall, left and right wall) with the same tolerance.
+- **Load on a unit.** `CapacityOut` keeps the checked forces (`load_n`, `limit_n`) and adds
+  their static masses (`load_kg`, `limit_kg`) and the vertical dynamic factor of the rule set:
+  `limit_kg × factor × g = limit_n`. The card shows kg, which loaders and declared stacking
+  limits use, and names the factor; the share is still computed from the forces. The load is
+  rounded up and the limit down. With "nothing on top" or an unknown limit the card says so,
+  and still shows a mass that rests on the unit.
 - **Final indicators.** `PlanOut.indicators` carries the remaining volume, the remaining weight,
   the unusable volume and its parts (too small, out of reach, forbidden zones), the cargo space
   and the loaded volume. They come from `analyse_free_space` (engine) and are shown only when
   `check_free_spaces` (validator) finds no problem; otherwise they are `null` and the error is
-  logged. A refused plan, or one without a rule set, has none. The admissible load of each free
-  space stays on the server until P1.43, which checks every proposal in full (ADR-0022).
-- **Fragile only.** The filter keeps medium and high fragility and goods whose fragility is not
-  declared, which the rules treat as fragile (DM-03). Low fragility counts as ordinary goods. The
-  filter says this in words under its switch.
+  logged. A refused plan, or one without a rule set, has none. The plan read calls the analysis
+  with `with_loads=False`: the admissible load of each free space is not computed there, and it
+  stays out of the answer until P1.43 checks every proposal in full (ADR-0022). The remaining
+  weight is the payload left: the card says that axle loads and supports still limit where it
+  can go. Volumes and weights left are rounded down.
+- **Fragile only.** The filter keeps medium and high fragility, glass (spec §4.3) and goods whose
+  fragility is not declared, for which the rules assume limited stacking (DM-03). Low fragility
+  counts as ordinary goods. The switch describes this in words (`aria-describedby`).
 - **Selection.** The selection is a line or a unit. A click in the 3D view selects the unit under
   the pointer (ADR-0039 selected its line). The unit gets the strong outline, the units it rests
   on a thin one, and the rest of the load is faded. The detail card names what the unit rests
-  on, what it carries and its neighbours as buttons that select them in turn. The description of
-  the picture says what is outlined.
+  on, what it carries and its neighbours as buttons that select them in turn; the focus moves
+  to the new card's heading. The description of the picture says what is outlined. A refused
+  plan shows positions only, with a notice: its supports and loads are not given.
 - **Filters** fade the units they leave out in the 3D view and in the drawing, and shorten the
-  unit list. A note over the picture says how many units are shown and ends the filters.
+  unit list. With a selection the faded units are the union of both: what the filters leave out
+  and what is neither selected nor its support. A filter that hides the selected unit ends the
+  selection. A note over the picture (and under the drawing) says how many units are shown and
+  clears the filters.
 - **Slice.** The section gets a start next to its end. Every material clips at both planes; a
   frame marks each end. The note over the picture says when the selected unit is outside the
   slice.
