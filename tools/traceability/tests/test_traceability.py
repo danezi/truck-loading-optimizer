@@ -53,6 +53,7 @@ describe("[EM-03] load propagation", () => {
   it.each([1, 2])("[CA-06] reason %i", () => {});
   test("no marker here", () => {});
   it(`[AD-01] template literal title`, () => {});
+  it("[RE-02] [CA-06, EM-03] several brackets", () => {});
 });
 """
 
@@ -150,7 +151,16 @@ def test_python_syntax_error_is_reported() -> None:
 def test_typescript_markers_in_describe_it_and_test() -> None:
     markers = tr.scan_typescript(TS_TEST, "a.test.ts")
     found = {(m.requirement, m.line) for m in markers}
-    assert found == {("EM-03", 3), ("RE-01", 4), ("RE-02", 4), ("CA-06", 7), ("AD-01", 9)}
+    assert found == {
+        ("EM-03", 3),
+        ("RE-01", 4),
+        ("RE-02", 4),
+        ("CA-06", 7),
+        ("AD-01", 9),
+        ("RE-02", 10),
+        ("CA-06", 10),
+        ("EM-03", 10),
+    }
     suite = next(m for m in markers if m.requirement == "EM-03")
     assert suite.test == "load propagation"
 

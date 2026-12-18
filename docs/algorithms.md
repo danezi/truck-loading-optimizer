@@ -206,6 +206,19 @@ The card shows the load on a unit as static masses: `load_kg = load_n / (factor 
 `limit_kg = limit_n / (factor × g)`, with the vertical dynamic factor of the rule set and
 g = 9.806 65 m/s² (EM-03). The share stays the checked `load_n / limit_n`.
 
+### Free spaces on screen (P1.43, ADR-0043)
+
+`GET /plans/{id}/free-spaces` runs `analyse_free_space` with the admissible loads and answers only
+when `check_free_spaces` confirms the report: at most 30 usable spaces, in the report's rank
+order (fewest passes from an opening, then the largest volume). The admissible loads are the
+engine's figures; the screen shows them as an estimate rounded down. A load holds on the
+space's load area only (on top of the load, one top face) and assumes an item resting on the
+whole area: a smaller item puts its weight on fewer units below. When the area is smaller than
+the floor of the space, the screen names and draws it. An added item is checked against all
+rules of the plan, and `POST /plans/{id}/items` refuses (409) a result in which a loaded unit
+moved or the item is not where it was suggested. The gaps to secure are the validator's void
+hints of the steps (AR-03, RP-04).
+
 ### Fill suggestions and minimal changes (P1.22, ADR-0023)
 
 `tlo_engine.fill` answers three questions after a plan is computed (RP-01 to RP-03):

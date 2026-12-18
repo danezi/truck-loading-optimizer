@@ -11,6 +11,7 @@ import { formatLength } from "../../lib/units";
 import { ColourLegend } from "./ColourLegend";
 import { colouring, type ColourMode } from "./colour-modes";
 import type { Marks } from "./control";
+import type { Volume } from "./fill";
 import { FlatView } from "./FlatView";
 import type { PlacedBox } from "./model";
 import { MOTION_MS, type StepPlayback } from "./playback";
@@ -44,6 +45,8 @@ export interface LoadViewProps {
   onSelect: (unitId: string) => void;
   /** Units the filters keep, or `null` without a filter (CF-03). */
   filtered: { shown: number; total: number } | null;
+  /** Free spaces and places for one more item to show, or `null` (CF-04, RP-01). */
+  volumes?: readonly Volume[] | null;
   /** Ends the filters. */
   onResetFilter: () => void;
   /** The step-by-step playback (SI-02). */
@@ -154,7 +157,7 @@ function followMove(
 
 function Scene(props: SceneProps) {
   const { view, marks, marksText, onSelect, PlanScene, onLost, playback } = props;
-  const { filtered, onResetFilter } = props;
+  const { filtered, onResetFilter, volumes = null } = props;
   const { t } = useTranslation();
   const { simulation } = view;
   const { state: playState, dispatch } = playback;
@@ -274,7 +277,7 @@ function Scene(props: SceneProps) {
               tints={colourMode === "packaging" ? null : colours.tints}
               stopLabels={colourMode === "packaging" || colourMode === "stop"}
               dimmed={marks.dimmed}
-              {...{ highlight, onSelect, walls, sectionCm, sliceFromCm, move, onLost }}
+              {...{ highlight, onSelect, walls, sectionCm, sliceFromCm, move, onLost, volumes }}
             />
           </Suspense>
         </div>

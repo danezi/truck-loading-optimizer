@@ -336,15 +336,20 @@ function Pallets({
   );
 }
 
-// Thick lines around the selected units: strong where they are in sight, faint behind others and
-// beyond the section, so that a selected unit never seems to be missing.
-function Outline({
+/**
+ * Thick lines around boxes: strong where they are in sight, faint behind others and beyond the
+ * section, so that a selected unit never seems to be missing; one faint line for a ghost.
+ *
+ * @param props - The boxes, their colour, the section planes and whether the line is faint.
+ * @returns The lines.
+ */
+export function Outline({
   boxes,
   colour,
   cut,
   faint = false,
 }: {
-  boxes: readonly PlacedBox[];
+  boxes: readonly Pick<PlacedBox, "origin" | "size">[];
   colour: string;
   cut: readonly Plane[] | null;
   faint?: boolean;

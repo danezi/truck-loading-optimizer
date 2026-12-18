@@ -102,6 +102,31 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page).toHaveScreenshot(`plan-control-desktop-${theme}.png`);
     });
 
+    // The free spaces (CF-04): the best space glows with its size, a place for one more item as
+    // a ghost (RP-01).
+    test("free space", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await openPlan(page);
+      await pictureReady(page);
+      await page.getByRole("tab", { name: "Free space" }).click();
+      const item = page.getByRole("combobox", { name: "Item" });
+      const option = item.locator("optgroup[label='One more of'] option", {
+        hasText: /^Paper goods, carton$/,
+      });
+      await item.selectOption({ label: (await option.textContent()) ?? "" });
+      await page.getByRole("button", { name: "Find places" }).click();
+      await page
+        .getByRole("list", { name: "Checked places" })
+        .getByRole("button", { name: /^Place 1,/ })
+        .click();
+      await expect(page.getByRole("img", { name: /^3D view of/ })).toHaveAttribute(
+        "aria-label",
+        /Place 1 for .+ glows/,
+      );
+      await expect(page).toHaveScreenshot(`plan-free-space-desktop-${theme}.png`);
+    });
+
     test("command palette", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);

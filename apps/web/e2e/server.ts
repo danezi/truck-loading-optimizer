@@ -15,6 +15,13 @@ export const PLAN = read("plan") as {
   figures: { units_loaded: number };
 };
 
+/** Free spaces, places and the plan with one more piece, written by tools/web/plan_fixture.py. */
+export const FILL = read("fill") as {
+  free_spaces: unknown;
+  suggestions: unknown;
+  added: { id: string; plan: { placements: { unit_id: string }[] } };
+};
+
 /** Vehicles, articles, lists and files written by tools/web/master_data_fixture.py. */
 export const DATA = read("master-data") as MasterData;
 
@@ -92,6 +99,13 @@ export async function serve(
   const plans: Record<string, unknown> = {
     "/v1/plans": LIST,
     [`/v1/plans/${PLAN.id}`]: plan,
+    [`/v1/plans/${PLAN.id}/free-spaces`]: FILL.free_spaces,
+    [`/v1/plans/${FILL.added.id}`]: FILL.added,
+  };
+  // The fill routes (RP-01): the checked places, and the plan with the piece at place 1.
+  const fills: Record<string, Answer> = {
+    [`POST /v1/plans/${PLAN.id}/suggestions`]: { status: 200, body: FILL.suggestions },
+    [`POST /v1/plans/${PLAN.id}/items`]: { status: 201, body: FILL.added },
   };
   await page.unroute("**/api/**");
   await page.route("**/api/**", async (route) => {
@@ -111,6 +125,7 @@ export async function serve(
         : path !== "/v1/auth/login" && (ended || token !== TOKEN)
           ? error(401, "unauthorized")
           : (session(method, path, body) ??
+            fills[`${method} ${path}`] ??
             (path in plans ? { status: 200, body: plans[path] } : undefined) ??
             masterDataAnswer(DATA, { method, path, body }) ??
             error(404, "not_found"));

@@ -18,7 +18,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from tlo_api import control
-from tlo_api.control import final_indicators
+from tlo_api.control import MAX_SPACES, final_indicators, free_spaces
 from tlo_api.figures import plan_figures
 from tlo_api.instructions import (
     TOUCH_CM,
@@ -88,6 +88,45 @@ def test_a_report_the_validator_does_not_confirm_is_never_shown(
     with caplog.at_level(logging.ERROR, logger="tlo_api.control"):
         assert final_indicators(planned("truck-7t5-mixed")) is None
     assert "remaining volume differs" in caplog.text
+
+
+@pytest.mark.req("CF-04", "CF-05")
+@pytest.mark.parametrize("name", ["truck-7t5-mixed", "multi-stop", "removal"])
+def test_the_free_spaces_are_the_usable_spaces_of_the_report_in_rank_order(name: str) -> None:
+    checked = planned(name)
+    assert checked.rules is not None
+    found = free_spaces(checked)
+    assert found is not None
+    data = reference()
+    report = analyse_free_space(checked.plan, checked.rules, data.compatibility, data.adr)
+    usable = [space for space in report.spaces if space.usable]
+    assert found.total == len(usable)
+    assert len(found.spaces) == min(len(usable), MAX_SPACES)
+    for rank, (out, space) in enumerate(zip(found.spaces, usable, strict=False), start=1):
+        assert out.rank == rank
+        assert out.hops == space.hops
+        assert (out.box.x_cm, out.box.length_cm) == (space.box.origin.x_cm,
+                                                     space.box.size.length_cm)  # fmt: skip
+        assert out.admissible_load_kg == space.admissible_load_kg
+    assert found.loads_checked == report.axle_loads_checked
+
+
+@pytest.mark.req("CF-04")
+def test_no_free_spaces_for_a_refused_plan_or_an_unconfirmed_report(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    checked = planned("truck-7t5-mixed")
+    assert free_spaces(dataclasses.replace(checked, status=PlanStatus.REFUSED)) is None
+    assert free_spaces(dataclasses.replace(checked, rules=None)) is None
+
+    def disagree(*_: Any) -> tuple[str, ...]:
+        return ("space 3 is not maximal",)
+
+    monkeypatch.setattr(control, "check_free_spaces", disagree)
+    with caplog.at_level(logging.ERROR, logger="tlo_api.control"):
+        assert free_spaces(checked) is None
+    assert "space 3 is not maximal" in caplog.text
 
 
 def _box(x: float, y: float, z: float, size: tuple[float, float, float]) -> Corners:

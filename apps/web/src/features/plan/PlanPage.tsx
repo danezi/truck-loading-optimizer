@@ -1,11 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { PackageX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
-import { useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 
-import { useWorkspace } from "../../app/context";
-
+import { usePreferences, useWorkspace } from "../../app/context";
 import { useMediaQuery, WORKSPACE_QUERY } from "../../app/media";
 import { usePageTitle } from "../../app/usePageTitle";
 import { useShowPanel, Workspace } from "../../app/Workspace";
@@ -15,6 +15,7 @@ import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Tabs } from "../../components/ui/tabs";
+import { formatSize } from "../../lib/units";
 import {
   isFiltered,
   marksOf,
@@ -25,6 +26,8 @@ import {
   type ControlFilter,
   type Selection,
 } from "./control";
+import { areaIsSmaller, useFreeSpaces, volumeOf, type Volume } from "./fill";
+import { FreeSpacePanel, sizeOf, type PlacePreview } from "./FreeSpacePanel";
 import { LoadList } from "./LoadList";
 import { LoadView } from "./LoadView";
 import { isOutdated, type PlanView } from "./model";
@@ -48,6 +51,12 @@ export function PlanPage() {
   return <PlanScreen key={planId} planId={planId} />;
 }
 
+/** Router state of a plan made by adding one more item. */
+interface AddedState {
+  /** Id of the plan the item was added to; that plan is unchanged. */
+  addedFrom: string;
+}
+
 // One workspace for every state: it keeps its place in the page, and with it the keyboard focus.
 function PlanScreen({ planId }: { planId: string }) {
   const { t } = useTranslation();
@@ -61,6 +70,64 @@ function PlanScreen({ planId }: { planId: string }) {
   const scene = useWorkspace((w) => w.view) === "scene";
   const rows = useMemo(() => (view === undefined ? [] : unitRows(view, view.simulation)), [view]);
   const marks = useMemo(() => marksOf(rows, selection, filter), [rows, selection, filter]);
+  // A plan just made by adding an item says so, and links back to the plan it came from.
+  const addedFrom = (useLocation().state as AddedState | null)?.addedFrom ?? null;
+  const [tab, setTab] = useState(addedFrom === null ? "lines" : "space");
+  // "auto" until the user picks: then the best space that may take a load is shown.
+  const [picked, setSpace] = useState<number | null | "auto">("auto");
+  const [place, setPlace] = useState<PlacePreview | null>(null);
+  const filling = tab === "space";
+  const spaces = useFreeSpaces(
+    planId,
+    filling && view !== undefined && view.answer.status !== "refused",
+  );
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
+  const navigate = useNavigate();
+  const queries = useQueryClient();
+  // The free space chosen glows with its size; a place for one more item glows as a ghost.
+  const space =
+    picked === "auto"
+      ? (spaces.data?.spaces.find((s) => s.admissible_load_kg > 0)?.rank ??
+        spaces.data?.spaces[0]?.rank ??
+        null)
+      : picked;
+  const shownSpace = filling ? (spaces.data?.spaces.find((s) => s.rank === space) ?? null) : null;
+  const volumes = useMemo((): Volume[] | null => {
+    if (!filling) {
+      return null;
+    }
+    const found: Volume[] = [];
+    // While a place is previewed it is the only glow: the eye goes to where the item would go.
+    if (shownSpace !== null && place === null) {
+      found.push({
+        key: `space ${String(shownSpace.rank)}`,
+        ...volumeOf(shownSpace.box),
+        label: formatSize(sizeOf(shownSpace), units, language),
+        kind: "space",
+      });
+      // The admissible load holds on its load area only, not on the whole space (CF-04).
+      if (shownSpace.load_area !== null && areaIsSmaller(shownSpace)) {
+        found.push({
+          key: `area ${String(shownSpace.rank)}`,
+          ...volumeOf(shownSpace.load_area),
+          label: null,
+          kind: "area",
+        });
+      }
+    }
+    if (place !== null) {
+      const { x_cm, y_cm, z_cm, size_cm } = place.suggestion;
+      found.push({
+        key: `place ${place.item} ${String(place.suggestion.rank)}`,
+        origin: [x_cm, y_cm, z_cm],
+        size: [size_cm[0] ?? 0, size_cm[1] ?? 0, size_cm[2] ?? 0],
+        label: `${t("space.place", { rank: place.suggestion.rank })} · ${place.name}`,
+        kind: "place",
+      });
+    }
+    return found;
+  }, [filling, shownSpace, place, units, language, t]);
   if (view === undefined) {
     return error === null ? (
       <Workspace
@@ -117,7 +184,17 @@ function PlanScreen({ planId }: { planId: string }) {
       ? t("view.selectedUnitFloor", values)
       : t("view.selectedUnit", values);
   };
+  const fillText = [
+    shownSpace === null
+      ? ""
+      : t("view.spaceShown", {
+          rank: shownSpace.rank,
+          size: formatSize(sizeOf(shownSpace), units, language),
+        }),
+    place === null ? "" : t("view.placeShown", { rank: place.suggestion.rank, name: place.name }),
+  ];
   const marksText = [
+    ...fillText,
     unit !== null
       ? unitText(unit)
       : line !== null
@@ -137,6 +214,22 @@ function PlanScreen({ planId }: { planId: string }) {
       message={
         <>
           {view.answer.status === "refused" && <RefusedAlert view={view} />}
+          {addedFrom !== null && (
+            <Alert
+              tone="success"
+              title={t("space.added")}
+              action={
+                <Link
+                  to={`/plans/${encodeURIComponent(addedFrom)}`}
+                  className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline underline-offset-4"
+                >
+                  {t("space.backToPlan")}
+                </Link>
+              }
+            >
+              {t("space.addedBody")}
+            </Alert>
+          )}
           {error !== null && (
             <StaleNote title={t("problem.staleTitle")} onRetry={retry} retrying={retrying} />
           )}
@@ -145,6 +238,8 @@ function PlanScreen({ planId }: { planId: string }) {
       list={
         <Tabs
           label={t("list.views")}
+          value={tab}
+          onValueChange={setTab}
           items={[
             {
               value: "lines",
@@ -183,6 +278,28 @@ function PlanScreen({ planId }: { planId: string }) {
                       />
                     ) : null
                   }
+                />
+              ),
+            },
+            {
+              value: "space",
+              label: t("list.bySpace"),
+              content: (
+                <FreeSpacePanel
+                  view={view}
+                  planId={planId}
+                  spaces={spaces}
+                  space={space}
+                  onSpaceChange={setSpace}
+                  place={place}
+                  onPlaceChange={setPlace}
+                  onSelectRank={selectRank}
+                  onAdded={(added) => {
+                    void queries.invalidateQueries({ queryKey: ["plans"] });
+                    void navigate(`/plans/${encodeURIComponent(added)}`, {
+                      state: { addedFrom: planId } satisfies AddedState,
+                    });
+                  }}
                 />
               ),
             },
@@ -227,6 +344,7 @@ function PlanScreen({ planId }: { planId: string }) {
           view={view}
           marks={marks}
           marksText={marksText}
+          volumes={volumes}
           onSelect={selectUnit}
           filtered={filtered}
           onResetFilter={() => {

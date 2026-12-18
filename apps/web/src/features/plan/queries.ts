@@ -18,10 +18,17 @@ const MAX_WAIT_MS = 180_000;
 /** Answers in a row that may get lost while waiting. */
 const MAX_LOST_POLLS = 3;
 
-type Job = components["schemas"]["JobOut"];
+/** A computation the server runs in the background. */
+export type Job = components["schemas"]["JobOut"];
 
-// A job's result is untyped in the API schema: check the parts that tell a plan answer apart.
-function isPlanAnswer(value: unknown): value is PlanAnswer {
+/**
+ * Whether a job's result is a plan answer. The result is untyped in the API schema: the parts
+ * that tell a plan answer apart are checked.
+ *
+ * @param value - The result.
+ * @returns Whether it is a plan answer.
+ */
+export function isPlanAnswer(value: unknown): value is PlanAnswer {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -52,7 +59,22 @@ async function poll(api: ApiClient, id: string, signal: AbortSignal): Promise<Jo
   );
 }
 
-async function finished(api: ApiClient, first: Job, signal: AbortSignal): Promise<PlanAnswer> {
+/**
+ * Wait for a background computation and give its result.
+ *
+ * @param api - The API client.
+ * @param first - The job the server answered with.
+ * @param expected - Tells the expected result apart (the job's result is untyped).
+ * @param signal - Cancels the waiting.
+ * @returns The result.
+ * @throws {Error} If the job fails, gives something else or does not finish in time.
+ */
+export async function jobResult<T>(
+  api: ApiClient,
+  first: Job,
+  expected: (value: unknown) => value is T,
+  signal: AbortSignal,
+): Promise<T> {
   const deadline = Date.now() + MAX_WAIT_MS;
   let job = first;
   let failures = 0;
@@ -73,8 +95,8 @@ async function finished(api: ApiClient, first: Job, signal: AbortSignal): Promis
       }
     }
   }
-  if (job.state === "failed" || !isPlanAnswer(job.result)) {
-    throw new Error("the plan could not be read");
+  if (job.state === "failed" || !expected(job.result)) {
+    throw new Error("the computation failed");
   }
   return job.result;
 }
@@ -98,7 +120,7 @@ export async function readPlan(
   const data = answered(
     await api.GET("/v1/plans/{plan_id}", { params: { path: { plan_id: planId } }, signal }),
   );
-  return "state" in data ? finished(api, data, signal) : data;
+  return "state" in data ? jobResult(api, data, isPlanAnswer, signal) : data;
 }
 
 /** A plan, ready for the screens, with its loading steps. */
@@ -107,8 +129,14 @@ export type LoadedPlan = PlanView & {
   simulation: Simulation | null;
 };
 
-// A broken answer fails here, like any other, and is shown as a problem.
-function loaded(answer: PlanAnswer): LoadedPlan {
+/**
+ * A plan answer, ready for the screens. A broken answer fails here, like any other, and is
+ * shown as a problem.
+ *
+ * @param answer - The server's answer.
+ * @returns The plan with its loading steps.
+ */
+export function loaded(answer: PlanAnswer): LoadedPlan {
   const view = planView(answer);
   return { ...view, simulation: simulationOf(view) };
 }
