@@ -16,7 +16,7 @@ from tlo_domain.compatibility import load_default_compatibility
 from tlo_domain.plan import LoadPlan, Severity, ViolationCode
 from tlo_domain.rules import load_default_rule_sets
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2 as G
-from tlo_validator.loads import check_loads, propagate_loads
+from tlo_validator.loads import check_loads, load_capacities, propagate_loads
 from tlo_validator.strength import admissible_load, mckee_bct_n
 
 RULES = load_default_rule_sets()["TLO-DEFAULTS"]
@@ -517,3 +517,66 @@ def test_five_hundred_units_are_checked_quickly() -> None:
     assert time.perf_counter() - started < 30  # coarse bound: one O(N²) contact pass
     assert propagate_loads(plan(units)).floor_n == pytest.approx(500 * G)
     assert all(v.code is not ViolationCode.CRUSH or "carries" in v.message for v in found)
+
+
+# --- SI-04: load versus capacity ------------------------------------------------------------
+
+
+@st.composite
+def loaded_columns(draw: st.DrawFn) -> list[dict[str, Any]]:
+    """Columns of cartons, crates and plain boxes with random masses, some overloaded."""
+    kinds = [lambda m: carton(mass=m), lambda m: carton(mass=m, bct_n=2500),
+             lambda m: crate((40, 40, 40), m), lambda m: box((40, 40, 40), m)]  # fmt: skip
+    units = []
+    for column in range(draw(st.integers(min_value=1, max_value=3))):
+        for level in range(draw(st.integers(min_value=1, max_value=4))):
+            kind = draw(st.sampled_from(kinds))
+            units.append({"position": (column * 50, 0, level * 40),
+                          "article": kind(draw(st.integers(1, 400)))})  # fmt: skip
+    return units
+
+
+@pytest.mark.req("SI-04", "EM-03", "EM-05")
+@given(units=loaded_columns())
+def test_a_unit_above_its_capacity_is_exactly_one_the_check_reports(units: Any) -> None:
+    loaded = plan(units, VAN)
+    over = {c.unit_id for c in load_capacities(loaded, RULES, COMPAT)
+            if c.limit_n is not None and c.design_n > c.limit_n}  # fmt: skip
+    reported = {u for v in check_loads(loaded, RULES, COMPAT)
+                if v.code in (ViolationCode.CRUSH, ViolationCode.LOAD_ON_TOP)
+                for u in v.unit_ids}  # fmt: skip
+    assert over == reported
+
+
+@pytest.mark.req("SI-04", "EM-03")
+def test_capacities_follow_the_loading_order_with_the_dynamic_load() -> None:
+    loaded = plan([{"position": (0, 0, 0), "article": carton(bct_n=2000), "rank": 2},
+                   {"position": (0, 0, 40), "article": crate((40, 40, 40), 20), "rank": 3},
+                   {"position": (100, 0, 0), "article": box((40, 40, 40)), "rank": 1}],
+                  VAN)  # fmt: skip
+    capacities = load_capacities(loaded, RULES, COMPAT)
+    assert [c.unit_id for c in capacities] == ["L2/1", "L0/1", "L1/1"]
+    assert capacities[1].design_n == pytest.approx(20 * G * F_DYN)
+    assert capacities[1].limit_n is not None
+    assert capacities[1].limit_n <= _dry_admissible(carton(bct_n=2000)) + 1e-9
+    assert capacities[0].design_n == 0
+
+
+@pytest.mark.req("SI-04", "EM-05")
+def test_nothing_on_top_has_no_capacity_and_a_missing_factor_no_limit() -> None:
+    fragile = box((40, 40, 40), stacking={"nothing_on_top": True})
+    loaded = plan([{"position": (0, 0, 0), "article": fragile},
+                   {"position": (100, 0, 0), "article": carton()}], VAN)  # fmt: skip
+    first, second = load_capacities(loaded, RULES, COMPAT)
+    assert first.nothing_on_top
+    assert first.limit_n == 0
+    assert not second.nothing_on_top
+    assert second.limit_n is not None
+    accelerations = RULES.accelerations.model_copy(update={"vertical_dynamic_factor": None})
+    blind = RULES.model_copy(update={"accelerations": accelerations})
+    unknown = load_capacities(loaded, blind, COMPAT)[1]
+    assert unknown.limit_n is None
+    gap = RULES.model_copy(
+        update={"packaging": RULES.packaging.model_copy(update={"k_duration": None})}
+    )
+    assert load_capacities(loaded, gap, COMPAT)[1].limit_n is None

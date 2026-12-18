@@ -27,6 +27,7 @@ from tlo_validator.axles import (
     _tare_split,
     check_axles,
     load_states,
+    loading_progress,
     support_loads,
     unit_centre_of_gravity,
 )
@@ -1028,3 +1029,68 @@ def test_a_support_above_its_limit_is_always_an_overload_error(
         "gross_vehicle_weight_kg": 39000, "tare_kg": 7000 + spare_kg,
         "payload_kg": 32000 - spare_kg})  # fmt: skip
     _assert_figures_are_those_of_the_check(plan(units, trailer, TRACTOR))
+
+
+# --- SI-05: loads during loading ------------------------------------------------------------
+
+
+@st.composite
+def loading_cases(draw: st.DrawFn) -> tuple[list[dict[str, Any]], dict[str, Any], Any]:
+    """Units with mass ranges on a van, a rigid truck or a semi-trailer with its tractor."""
+    vehicle, tractor, width, length = draw(
+        st.sampled_from(
+            [(VAN, None, Y_VAN, 4), (RIGID, None, Y_TRUCK, 7), (TRAILER, TRACTOR, Y_TRUCK, 13)]
+        )
+    )
+    fuel = [{"label": "fuel", "mass_min_kg": 10, "mass_max_kg": 160, "x_cm": 100}]
+    if draw(st.booleans()):
+        vehicle = vehicle_with(vehicle, operating_masses=fuel)
+    count = draw(st.integers(min_value=1, max_value=length))
+    slots = draw(st.lists(st.integers(0, length - 1), min_size=count, max_size=count,
+                          unique=True))  # fmt: skip
+    units = []
+    for slot in slots:
+        mass = draw(st.integers(20, 900))
+        extra: dict[str, Any] = {}
+        if draw(st.booleans()):
+            extra = {"mass_source": "estimated", "mass_low_kg": mass * 0.8}
+        units.append(unit(box(mass, **extra), slot * 100, width))
+    return units, vehicle, tractor
+
+
+@pytest.mark.req("SI-05", "RE-01", "RE-02")
+@given(case=loading_cases())
+def test_each_loading_step_equals_the_plan_cut_after_its_unit(case: Any) -> None:
+    units, vehicle, tractor = case
+    full = plan(units, vehicle, tractor)
+    steps = loading_progress(full, RULES)
+    sequence = sorted(full.placements, key=lambda p: p.loading_rank)
+    assert [s.unit_id for s in steps] == [p.unit_id for p in sequence]
+    for count, step in enumerate(steps, start=1):
+        prefix = full.model_copy(update={"placements": tuple(sequence[:count])})
+        state = load_states(prefix)[0]
+        assert step.mass_kg == pytest.approx(state.mass_kg)
+        assert step.centre_of_gravity_cm == pytest.approx(state.centre_of_gravity_cm)
+        expected = support_loads(prefix, RULES)
+        assert [(s.tractor, s.label, s.limit_kg) for s in step.supports] == [
+            (s.tractor, s.label, s.limit_kg) for s in expected
+        ]
+        assert [s.load_kg for s in step.supports] == pytest.approx(
+            [s.load_kg for s in expected], abs=1e-6
+        )
+
+
+@pytest.mark.req("SI-05")
+def test_no_progress_without_units_and_no_supports_without_axle_data() -> None:
+    empty = plan([unit(box(100), 0, Y_VAN)]).model_copy(update={"placements": ()})
+    assert loading_progress(empty, RULES) == ()
+    bare = {k: v for k, v in VAN.items() if k != "supports"} | {
+        "kind": "container",
+        "body_type": "container",
+    }
+    steps = loading_progress(plan([unit(box(100), 0, Y_VAN)], bare), RULES)
+    assert [s.supports for s in steps] == [()]
+    three = vehicle_with(VAN, supports=[*VAN["supports"], axle("x", 400, 1000, 0)])
+    steps = loading_progress(plan([unit(box(100), 0, Y_VAN)], three), RULES)
+    assert steps[0].supports == ()
+    assert loading_progress(plan([unit(box(100), 0, Y_VAN)]), None)[0].supports == ()
