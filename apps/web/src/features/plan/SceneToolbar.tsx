@@ -8,8 +8,10 @@ import { Button } from "../../components/ui/button";
 import { Popover } from "../../components/ui/popover";
 import { Select } from "../../components/ui/select";
 import { Slider } from "../../components/ui/slider";
+import { Switch } from "../../components/ui/switch";
 import { Tooltip } from "../../components/ui/tooltip";
 import { formatLength } from "../../lib/units";
+import { COLOUR_MODES, type ColourMode } from "./colour-modes";
 import { VIEWS, type SceneView } from "./scene/camera";
 import type { CameraMove } from "./scene/Studio";
 import type { WallMode } from "./scene/VehicleModel";
@@ -37,6 +39,16 @@ export interface SceneToolbarProps {
   onMove: (move: CameraMove) => void;
   /** Shows the drawing from the side and from above instead. */
   onDrawing: () => void;
+  /** How the goods are coloured (SI-04). */
+  colourMode: ColourMode;
+  /** Called with another colour mode. */
+  onColourModeChange: (mode: ColourMode) => void;
+  /** Whether load versus capacity is known: not for a refused plan. */
+  capacityKnown: boolean;
+  /** Whether the centre of gravity is shown (SI-05). */
+  centre: boolean;
+  /** Called to show or hide it. */
+  onCentreChange: (shown: boolean) => void;
 }
 
 /**
@@ -138,15 +150,46 @@ function Display({
   onWallsChange,
   sectionCm,
   onSectionChange,
+  colourMode,
+  onColourModeChange,
+  capacityKnown,
+  centre,
+  onCentreChange,
 }: SceneToolbarProps) {
   const { t } = useTranslation();
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
   const wallsId = useId();
+  const colourId = useId();
   // The scale ends at or behind the doors, whatever the length: its end means "no section".
   const end = Math.ceil(lengthCm / SECTION_STEP_CM) * SECTION_STEP_CM;
   return (
     <>
+      <div className="grid gap-1 text-sm">
+        <label htmlFor={colourId} className="font-medium">
+          {t("colours.mode")}
+        </label>
+        <Select
+          id={colourId}
+          value={colourMode}
+          onChange={(event) => {
+            const next = COLOUR_MODES.find((mode) => mode === event.target.value);
+            if (next !== undefined) {
+              onColourModeChange(next);
+            }
+          }}
+        >
+          {COLOUR_MODES.map((mode) => (
+            <option key={mode} value={mode} disabled={mode === "capacity" && !capacityKnown}>
+              {t(`colours.modes.${mode}`)}
+            </option>
+          ))}
+        </Select>
+        {!capacityKnown && (
+          <p className="text-xs text-muted-foreground">{t("colours.capacityRefused")}</p>
+        )}
+      </div>
+      <Switch label={t("scene.centre")} checked={centre} onCheckedChange={onCentreChange} />
       <div className="grid gap-1 text-sm">
         <label htmlFor={wallsId} className="font-medium">
           {t("scene.walls")}

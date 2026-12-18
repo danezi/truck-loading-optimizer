@@ -18,6 +18,7 @@ from typing import Final, Literal
 
 from pydantic import BaseModel
 from tlo_domain.article import DataSource
+from tlo_domain.geometry import Point3
 from tlo_domain.plan import LoadPlan, ViolationCode
 from tlo_validator.axles import loading_progress
 from tlo_validator.geometry import TOLERANCE_CM
@@ -71,15 +72,14 @@ class StepLoadOut(BaseModel):
 
     Attributes:
         mass_kg: Total high mass of the units loaded so far (kg).
-        centre_of_gravity_cm: Their centre of gravity with high masses, ``(x, y, z)`` in the
-            cargo frame (cm).
+        centre_of_gravity: Their centre of gravity with high masses, in the cargo frame (cm).
         axles: The highest load on every support against its limit, as the validator's axle
             check judges it; empty without axle data or rule set. A load above its limit while
             loading is information: only the full load is a plan finding.
     """
 
     mass_kg: float
-    centre_of_gravity_cm: tuple[float, float, float]
+    centre_of_gravity: Point3
     axles: list[AxleFigure]
 
 
@@ -275,11 +275,16 @@ def step_loads(checked: Checked) -> list[StepLoadOut]:
         One entry per placed unit, in loading order.
     """
     return [
-        StepLoadOut(mass_kg=s.mass_kg, centre_of_gravity_cm=s.centre_of_gravity_cm,
+        StepLoadOut(mass_kg=s.mass_kg, centre_of_gravity=_point(s.centre_of_gravity_cm),
                     axles=[AxleFigure(tractor=a.tractor, label=a.label, load_kg=a.load_kg,
                                       limit_kg=a.limit_kg) for a in s.supports])
         for s in loading_progress(checked.plan, checked.rules)
     ]  # fmt: skip
+
+
+def _point(xyz: tuple[float, float, float]) -> Point3:
+    x, y, z = xyz
+    return Point3(x_cm=x, y_cm=y, z_cm=z)
 
 
 def _capacity(found: LoadCapacity | None) -> CapacityOut | None:

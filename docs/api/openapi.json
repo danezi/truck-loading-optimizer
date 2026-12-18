@@ -4342,7 +4342,7 @@
         "type": "object"
       },
       "StepLoadOut": {
-        "description": "The load on board once the step's unit is in, from the validator (SI-05, RE-01, RE-02).\n\nAttributes:\n    mass_kg: Total high mass of the units loaded so far (kg).\n    centre_of_gravity_cm: Their centre of gravity with high masses, ``(x, y, z)`` in the\n        cargo frame (cm).\n    axles: The highest load on every support against its limit, as the validator's axle\n        check judges it; empty without axle data or rule set. A load above its limit while\n        loading is information: only the full load is a plan finding.",
+        "description": "The load on board once the step's unit is in, from the validator (SI-05, RE-01, RE-02).\n\nAttributes:\n    mass_kg: Total high mass of the units loaded so far (kg).\n    centre_of_gravity: Their centre of gravity with high masses, in the cargo frame (cm).\n    axles: The highest load on every support against its limit, as the validator's axle\n        check judges it; empty without axle data or rule set. A load above its limit while\n        loading is information: only the full load is a plan finding.",
         "properties": {
           "axles": {
             "items": {
@@ -4351,22 +4351,8 @@
             "title": "Axles",
             "type": "array"
           },
-          "centre_of_gravity_cm": {
-            "maxItems": 3,
-            "minItems": 3,
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "title": "Centre Of Gravity Cm",
-            "type": "array"
+          "centre_of_gravity": {
+            "$ref": "#/components/schemas/Point3"
           },
           "mass_kg": {
             "title": "Mass Kg",
@@ -4375,7 +4361,7 @@
         },
         "required": [
           "mass_kg",
-          "centre_of_gravity_cm",
+          "centre_of_gravity",
           "axles"
         ],
         "title": "StepLoadOut",

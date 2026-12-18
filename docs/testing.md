@@ -149,6 +149,17 @@ The loading steps (SI-02, SI-03) are tested in three places:
   securing, and never says "safe".
 - `e2e/scene.spec.ts` presses Space and the arrow keys in a real browser.
 
+The overlays and colour modes (SI-04, SI-05) are tested like this:
+
+- `packages/validator/tests/test_axles.py` checks, with Hypothesis, that each step of
+  `loading_progress` equals the validator's own figures for the plan cut after that unit.
+- `test_loads.py` checks that a unit is over its capacity in `load_capacities` exactly when
+  `check_loads` reports it.
+- `test_documents.py` checks that the last step equals the full-load figures of the top bar.
+- `overlays.test.tsx` steps through the whole plan. At every step it compares the displayed axle
+  loads, the mass and the centre of gravity with the API values. It also checks that every colour
+  mode puts each unit into exactly one class, with a legend that has icons and texts.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in

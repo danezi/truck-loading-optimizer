@@ -102,3 +102,31 @@ test("[SI-02] [SI-03] Space plays and pauses, the arrow keys step, each step say
   await page.getByRole("button", { name: "Show the whole load" }).click();
   await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 50 units");
 });
+
+test("[SI-04] [SI-05] axle loads follow the steps and each colour mode has a legend", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await serve(page);
+  await openPlan(page);
+  await pictureReady(page);
+  await expect(page.getByRole("heading", { name: "Axles, fully loaded" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("heading", { name: "Axles after step 1" })).toBeVisible();
+  await expect(page.getByText(/^While loading, these figures are for information/)).toBeVisible();
+
+  const display = page.getByRole("button", { name: "Display" });
+  for (const [mode, legend] of [
+    ["stop", "By stop"],
+    ["type", "By type of goods"],
+    ["fragility", "By fragility"],
+    ["capacity", "Load versus capacity"],
+  ] as const) {
+    await display.click();
+    await page.getByRole("combobox", { name: "Colours" }).selectOption(mode);
+    await page.keyboard.press("Escape");
+    const region = page.getByRole("region", { name: legend });
+    await expect(region).toBeVisible();
+    await expect(region.getByRole("listitem").first()).toContainText(/\d+ items?/);
+  }
+});

@@ -52,6 +52,13 @@
   --stop-none: oklch(0.47 0.02 255);
   --stop-foreground: oklch(0.99 0 0);
 
+  /* Ordered classes (fragility, load versus capacity), calm to alarming. Always shown with an
+     icon and a text in the legend. */
+  --heat-1: oklch(0.62 0.09 170);
+  --heat-2: oklch(0.78 0.13 95);
+  --heat-3: oklch(0.66 0.16 55);
+  --heat-4: oklch(0.52 0.19 27);
+
   /* Materials of the 3D scene, read by its code (features/plan/scene/palette.ts). */
   --scene-paint: oklch(0.96 0.004 250);
   --scene-steel: oklch(0.42 0.016 255);
@@ -143,6 +150,10 @@
   --stop-6: oklch(0.73 0.14 355);
   --stop-none: oklch(0.72 0.015 255);
   --stop-foreground: oklch(0.15 0.01 255);
+  --heat-1: oklch(0.72 0.09 170);
+  --heat-2: oklch(0.83 0.12 95);
+  --heat-3: oklch(0.74 0.14 55);
+  --heat-4: oklch(0.65 0.18 27);
   --scene-paint: oklch(0.66 0.016 255);
   --scene-steel: oklch(0.58 0.016 255);
   --scene-rubber: oklch(0.38 0.01 255);

@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import { usePreferences } from "../../app/context";
 import { LoadGauge } from "../../components/ui/load-gauge";
 import { TONES } from "../../components/ui/tone";
-import { formatLoadShare, formatMass, formatSize } from "../../lib/units";
+import { formatLength, formatLoadShare, formatMass, formatSize } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { axleName } from "./axle-name";
 import { axleShare, isOutdated, type FindingGroup, type PlanLine, type PlanView } from "./model";
+import type { LoadingStep } from "./steps";
 
 /** Id of the heading of the findings, the target of the refusal message. */
 export const FINDINGS_ID = "findings-title";
@@ -19,29 +20,54 @@ export interface PlanDetailsProps {
   line: PlanLine | null;
   /** Whether to ask for a selection when there is none; not beside a loading step. */
   hint?: boolean;
+  /** The loading step on screen: its axle loads replace those of the full load (SI-05). */
+  step?: LoadingStep | null;
 }
 
 /**
- * The inspector: the selected item, every axle load against its limit (RE-02) and the findings
- * of the check.
+ * The inspector: the selected item, every axle load against its limit (RE-02) with the full load
+ * or at the loading step on screen (SI-05), and the findings of the check. All figures are the
+ * server's.
  *
- * @param props - The plan and the selected line.
+ * @param props - The plan, the selected line and the step.
  * @returns The panel's content.
  */
-export function PlanDetails({ view, line, hint = true }: PlanDetailsProps) {
+export function PlanDetails({ view, line, hint = true, step = null }: PlanDetailsProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
   // What forbids the load comes before everything else about it.
   const refused = view.answer.status === "refused";
   const outdated = isOutdated(view);
-  const { axles, units_loaded: loaded } = view.answer.figures;
+  const { units_loaded: loaded } = view.answer.figures;
+  const axles = step === null ? view.answer.figures.axles : step.load.axles;
+  const length = (cm: number) => formatLength(cm, units, language);
   const { icon: DangerIcon, text: danger } = TONES.danger;
   const axlesPart = (
     <section key="axles" aria-labelledby="axles-title" className="space-y-4">
       <h3 id="axles-title" className="font-semibold">
-        {t("details.axles")}
+        {step === null ? t("details.axles") : t("details.axlesAtStep", { rank: step.rank })}
       </h3>
+      {step !== null && (
+        <dl className="text-sm">
+          <div className="flex flex-wrap justify-between gap-x-4 py-1">
+            <dt className="text-muted-foreground">{t("details.onBoard")}</dt>
+            <dd className="ml-auto tabular-nums">
+              {formatMass(Math.ceil(step.load.massKg), units, language)}
+            </dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-4 py-1">
+            <dt className="text-muted-foreground">{t("details.centre")}</dt>
+            <dd className="ml-auto text-right tabular-nums">
+              {t("details.centreAt", {
+                x: length(step.load.centreOfGravityCm[0]),
+                y: length(step.load.centreOfGravityCm[1]),
+                z: length(step.load.centreOfGravityCm[2]),
+              })}
+            </dd>
+          </div>
+        </dl>
+      )}
       {axles.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {t(loaded === 0 ? "figures.nothing" : "figures.noAxles")}
@@ -75,6 +101,9 @@ export function PlanDetails({ view, line, hint = true }: PlanDetailsProps) {
           />
         );
       })}
+      {step !== null && axles.length > 0 && (
+        <p className="text-xs text-muted-foreground">{t("details.duringLoading")}</p>
+      )}
     </section>
   );
   const findingsPart = (

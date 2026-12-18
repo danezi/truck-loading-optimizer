@@ -118,7 +118,12 @@
     "tractor": "Zugmaschine: {{label}}",
     "findings": "Befunde",
     "noFindings": "Die Prüfung hat nichts gefunden.",
-    "more": "Einzelheiten der Prüfung"
+    "more": "Einzelheiten der Prüfung",
+    "axlesAtStep": "Achsen nach Schritt {{rank}}",
+    "onBoard": "Ladung an Bord",
+    "centre": "Schwerpunkt",
+    "centreAt": "{{x}} von der Stirnwand, {{y}} von der linken Wand, {{z}} hoch",
+    "duringLoading": "Während des Beladens dienen diese Werte zur Information. Die Prüfung bewertet die volle Ladung und die Ladung nach jedem Stopp."
   },
   "view": {
     "side": "Seitenansicht",
@@ -162,7 +167,8 @@
     "selectedCut": "Das gewählte Teil liegt hinter dem Schnitt.",
     "showAll": "Alles zeigen",
     "failed": "Die 3D-Ansicht wurde beendet. Die Zeichnung zeigt denselben Plan.",
-    "retry": "3D-Ansicht erneut versuchen"
+    "retry": "3D-Ansicht erneut versuchen",
+    "centre": "Schwerpunkt"
   },
   "panel": {
     "hideList": "Ladeliste ausblenden",
@@ -792,5 +798,38 @@
     "notice": "Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung.",
     "followShort": "Kamera folgt",
     "size": "{{size}} · {{mass}}"
+  },
+  "colours": {
+    "mode": "Farben",
+    "capacityRefused": "Last gegenüber Tragfähigkeit wird nur für Pläne gezeigt, die die Prüfung bestanden haben.",
+    "capacityNote": "Last auf jedem Packstück bei voller Ladung, mit dynamischem Faktor, gegenüber dem, was es tragen darf.",
+    "unitsOne": "{{count}} Stück",
+    "unitsMany": "{{count}} Stück",
+    "modes": {
+      "packaging": "Verpackung",
+      "stop": "Nach Stopp",
+      "type": "Nach Warenart",
+      "fragility": "Nach Zerbrechlichkeit",
+      "capacity": "Last gegenüber Tragfähigkeit"
+    },
+    "stop": {
+      "none": "Ohne Stopp",
+      "number": "Stopp {{number}}"
+    },
+    "type": {
+      "box": "Kisten und Kartons",
+      "crate": "Holzkisten",
+      "pallet": "Paletten",
+      "round": "Rollen, Fässer und Zylinder",
+      "bag": "Säcke",
+      "other": "Maschinen, IBC, Rollcontainer, Langgut"
+    },
+    "capacity": {
+      "light": "Bis 50 % der Grenze",
+      "medium": "50 bis 80 % der Grenze",
+      "heavy": "80 bis 100 % der Grenze",
+      "over": "Über der Grenze",
+      "unknown": "Grenze unbekannt"
+    }
   }
 }

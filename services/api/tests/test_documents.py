@@ -731,8 +731,8 @@ def test_the_last_step_shows_the_full_load_figures_of_the_top_bar() -> None:
     # Every step's centre of gravity lies inside the cargo space.
     interior = checked.plan.vehicle.interior.as_tuple()
     for step in shown.steps:
-        assert all(0 <= c <= size for c, size in zip(step.load.centre_of_gravity_cm, interior,
-                                                       strict=True))  # fmt: skip
+        assert all(0 <= c <= size for c, size in zip(step.load.centre_of_gravity.as_tuple(),
+                                                       interior, strict=True))  # fmt: skip
 
 
 @pytest.mark.req("SI-04", "EM-03")

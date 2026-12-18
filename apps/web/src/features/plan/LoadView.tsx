@@ -1,5 +1,5 @@
 import { Box, Scissors } from "lucide-react";
-import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences, useWorkspace } from "../../app/context";
@@ -8,6 +8,8 @@ import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cn } from "../../lib/utils";
 import { formatLength } from "../../lib/units";
+import { ColourLegend } from "./ColourLegend";
+import { colouring, type ColourMode } from "./colour-modes";
 import { FlatView } from "./FlatView";
 import type { PlacedBox } from "./model";
 import { MOTION_MS, type StepPlayback } from "./playback";
@@ -160,6 +162,20 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
   const [move, setMove] = useState<CameraMove>({ kind: "view", view: "overview" });
   const [preset, setPreset] = useState<SceneView | null>("overview");
   const [ready, setReady] = useState(false);
+  const [colourMode, setColourMode] = useState<ColourMode>("packaging");
+  const [centreShown, setCentreShown] = useState(true);
+  const colours = useMemo(
+    () => colouring(colourMode, view.answer, simulation),
+    [colourMode, view.answer, simulation],
+  );
+  // The centre of gravity of the load on board: at the step, else with the full load (the last
+  // step). A refused plan has no steps, and no figures to show it from.
+  const lastStep = simulation?.steps.at(-1) ?? null;
+  const centre = centreShown ? ((step ?? lastStep)?.load.centreOfGravityCm ?? null) : null;
+  const legend =
+    colourMode !== "packaging" && colours.legend.length > 0 ? (
+      <ColourLegend mode={colourMode} classes={colours.legend} />
+    ) : null;
   const showDrawing = useCallback(() => {
     setView("drawing");
   }, [setView]);
@@ -219,6 +235,9 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
               stepIndex={stepIndex}
               entering={playState.entering}
               motionMs={reducedMotion ? 0 : MOTION_MS / playState.speed}
+              centre={centre}
+              tints={colourMode === "packaging" ? null : colours.tints}
+              stopLabels={colourMode === "packaging" || colourMode === "stop"}
               {...{ selected, onSelect, walls, sectionCm, move, onLost }}
             />
           </Suspense>
@@ -238,6 +257,11 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
             playing={playState.playing}
             className="absolute top-3 right-3 max-h-[calc(100%-1.5rem)] w-80"
           />
+        )}
+        {wide && legend !== null && (
+          <div className="absolute bottom-3 left-3 max-h-[calc(100%-1.5rem)] w-72 overflow-y-auto">
+            {legend}
+          </div>
         )}
         {sectionCm !== null && (
           <SectionNote
@@ -270,6 +294,7 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
       {!wide && simulation !== null && step !== null && (
         <StepCard simulation={simulation} step={step} playing={playState.playing} />
       )}
+      {!wide && legend}
       <SceneToolbar
         lengthCm={vehicle.interior.length_cm}
         onWallsChange={setWalls}
@@ -277,6 +302,11 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
         onMove={moveTo}
         view={preset}
         onDrawing={showDrawing}
+        colourMode={colourMode}
+        onColourModeChange={setColourMode}
+        capacityKnown={simulation !== null}
+        centre={centreShown}
+        onCentreChange={setCentreShown}
         {...{ walls, sectionCm }}
       />
       <p className="text-center text-xs text-muted-foreground">

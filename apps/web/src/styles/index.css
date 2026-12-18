@@ -48,6 +48,10 @@
   --color-stop-6: var(--stop-6);
   --color-stop-none: var(--stop-none);
   --color-stop-foreground: var(--stop-foreground);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --radius-sm: var(--radius-sm);

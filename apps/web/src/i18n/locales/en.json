@@ -118,7 +118,12 @@
     "tractor": "Tractor: {{label}}",
     "findings": "Findings",
     "noFindings": "The check found nothing.",
-    "more": "Details of the check"
+    "more": "Details of the check",
+    "axlesAtStep": "Axles after step {{rank}}",
+    "onBoard": "Load on board",
+    "centre": "Centre of gravity",
+    "centreAt": "{{x}} from the headboard, {{y}} from the left wall, {{z}} high",
+    "duringLoading": "While loading, these figures are for information. The check judges the full load and the load left after each stop."
   },
   "view": {
     "side": "Side view",
@@ -162,7 +167,8 @@
     "selectedCut": "The selected item lies behind the cut.",
     "showAll": "Show all",
     "failed": "The 3D view has stopped. The drawing shows the same plan.",
-    "retry": "Try the 3D view again"
+    "retry": "Try the 3D view again",
+    "centre": "Centre of gravity"
   },
   "panel": {
     "hideList": "Hide the load list",
@@ -792,5 +798,38 @@
     "notice": "Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing.",
     "followShort": "Follow camera",
     "size": "{{size}} · {{mass}}"
+  },
+  "colours": {
+    "mode": "Colours",
+    "capacityRefused": "Load versus capacity is shown only for plans that passed the check.",
+    "capacityNote": "Load on each item with the full load, dynamic factor included, against what it may carry.",
+    "unitsOne": "{{count}} item",
+    "unitsMany": "{{count}} items",
+    "modes": {
+      "packaging": "Packaging",
+      "stop": "By stop",
+      "type": "By type of goods",
+      "fragility": "By fragility",
+      "capacity": "Load versus capacity"
+    },
+    "stop": {
+      "none": "No stop",
+      "number": "Stop {{number}}"
+    },
+    "type": {
+      "box": "Boxes and cartons",
+      "crate": "Crates",
+      "pallet": "Pallets",
+      "round": "Rolls, drums and cylinders",
+      "bag": "Bags",
+      "other": "Machines, IBCs, roll cages, long goods"
+    },
+    "capacity": {
+      "light": "Up to 50 % of its limit",
+      "medium": "50 to 80 % of its limit",
+      "heavy": "80 to 100 % of its limit",
+      "over": "Above its limit",
+      "unknown": "Limit unknown"
+    }
   }
 }

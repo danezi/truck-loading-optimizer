@@ -19,6 +19,18 @@ Pour chaque étape, le panneau de détails indique :
 
 Le mouvement n'est qu'une illustration : seule la position finale fait partie du plan.
 
+## Charges par essieu, centre de gravité et couleurs
+
+Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le
+centre de gravité après l’étape en cours. Dans la vue 3D, une boule sombre marque le centre de
+gravité, avec une ligne jusqu’au plancher. Pendant le chargement, ces valeurs sont données à titre
+d’information : le contrôle juge le chargement complet et la charge restante après chaque arrêt.
+
+Sous **Affichage → Couleurs**, vous pouvez colorer les marchandises par arrêt, par type de
+marchandise, par fragilité ou selon la charge par rapport à la capacité : ce que chaque colis porte
+avec le chargement complet, par rapport à ce qu’il peut porter. Une légende explique chaque couleur
+par une icône et un texte.
+
 ## Ce que TLO fera pour vous
 
 - **Planificateurs :** calculer un plan sûr et conforme pour un véhicule et une liste d'envois,

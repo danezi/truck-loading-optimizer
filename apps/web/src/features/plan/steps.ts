@@ -11,6 +11,25 @@ import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
 type Violation = components["schemas"]["Violation"];
 type StepHint = components["schemas"]["StepHintOut"];
 type Fragility = components["schemas"]["Fragility"];
+type AxleFigure = components["schemas"]["AxleFigure"];
+
+/** The load on board once a step's unit is in, as the server computed it (SI-05, ADR-0041). */
+export interface StepLoad {
+  /** Total mass on board (kg). */
+  massKg: number;
+  /** Centre of gravity of the load on board, in the cargo frame (cm). */
+  centreOfGravityCm: [number, number, number];
+  /** Load on every support against its limit; empty without axle data. */
+  axles: AxleFigure[];
+}
+
+/** The load on a unit against what it may carry, with the full load (SI-04, EM-03). */
+export interface Capacity {
+  /** Load on top times the vertical dynamic factor (N). */
+  loadN: number;
+  /** The lowest limit that applies (N); 0 for "nothing on top"; `null` when unknown. */
+  limitN: number | null;
+}
 
 /** How a unit stands (SI-03): which of its own sides points up. */
 export type Pose = "upright" | "upside_down" | "on_end" | "lying";
@@ -72,6 +91,10 @@ export interface LoadingStep {
   findings: Violation[];
   /** What its article asks. */
   handling: Handling;
+  /** The load on board once it is in (SI-05). */
+  load: StepLoad;
+  /** The load on it against its limit, or `null` when the server could not judge it. */
+  capacity: Capacity | null;
 }
 
 /** The steps of a plan and what holds for all of them. */
@@ -174,6 +197,19 @@ export function simulationOf(view: PlanView): Simulation | null {
         fragility: article.contents.fragility ?? null,
         unNumber: article.dangerous_goods?.un_number ?? null,
       },
+      load: {
+        massKg: step.load.mass_kg,
+        centreOfGravityCm: [
+          step.load.centre_of_gravity.x_cm,
+          step.load.centre_of_gravity.y_cm,
+          step.load.centre_of_gravity.z_cm,
+        ],
+        axles: step.load.axles,
+      },
+      capacity:
+        step.capacity === null
+          ? null
+          : { loadN: step.capacity.load_n, limitN: step.capacity.limit_n ?? null },
     };
   });
   const seen = new Set<string>();

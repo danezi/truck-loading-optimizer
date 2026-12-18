@@ -156,6 +156,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Plan screens | Reading model, load list, details, drawings | `src/features/plan/` |
 | 3D scene | react-three-fiber, loaded when a plan is opened (ADR-0039) | `src/features/plan/scene/` |
 | Loading steps | Playback reducer, keys, instruction card from the server's `instructions` (ADR-0040) | `src/features/plan/playback.ts`, `steps.ts`, `StepPlayer.tsx` |
+| Overlays and colour modes | Axle loads and centre of gravity per step, colour modes with legends (ADR-0041) | `src/features/plan/colour-modes.ts`, `ColourLegend.tsx`, `scene/CentreOfGravity.tsx` |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
@@ -186,6 +187,11 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   Never work it out in the browser. A new key for the playback goes into `keyAction`, which leaves
   keys to fields, dialogs and controls that use them. The motion must end exactly at the plan's
   position (`arrivalShift`).
+- **Add a colour mode:** add it to `COLOUR_MODES` in `colour-modes.ts` with a class for every unit.
+  Each class needs a colour token, an icon and a text in every language. A mode that shows a
+  physical figure takes it from the plan answer (`load`, `capacity` of a step, from
+  `tlo_validator.axles.loading_progress` and `tlo_validator.loads.load_capacities`), never from the
+  browser (ADR-0041).
 - **Add a form:** keep the text the user types (`NumberValue` for numbers) and let a Zod schema turn it
   into cm and kg when the form is sent (`src/lib/fields.ts`). Error messages are codes under
   `form.error`. Carry along what the form does not show. Use `useUnsavedGuard`, so that nobody leaves

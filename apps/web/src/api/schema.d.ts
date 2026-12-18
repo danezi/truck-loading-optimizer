@@ -2774,8 +2774,7 @@ export interface components {
      *
      *     Attributes:
      *         mass_kg: Total high mass of the units loaded so far (kg).
-     *         centre_of_gravity_cm: Their centre of gravity with high masses, ``(x, y, z)`` in the
-     *             cargo frame (cm).
+     *         centre_of_gravity: Their centre of gravity with high masses, in the cargo frame (cm).
      *         axles: The highest load on every support against its limit, as the validator's axle
      *             check judges it; empty without axle data or rule set. A load above its limit while
      *             loading is information: only the full load is a plan finding.
@@ -2783,8 +2782,7 @@ export interface components {
     StepLoadOut: {
       /** Axles */
       axles: components["schemas"]["AxleFigure"][];
-      /** Centre Of Gravity Cm */
-      centre_of_gravity_cm: [number, number, number];
+      centre_of_gravity: components["schemas"]["Point3"];
       /** Mass Kg */
       mass_kg: number;
     };

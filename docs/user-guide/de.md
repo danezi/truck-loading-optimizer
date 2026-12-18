@@ -21,6 +21,17 @@ Zu jedem Schritt steht im Detailbereich:
 
 Die Bewegung ist nur eine Veranschaulichung: Zum Plan gehört nur die Endlage.
 
+## Achslasten, Schwerpunkt und Farben
+
+Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord und den Schwerpunkt
+nach dem aktuellen Schritt. In der 3D-Ansicht markiert eine dunkle Kugel den Schwerpunkt, mit einer
+Linie bis zum Boden. Während des Beladens dienen diese Werte zur Information: Die Prüfung bewertet
+die volle Ladung und die Ladung nach jedem Stopp.
+
+Unter **Anzeige → Farben** färben Sie die Waren nach Stopp, nach Warenart, nach Zerbrechlichkeit
+oder nach Last gegenüber Tragfähigkeit: wie viel jedes Packstück bei voller Ladung trägt, gegenüber
+dem, was es tragen darf. Eine Legende erklärt jede Farbe mit einem Symbol und einem Text.
+
 ## Was TLO für Sie tun wird
 
 - **Disponenten:** einen sicheren und rechtskonformen Plan für ein Fahrzeug und eine Liste von

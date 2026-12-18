@@ -97,7 +97,7 @@ function PlanScreen({ planId }: { planId: string }) {
               playing={state.playing}
               className="shadow-none"
             />
-            <PlanDetails view={view} line={line} hint={false} />
+            <PlanDetails view={view} line={line} hint={false} step={step} />
           </div>
         ) : (
           <PlanDetails view={view} line={line} />

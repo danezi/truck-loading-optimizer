@@ -136,6 +136,7 @@ nav:
       - adr/0038-sign-in-and-forms.md
       - adr/0039-3d-scene.md
       - adr/0040-step-by-step-simulation.md
+      - adr/0041-live-overlays-and-colour-modes.md
   - Design:
       - design/index.md
   - Development:

@@ -118,7 +118,12 @@
     "tractor": "Tracteur : {{label}}",
     "findings": "Constats",
     "noFindings": "Le contrôle n'a rien relevé.",
-    "more": "Détails du contrôle"
+    "more": "Détails du contrôle",
+    "axlesAtStep": "Essieux après l’étape {{rank}}",
+    "onBoard": "Charge à bord",
+    "centre": "Centre de gravité",
+    "centreAt": "{{x}} de la face avant, {{y}} de la paroi gauche, {{z}} de haut",
+    "duringLoading": "Pendant le chargement, ces valeurs sont données à titre d’information. Le contrôle juge le chargement complet et la charge restante après chaque arrêt."
   },
   "view": {
     "side": "Vue de côté",
@@ -162,7 +167,8 @@
     "selectedCut": "L’article sélectionné se trouve derrière la coupe.",
     "showAll": "Tout afficher",
     "failed": "La vue 3D s’est arrêtée. Le dessin montre le même plan.",
-    "retry": "Réessayer la vue 3D"
+    "retry": "Réessayer la vue 3D",
+    "centre": "Centre de gravité"
   },
   "panel": {
     "hideList": "Masquer la liste de chargement",
@@ -792,5 +798,38 @@
     "notice": "Aide à la décision uniquement : une personne formée doit vérifier et approuver ce plan de chargement et l'arrimage avant le chargement. Ce n'est pas une certification de l'arrimage.",
     "followShort": "Caméra suit",
     "size": "{{size}} · {{mass}}"
+  },
+  "colours": {
+    "mode": "Couleurs",
+    "capacityRefused": "La charge par rapport à la capacité n’est affichée que pour les plans qui ont passé le contrôle.",
+    "capacityNote": "Charge sur chaque colis avec le chargement complet, facteur dynamique compris, par rapport à ce qu’il peut porter.",
+    "unitsOne": "{{count}} colis",
+    "unitsMany": "{{count}} colis",
+    "modes": {
+      "packaging": "Emballage",
+      "stop": "Par arrêt",
+      "type": "Par type de marchandise",
+      "fragility": "Par fragilité",
+      "capacity": "Charge par rapport à la capacité"
+    },
+    "stop": {
+      "none": "Sans arrêt",
+      "number": "Arrêt {{number}}"
+    },
+    "type": {
+      "box": "Boîtes et cartons",
+      "crate": "Caisses en bois",
+      "pallet": "Palettes",
+      "round": "Rouleaux, fûts et cylindres",
+      "bag": "Sacs",
+      "other": "Machines, GRV, rolls, charges longues"
+    },
+    "capacity": {
+      "light": "Jusqu’à 50 % de sa limite",
+      "medium": "De 50 à 80 % de sa limite",
+      "heavy": "De 80 à 100 % de sa limite",
+      "over": "Au-delà de sa limite",
+      "unknown": "Limite inconnue"
+    }
   }
 }
