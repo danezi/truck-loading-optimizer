@@ -5,6 +5,7 @@ import { ToneMappingMode } from "postprocessing";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NeutralToneMapping, Object3D, Plane, Vector3, VSMShadowMap } from "three";
 
+import type { Volume } from "../fill";
 import type { PlacedBox, Vector } from "../model";
 import { FIELD_OF_VIEW, placeFor, type SceneView } from "./camera";
 import { CentreOfGravity } from "./CentreOfGravity";
@@ -13,6 +14,7 @@ import type { Light, Palette, SceneToken } from "./palette";
 import { FRAMES_MEASURED, nextQuality, type Quality } from "./quality";
 import { poolTexture, spotTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
+import { Volumes } from "./Volumes";
 import { VehicleModel, type WallMode } from "./VehicleModel";
 import { boundsOf, type VehicleParts } from "./vehicle-parts";
 
@@ -59,6 +61,8 @@ export interface SceneContentProps {
   tints?: ReadonlyMap<string, SceneToken> | null;
   /** Whether the stop numbers are drawn on the goods. */
   stopLabels?: boolean;
+  /** Free spaces and places for one more item, or `null` (CF-04, RP-01). */
+  volumes?: readonly Volume[] | null;
 }
 
 /**
@@ -72,6 +76,7 @@ export function SceneContent(props: SceneContentProps) {
   const { drawing, boxes, onSelect, walls, sectionCm, palette } = props;
   const { stepIndex = null, entering = false, motionMs = 0, sliceFromCm = null } = props;
   const { centre = null, tints = null, stopLabels = true, highlight = null, dimmed = null } = props;
+  const { volumes = null } = props;
   // The same planes for all sections: moving them changes no material, so nothing is compiled
   // again. The x axis is the same in both frames.
   const [end] = useState(() => new Plane(TO_FRONT, 0));
@@ -108,6 +113,9 @@ export function SceneContent(props: SceneContentProps) {
         {...{ tints, stopLabels }}
       />
       {centre !== null && <CentreOfGravity at={centre} palette={palette} />}
+      {volumes !== null && volumes.length > 0 && (
+        <Volumes volumes={volumes} palette={palette} cut={cut} />
+      )}
     </group>
   );
 }

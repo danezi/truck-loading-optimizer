@@ -36,6 +36,7 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 | POST | `/v1/plans` | Compute a plan |
 | GET | `/v1/plans/{plan_id}` | Read a plan |
 | GET | `/v1/plans/{plan_id}/document.pdf` | Print a plan as PDF |
+| GET | `/v1/plans/{plan_id}/free-spaces` | List the free spaces of a plan |
 | POST | `/v1/plans/{plan_id}/items` | Load one more item at a suggested position |
 | POST | `/v1/plans/{plan_id}/minimal-changes` | Propose small changes that make room for an item |
 | POST | `/v1/plans/{plan_id}/recompute` | Recompute a plan after its load list changed |

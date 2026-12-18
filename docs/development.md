@@ -158,6 +158,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Loading steps | Playback reducer, keys, instruction card from the server's `instructions` (ADR-0040) | `src/features/plan/playback.ts`, `steps.ts`, `StepPlayer.tsx` |
 | Overlays and colour modes | Axle loads and centre of gravity per step, colour modes with legends (ADR-0041) | `src/features/plan/colour-modes.ts`, `ColourLegend.tsx`, `scene/CentreOfGravity.tsx` |
 | Control view | Unit list with filters, unit card, selection marks, slice, what is left (ADR-0042) | `src/features/plan/control.ts`, `UnitList.tsx`, `PlanDetails.tsx` |
+| Free space | Ranked free spaces, gaps to fill, one more item at a checked place (ADR-0043) | `src/features/plan/fill.ts`, `FreeSpacePanel.tsx`, `scene/Volumes.tsx` |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
@@ -198,6 +199,10 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   picture fades what the filters leave out through `marksOf`; never hide a unit silently. A
   figure of the card (supports, neighbours, loads) comes from the plan answer, never from the
   browser (ADR-0042).
+- **Change the fill fixtures:** `tools/web/plan_fixture.py` writes `plan.json` and `fill.json`
+  (free spaces, checked places, the plan with one more piece) with the real engine and validator;
+  run it, then format the fixtures. `services/api/tests/test_figures.py` fails when they are out
+  of date. Never edit a fixture by hand (ADR-0043).
 - **Add a form:** keep the text the user types (`NumberValue` for numbers) and let a Zod schema turn it
   into cm and kg when the form is sent (`src/lib/fields.ts`). Error messages are codes under
   `form.error`. Carry along what the form does not show. Use `useUnsavedGuard`, so that nobody leaves

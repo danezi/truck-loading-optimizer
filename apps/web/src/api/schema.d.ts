@@ -464,6 +464,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/plans/{plan_id}/free-spaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the free spaces of a plan
+     * @description The usable free spaces, ranked, with the load each may take (CF-04, CF-05, ADR-0043).
+     *
+     *     The plan is checked again first, as on every read; the validator confirms every space. The
+     *     admissible loads are the optimizer's estimate: an item placed into a space is checked in
+     *     full (``POST /plans/{plan_id}/items``).
+     */
+    get: operations["read_free_spaces_v1_plans__plan_id__free_spaces_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/plans/{plan_id}/items": {
     parameters: {
       query?: never;
@@ -475,7 +499,10 @@ export interface paths {
     put?: never;
     /**
      * Load one more item at a suggested position
-     * @description A new plan with the item at the suggestion of ``rank``, every other unit unchanged.
+     * @description A new plan with the item at the suggestion of ``rank``, every other unit unchanged (RP-01).
+     *
+     *     The engine's result is checked here: if any loaded unit moved or the item is not where it
+     *     was suggested, nothing is stored (409). A plan the validator refuses is stored as refused.
      */
     post: operations["add_v1_plans__plan_id__items_post"];
     delete?: never;
@@ -962,6 +989,24 @@ export interface components {
     Box: {
       origin: components["schemas"]["Point3"];
       size: components["schemas"]["Dimensions"];
+    };
+    /**
+     * BoxOut
+     * @description An axis-aligned box: its minimum corner and its size (cm).
+     */
+    BoxOut: {
+      /** Height Cm */
+      height_cm: number;
+      /** Length Cm */
+      length_cm: number;
+      /** Width Cm */
+      width_cm: number;
+      /** X Cm */
+      x_cm: number;
+      /** Y Cm */
+      y_cm: number;
+      /** Z Cm */
+      z_cm: number;
     };
     /**
      * BoxShape
@@ -1672,6 +1717,56 @@ export interface components {
      * @enum {string}
      */
     Fragility: "none" | "low" | "medium" | "high";
+    /**
+     * FreeSpaceOut
+     * @description One usable free space (CF-04), in rank order (CF-05).
+     *
+     *     Attributes:
+     *         rank: 1-based rank: fewest passes from an opening first, then the largest volume.
+     *         box: The empty box (cm); maximal boxes overlap one another.
+     *         hops: Free spaces an item passes from an opening (0: it touches an opening).
+     *         floor: ``floor`` or ``on_top`` (of units).
+     *         supported_fraction: Share of its base resting on the floor or on top faces that may
+     *             carry a load.
+     *         admissible_load_kg: The optimizer's estimate of the largest mass an item may have in
+     *             ``load_area`` (kg, rounded down); 0 when nothing may go there. Not re-derived by the
+     *             validator: an item placed there is checked in full.
+     *         load_area: Where that load may go, or ``None`` when it is 0.
+     */
+    FreeSpaceOut: {
+      /** Admissible Load Kg */
+      admissible_load_kg: number;
+      box: components["schemas"]["BoxOut"];
+      floor: components["schemas"]["SpaceFloor"];
+      /** Hops */
+      hops: number;
+      load_area: components["schemas"]["BoxOut"] | null;
+      /** Rank */
+      rank: number;
+      /** Supported Fraction */
+      supported_fraction: number;
+    };
+    /**
+     * FreeSpacesOut
+     * @description The usable free spaces of a plan, confirmed by the validator (CF-04, CF-05).
+     *
+     *     Attributes:
+     *         spaces: At most :data:`MAX_SPACES` usable spaces, best ranked first.
+     *         total: How many usable spaces there are in all.
+     *         loads_checked: Whether the admissible loads could be estimated (axle data known);
+     *             when false every load is 0 and must be read as unknown.
+     *         min_usable_cm: Smallest usable size along each axis (cm).
+     */
+    FreeSpacesOut: {
+      /** Loads Checked */
+      loads_checked: boolean;
+      /** Min Usable Cm */
+      min_usable_cm: number;
+      /** Spaces */
+      spaces: components["schemas"]["FreeSpaceOut"][];
+      /** Total */
+      total: number;
+    };
     /**
      * HandlingOverrides
      * @description Article-level changes to the category defaults (MA-02): ``None`` keeps the default.
@@ -2783,6 +2878,12 @@ export interface components {
       /** Name */
       name: string;
     };
+    /**
+     * SpaceFloor
+     * @description What the bottom of a free space is.
+     * @enum {string}
+     */
+    SpaceFloor: "floor" | "on_top";
     /**
      * Stacking
      * @description Stacking limits declared by the shipper (MA-05).
@@ -6387,6 +6488,136 @@ export interface operations {
       };
     };
   };
+  read_free_spaces_v1_plans__plan_id__free_spaces_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plan_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FreeSpacesOut"];
+        };
+      };
+      /** @description Still computing: poll the job */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobOut"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Refused plan, or spaces not confirmed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   add_v1_plans__plan_id__items_post: {
     parameters: {
       query?: never;
@@ -6445,6 +6676,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No position of this rank, or the place is no longer free (something would move) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorBody"];
         };
       };
       /** @description The request body is too large */

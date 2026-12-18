@@ -40,7 +40,7 @@ function row(rank: number) {
   return found;
 }
 
-describe("[CF-01] [CF-02] every unit of the finished load", () => {
+describe("[CF-01, CF-02] every unit of the finished load", () => {
   it("lists every placed unit in loading order with what the server says about it", () => {
     expect(ROWS.map((entry) => entry.rank)).toEqual(STEPS.map((step) => step.rank));
     for (const step of STEPS) {
@@ -127,7 +127,7 @@ describe("[CF-03] filters", () => {
   });
 });
 
-describe("[CF-02] [CF-03] what the picture marks", () => {
+describe("[CF-02, CF-03] what the picture marks", () => {
   it("outlines a selected unit, thinly what carries it, and fades the rest", () => {
     const top = ROWS.find((entry) => (entry.support ?? []).length > 1);
     if (top === undefined) {
@@ -192,7 +192,7 @@ async function open(plan = PLAN) {
 const unitList = () => screen.getByRole("list", { name: "By unit" });
 const picture = () => screen.getByRole("img", { name: /^3D view of/ });
 
-describe("[CF-01] [CF-02] [CF-03] [CF-06] the control view", () => {
+describe("[CF-01, CF-02, CF-03, CF-06] the control view", () => {
   beforeEach(() => {
     shown.props = undefined;
     wideScreen();

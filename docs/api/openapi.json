@@ -463,6 +463,45 @@
         "title": "Box",
         "type": "object"
       },
+      "BoxOut": {
+        "description": "An axis-aligned box: its minimum corner and its size (cm).",
+        "properties": {
+          "height_cm": {
+            "title": "Height Cm",
+            "type": "number"
+          },
+          "length_cm": {
+            "title": "Length Cm",
+            "type": "number"
+          },
+          "width_cm": {
+            "title": "Width Cm",
+            "type": "number"
+          },
+          "x_cm": {
+            "title": "X Cm",
+            "type": "number"
+          },
+          "y_cm": {
+            "title": "Y Cm",
+            "type": "number"
+          },
+          "z_cm": {
+            "title": "Z Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_cm",
+          "y_cm",
+          "z_cm",
+          "length_cm",
+          "width_cm",
+          "height_cm"
+        ],
+        "title": "BoxOut",
+        "type": "object"
+      },
       "BoxShape": {
         "additionalProperties": false,
         "description": "A rectangular box: carton, package, crate, plastic container, furniture (bounding box).",
@@ -2068,6 +2107,86 @@
         ],
         "title": "Fragility",
         "type": "string"
+      },
+      "FreeSpaceOut": {
+        "description": "One usable free space (CF-04), in rank order (CF-05).\n\nAttributes:\n    rank: 1-based rank: fewest passes from an opening first, then the largest volume.\n    box: The empty box (cm); maximal boxes overlap one another.\n    hops: Free spaces an item passes from an opening (0: it touches an opening).\n    floor: ``floor`` or ``on_top`` (of units).\n    supported_fraction: Share of its base resting on the floor or on top faces that may\n        carry a load.\n    admissible_load_kg: The optimizer's estimate of the largest mass an item may have in\n        ``load_area`` (kg, rounded down); 0 when nothing may go there. Not re-derived by the\n        validator: an item placed there is checked in full.\n    load_area: Where that load may go, or ``None`` when it is 0.",
+        "properties": {
+          "admissible_load_kg": {
+            "title": "Admissible Load Kg",
+            "type": "number"
+          },
+          "box": {
+            "$ref": "#/components/schemas/BoxOut"
+          },
+          "floor": {
+            "$ref": "#/components/schemas/SpaceFloor"
+          },
+          "hops": {
+            "title": "Hops",
+            "type": "integer"
+          },
+          "load_area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "supported_fraction": {
+            "title": "Supported Fraction",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "box",
+          "hops",
+          "floor",
+          "supported_fraction",
+          "admissible_load_kg",
+          "load_area"
+        ],
+        "title": "FreeSpaceOut",
+        "type": "object"
+      },
+      "FreeSpacesOut": {
+        "description": "The usable free spaces of a plan, confirmed by the validator (CF-04, CF-05).\n\nAttributes:\n    spaces: At most :data:`MAX_SPACES` usable spaces, best ranked first.\n    total: How many usable spaces there are in all.\n    loads_checked: Whether the admissible loads could be estimated (axle data known);\n        when false every load is 0 and must be read as unknown.\n    min_usable_cm: Smallest usable size along each axis (cm).",
+        "properties": {
+          "loads_checked": {
+            "title": "Loads Checked",
+            "type": "boolean"
+          },
+          "min_usable_cm": {
+            "title": "Min Usable Cm",
+            "type": "number"
+          },
+          "spaces": {
+            "items": {
+              "$ref": "#/components/schemas/FreeSpaceOut"
+            },
+            "title": "Spaces",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "spaces",
+          "total",
+          "loads_checked",
+          "min_usable_cm"
+        ],
+        "title": "FreeSpacesOut",
+        "type": "object"
       },
       "HandlingOverrides": {
         "additionalProperties": false,
@@ -4325,6 +4444,15 @@
         ],
         "title": "SiteOut",
         "type": "object"
+      },
+      "SpaceFloor": {
+        "description": "What the bottom of a free space is.",
+        "enum": [
+          "floor",
+          "on_top"
+        ],
+        "title": "SpaceFloor",
+        "type": "string"
       },
       "Stacking": {
         "additionalProperties": false,
@@ -9324,9 +9452,168 @@
         ]
       }
     },
+    "/v1/plans/{plan_id}/free-spaces": {
+      "get": {
+        "description": "The usable free spaces, ranked, with the load each may take (CF-04, CF-05, ADR-0043).\n\nThe plan is checked again first, as on every read; the validator confirms every space. The\nadmissible loads are the optimizer's estimate: an item placed into a space is checked in\nfull (``POST /plans/{plan_id}/items``).",
+        "operationId": "read_free_spaces_v1_plans__plan_id__free_spaces_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeSpacesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused plan, or spaces not confirmed"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the free spaces of a plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/v1/plans/{plan_id}/items": {
       "post": {
-        "description": "A new plan with the item at the suggestion of ``rank``, every other unit unchanged.",
+        "description": "A new plan with the item at the suggestion of ``rank``, every other unit unchanged (RP-01).\n\nThe engine's result is checked here: if any loaded unit moved or the item is not where it\nwas suggested, nothing is stored (409). A plan the validator refuses is stored as refused.",
         "operationId": "add_v1_plans__plan_id__items_post",
         "parameters": [
           {
@@ -9400,6 +9687,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No position of this rank, or the place is no longer free (something would move)"
           },
           "413": {
             "content": {

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { components } from "../../../api/schema";
 import { usePreferences } from "../../../app/context";
 import { useMediaQuery } from "../../../app/media";
+import type { Volume } from "../fill";
 import type { PlacedBox, Vector } from "../model";
 import type { Highlight } from "./LoadModel";
 import { lightFor, readPalette, type SceneToken } from "./palette";
@@ -50,6 +51,8 @@ export interface PlanSceneProps {
   tints: ReadonlyMap<string, SceneToken> | null;
   /** Whether the stop numbers are drawn on the goods. */
   stopLabels: boolean;
+  /** Free spaces and places for one more item, or `null` (CF-04, RP-01). */
+  volumes: readonly Volume[] | null;
 }
 
 /**

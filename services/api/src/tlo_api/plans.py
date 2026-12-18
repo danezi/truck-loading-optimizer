@@ -46,7 +46,7 @@ from tlo_engine.rental import Candidate, RentalOption
 
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.principal import Principal, Role
-from tlo_api.control import FinalIndicatorsOut, final_indicators
+from tlo_api.control import FinalIndicatorsOut, FreeSpacesOut, final_indicators, free_spaces
 from tlo_api.db.repository import NotFoundError, PlanRecord, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
 from tlo_api.documents.content import NotDocumentableError, plan_document
@@ -410,7 +410,8 @@ def _store(engine: Engine, principal: Principal, checked: Checked,
                    indicators=final_indicators(checked))  # fmt: skip
 
 
-def _suggestion(s: Suggestion) -> SuggestionOut:
+def suggestion_out(s: Suggestion) -> SuggestionOut:
+    """The answer form of an engine suggestion (also used by the web fixture tool)."""
     x, y, z = s.position
     return SuggestionOut(rank=s.rank, x_cm=x, y_cm=y, z_cm=z, rotation=s.rotation,
                          size_cm=s.size, hops=s.hops)  # fmt: skip
@@ -526,6 +527,34 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
                        validation=list(checked.findings),
                        instructions=loading_instructions(checked),
                        indicators=final_indicators(checked))  # fmt: skip
+
+    return await _answer(request, principal, work)
+
+
+@router.get("/plans/{plan_id}/free-spaces", tags=["plans"], response_model=FreeSpacesOut,
+            summary="List the free spaces of a plan",
+            responses={202: {"model": JobOut, **_JOB},
+                       409: {"model": ErrorBody,
+                             "description": "Refused plan, or spaces not confirmed"}})  # fmt: skip
+async def read_free_spaces(plan_id: uuid.UUID, request: Request, principal: Reader) -> Any:
+    """The usable free spaces, ranked, with the load each may take (CF-04, CF-05, ADR-0043).
+
+    The plan is checked again first, as on every read; the validator confirms every space. The
+    admissible loads are the optimizer's estimate: an item placed into a space is checked in
+    full (``POST /plans/{plan_id}/items``).
+    """
+    engine = _engine(request)
+
+    def work() -> FreeSpacesOut:
+        with _repository(engine, principal) as repo:
+            record = _plan(repo, principal, plan_id, write=False)
+        checked = check(record.plan, rules_for(rules_of(record.plan)))
+        if checked.status is PlanStatus.REFUSED or checked.status.value != record.status:
+            raise ApiError(409, "conflict", "a refused or changed plan has no free spaces to use")
+        found = free_spaces(checked)
+        if found is None:
+            raise ApiError(409, "conflict", "the free spaces could not be confirmed")
+        return found
 
     return await _answer(request, principal, work)
 
@@ -647,7 +676,7 @@ def _holds(plan: LoadPlan, added: LoadPlan, found: Suggestion) -> bool:
     )
 
 
-def _validated(planner: Planner, plan: LoadPlan, item: LoadLine | str, found: Suggestion,
+def validated_with(planner: Planner, plan: LoadPlan, item: LoadLine | str, found: Suggestion,
                rules_names: tuple[str, ...]) -> Checked | None:  # fmt: skip
     """The plan with the item at ``found``, if the engine and then the validator accept it.
 
@@ -682,8 +711,8 @@ async def suggestions(plan_id: uuid.UUID, body: SuggestionsRequest, request: Req
             raise _engine_refused(error) from None
         if isinstance(found, UnplacedUnit):
             return SuggestionsOut(suggestions=[], reason=found.reason.value, refused=0)
-        kept = [s for s in found if _validated(planner, record.plan, item, s, names)]
-        return SuggestionsOut(suggestions=[_suggestion(s) for s in kept], reason=None,
+        kept = [s for s in found if validated_with(planner, record.plan, item, s, names)]
+        return SuggestionsOut(suggestions=[suggestion_out(s) for s in kept], reason=None,
                               refused=len(found) - len(kept))  # fmt: skip
 
     return await _answer(request, principal, work)
@@ -691,9 +720,16 @@ async def suggestions(plan_id: uuid.UUID, body: SuggestionsRequest, request: Req
 
 @router.post("/plans/{plan_id}/items", tags=["plans"], status_code=201, response_model=PlanOut,
              summary="Load one more item at a suggested position",
-             responses={202: {"model": JobOut, **_JOB}})  # fmt: skip
+             responses={202: {"model": JobOut, **_JOB},
+                        409: {"model": ErrorBody,
+                              "description": "No position of this rank, or the place is no "
+                                             "longer free (something would move)"}})  # fmt: skip
 async def add(plan_id: uuid.UUID, body: AddRequest, request: Request, principal: Writer) -> Any:
-    """A new plan with the item at the suggestion of ``rank``, every other unit unchanged."""
+    """A new plan with the item at the suggestion of ``rank``, every other unit unchanged (RP-01).
+
+    The engine's result is checked here: if any loaded unit moved or the item is not where it
+    was suggested, nothing is stored (409). A plan the validator refuses is stored as refused.
+    """
     engine, planner = _engine(request), _planner(request)
     record = await run_in_threadpool(_load_plan, engine, principal, plan_id)
     names, item = rules_of(record.plan), body.item.item()
@@ -707,6 +743,10 @@ async def add(plan_id: uuid.UUID, body: AddRequest, request: Request, principal:
             plan = planner.add(record.plan, item, found[body.rank - 1], rules)
         except ValueError as error:
             raise _engine_refused(error) from None
+        # RP-01: nothing loaded may move and the item must sit where it was suggested; the
+        # engine port is not trusted (ADR-0030), so this is checked here, not assumed.
+        if not _holds(record.plan, plan, found[body.rank - 1]):
+            raise ApiError(409, "conflict", "the place is no longer free: find places again")
         checked = check(with_rule_sets(plan, names), rules)
         return _store(engine, principal, checked, record.vehicle_id, None)
 
@@ -738,11 +778,11 @@ async def fits(plan_id: uuid.UUID, body: WhatFitsRequest, request: Request,
             if answer.suggestion is None:
                 reason = answer.reason.value if answer.reason is not None else None
                 out.append(FitOut(item=answer.item, suggestion=None, reason=reason))
-            elif _validated(planner, record.plan, item, answer.suggestion, names) is None:
+            elif validated_with(planner, record.plan, item, answer.suggestion, names) is None:
                 out.append(FitOut(item=answer.item, suggestion=None,
                                   reason="refused_by_validator"))  # fmt: skip
             else:
-                out.append(FitOut(item=answer.item, suggestion=_suggestion(answer.suggestion),
+                out.append(FitOut(item=answer.item, suggestion=suggestion_out(answer.suggestion),
                                   reason=None))  # fmt: skip
         return out
 

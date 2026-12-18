@@ -54,6 +54,30 @@ the voids that cannot be used: too small, or out of reach from an opening. The r
 is an upper bound: filling one space can block another. The remaining weight is the payload left;
 axle loads and what the goods below may carry limit where it can go, so plan any added item again.
 
+## Use the free space
+
+The tab **Free space** in the load list shows the usable free spaces of a finished load, ranked:
+first those reached directly from an opening, then by size. Each gives its size, whether it is
+on the floor or on top of the load, and how much an item in it may weigh. Spaces that may take
+no load are listed apart, as volume only. The weight is an estimate of the optimizer for an item
+resting on the whole marked area: on top of the load it often holds on part of the space only,
+and the text then gives the size of that area, which glows inside the space. Every item you add
+is checked against all rules of the plan; its load securing must still be checked by a trained
+person. The space you choose glows in the 3D view with its size; by default it is the first
+space that may take a load.
+
+**Gaps to secure** lists the voids the check wants secured, each with its step and the measure,
+for example a dunnage bag or wedges, bracing, a locking bar, a timber beam, chocks, direct
+lashing or moving units. Select a step to see its unit.
+
+Under **Add an item**, choose one more piece of an article on board or a piece the plan left
+out, then **Find places**. Every place offered has passed the check with the item. Choose one to
+see it as a ghost in the 3D view, then **Load it here**: the plan with the item is checked again
+and saved as a new plan, which opens with a link back to the first one. Nothing already loaded
+moves, and the first plan stays as it is. If the check refuses the plan with the item, nothing
+is loaded and the panel says so. Only
+planners can add items. To add a new article, change the load list.
+
 ## What TLO will do for you
 
 - **Planners:** compute a safe and legal plan for a vehicle and a list of shipments, with axle

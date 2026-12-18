@@ -55,10 +55,13 @@ EXCLUDED_PARTS = frozenset({"node_modules", ".venv", "fixtures", "dist", "build"
 
 ID_PATTERN = re.compile(r"^[A-Z]{2}-\d{2}$")
 _TS_TEST_FILE = re.compile(r"\.(test|spec)\.tsx?$")
+# A title starts with one or more bracketed lists: "[EM-03] ..." , "[EM-03, EM-04] ..." or
+# "[EM-03] [EM-04] ..."; every ID of every bracket counts.
 _TS_MARKER = re.compile(
-    r"\b(?:describe|it|test)(?:\.\w+)*(?:\([^()]*\))?\(\s*[`'\"]\[\s*"
-    r"([A-Z]{2}-\d{2}(?:\s*,\s*[A-Z]{2}-\d{2})*)\s*\]"
+    r"\b(?:describe|it|test)(?:\.\w+)*(?:\([^()]*\))?\(\s*[`'\"]"
+    r"((?:\[\s*[A-Z]{2}-\d{2}(?:\s*,\s*[A-Z]{2}-\d{2})*\s*\]\s*)+)"
 )
+_TS_ID = re.compile(r"[A-Z]{2}-\d{2}")
 
 
 class TraceabilityError(Exception):
@@ -193,7 +196,7 @@ def scan_typescript(source: str, path: str) -> list[Marker]:
             default=title_start,
         )
         name = source[title_start:title_end].strip() or "<suite>"
-        markers += [Marker(rid.strip(), path, line, name) for rid in match.group(1).split(",")]
+        markers += [Marker(rid, path, line, name) for rid in _TS_ID.findall(match.group(1))]
     return markers
 
 

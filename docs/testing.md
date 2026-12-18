@@ -175,6 +175,22 @@ The final control view (CF-01 to CF-03, CF-06) is tested like this:
   vehicle with the sample load (`tools/web/plan_fixture.py`). `e2e/visual.spec.ts` keeps a
   snapshot of the control view in both themes.
 
+The free-space view (CF-04, CF-05, RP-01, RP-04) is tested like this:
+
+- `services/api/tests/test_control.py` checks that the route answers the usable spaces of the
+  engine's report in rank order, and none for a refused plan or a report the validator does not
+  confirm; `test_plans.py` reads them through the API, as a reader and from another tenant, and
+  checks that an added item moves no loaded unit; an engine whose added plan moves a unit or
+  misplaces the item gets 409, with nothing stored.
+- `services/api/tests/test_figures.py` checks that `fill.json` is what the engine and the
+  validator answer, and that its new plan is valid with every earlier placement unchanged.
+- `fill.test.tsx` checks the gap list against the steps' void hints, the item choices, the
+  space list (spaces that may take a load first, the others as volume only) with its glowing
+  volume and load area, the place preview, the move to the new plan with its confirmation, and
+  a refused result that stays on the plan.
+- `e2e/fill.spec.ts` adds one more piece at a checked place in a real browser (acceptance of
+  P1.43); `e2e/visual.spec.ts` keeps a snapshot of the free-space view in both themes.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in

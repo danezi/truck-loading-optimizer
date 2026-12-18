@@ -60,6 +60,32 @@ Obergrenze: Wer einen Raum füllt, kann einen anderen versperren. Das Restgewich
 Nutzlast; Achslasten und das, was die Ware darunter tragen darf, begrenzen, wohin sie kann. Planen
 Sie jede zusätzliche Ware neu.
 
+## Den freien Raum nutzen
+
+Der Reiter **Freiraum** in der Ladeliste zeigt die nutzbaren Freiräume einer fertigen Ladung,
+geordnet: zuerst die, die direkt von einer Öffnung erreichbar sind, dann nach Größe. Jeder nennt
+seine Maße, ob er auf dem Boden oder auf der Ladung liegt und wie schwer eine Ware darin sein
+darf. Freiräume ohne zulässige Last stehen getrennt, als reines Volumen. Das Gewicht schätzt der
+Optimierer für eine Ware, die auf der ganzen markierten Fläche aufliegt: Auf der Ladung gilt es
+oft nur für einen Teil des Freiraums, dann nennt der Text die Größe dieser Fläche, die im
+Freiraum leuchtet. Jede Ware, die Sie hinzufügen, wird gegen alle Regeln des Plans geprüft; die
+Ladungssicherung muss weiterhin eine fachkundige Person prüfen. Der gewählte Freiraum leuchtet in
+der 3D-Ansicht mit seinen Maßen; zu Beginn ist es der erste, der eine Last tragen darf.
+
+**Lücken sichern** nennt die Lücken, die die Prüfung gesichert haben will, jede mit ihrem Schritt
+und der Maßnahme, zum Beispiel Staupolster oder Keile, Abstützung, Sperrstange, Holzbalken,
+Unterlegkeile, Direktzurren oder Umsetzen von Einheiten. Wählen Sie einen Schritt, um seine
+Einheit zu sehen.
+
+Unter **Ware hinzufügen** wählen Sie ein weiteres Stück eines geladenen Artikels oder ein Stück,
+das der Plan nicht geladen hat, dann **Ladeplätze suchen**. Jeder angebotene Ladeplatz hat die
+Prüfung mit der Ware bestanden. Wählen Sie einen, um ihn als blassen Quader in der 3D-Ansicht zu sehen, dann
+**Hier laden**: Der Plan mit der Ware wird erneut geprüft und als neuer Plan gespeichert, der sich
+mit einem Link zurück zum ersten öffnet. Nichts, was schon geladen ist, wird bewegt, und der erste
+Plan bleibt, wie er ist. Lehnt die Prüfung den Plan mit der Ware ab, wird nichts geladen, und der
+Bereich sagt es. Nur Planer können Ware
+hinzufügen. Einen neuen Artikel fügen Sie über die Ladeliste hinzu.
+
 ## Was TLO für Sie tun wird
 
 - **Disponenten:** einen sicheren und rechtskonformen Plan für ein Fahrzeug und eine Liste von

@@ -61,6 +61,34 @@ borne supérieure : remplir un espace peut en bloquer un autre. Le poids restant
 qui reste ; les charges par essieu et ce que les marchandises du dessous peuvent porter limitent où
 elle peut aller : planifiez de nouveau toute marchandise ajoutée.
 
+## Utiliser l’espace libre
+
+L’onglet **Espace libre** de la liste de chargement montre les espaces libres utilisables d’un
+chargement terminé, classés : d’abord ceux qu’on atteint directement depuis une ouverture, puis
+selon leur taille. Chacun indique ses dimensions, s’il est sur le plancher ou sur le chargement,
+et combien une marchandise peut y peser. Les espaces qui ne peuvent recevoir aucune charge sont
+listés à part, comme volume seulement. Le poids est une estimation de l’optimiseur pour une
+marchandise posée sur toute la zone marquée : sur le chargement, il ne vaut souvent que pour une
+partie de l’espace, et le texte donne alors la taille de cette zone, mise en évidence dans
+l’espace. Chaque marchandise ajoutée est contrôlée selon toutes les règles du plan ; son arrimage
+doit toujours être vérifié par une personne formée. L’espace choisi est mis en évidence dans la
+vue 3D avec ses dimensions ; au départ, c’est le premier espace qui peut porter une charge.
+
+**Vides à sécuriser** liste les vides que le contrôle demande de sécuriser, chacun avec son étape
+et la mesure, par exemple coussin de calage ou cales, étayage, barre de blocage, poutre en bois,
+cales de roue, arrimage direct ou déplacement d’unités. Sélectionnez une étape pour voir son
+unité.
+
+Sous **Ajouter une marchandise**, choisissez un exemplaire de plus d’un article chargé ou une pièce
+que le plan n’a pas chargée, puis **Chercher des emplacements**. Chaque emplacement proposé a passé
+le contrôle avec la marchandise. Choisissez-en un pour le voir en volume pâle dans la vue 3D, puis
+**Charger ici** : le plan avec la marchandise est contrôlé de nouveau et enregistré comme nouveau
+plan, qui s’ouvre avec un lien vers le premier. Rien de ce qui est déjà chargé ne bouge, et le
+premier plan reste tel quel. Si le contrôle refuse le plan avec la marchandise, rien n’est chargé
+et le panneau le dit. Seuls les
+planificateurs peuvent ajouter des marchandises. Pour un nouvel article, modifiez la liste de
+chargement.
+
 ## Ce que TLO fera pour vous
 
 - **Planificateurs :** calculer un plan sûr et conforme pour un véhicule et une liste d'envois,

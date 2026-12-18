@@ -40,6 +40,18 @@ def test_the_web_fixture_is_what_the_api_answers(stored: PlanOut) -> None:
     assert again.model_dump(mode="json") == written, UPDATE
 
 
+@pytest.mark.req("CF-04", "RP-01")
+def test_the_fill_fixture_is_what_the_api_answers_and_moves_nothing(stored: PlanOut) -> None:
+    written = json.loads(plan_fixture.FILL_OUTPUT.read_text(encoding="utf-8"))
+    assert plan_fixture.fill(stored.plan) == written, UPDATE
+    added = PlanOut.model_validate(written["added"])
+    assert added.status is PlanStatus.VALIDATED
+    before = {p.unit_id: p for p in stored.plan.placements}
+    after = {p.unit_id: p for p in added.plan.placements}
+    assert len(after) == len(before) + 1
+    assert all(after[unit] == placement for unit, placement in before.items())
+
+
 @pytest.mark.req("CF-06", "RE-02")
 def test_the_figures_of_a_plan(stored: PlanOut) -> None:
     figures = stored.figures

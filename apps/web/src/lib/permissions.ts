@@ -18,6 +18,9 @@ export const DATA_READERS: readonly Role[] = [
 /** May change vehicles and articles. */
 export const FLEET_WRITERS: readonly Role[] = ["data_manager", "admin"];
 
+/** May change plans, e.g. add an item (the API's `WRITE_ROLES` in `plans.py`). */
+export const PLAN_WRITERS: readonly Role[] = ["planner", "admin"];
+
 /** May change load lists. */
 export const LIST_WRITERS: readonly Role[] = ["planner", "data_manager", "admin"];
 

@@ -284,14 +284,17 @@ def test_a_faulty_engine_has_every_suggestion_refused(engines: tuple[Engine, Eng
     fits = faulty.post(f"/v1/plans/{plan['id']}/what-fits", headers=planner,
                        json={"items": [extra]}).json()  # fmt: skip
     assert fits == [{"item": "X1", "suggestion": None, "reason": "refused_by_validator"}]
+    # RP-01: an added unit away from its suggested place is never stored, even as refused.
     added = faulty.post(f"/v1/plans/{plan['id']}/items", headers=planner, json={"item": extra})
-    assert added.json()["status"] == "refused"
+    assert (added.status_code, added.json()["error"]["code"]) == (409, "conflict")
     # An engine whose result does not hold the suggested position: never shown as validated.
     unmoved = TestClient(create_app(Settings(env=Environment.TEST, login_rate_per_min=1000),
                                     engine=engines[1], planner=UnmovedPlanner()))  # fmt: skip
     found = unmoved.post(f"/v1/plans/{plan['id']}/suggestions", headers=planner,
                          json={"item": extra}).json()  # fmt: skip
     assert (found["suggestions"], found["refused"] > 0) == ([], True)
+    added = unmoved.post(f"/v1/plans/{plan['id']}/items", headers=planner, json={"item": extra})
+    assert added.status_code == 409
 
 
 @pytest.mark.req("RP-01", "RP-02", "RP-03")
@@ -307,6 +310,10 @@ def test_one_more_item_is_suggested_added_and_checked(engines: tuple[Engine, Eng
                              json={"item": extra}).json()  # fmt: skip
     assert added["status"] == "validated"
     assert len(added["plan"]["placements"]) == len(plan["plan"]["placements"]) + 1
+    # Nothing already loaded moves (RP-01): every earlier placement is kept as it was.
+    before = {p["unit_id"]: p for p in plan["plan"]["placements"]}
+    after = {p["unit_id"]: p for p in added["plan"]["placements"]}
+    assert all(after[unit] == placement for unit, placement in before.items())
     fits = acme.client.post(f"/v1/plans/{plan['id']}/what-fits", headers=planner,
                             json={"items": [extra]}).json()  # fmt: skip
     assert fits[0]["suggestion"]["rank"] == 1
@@ -320,6 +327,32 @@ def test_one_more_item_is_suggested_added_and_checked(engines: tuple[Engine, Eng
     wrong = acme.client.post(f"/v1/plans/{plan['id']}/items", headers=planner,
                              json={"item": {"unit_id": "nope/1"}})  # fmt: skip
     assert wrong.status_code == 409
+
+
+@pytest.mark.req("CF-04", "CF-05")
+def test_the_free_spaces_of_a_plan_are_ranked_and_readable(engines: tuple[Engine, Engine]) -> None:
+    acme = Tenant(engines)
+    planner = acme.user("planner-1", "planner")
+    plan = acme.compute(planner, acme.vehicle(), acme.load_list()).json()
+    found = acme.client.get(f"/v1/plans/{plan['id']}/free-spaces", headers=planner)
+    assert found.status_code == 200
+    spaces = found.json()
+    assert spaces["total"] >= len(spaces["spaces"]) > 0
+    assert [s["rank"] for s in spaces["spaces"]] == list(range(1, len(spaces["spaces"]) + 1))
+    # Reachable from the doors first, by passes (CF-05).
+    hops = [s["hops"] for s in spaces["spaces"]]
+    assert hops == sorted(hops)
+    for space in spaces["spaces"]:
+        assert space["admissible_load_kg"] >= 0
+        assert (space["load_area"] is None) == (space["admissible_load_kg"] == 0)
+    # A driver may read them; another tenant may not see the plan at all.
+    driver = acme.user("driver-1", "driver")
+    assert acme.client.get(f"/v1/plans/{plan['id']}/free-spaces",
+                           headers=driver).status_code == 200  # fmt: skip
+    other = Tenant(engines)
+    stranger = other.user("planner-1", "planner")
+    assert other.client.get(f"/v1/plans/{plan['id']}/free-spaces",
+                            headers=stranger).status_code == 404  # fmt: skip
 
 
 @pytest.mark.req("CA-07", "LI-06")
@@ -454,6 +487,9 @@ def test_a_stored_plan_changed_behind_the_api_is_read_as_refused(
         plan["figures"]["payload_kg"] - plan["figures"]["mass_kg"]
     )
     assert read["indicators"] is None
+    # Nor are there free spaces to fill in it (CF-04).
+    spaces = acme.client.get(f"/v1/plans/{plan['id']}/free-spaces", headers=planner)
+    assert spaces.status_code == 409
 
 
 @pytest.mark.req("CA-07", "OP-07")
