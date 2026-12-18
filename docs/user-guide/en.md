@@ -19,6 +19,15 @@ For each step, the details panel says:
 
 The movement is only an illustration: only the final position is part of the plan.
 
+## Load at the dock with a tablet
+
+**Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a
+time for the loading bay: a large card with the item, where it goes, how it is turned, what it rests
+on and how its voids are secured, the 3D view showing the place, and two large buttons, **Previous**
+and **Next**, that work with gloves. The arrow keys step too. After the last item the screen reminds
+you to check the load securing before the doors close. **Plan** at the top, and **Back to the plan** at the end, go back to the plan. The screen
+stays on while the dock mode is open, where the browser allows it.
+
 ## Axle loads, centre of gravity and colours
 
 During the steps, the details panel shows the axle loads, the load on board and the centre of

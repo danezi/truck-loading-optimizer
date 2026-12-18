@@ -7,6 +7,7 @@ import { NewVehiclePage } from "../features/fleet/NewVehiclePage";
 import { VehiclePage } from "../features/fleet/VehiclePage";
 import { ListPage, NewListPage } from "../features/lists/ListPage";
 import { ListsPage } from "../features/lists/ListsPage";
+import { DockPage } from "../features/plan/DockPage";
 import { PlanPage } from "../features/plan/PlanPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlansPage } from "../pages/PlansPage";
@@ -24,6 +25,8 @@ export const ROUTES: RouteObject[] = [
         element: <SessionGate />,
         children: [
           { path: "plans/:planId", element: <PlanPage /> },
+          // The loading bay: one step at a time on a tablet (ER-01, ADR-0044).
+          { path: "plans/:planId/dock", element: <DockPage /> },
           {
             element: <Layout />,
             children: [

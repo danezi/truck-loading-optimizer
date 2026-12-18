@@ -137,7 +137,14 @@ Three kinds of tests share the work:
   plan, for every kind of vehicle with wheels. It also counts the draw calls for 50 and 500 units.
 - The end-to-end tests draw it in Chromium. Without a graphics card the processor does that, which
   takes several seconds: wait with `pictureReady(page)`.
-- `pnpm bench:scene` measures the frame rate by hand; see the [benchmark](reports/3d-scene-benchmark.md).
+- `pnpm bench:scene` measures the frame rate by hand, also of the dock mode on the reference tablet
+  profile (ADR-0044), and fails below 30 frames per second there; see the
+  [benchmark](reports/3d-scene-benchmark.md). It needs a graphics card, so it is not part of CI.
+
+The dock mode (ER-01, SI-02, SI-03) is tested in `dock.test.tsx` (steps, large type, buttons, end,
+refused plan, wake lock), in `e2e/dock.spec.ts` on a touch tablet in light and dark (every control at
+least 56 px, no serious axe finding with WCAG 2.2 A and AA rules, which include contrast) and by the
+dock snapshots in `e2e/visual.spec.ts`.
 
 The loading steps (SI-02, SI-03) are tested in three places:
 

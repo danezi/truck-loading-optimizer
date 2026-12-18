@@ -275,6 +275,47 @@ describe("[SI-01] goods in the 3D scene", () => {
     }
   });
 
+  it("[NF-03] steps by changing how many units are drawn, never the meshes or materials", async () => {
+    const { boxes } = planView(PLAN);
+    const renderer = await create(<SceneContent {...props(PLAN, null, { stepIndex: 2 })} />);
+    const goods = meshes(renderer, "goods");
+    const outlines = meshes(renderer, "outline").map((line) => line.material);
+    expect(goods.reduce((sum, mesh) => sum + places(mesh).length, 0)).toBe(3);
+    await renderer.update(<SceneContent {...props(PLAN, null, { stepIndex: 9 })} />);
+    const after = meshes(renderer, "goods");
+    // The same meshes and materials: a step compiles nothing (dock mode on a tablet, ADR-0044).
+    expect(after).toEqual(goods);
+    expect(after.map((mesh) => mesh.material)).toEqual(goods.map((mesh) => mesh.material));
+    expect(after.reduce((sum, mesh) => sum + places(mesh).length, 0)).toBe(10);
+    expect(meshes(renderer, "outline").map((line) => line.material)).toEqual(outlines);
+    // The whole load draws them all.
+    await renderer.update(<SceneContent {...props(PLAN, null, { stepIndex: null })} />);
+    expect(meshes(renderer, "goods").reduce((sum, m) => sum + places(m).length, 0)).toBe(
+      boxes.length,
+    );
+  });
+
+  it("[NF-03] bounds every placed unit, also those a step does not show yet", async () => {
+    const renderer = await create(<SceneContent {...props(PLAN, null, { stepIndex: 0 })} />);
+    // The same plan read again (a refetch): the units are placed anew while one step is shown.
+    const again = structuredClone(PLAN);
+    await renderer.update(<SceneContent {...props(again, null, { stepIndex: 0 })} />);
+    const matrix = new Matrix4();
+    for (const mesh of meshes(renderer, "goods")) {
+      if (!(mesh instanceof InstancedMesh)) {
+        throw new Error("not instanced");
+      }
+      const placed = mesh.instanceMatrix.count;
+      expect(mesh.count).toBeLessThanOrEqual(placed);
+      // Units that come later must not be culled by bounds of the first ones only.
+      for (let i = 0; i < placed; i += 1) {
+        mesh.getMatrixAt(i, matrix);
+        const centre = new Vector3().setFromMatrixPosition(matrix);
+        expect(mesh.boundingBox?.containsPoint(centre)).toBe(true);
+      }
+    }
+  });
+
   it("[NF-03] needs no more draw calls for 500 units than for 50", async () => {
     const drawCalls = async (count: number) => {
       const answer = fullTrailer(PLAN, count);

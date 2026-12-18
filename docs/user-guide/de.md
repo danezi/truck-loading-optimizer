@@ -21,6 +21,16 @@ Zu jedem Schritt steht im Detailbereich:
 
 Die Bewegung ist nur eine Veranschaulichung: Zum Plan gehört nur die Endlage.
 
+## An der Rampe mit dem Tablet laden
+
+**Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe
+einen Schritt nach dem anderen: eine große Karte mit der Ware, wohin sie kommt, wie sie gedreht ist,
+worauf sie steht und wie ihre Lücken gesichert werden, die 3D-Ansicht mit dem Platz und zwei große
+Tasten, **Zurück** und **Weiter**, die auch mit Handschuhen gehen. Die Pfeiltasten blättern ebenso.
+Nach der letzten Ware erinnert der Bildschirm daran, die Ladungssicherung zu prüfen, bevor die Türen
+schließen. **Zum Plan** oben und am Ende **Zurück zum Plan** führen zurück zum Plan. Der Bildschirm bleibt an, solange der Dock-Modus
+offen ist, wo der Browser es erlaubt.
+
 ## Achslasten, Schwerpunkt und Farben
 
 Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord und den Schwerpunkt

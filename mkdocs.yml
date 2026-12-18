@@ -139,6 +139,7 @@ nav:
       - adr/0041-live-overlays-and-colour-modes.md
       - adr/0042-final-control-view.md
       - adr/0043-free-spaces-and-fill.md
+      - adr/0044-dock-mode.md
   - Design:
       - design/index.md
   - Development:

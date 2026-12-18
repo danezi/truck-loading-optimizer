@@ -5,11 +5,18 @@
  * without pause and reports the time between two frames. The frame limit of the screen is off, so
  * the figure shows how much room is left and not just "60". Not part of CI: machines there have no
  * graphics card.
+ *
+ * Then the dock mode on the reference tablet profile (ADR-0044, P1.44): 1180 x 820 CSS pixels at
+ * 2x, touch, the processor slowed down four times (a tablet's processor next to a laptop's), with
+ * the motion on and one step every 700 ms. The picture picks its quality on the first steps, as on
+ * a real tablet; at the quality it settles on it must keep 30 frames per second on average
+ * (NF-03), else the script ends with an error. `DOCK_CPU`, `DOCK_EVERY` (ms) and `DOCK_MOTION=off`
+ * change the profile to find where time goes.
  */
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
 
-import { openPlan, PLAN, serve } from "../e2e/server.ts";
+import { open, openPlan, PLAN, serve } from "../e2e/server.ts";
 import type { PlanAnswer } from "../src/features/plan/model.ts";
 import { fullTrailer } from "../src/test/full-trailer.ts";
 
@@ -20,6 +27,15 @@ const SCREENS = {
   "laptop 1440x900, 2x": { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
   "tablet 1180x820, 2x": { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 },
 };
+
+const DOCK_TABLET = {
+  viewport: { width: 1180, height: 820 },
+  deviceScaleFactor: 2,
+  hasTouch: true,
+};
+const DOCK_CPU_SLOWDOWN = Number(process.env.DOCK_CPU ?? 4);
+const DOCK_STEP_MS = Number(process.env.DOCK_EVERY ?? 700);
+const DOCK_MIN_FPS = 30;
 
 const units = Number(process.argv[2] ?? 500);
 const plan = fullTrailer(PLAN as unknown as PlanAnswer, units);
@@ -55,6 +71,39 @@ try {
       console.log(`${name.padEnd(20)} | quality ${quality} | ${summary(times)}`);
     }
     await context.close();
+  }
+  const context = await browser.newContext({
+    ...DOCK_TABLET,
+    baseURL: `http://127.0.0.1:${String(PORT)}`,
+    reducedMotion: process.env.DOCK_MOTION === "off" ? "reduce" : "no-preference",
+  });
+  const page = await context.newPage();
+  // Slow from the start, like a real tablet: the picture then picks its quality on this speed.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: DOCK_CPU_SLOWDOWN });
+  await serve(page, { plan });
+  await open(page, `/plans/${plan.id}/dock`);
+  await page.locator("[data-ready=true]").waitFor({ timeout: 120_000 });
+  await page.waitForTimeout(1000);
+  const result = await page.evaluate(stepThrough, { duration: TURN_MS * 2, every: DOCK_STEP_MS });
+  await context.close();
+  const name = `dock, ref. tablet, CPU /${String(DOCK_CPU_SLOWDOWN)}`;
+  for (const [quality, times] of Object.entries(result)) {
+    console.log(`${name} | quality ${quality} | ${summary(times)}`);
+  }
+  const fpsOf = (times: readonly number[]) =>
+    1000 / (times.reduce((sum, frame) => sum + frame, 0) / times.length);
+  // Qualities only go down: the lowest one measured is where the picture settled.
+  const settled = Object.keys(result).sort()[0] ?? "?";
+  const fps = fpsOf(result[settled] ?? []);
+  const overall = fpsOf(Object.values(result).flat());
+  const verdict = fps >= DOCK_MIN_FPS ? "met" : "NOT met";
+  console.log(
+    `NF-03 dock target ${String(DOCK_MIN_FPS)} fps: ${verdict} (${fps.toFixed(0)} fps at quality ` +
+      `${settled}, ${overall.toFixed(0)} fps with the first steps)`,
+  );
+  if (fps < DOCK_MIN_FPS) {
+    process.exitCode = 1;
   }
 } finally {
   await browser.close();
@@ -116,4 +165,34 @@ async function turn(duration: number) {
     frames,
     card: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
   };
+}
+
+// Runs in the page: presses Next at a steady pace, as a loader does, and notes how long every
+// animation tick took while each unit moves into place and the camera follows it. readPixels waits
+// for the graphics card; ticks between two motions, if any, count too.
+async function stepThrough({ duration, every }: { duration: number; every: number }) {
+  const canvas = document.querySelector("canvas");
+  const gl = canvas?.getContext("webgl2");
+  const next = [...document.querySelectorAll("button")].find((b) => b.textContent === "Next");
+  if (canvas === null || !gl || next === undefined) {
+    throw new Error("no dock picture or no Next button");
+  }
+  const frames: Record<string, number[]> = {};
+  const frame = canvas.closest<HTMLElement>("[data-quality]");
+  const pixel = new Uint8Array(4);
+  const start = performance.now();
+  let last = start;
+  let pressed = start;
+  while (last - start < duration) {
+    await new Promise(requestAnimationFrame);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const now = performance.now();
+    (frames[frame?.dataset.quality ?? "?"] ??= []).push(now - last);
+    last = now;
+    if (now - pressed >= every) {
+      pressed = now;
+      next.click();
+    }
+  }
+  return frames;
 }

@@ -964,5 +964,21 @@
     "added": "Ware hinzugefügt",
     "addedBody": "Dies ist ein neuer Plan; der vorherige bleibt unverändert.",
     "backToPlan": "Zurück zum vorherigen Plan"
+  },
+  "dock": {
+    "title": "Dock-Modus",
+    "open": "Dock-Modus",
+    "openLong": "Dock-Modus für die Laderampe öffnen",
+    "exit": "Zum Plan",
+    "steps": "Ladeschritte",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "finish": "Fertig",
+    "itemOf": "Ware {{rank}} von {{count}}",
+    "allLoaded": "Alle {{count}} Waren sind geladen",
+    "finished": "Prüfen Sie die Ladungssicherung, bevor die Türen schließen. Eine fachkundige Person muss die Ladung prüfen und freigeben.",
+    "noSteps": "Dieser Plan hat keine Ladeschritte: Die Prüfung hat ihn abgelehnt. Öffnen Sie den Plan, um den Grund zu sehen.",
+    "backToPlan": "Zurück zum Plan",
+    "progress": "Ladefortschritt"
   }
 }

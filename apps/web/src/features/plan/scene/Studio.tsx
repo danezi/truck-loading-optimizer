@@ -169,6 +169,8 @@ export function Studio(props: StudioProps) {
       <Camera
         {...{ bounds, drawing, move, reducedMotion, quality, onFree }}
         onQuality={setQuality}
+        motionStep={props.entering === true ? (props.stepIndex ?? null) : null}
+        motionMs={props.motionMs ?? 0}
       />
       {quality === 2 && (
         <EffectComposer multisampling={4} enableNormalPass={false}>
@@ -339,6 +341,8 @@ function Camera({
   quality,
   onFree,
   onQuality,
+  motionStep,
+  motionMs,
 }: {
   bounds: Bounds;
   drawing: VehicleParts;
@@ -347,6 +351,8 @@ function Camera({
   quality: Quality;
   onFree: () => void;
   onQuality: (quality: Quality) => void;
+  motionStep: number | null;
+  motionMs: number;
 }) {
   const controls = useRef<CameraControls>(null);
   const size = useThree((state) => state.size);
@@ -357,6 +363,15 @@ function Camera({
   const turning = useRef(false);
   const resting = useRef(true);
   const frames = useRef<number[]>([]);
+  // A unit moving into place draws frame after frame too: the dock mode never turns the view,
+  // so its quality is measured on the steps (NF-03, ADR-0044).
+  const movingUntil = useRef(0);
+  useEffect(() => {
+    if (motionStep !== null && motionMs > 0) {
+      movingUntil.current = performance.now() + motionMs;
+      resting.current = true;
+    }
+  }, [motionStep, motionMs]);
 
   useLayoutEffect(() => {
     const camera = controls.current;
@@ -396,7 +411,7 @@ function Camera({
   }, [move, aspect, bounds, drawing, reducedMotion]);
 
   useFrame((_, delta) => {
-    if (!turning.current) {
+    if (!turning.current && performance.now() >= movingUntil.current) {
       return;
     }
     if (resting.current) {

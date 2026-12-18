@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { DATA, open, openPlan, pictureReady, serve } from "./server.ts";
+import { DATA, open, openPlan, pictureReady, PLAN, serve } from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
 // CI runs (docs/testing.md says how to update them).
@@ -126,6 +126,22 @@ for (const theme of ["light", "dark"] as const) {
       );
       await expect(page).toHaveScreenshot(`plan-free-space-desktop-${theme}.png`);
     });
+
+    // The loading bay (ER-01): landscape and portrait tablet, at the second step.
+    for (const [shape, viewport] of [
+      ["landscape", { width: 1180, height: 820 }],
+      ["portrait", { width: 820, height: 1180 }],
+    ] as const) {
+      test(`dock mode, ${shape}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await serve(page);
+        await open(page, `/plans/${PLAN.id}/dock`);
+        await pictureReady(page);
+        await page.getByRole("button", { name: "Next" }).click();
+        await expect(page.getByText(/^Item 2 of \d+$/)).toBeVisible();
+        await expect(page).toHaveScreenshot(`dock-${shape}-${theme}.png`);
+      });
+    }
 
     test("command palette", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
