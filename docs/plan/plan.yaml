@@ -1189,7 +1189,7 @@ steps:
       - At least 30 fps with 500 units on the reference tablet profile (benchmark)
     requirement_ids: [ER-01, NF-03, SI-02, SI-03]
     depends_on: [P1.40]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
