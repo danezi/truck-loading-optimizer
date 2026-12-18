@@ -69,6 +69,8 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
       unit_id: p.unit_id,
       on_floor: p.position.z_cm === 0,
       support: p.position.z_cm === 0 ? [] : [p.loading_rank - 1],
+      neighbours: [],
+      walls: [],
       estimated: false,
       hints: [],
       later_hints: [],
@@ -79,7 +81,14 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
         centre_of_gravity: { x_cm: p.position.x_cm / 2, y_cm: 122, z_cm: 60 },
         axles: answer.figures.axles.map((axle) => ({ ...axle, lowest_kg: axle.load_kg * 0.9 })),
       },
-      capacity: { load_n: 0, limit_n: 5000, nothing_on_top: false },
+      capacity: {
+        load_n: 0,
+        limit_n: 5000,
+        nothing_on_top: false,
+        dynamic_factor: 1.8,
+        load_kg: 0,
+        limit_kg: 5000 / (1.8 * 9.80665),
+      },
     })),
   };
   answer.figures.units_loaded = answer.figures.units_total = count;

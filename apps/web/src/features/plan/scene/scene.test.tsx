@@ -68,7 +68,6 @@ const props = (
 ): SceneContentProps => ({
   drawing: vehicleParts(answer.plan.vehicle, tractor),
   boxes: planView(answer).boxes,
-  selected: null,
   onSelect: () => undefined,
   walls: "open",
   sectionCm: null,
@@ -289,7 +288,7 @@ describe("[SI-01] goods in the 3D scene", () => {
     expect(few).toBeLessThan(13);
   });
 
-  it("selects the line of the unit under the pointer, but nothing that is cut away", async () => {
+  it("selects the unit under the pointer, but nothing that is cut away", async () => {
     const onSelect = vi.fn();
     const first = sure(planView(PLAN).boxes.find((box) => box.form.look === "carton"));
     const renderer = await create(<SceneContent {...props(PLAN, null, { onSelect })} />);
@@ -298,7 +297,7 @@ describe("[SI-01] goods in the 3D scene", () => {
       await renderer.fireEvent(sure(goods[0]), "click", { instanceId: 0, delta, point });
     };
     await click(new Vector3(10, 10, 10));
-    expect(onSelect).toHaveBeenCalledWith(first.lineId);
+    expect(onSelect).toHaveBeenCalledWith(first.id);
     onSelect.mockClear();
     await click(new Vector3(10, 10, 10), 40); // the end of turning the view
     expect(onSelect).not.toHaveBeenCalled();
@@ -326,11 +325,29 @@ describe("[SI-01] goods in the 3D scene", () => {
     expect(x).toBeCloseTo(sectionCm, 0);
   });
 
-  it("outlines the chosen line", async () => {
+  it("outlines the chosen units strongly and what carries them thinly", async () => {
+    const chosen = new Set(["KE-110/1", "KE-110/2", "KE-110/3"]);
     const renderer = await create(
-      <SceneContent {...props(PLAN, null, { selected: "KE-110", sectionCm: 600 })} />,
+      <SceneContent
+        {...props(PLAN, null, { highlight: { chosen, support: new Set() }, sectionCm: 600 })}
+      />,
     );
+    // In sight and, faintly, behind others.
     expect(meshes(renderer, "outline")).toHaveLength(2);
+    await act(() =>
+      renderer.update(
+        <SceneContent
+          {...props(PLAN, null, {
+            highlight: { chosen, support: new Set(["KE-130/1"]) },
+            sliceFromCm: 100,
+            sectionCm: 600,
+          })}
+        />,
+      ),
+    );
+    // The support's thin outline, and a frame at each end of the slice.
+    expect(meshes(renderer, "outline")).toHaveLength(3);
+    expect(meshes(renderer, "section")).toHaveLength(2);
     expect(edgePoints([{ center: [0, 0, 0], size: [2, 2, 2] }])).toHaveLength(12 * 2 * 3);
     await act(() => renderer.unmount());
   });

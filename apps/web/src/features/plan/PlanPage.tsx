@@ -1,5 +1,5 @@
 import { PackageX } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 import { useParams } from "react-router";
@@ -14,15 +14,27 @@ import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
+import { Tabs } from "../../components/ui/tabs";
+import {
+  isFiltered,
+  marksOf,
+  matches,
+  NO_FILTER,
+  unitRows,
+  unitSelection,
+  type ControlFilter,
+  type Selection,
+} from "./control";
 import { LoadList } from "./LoadList";
 import { LoadView } from "./LoadView";
 import { isOutdated, type PlanView } from "./model";
-import { FINDINGS_ID, PlanDetails } from "./PlanDetails";
+import { FINDINGS_ID, PlanDetails, UNIT_TITLE_ID, UnitDetails } from "./PlanDetails";
 import { PlanFigures, PlanFiguresSkeleton } from "./PlanFigures";
 import { usePlayback } from "./playback";
 import { usePlan } from "./queries";
 import { StepCard } from "./StepPlayer";
 import { StatusBadge } from "./StatusBadge";
+import { UnitList } from "./UnitList";
 
 /**
  * One load plan in the workspace: loading, not available, empty or shown, also without a
@@ -43,9 +55,12 @@ function PlanScreen({ planId }: { planId: string }) {
   const name = view?.answer.plan.name ?? t("plan.title");
   usePageTitle(name);
   const wide = useMediaQuery(WORKSPACE_QUERY);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [filter, setFilter] = useState<ControlFilter>(NO_FILTER);
   const [state, dispatch] = usePlayback(view?.simulation?.steps ?? null);
   const scene = useWorkspace((w) => w.view) === "scene";
+  const rows = useMemo(() => (view === undefined ? [] : unitRows(view, view.simulation)), [view]);
+  const marks = useMemo(() => marksOf(rows, selection, filter), [rows, selection, filter]);
   if (view === undefined) {
     return error === null ? (
       <Workspace
@@ -65,7 +80,55 @@ function PlanScreen({ planId }: { planId: string }) {
   const step =
     scene && state.current !== null ? (view.simulation?.steps[state.current] ?? null) : null;
   const line =
-    view.stops.flatMap((stop) => stop.lines).find((entry) => entry.id === selected) ?? null;
+    view.stops.flatMap((stop) => stop.lines).find((entry) => entry.id === selection?.line) ?? null;
+  const unit = rows.find((row) => row.id === selection?.unit) ?? null;
+  const selectUnit = (unitId: string | null) => {
+    setSelection(unitId === null ? null : unitSelection(unitId));
+  };
+  const clearUnit = () => {
+    setSelection(null);
+  };
+  const selectRank = (rank: number) => {
+    const found = rows.find((row) => row.rank === rank);
+    if (found !== undefined) {
+      // The button pressed goes away with the old card: the focus moves to the new one.
+      flushSync(() => {
+        setSelection(unitSelection(found.id));
+      });
+      document.getElementById(UNIT_TITLE_ID)?.focus();
+    }
+  };
+  const changeFilter = (next: ControlFilter) => {
+    setFilter(next);
+    // A unit the filters hide is no longer selected: it would be outlined but faded.
+    if (unit !== null && !matches(unit, next)) {
+      setSelection(null);
+    }
+  };
+  const refused = view.answer.status === "refused";
+  const shown = rows.filter((row) => matches(row, filter)).length;
+  const filtered = isFiltered(filter) ? { shown, total: rows.length } : null;
+  const unitText = (found: NonNullable<typeof unit>) => {
+    const values = { rank: found.rank, name: found.name };
+    if (refused) {
+      return t("view.selectedPosition", values);
+    }
+    return (found.support ?? []).length === 0
+      ? t("view.selectedUnitFloor", values)
+      : t("view.selectedUnit", values);
+  };
+  const marksText = [
+    unit !== null
+      ? unitText(unit)
+      : line !== null
+        ? t("view.selectedLine", { name: line.name })
+        : "",
+    filtered === null
+      ? ""
+      : t(filtered.total === 1 ? "view.filteredOne" : "view.filteredMany", filtered),
+  ]
+    .filter((part) => part !== "")
+    .join(" ");
   return (
     <Workspace
       title={name}
@@ -80,12 +143,50 @@ function PlanScreen({ planId }: { planId: string }) {
         </>
       }
       list={
-        <LoadList
-          stops={view.stops}
-          leftOut={view.leftOut}
-          selected={selected}
-          onSelect={setSelected}
-          inline={!wide}
+        <Tabs
+          label={t("list.views")}
+          items={[
+            {
+              value: "lines",
+              label: t("list.byLine"),
+              content: (
+                <LoadList
+                  stops={view.stops}
+                  leftOut={view.leftOut}
+                  selected={selection?.line ?? null}
+                  onSelect={(lineId) => {
+                    setSelection(lineId === null ? null : { line: lineId, unit: null });
+                  }}
+                  inline={!wide}
+                />
+              ),
+            },
+            {
+              value: "units",
+              label: t("list.byUnit"),
+              content: (
+                <UnitList
+                  rows={rows}
+                  stops={view.stops}
+                  refused={refused}
+                  filter={filter}
+                  onFilterChange={changeFilter}
+                  selected={selection?.unit ?? null}
+                  onSelect={selectUnit}
+                  details={
+                    !wide && unit !== null ? (
+                      <UnitDetails
+                        row={unit}
+                        refused={refused}
+                        onSelectRank={selectRank}
+                        onClear={clearUnit}
+                      />
+                    ) : null
+                  }
+                />
+              ),
+            },
+          ]}
         />
       }
       details={
@@ -93,6 +194,9 @@ function PlanScreen({ planId }: { planId: string }) {
           <PlanDetails
             view={view}
             line={line}
+            unit={unit}
+            onSelectRank={selectRank}
+            onClear={clearUnit}
             hint={false}
             step={step}
             card={
@@ -108,6 +212,9 @@ function PlanScreen({ planId }: { planId: string }) {
           <PlanDetails
             view={view}
             line={line}
+            unit={unit}
+            onSelectRank={selectRank}
+            onClear={clearUnit}
             fullLoad={view.simulation?.steps.at(-1)?.load ?? null}
           />
         )
@@ -118,8 +225,13 @@ function PlanScreen({ planId }: { planId: string }) {
       ) : (
         <LoadView
           view={view}
-          selected={selected}
-          onSelect={setSelected}
+          marks={marks}
+          marksText={marksText}
+          onSelect={selectUnit}
+          filtered={filtered}
+          onResetFilter={() => {
+            changeFilter(NO_FILTER);
+          }}
           playback={{ state, dispatch }}
         />
       )}

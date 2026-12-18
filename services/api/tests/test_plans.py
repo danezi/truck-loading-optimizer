@@ -447,6 +447,13 @@ def test_a_stored_plan_changed_behind_the_api_is_read_as_refused(
     assert "overlap" in {v["code"] for v in read["validation"]}
     assert plan["instructions"]["steps"]  # the stored plan was a loading instruction
     assert read["instructions"] is None  # a refused plan is none (CLAUDE.md 2.2)
+    # What is left (CF-06): stated for the stored plan, never for the refused one.
+    left = plan["indicators"]
+    assert left["remaining_volume_cm3"] > 0
+    assert left["remaining_weight_kg"] == pytest.approx(
+        plan["figures"]["payload_kg"] - plan["figures"]["mass_kg"]
+    )
+    assert read["indicators"] is None
 
 
 @pytest.mark.req("CA-07", "OP-07")

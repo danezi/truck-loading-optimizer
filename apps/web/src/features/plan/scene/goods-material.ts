@@ -148,8 +148,8 @@ vec4 label = labelHere(face);
   diffuseColor.rgb = mix(diffuseColor.rgb, vTint.rgb, vTint.a);
   // Flat colours merge neighbours: their edges are drawn darker.
   diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, line * (vTint.a > 0.0 ? 0.8 : 0.55));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.8);
-  label.a *= 1.0 - 0.4 * vTag.y;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uQuiet, vTag.y * 0.85);
+  label.a *= 1.0 - 0.85 * vTag.y;
   diffuseColor.rgb *= 1.0 - label.a;
 }
 `;
@@ -193,8 +193,8 @@ export interface GoodsMaterialOptions {
   grid: number;
   /** Colours of the theme. */
   palette: Palette;
-  /** Everything on the far side of this plane is cut away; `null` shows all. */
-  cut: Plane | null;
+  /** Section: everything on the far side of any of these planes is cut away; `null` shows all. */
+  cut: readonly Plane[] | null;
 }
 
 /**
@@ -209,7 +209,7 @@ export function goodsMaterial(options: GoodsMaterialOptions): MeshStandardMateri
     map,
     ...SURFACE[look],
     side: cut === null ? FrontSide : DoubleSide,
-    clippingPlanes: cut === null ? [] : [cut],
+    clippingPlanes: cut === null ? [] : [...cut],
     clipShadows: true,
   });
   material.defines = {

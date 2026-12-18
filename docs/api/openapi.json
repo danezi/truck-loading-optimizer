@@ -484,8 +484,30 @@
         "type": "object"
       },
       "CapacityOut": {
-        "description": "The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).\n\nAttributes:\n    load_n: Static load on top times the vertical dynamic factor (N).\n    limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the\n        unit; ``None`` when it cannot be determined.\n    nothing_on_top: Whether nothing may rest on the unit.",
+        "description": "The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).\n\nThe forces are what the validator compares. A loader thinks in kilograms, and \"10 N is about\n1 kg\" would overstate the limit by the dynamic factor, so the same figures are also given as\nstatic masses: ``limit_kg * dynamic_factor * g == limit_n`` (ADR-0042).\n\nAttributes:\n    load_n: Static load on top times the vertical dynamic factor (N).\n    limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the\n        unit; ``None`` when it cannot be determined.\n    nothing_on_top: Whether nothing may rest on the unit.\n    dynamic_factor: The vertical dynamic factor of the rule set, ``None`` without one.\n    load_kg: Mass resting on the unit, directly or through others (kg, static).\n    limit_kg: Largest static mass it may carry under that factor (kg); ``None`` when the\n        limit is unknown.",
         "properties": {
+          "dynamic_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dynamic Factor"
+          },
+          "limit_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Kg"
+          },
           "limit_n": {
             "anyOf": [
               {
@@ -496,6 +518,10 @@
               }
             ],
             "title": "Limit N"
+          },
+          "load_kg": {
+            "title": "Load Kg",
+            "type": "number"
           },
           "load_n": {
             "title": "Load N",
@@ -509,7 +535,10 @@
         "required": [
           "load_n",
           "limit_n",
-          "nothing_on_top"
+          "nothing_on_top",
+          "dynamic_factor",
+          "load_kg",
+          "limit_kg"
         ],
         "title": "CapacityOut",
         "type": "object"
@@ -1766,6 +1795,60 @@
           "type"
         ],
         "title": "FieldError",
+        "type": "object"
+      },
+      "FinalIndicatorsOut": {
+        "description": "What is left once the load is on board (CF-06), confirmed by the validator.\n\n``remaining = body - loaded - unusable`` and\n``unusable = too_small + inaccessible + forbidden`` (cm³).\n\nAttributes:\n    body_volume_cm3: Volume of the cargo space (cm³).\n    loaded_volume_cm3: Volume the placed units take (cm³).\n    remaining_volume_cm3: Empty space an item of at least ``min_usable_cm`` on every side\n        can reach from an opening (cm³). An upper bound: filling one space can block\n        another.\n    unusable_volume_cm3: Empty space that cannot be used (cm³).\n    too_small_volume_cm3: Of that, the space narrower than ``min_usable_cm`` (cm³).\n    inaccessible_volume_cm3: Of that, the space large enough but out of reach (cm³).\n    forbidden_volume_cm3: Of that, the forbidden zones of the vehicle (cm³, FL-07).\n    remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges (kg);\n        negative when the load is above the payload.\n    min_usable_cm: Smallest usable size along each axis (cm).",
+        "properties": {
+          "body_volume_cm3": {
+            "title": "Body Volume Cm3",
+            "type": "number"
+          },
+          "forbidden_volume_cm3": {
+            "title": "Forbidden Volume Cm3",
+            "type": "number"
+          },
+          "inaccessible_volume_cm3": {
+            "title": "Inaccessible Volume Cm3",
+            "type": "number"
+          },
+          "loaded_volume_cm3": {
+            "title": "Loaded Volume Cm3",
+            "type": "number"
+          },
+          "min_usable_cm": {
+            "title": "Min Usable Cm",
+            "type": "number"
+          },
+          "remaining_volume_cm3": {
+            "title": "Remaining Volume Cm3",
+            "type": "number"
+          },
+          "remaining_weight_kg": {
+            "title": "Remaining Weight Kg",
+            "type": "number"
+          },
+          "too_small_volume_cm3": {
+            "title": "Too Small Volume Cm3",
+            "type": "number"
+          },
+          "unusable_volume_cm3": {
+            "title": "Unusable Volume Cm3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "body_volume_cm3",
+          "loaded_volume_cm3",
+          "remaining_volume_cm3",
+          "unusable_volume_cm3",
+          "too_small_volume_cm3",
+          "inaccessible_volume_cm3",
+          "forbidden_volume_cm3",
+          "remaining_weight_kg",
+          "min_usable_cm"
+        ],
+        "title": "FinalIndicatorsOut",
         "type": "object"
       },
       "Finding": {
@@ -3481,7 +3564,7 @@
         "type": "object"
       },
       "PlanOut": {
-        "description": "A stored plan, its validation status, key figures and the validator's findings.\n\n``outdated`` is true when a fresh check no longer gives the stored status: the plan is then\n``refused``, possibly without an error finding, until it is computed again.\n``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is\nnever a loading instruction (CLAUDE.md 2.2).",
+        "description": "A stored plan, its validation status, key figures and the validator's findings.\n\n``outdated`` is true when a fresh check no longer gives the stored status: the plan is then\n``refused``, possibly without an error finding, until it is computed again.\n``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is\nnever a loading instruction (CLAUDE.md 2.2). ``indicators`` holds the final indicators of\nthe control view (CF-06): ``None`` for a refused plan, without a rule set, or when the\nvalidator does not confirm them.",
         "properties": {
           "figures": {
             "$ref": "#/components/schemas/PlanFigures"
@@ -3490,6 +3573,16 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "indicators": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinalIndicatorsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "instructions": {
             "anyOf": [
@@ -4410,7 +4503,7 @@
         "type": "object"
       },
       "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.",
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.",
         "properties": {
           "capacity": {
             "anyOf": [
@@ -4450,6 +4543,13 @@
           "load": {
             "$ref": "#/components/schemas/StepLoadOut"
           },
+          "neighbours": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Neighbours",
+            "type": "array"
+          },
           "on_floor": {
             "title": "On Floor",
             "type": "boolean"
@@ -4468,6 +4568,19 @@
           "unit_id": {
             "title": "Unit Id",
             "type": "string"
+          },
+          "walls": {
+            "items": {
+              "enum": [
+                "headboard",
+                "rear wall",
+                "left wall",
+                "right wall"
+              ],
+              "type": "string"
+            },
+            "title": "Walls",
+            "type": "array"
           }
         },
         "required": [
@@ -4475,6 +4588,8 @@
           "unit_id",
           "on_floor",
           "support",
+          "neighbours",
+          "walls",
           "estimated",
           "hints",
           "later_hints",

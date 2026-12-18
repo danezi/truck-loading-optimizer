@@ -87,6 +87,8 @@ resolution parameter, and every space is a box a user can read as L × W × H.
   suggestion must pass the validator with the plan). Until then the report reaches no user: no
   API route or screen shows it. A test places a probe of the stated mass at both ends of each
   load area and requires the engine's own checks to accept it.
+  *Update (P1.42, ADR-0042):* the volumes and the remaining weight now reach the user, and only
+  once `check_free_spaces` confirms them; the admissible loads still do not.
 - Neutral: reach depth and handling height for manual loading (ST-04), floor load ratings
   (ST-02) and airflow rules of refrigerated bodies beyond declared zones (TE-03) are Phase 2
   requirements; airflow clearances declared as forbidden zones are already obstacles.

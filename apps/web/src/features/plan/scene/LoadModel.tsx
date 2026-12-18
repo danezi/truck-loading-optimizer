@@ -41,12 +41,14 @@ import { useDisposable } from "./useDisposable";
 export interface LoadModelProps {
   /** The placed units. */
   boxes: readonly PlacedBox[];
-  /** Line whose units are highlighted, or `null`. */
-  selected: string | null;
-  /** Called with the line of a unit the user points at. */
-  onSelect: (lineId: string) => void;
-  /** Section: what lies beyond this plane is cut away. */
-  cut: Plane | null;
+  /** The selected units and those that carry them, outlined, or `null` (CF-02). */
+  highlight?: Highlight | null;
+  /** Units drawn faded: not selected, or left out by a filter (CF-03); `null` for none. */
+  dimmed?: ReadonlySet<string> | null;
+  /** Called with the unit the user points at. */
+  onSelect: (unitId: string) => void;
+  /** Section: what lies beyond any of these planes is cut away. */
+  cut: readonly Plane[] | null;
   /** Colours of the theme. */
   palette: Palette;
   /** The unit moving into place in the playback, or `null` (SI-02). */
@@ -61,6 +63,14 @@ export interface LoadModelProps {
   tints?: ReadonlyMap<string, SceneToken> | null;
   /** Whether the stop numbers are drawn on the goods; off in modes they would contradict. */
   stopLabels?: boolean;
+}
+
+/** Units outlined in the picture. */
+export interface Highlight {
+  /** The selected units: one, or every unit of a line. Strong outline. */
+  chosen: ReadonlySet<string>;
+  /** The units the selected one rests on. Thin outline. */
+  support: ReadonlySet<string>;
 }
 
 /** A unit moving into place. */
@@ -80,7 +90,7 @@ export interface Arrival {
  * @returns The meshes, in the vehicle frame.
  */
 export function LoadModel(props: LoadModelProps) {
-  const { boxes, selected, onSelect, cut, palette } = props;
+  const { boxes, onSelect, cut, palette, highlight = null, dimmed = null } = props;
   const { arriving = null, current = null, ghost = null, all = boxes } = props;
   const { tints = null, stopLabels = true } = props;
   // From the whole load: stepping must not draw the labels again or compile new materials.
@@ -106,7 +116,14 @@ export function LoadModel(props: LoadModelProps) {
     [boxes],
   );
   const pallets = useMemo(() => boxes.filter((box) => box.form.palletCm > 0), [boxes]);
-  const chosen = useMemo(() => boxes.filter((box) => box.lineId === selected), [boxes, selected]);
+  const chosen = useMemo(
+    () => boxes.filter((box) => highlight?.chosen.has(box.id) === true),
+    [boxes, highlight],
+  );
+  const support = useMemo(
+    () => boxes.filter((box) => highlight?.support.has(box.id) === true),
+    [boxes, highlight],
+  );
   return (
     <>
       {groups.map((group) => (
@@ -114,13 +131,15 @@ export function LoadModel(props: LoadModelProps) {
           // Another number of units needs another buffer.
           key={`${group.look} ${String(group.round)} ${String(group.boxes.length)}`}
           {...group}
-          {...{ labels, stops, selected, onSelect, cut, palette, arriving, tints, stopLabels }}
+          {...{ labels, stops, dimmed, onSelect, cut, palette, arriving, tints, stopLabels }}
         />
       ))}
       {pallets.length > 0 && (
         <Pallets key={pallets.length} boxes={pallets} {...{ cut, palette, onSelect, arriving }} />
       )}
       {chosen.length > 0 && <Outline boxes={chosen} colour={palette.primary} cut={cut} />}
+      {/* What carries the selected unit: thinner, so the two never read as one selection. */}
+      {support.length > 0 && <Outline boxes={support} colour={palette.primary} cut={cut} faint />}
       {/* Where the unit lands and what comes next appear once it has landed: during the motion
           they would look alike. The step's unit is drawn in ink, apart from every stop colour. */}
       <Landed key={current?.id ?? ""} delayMs={arriving?.motionMs ?? 0}>
@@ -163,11 +182,11 @@ interface UnitsProps extends LoadModelProps {
 // Further than this the pointer has turned the view and not pressed a unit.
 const MOVED_PX = 4;
 
-// Pressing a unit selects its line; what is cut away cannot be pressed.
+// Pressing a unit selects it; what is cut away cannot be pressed.
 function usePointer(
   boxes: readonly PlacedBox[],
-  cut: Plane | null,
-  onSelect: (lineId: string) => void,
+  cut: readonly Plane[] | null,
+  onSelect: (unitId: string) => void,
 ) {
   return {
     // Before React Three Fiber keeps only the nearest hit of every unit: that one may be on its
@@ -175,7 +194,11 @@ function usePointer(
     raycast(this: InstancedMesh, raycaster: Raycaster, hits: Intersection[]) {
       const found: Intersection[] = [];
       InstancedMesh.prototype.raycast.call(this, raycaster, found);
-      hits.push(...found.filter((hit) => cut === null || cut.distanceToPoint(hit.point) >= 0));
+      hits.push(
+        ...found.filter(
+          (hit) => cut === null || cut.every((plane) => plane.distanceToPoint(hit.point) >= 0),
+        ),
+      );
     },
     onClick: (event: ThreeEvent<MouseEvent>) => {
       const box = event.instanceId === undefined ? undefined : boxes[event.instanceId];
@@ -183,13 +206,13 @@ function usePointer(
         return;
       }
       event.stopPropagation();
-      onSelect(box.lineId);
+      onSelect(box.id);
     },
   };
 }
 
 function Units(props: UnitsProps) {
-  const { look, round, boxes, labels, stops, selected, onSelect, cut, palette } = props;
+  const { look, round, boxes, labels, stops, dimmed = null, onSelect, cut, palette } = props;
   const { tints = null, stopLabels = true } = props;
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useDisposable(() => (round ? unitCylinder() : unitBox()), [round]);
@@ -205,11 +228,11 @@ function Units(props: UnitsProps) {
   useLayoutEffect(() => {
     const tags = boxes.flatMap((box) => [
       box.stop === null || !stopLabels ? -1 : stops.indexOf(box.stop),
-      selected !== null && box.lineId !== selected ? 1 : 0,
+      dimmed?.has(box.id) === true ? 1 : 0,
       box.form.axis === 2 ? 1 : 0,
     ]);
     geometry.setAttribute(TAG, new InstancedBufferAttribute(new Float32Array(tags), 3));
-  }, [geometry, boxes, stops, selected, stopLabels]);
+  }, [geometry, boxes, stops, dimmed, stopLabels]);
   useLayoutEffect(() => {
     const colour = new Color();
     const values = boxes.flatMap((box) => {
@@ -273,7 +296,13 @@ function palletMatrix({ origin, size, form }: PlacedBox): Matrix4 {
     : matrix.multiply(QUARTER_TURN).scale(new Vector3(size[1] - 1, size[0] - 1, height));
 }
 
-function Pallets({ boxes, cut, palette, onSelect, arriving }: Omit<LoadModelProps, "selected">) {
+function Pallets({
+  boxes,
+  cut,
+  palette,
+  onSelect,
+  arriving,
+}: Omit<LoadModelProps, "highlight" | "dimmed">) {
   const mesh = useRef<InstancedMesh>(null);
   const pointer = usePointer(boxes, cut, onSelect);
   const geometry = useDisposable<BufferGeometry>(unitPallet, []);
@@ -284,7 +313,7 @@ function Pallets({ boxes, cut, palette, onSelect, arriving }: Omit<LoadModelProp
         roughness: 0.9,
         // A cut pallet shows the inner sides of its boards.
         side: cut === null ? FrontSide : DoubleSide,
-        clippingPlanes: cut === null ? [] : [cut],
+        clippingPlanes: cut === null ? [] : [...cut],
         clipShadows: true,
       }),
     [palette, cut],
@@ -317,7 +346,7 @@ function Outline({
 }: {
   boxes: readonly PlacedBox[];
   colour: string;
-  cut: Plane | null;
+  cut: readonly Plane[] | null;
   faint?: boolean;
 }) {
   const geometry = useDisposable(
@@ -328,7 +357,7 @@ function Outline({
     [boxes],
   );
   const lines = useMemo(() => {
-    const clippingPlanes = cut === null ? [] : [cut];
+    const clippingPlanes = cut === null ? [] : [...cut];
     const line = (options: ConstructorParameters<typeof LineMaterial>[0]) => {
       const result = new LineSegments2(geometry, new LineMaterial({ color: colour, ...options }));
       result.raycast = () => undefined;
@@ -409,7 +438,15 @@ function useArrival(
 }
 
 // The next step's unit: a faint box with its outline, where it is going to stand.
-function Ghost({ box, colour, cut }: { box: PlacedBox; colour: string; cut: Plane | null }) {
+function Ghost({
+  box,
+  colour,
+  cut,
+}: {
+  box: PlacedBox;
+  colour: string;
+  cut: readonly Plane[] | null;
+}) {
   const body = bodyOf(box.origin, box.size, 0);
   const material = useDisposable(
     () =>
@@ -418,7 +455,7 @@ function Ghost({ box, colour, cut }: { box: PlacedBox; colour: string; cut: Plan
         transparent: true,
         opacity: 0.14,
         depthWrite: false,
-        clippingPlanes: cut === null ? [] : [cut],
+        clippingPlanes: cut === null ? [] : [...cut],
       }),
     [colour, cut],
   );

@@ -35,6 +35,32 @@ avec le chargement complet, par rapport à la limite appliquée par le contrôle
 estimée). Une légende explique chaque couleur
 par une icône et un texte.
 
+## Contrôler le chargement terminé
+
+L’onglet **Par unité** de la liste de chargement montre chaque unité dans l’ordre de chargement,
+avec son poids, sa position, son orientation et ce sur quoi elle repose. Sélectionnez une unité
+dans la liste ou cliquez-la dans la vue 3D : elle est entourée, ce sur quoi elle repose est entouré
+finement, et le reste du chargement s’estompe. Le panneau de détails montre alors ses dimensions
+telles que chargées, son poids, ce sur quoi elle repose, ce qu’elle porte, ses voisins et les
+parois qu’elle touche, et la masse qui repose sur elle face au maximum qu’elle peut porter, en kg.
+Le contrôle ajoute en plus une marge pour les chocs de la route ; le panneau l’indique.
+Sélectionnez un numéro d’étape dans le panneau pour passer à cette unité, ou **Effacer la
+sélection**. Pour un plan refusé, la liste ne montre que des positions : ce n’est pas une
+instruction de chargement.
+
+Filtrez la liste par arrêt, par type de marchandise ou pour les marchandises fragiles seulement.
+Fragile signifie une fragilité moyenne ou élevée, du verre, ou une fragilité non déclarée, car le
+contrôle suppose alors un gerbage limité. La vue 3D estompe ce que les filtres écartent ;
+**Effacer les filtres** les annule. Sous **Affichage**, **Coupe à partir de** et **Coupe
+jusqu’à** découpent une tranche du chargement dans sa longueur ; **Terminer la coupe** montre de
+nouveau tout. **Dessus** et **Portes** montrent le chargement d’en haut et depuis les portes.
+
+Sans étape sélectionnée, **Ce qui reste** donne le volume restant, le poids restant et les vides
+non exploitables : trop petits, ou inaccessibles depuis une ouverture. Le volume restant est une
+borne supérieure : remplir un espace peut en bloquer un autre. Le poids restant est la charge utile
+qui reste ; les charges par essieu et ce que les marchandises du dessous peuvent porter limitent où
+elle peut aller : planifiez de nouveau toute marchandise ajoutée.
+
 ## Ce que TLO fera pour vous
 
 - **Planificateurs :** calculer un plan sûr et conforme pour un véhicule et une liste d'envois,

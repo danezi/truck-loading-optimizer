@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "design"))
 
 import sample_plans  # noqa: E402  (tools are scripts, not a package)
+from tlo_api.control import final_indicators  # noqa: E402
 from tlo_api.figures import plan_figures  # noqa: E402
 from tlo_api.instructions import loading_instructions  # noqa: E402
 from tlo_api.planning import check, rules_for, with_rule_sets  # noqa: E402
@@ -43,7 +44,8 @@ def answer(plan: LoadPlan) -> PlanOut:
     checked = check(with_rule_sets(plan, names), rules_for(names))
     return PlanOut(id=PLAN_ID, status=checked.status, plan=checked.plan,
                    figures=plan_figures(checked), validation=list(checked.findings),
-                   instructions=loading_instructions(checked))  # fmt: skip
+                   instructions=loading_instructions(checked),
+                   indicators=final_indicators(checked))  # fmt: skip
 
 
 def main() -> int:

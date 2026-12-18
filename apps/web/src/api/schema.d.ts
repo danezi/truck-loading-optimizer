@@ -979,15 +979,29 @@ export interface components {
      * CapacityOut
      * @description The load resting on the step's unit with the full load, against its limit (SI-04, EM-03).
      *
+     *     The forces are what the validator compares. A loader thinks in kilograms, and "10 N is about
+     *     1 kg" would overstate the limit by the dynamic factor, so the same figures are also given as
+     *     static masses: ``limit_kg * dynamic_factor * g == limit_n`` (ADR-0042).
+     *
      *     Attributes:
      *         load_n: Static load on top times the vertical dynamic factor (N).
      *         limit_n: The lowest limit the validator applies (N); 0 when nothing may rest on the
      *             unit; ``None`` when it cannot be determined.
      *         nothing_on_top: Whether nothing may rest on the unit.
+     *         dynamic_factor: The vertical dynamic factor of the rule set, ``None`` without one.
+     *         load_kg: Mass resting on the unit, directly or through others (kg, static).
+     *         limit_kg: Largest static mass it may carry under that factor (kg); ``None`` when the
+     *             limit is unknown.
      */
     CapacityOut: {
+      /** Dynamic Factor */
+      dynamic_factor: number | null;
+      /** Limit Kg */
+      limit_kg: number | null;
       /** Limit N */
       limit_n: number | null;
+      /** Load Kg */
+      load_kg: number;
       /** Load N */
       load_n: number;
       /** Nothing On Top */
@@ -1513,6 +1527,47 @@ export interface components {
       path: string;
       /** Type */
       type: string;
+    };
+    /**
+     * FinalIndicatorsOut
+     * @description What is left once the load is on board (CF-06), confirmed by the validator.
+     *
+     *     ``remaining = body - loaded - unusable`` and
+     *     ``unusable = too_small + inaccessible + forbidden`` (cm³).
+     *
+     *     Attributes:
+     *         body_volume_cm3: Volume of the cargo space (cm³).
+     *         loaded_volume_cm3: Volume the placed units take (cm³).
+     *         remaining_volume_cm3: Empty space an item of at least ``min_usable_cm`` on every side
+     *             can reach from an opening (cm³). An upper bound: filling one space can block
+     *             another.
+     *         unusable_volume_cm3: Empty space that cannot be used (cm³).
+     *         too_small_volume_cm3: Of that, the space narrower than ``min_usable_cm`` (cm³).
+     *         inaccessible_volume_cm3: Of that, the space large enough but out of reach (cm³).
+     *         forbidden_volume_cm3: Of that, the forbidden zones of the vehicle (cm³, FL-07).
+     *         remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges (kg);
+     *             negative when the load is above the payload.
+     *         min_usable_cm: Smallest usable size along each axis (cm).
+     */
+    FinalIndicatorsOut: {
+      /** Body Volume Cm3 */
+      body_volume_cm3: number;
+      /** Forbidden Volume Cm3 */
+      forbidden_volume_cm3: number;
+      /** Inaccessible Volume Cm3 */
+      inaccessible_volume_cm3: number;
+      /** Loaded Volume Cm3 */
+      loaded_volume_cm3: number;
+      /** Min Usable Cm */
+      min_usable_cm: number;
+      /** Remaining Volume Cm3 */
+      remaining_volume_cm3: number;
+      /** Remaining Weight Kg */
+      remaining_weight_kg: number;
+      /** Too Small Volume Cm3 */
+      too_small_volume_cm3: number;
+      /** Unusable Volume Cm3 */
+      unusable_volume_cm3: number;
     };
     /**
      * Finding
@@ -2345,7 +2400,9 @@ export interface components {
      *     ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
      *     ``refused``, possibly without an error finding, until it is computed again.
      *     ``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is
-     *     never a loading instruction (CLAUDE.md 2.2).
+     *     never a loading instruction (CLAUDE.md 2.2). ``indicators`` holds the final indicators of
+     *     the control view (CF-06): ``None`` for a refused plan, without a rule set, or when the
+     *     validator does not confirm them.
      */
     PlanOut: {
       figures: components["schemas"]["PlanFigures"];
@@ -2354,6 +2411,7 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      indicators?: components["schemas"]["FinalIndicatorsOut"] | null;
       instructions: components["schemas"]["InstructionsOut"] | null;
       /**
        * Outdated
@@ -2815,6 +2873,10 @@ export interface components {
      *         unit_id: The unit.
      *         on_floor: Whether it stands on the floor.
      *         support: Steps whose tops carry this unit (empty on the floor).
+     *         neighbours: Steps whose units touch this one at a side: in front, behind, left or right
+     *             (CF-02). Units below and above are in ``support`` of one of the two.
+     *         walls: The walls of the cargo space it touches (CF-02): for blocking they matter as
+     *             much as the neighbours.
      *         estimated: Whether its size or weight is estimated (DM-02).
      *         hints: Voids to fill at this step: next to a wall, or between this unit and an earlier
      *             one (a void between two units exists only once both are loaded).
@@ -2836,6 +2898,8 @@ export interface components {
       /** Later Hints */
       later_hints: number[];
       load: components["schemas"]["StepLoadOut"];
+      /** Neighbours */
+      neighbours: number[];
       /** On Floor */
       on_floor: boolean;
       /** Rank */
@@ -2844,6 +2908,8 @@ export interface components {
       support: number[];
       /** Unit Id */
       unit_id: string;
+      /** Walls */
+      walls: ("headboard" | "rear wall" | "left wall" | "right wall")[];
     };
     /**
      * Stop

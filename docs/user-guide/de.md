@@ -35,6 +35,31 @@ Unter **Anzeige → Farben** färben Sie die Waren nach Stopp, nach Warenart, na
 oder nach Last gegenüber Tragfähigkeit: wie viel jede Einheit bei voller Ladung trägt, gegenüber der
 Grenze, die die Prüfung anwendet (angegeben oder geschätzt). Eine Legende erklärt jede Farbe mit einem Symbol und einem Text.
 
+## Die fertige Ladung kontrollieren
+
+Der Reiter **Nach Einheit** in der Ladeliste zeigt jede Einheit in Ladereihenfolge, mit Gewicht,
+Position, Ausrichtung und dem, worauf sie steht. Wählen Sie dort eine Einheit oder klicken Sie sie
+in der 3D-Ansicht an: Sie wird umrandet, das, worauf sie steht, dünn umrandet, und die übrige
+Ladung wird blass. Der Detailbereich zeigt dann ihre Maße wie geladen, ihr Gewicht, worauf sie
+steht, was sie trägt, ihre Nachbarn und die Wände, die sie berührt, und die Masse auf ihr gegenüber
+dem, was sie höchstens tragen darf, in kg. Die Prüfung rechnet zusätzlich einen Zuschlag für Stöße
+auf der Straße; der Detailbereich nennt ihn. Wählen Sie im Detailbereich eine Schrittnummer, um zu
+dieser Einheit zu gehen, oder **Auswahl aufheben**. Bei einem abgelehnten Plan zeigt die Liste nur
+Positionen: Sie sind keine Ladeanweisung.
+
+Filtern Sie die Liste nach Stopp, nach Warenart oder nur nach zerbrechlicher Ware. Zerbrechlich
+heißt: mittlere oder hohe Zerbrechlichkeit, Glas oder nicht angegeben, denn die Prüfung nimmt dann
+begrenzte Stapelbarkeit an. Die 3D-Ansicht zeigt blass, was die Filter weglassen; **Filter
+zurücksetzen** beendet sie. Unter **Anzeige** schneiden **Schnitt ab** und **Schnitt bis** eine
+Scheibe der Ladung entlang ihrer Länge heraus; **Schnitt beenden** zeigt wieder alles. **Oben** und
+**Türen** zeigen die Ladung von oben und von den Türen.
+
+Ohne gewählten Schritt nennt **Was übrig bleibt** das Restvolumen, das Restgewicht und die Lücken,
+die sich nicht nutzen lassen: zu klein oder von keiner Öffnung erreichbar. Das Restvolumen ist eine
+Obergrenze: Wer einen Raum füllt, kann einen anderen versperren. Das Restgewicht ist die übrige
+Nutzlast; Achslasten und das, was die Ware darunter tragen darf, begrenzen, wohin sie kann. Planen
+Sie jede zusätzliche Ware neu.
+
 ## Was TLO für Sie tun wird
 
 - **Disponenten:** einen sicheren und rechtskonformen Plan für ein Fahrzeug und eine Liste von

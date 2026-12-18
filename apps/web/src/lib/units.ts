@@ -115,3 +115,35 @@ export function formatSize(
   };
   return `${side(length)} × ${side(width)} × ${formatLength(height, system, locale)}`;
 }
+
+/** Cubic centimetres in one cubic foot (exact: 12 international inches, cubed). */
+export const CM3_PER_CUBIC_FOOT = (12 * CM_PER_INCH) ** 3;
+/**
+ * Format a volume for display, in cubic metres or cubic feet.
+ *
+ * @param cm3 - Volume in cubic centimetres.
+ * @param system - Unit system to show.
+ * @param locale - Language tag for the number format.
+ * @param round - `"down"` to round down at the shown precision, e.g. for room that is left;
+ *   by default to the nearest.
+ * @returns For example `"28.57 m³"` or `"1,008.8 ft³"`.
+ * @throws {RangeError} If `cm3` is not a finite number.
+ */
+export function formatVolume(
+  cm3: number,
+  system: UnitSystem,
+  locale: string,
+  round: "nearest" | "down" = "nearest",
+): string {
+  if (!Number.isFinite(cm3)) {
+    throw new RangeError("volume must be a finite number");
+  }
+  const metric = system === "metric";
+  const decimals = metric ? 2 : 1;
+  const raw = metric ? cm3 / 1e6 : cm3 / CM3_PER_CUBIC_FOOT;
+  const scale = 10 ** decimals;
+  // A millionth keeps a value that is exact at the precision from dropping through float noise.
+  const shown = round === "down" ? Math.floor(raw * scale + 1e-6) / scale : raw;
+  const value = new Intl.NumberFormat(locale, { maximumFractionDigits: decimals }).format(shown);
+  return `${value} ${metric ? "m³" : "ft³"}`;
+}

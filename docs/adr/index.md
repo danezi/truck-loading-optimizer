@@ -48,3 +48,4 @@ a safety rule needs a new ADR.
 | [0039](0039-3d-scene.md) | 3D scene: instanced goods with their own shader, shadows on change, drawing as fallback | accepted |
 | [0040](0040-step-by-step-simulation.md) | Step-by-step simulation: structured steps from the server, playback keys, illustrative motion | accepted |
 | [0041](0041-live-overlays-and-colour-modes.md) | Live overlays and colour modes: per-step axle loads, centre of gravity and load versus capacity from the validator | accepted |
+| [0042](0042-final-control-view.md) | Final control view: unit list, selection in both directions, filters, slice and the final indicators confirmed by the validator | accepted |

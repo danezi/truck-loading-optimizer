@@ -8,6 +8,8 @@ import {
   formatMass,
   formatShare,
   formatSize,
+  formatVolume,
+  CM3_PER_CUBIC_FOOT,
 } from "./units";
 
 describe("[ER-03] metric and imperial units", () => {
@@ -43,5 +45,21 @@ describe("[RE-02] shares and sizes", () => {
     expect(formatSize([120, 80, 125], "metric", "en")).toBe("120 × 80 × 125 cm");
     expect(formatSize([254, 127, 25.4], "imperial", "en")).toBe("100 × 50 × 10 in");
     expect(() => formatSize([Number.NaN, 1, 1], "metric", "en")).toThrow(RangeError);
+  });
+});
+
+describe("[CF-06] [CF-02] volumes and forces", () => {
+  it("writes volumes in cubic metres or cubic feet", () => {
+    expect(formatVolume(28_567_000, "metric", "en")).toBe("28.57 m³");
+    expect(formatVolume(353_000, "metric", "de")).toBe("0,35 m³");
+    expect(formatVolume(100 * CM3_PER_CUBIC_FOOT, "imperial", "en")).toBe("100 ft³");
+    expect(() => formatVolume(Number.POSITIVE_INFINITY, "metric", "en")).toThrow(RangeError);
+  });
+
+  it("rounds a volume that is left down at the shown precision", () => {
+    expect(formatVolume(28_569_900, "metric", "en", "down")).toBe("28.56 m³");
+    expect(formatVolume(28_569_900, "metric", "en")).toBe("28.57 m³");
+    expect(formatVolume(350_000, "metric", "en", "down")).toBe("0.35 m³");
+    expect(formatVolume(0, "metric", "en", "down")).toBe("0 m³");
   });
 });

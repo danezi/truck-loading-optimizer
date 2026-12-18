@@ -1,11 +1,23 @@
 import type { TFunction } from "i18next";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
+import { Alert } from "../../components/ui/alert";
+import { Button } from "../../components/ui/button";
 import { LoadGauge, loadLevel } from "../../components/ui/load-gauge";
+import { StopMark } from "../../components/ui/stop-mark";
 import { TONES } from "../../components/ui/tone";
-import { formatLength, formatLoadShare, formatMass, formatSize } from "../../lib/units";
+import {
+  formatLength,
+  formatLoadShare,
+  formatMass,
+  formatShare,
+  formatSize,
+  formatVolume,
+  type UnitSystem,
+} from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { axleName } from "./axle-name";
 import {
@@ -16,10 +28,14 @@ import {
   type PlanLine,
   type PlanView,
 } from "./model";
-import type { Capacity, LoadingStep, StepLoad } from "./steps";
+import type { UnitRow } from "./control";
+import { placeText, type Capacity, type LoadingStep, type StepLoad } from "./steps";
 
 /** Id of the heading of the findings, the target of the refusal message. */
 export const FINDINGS_ID = "findings-title";
+
+/** Id of the heading of the selected unit, where the focus goes when a step is picked in it. */
+export const UNIT_TITLE_ID = "unit-title";
 
 /** Props of {@link PlanDetails}. */
 export interface PlanDetailsProps {
@@ -27,6 +43,12 @@ export interface PlanDetailsProps {
   view: PlanView;
   /** The selected line, or `null`. */
   line: PlanLine | null;
+  /** The selected unit, or `null`: its details replace those of its line (CF-02). */
+  unit?: UnitRow | null;
+  /** Selects the unit of a step, e.g. one the selected unit rests on. */
+  onSelectRank?: (rank: number) => void;
+  /** Clears the selection of the unit; without it there is no clear button. */
+  onClear?: () => void;
   /** Whether to ask for a selection when there is none; not beside a loading step. */
   hint?: boolean;
   /** The loading step on screen: its axle loads replace those of the full load (SI-05). */
@@ -60,6 +82,7 @@ function capacityText(capacity: Capacity, t: TFunction, language: string): strin
  */
 export function PlanDetails(props: PlanDetailsProps) {
   const { view, line, hint = true, step = null, fullLoad = null, card = null } = props;
+  const { unit = null, onSelectRank = noop, onClear } = props;
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -186,12 +209,22 @@ export function PlanDetails(props: PlanDetailsProps) {
     <div className="space-y-5 px-2 [&>section+section]:border-t [&>section+section]:border-border [&>section+section]:pt-5">
       {/* At a step the live axle loads come first, beside the instruction (SI-05). */}
       {card !== null && [axlesPart, <div key="card">{card}</div>]}
-      {(line !== null || hint) && (
-        <section aria-live="polite">
-          {line === null ? (
+      {(unit !== null || line !== null || hint) && (
+        <section aria-label={t("details.title")}>
+          {unit !== null ? (
+            <UnitDetails
+              row={unit}
+              refused={refused}
+              onSelectRank={onSelectRank}
+              {...(onClear === undefined ? {} : { onClear })}
+            />
+          ) : line === null ? (
             <p className="text-sm text-muted-foreground">{t("details.hint")}</p>
           ) : (
-            <LineDetails line={line} />
+            // Only the line details are announced: a unit picked in a list is already read out.
+            <div aria-live="polite">
+              <LineDetails line={line} />
+            </div>
           )}
         </section>
       )}
@@ -199,9 +232,293 @@ export function PlanDetails(props: PlanDetailsProps) {
         ? findingsPart
         : refused
           ? [findingsPart, axlesPart]
-          : [axlesPart, findingsPart]}
+          : [axlesPart, <LeftPart key="left" view={view} />, findingsPart]}
     </div>
   );
+}
+
+function noop() {
+  // Nothing to select without a handler.
+}
+
+// What is left once the load is on board (CF-06): the server's figures, confirmed by the check.
+function LeftPart({ view }: { view: PlanView }) {
+  const { t } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const units = usePreferences((p) => p.units);
+  const found = view.answer.indicators ?? null;
+  // Rounded down, like the weight: never more room than is left.
+  const volume = (cm3: number) => formatVolume(cm3, units, language, "down");
+  const { icon: WarningIcon, text: warning } = TONES.warning;
+  const heading = (
+    <h3 id="left-title" className="font-semibold">
+      {t("details.left")}
+    </h3>
+  );
+  if (found === null) {
+    return (
+      <section aria-labelledby="left-title" className="space-y-3">
+        {heading}
+        <p className="flex items-start gap-2 text-sm font-medium">
+          <WarningIcon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", warning)} />
+          {t("details.leftUnchecked")}
+        </p>
+      </section>
+    );
+  }
+  const parts: [string, number][] = [
+    [t("details.tooSmall"), found.too_small_volume_cm3],
+    [t("details.inaccessible"), found.inaccessible_volume_cm3],
+    // Forbidden zones only where the vehicle has them.
+    ...(found.forbidden_volume_cm3 > 0
+      ? ([[t("details.forbidden"), found.forbidden_volume_cm3]] as [string, number][])
+      : []),
+  ];
+  return (
+    <section aria-labelledby="left-title" className="space-y-3">
+      {heading}
+      <dl className="text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
+          <dt className="text-muted-foreground">{t("details.remainingVolume")}</dt>
+          <dd className="ml-auto text-right tabular-nums">
+            <span className="block font-medium">{volume(found.remaining_volume_cm3)}</span>
+            <span className="block text-xs text-muted-foreground">
+              {t("details.remainingShare", {
+                share: formatShare(found.remaining_volume_cm3 / found.body_volume_cm3, language),
+              })}
+            </span>
+          </dd>
+        </div>
+        <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 py-2">
+          <dt className="text-muted-foreground">{t("details.remainingWeight")}</dt>
+          {/* Rounded down: never more weight than is left. */}
+          <dd className="text-right font-medium tabular-nums">
+            {formatMass(Math.floor(found.remaining_weight_kg), units, language)}
+          </dd>
+          <dd className="col-span-2 mt-1 text-xs text-muted-foreground">
+            {t("details.weightNote")}
+          </dd>
+        </div>
+        <div className="flex flex-wrap justify-between gap-x-4 py-2">
+          <dt className="text-muted-foreground">{t("details.unusable")}</dt>
+          <dd className="ml-auto text-right tabular-nums">{volume(found.unusable_volume_cm3)}</dd>
+        </div>
+        {parts.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-4 py-1 pl-4">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="ml-auto text-right tabular-nums">{volume(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        {t("details.leftNote", { size: formatLength(found.min_usable_cm, units, language) })}
+      </p>
+    </section>
+  );
+}
+
+/** Props of {@link UnitDetails}. */
+export interface UnitDetailsProps {
+  /** The unit. */
+  row: UnitRow;
+  /** Whether the plan is refused: then its relations and loads are not given (CF-02). */
+  refused: boolean;
+  /** Called with a step to select, e.g. one the unit rests on. */
+  onSelectRank: (rank: number) => void;
+  /** Clears the selection; without it there is no clear button. */
+  onClear?: () => void;
+}
+
+/**
+ * The detail card of one placed unit (CF-02): its data, what it rests on, what it carries, its
+ * neighbours and walls, and the mass resting on it against what it may carry. Every relation and
+ * load is the server's; the steps it names can be selected in turn. Of a refused plan only the
+ * data and the place are shown, with a notice.
+ *
+ * @param props - The unit, whether the plan is refused, and the handlers.
+ * @returns Its heading and data.
+ */
+export function UnitDetails({ row, refused, onSelectRank, onClear }: UnitDetailsProps) {
+  const { t, i18n } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const units = usePreferences((p) => p.units);
+  const length = (cm: number) => formatLength(Math.round(cm * 10) / 10, units, language);
+  const { icon: WarningIcon, text: warning } = TONES.warning;
+  const buttons = (found: readonly number[]) =>
+    found.map((rank) => (
+      <Button
+        key={rank}
+        variant="ghost"
+        className="min-w-11 px-2 tabular-nums underline underline-offset-4"
+        aria-label={t("details.selectStep", { rank })}
+        onClick={() => {
+          onSelectRank(rank);
+        }}
+      >
+        {rank}
+      </Button>
+    ));
+  const ranks = (found: readonly number[], empty: string, words: string[] = []): ReactNode => {
+    if (found.length === 0 && words.length === 0) {
+      return empty;
+    }
+    return (
+      <span className="-mr-2 flex flex-wrap items-center justify-end gap-x-1">
+        {words.length > 0 && <span className="pr-2">{words.join(", ")}</span>}
+        {buttons(found)}
+      </span>
+    );
+  };
+  const mass = formatMass(row.massKg, units, language);
+  const rows: [string, ReactNode, boolean?][] = [
+    [t("details.reference"), row.reference],
+    ...(row.stop === null
+      ? []
+      : ([
+          [
+            t("details.stop"),
+            row.stopName === null ? String(row.stop) : `${String(row.stop)}, ${row.stopName}`,
+          ],
+        ] as [string, ReactNode][])),
+    [t("details.sizeLoaded"), formatSize(row.box.size, units, language)],
+    [t("details.weight"), row.estimated ? t("control.upTo", { mass }) : mass],
+    [
+      t("steps.position"),
+      row.onFloor === null
+        ? t("control.at", {
+            x: length(row.box.origin[0]),
+            y: length(row.box.origin[1]),
+            z: length(row.box.origin[2]),
+          })
+        : placeText(row.box.origin, row.onFloor, t, length, language),
+      true,
+    ],
+    [
+      t("steps.orientation"),
+      t("steps.orientationText", {
+        pose: t(`steps.pose.${row.pose}`),
+        along: t(`steps.along.${row.along}`),
+      }),
+      true,
+    ],
+  ];
+  if (!refused) {
+    rows.push(
+      [
+        t("steps.support"),
+        row.onFloor === true ? t("steps.floor") : ranks(row.support ?? [], t("steps.nothingBelow")),
+      ],
+      [t("details.carries"), ranks(row.carries ?? [], t("details.nothing"))],
+      [
+        t("details.neighbours"),
+        ranks(
+          row.neighbours ?? [],
+          t("details.none"),
+          (row.walls ?? []).map((wall) =>
+            t(`steps.towards.${wall as "headboard"}`).toLocaleLowerCase(i18n.language),
+          ),
+        ),
+      ],
+    );
+  }
+  const { capacity } = row;
+  const limitKg = capacity?.limitKg ?? null;
+  const level =
+    capacity === null || limitKg === null || limitKg === 0
+      ? null
+      : loadLevel(capacity.loadKg, limitKg);
+  const atLimit = level === "near" || level === "over";
+  if (!refused && capacity !== null) {
+    rows.push([
+      t("details.loadReceived"),
+      <span key="load" className="inline-flex items-start gap-2">
+        {atLimit && (
+          <WarningIcon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", warning)} />
+        )}
+        {loadText(capacity, t, units, language)}
+      </span>,
+      true,
+    ]);
+  }
+  const factor = capacity?.dynamicFactor ?? null;
+  return (
+    <>
+      <div className="flex items-start gap-2">
+        <h3
+          id={UNIT_TITLE_ID}
+          tabIndex={-1}
+          className="focus-ring min-w-0 flex-1 rounded-sm pt-2.5 font-semibold break-words"
+        >
+          {t(refused ? "details.unitTitleRefused" : "details.unitTitle", {
+            rank: row.rank,
+            name: row.name,
+          })}
+        </h3>
+        {row.stop !== null && (
+          <span className="pt-2">
+            <StopMark number={row.stop} />
+          </span>
+        )}
+        {onClear !== undefined && (
+          <Button variant="ghost" size="icon" aria-label={t("details.clear")} onClick={onClear}>
+            <X aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+      {refused && (
+        <div className="mt-2">
+          <Alert tone="warning" title={t("control.refused")} />
+        </div>
+      )}
+      <dl className="mt-2 text-sm">
+        {rows.map(([label, value, stacked = false]) =>
+          stacked ? (
+            // Sentences read better under their label than squeezed beside it.
+            <div key={label} className="py-2">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 min-w-0 break-words tabular-nums">{value}</dd>
+            </div>
+          ) : (
+            <div key={label} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="ml-auto min-w-0 text-right break-words tabular-nums">{value}</dd>
+            </div>
+          ),
+        )}
+      </dl>
+      {!refused && capacity !== null && factor !== null && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t("details.loadNote", {
+            factor: new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(factor),
+          })}
+        </p>
+      )}
+      {row.estimated && (
+        <p className={cn("mt-2 flex items-start gap-2 text-sm font-medium", warning)}>
+          <WarningIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("details.estimated")}
+        </p>
+      )}
+    </>
+  );
+}
+
+// The static mass on a unit against what it may carry (EM-03): the load rounded up and the limit
+// rounded down, so the card never looks safer than the check.
+function loadText(capacity: Capacity, t: TFunction, units: UnitSystem, language: string): string {
+  const load = formatMass(Math.ceil(capacity.loadKg), units, language);
+  const loaded = capacity.loadKg > 0;
+  if (capacity.nothingOnTop || capacity.limitKg === 0) {
+    return loaded ? t("details.loadForbidden", { load }) : t("details.loadNothingOnTop");
+  }
+  if (capacity.limitKg === null || capacity.limitN === null) {
+    return loaded ? t("details.loadUnknownWith", { load }) : t("details.loadUnknown");
+  }
+  return t("details.loadOf", {
+    load,
+    limit: formatMass(Math.floor(capacity.limitKg), units, language),
+    share: formatLoadShare(capacity.loadN / capacity.limitN, language),
+  });
 }
 
 /**

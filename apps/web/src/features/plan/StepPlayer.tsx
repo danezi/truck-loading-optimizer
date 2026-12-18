@@ -11,7 +11,7 @@ import { Tooltip } from "../../components/ui/tooltip";
 import { cn } from "../../lib/utils";
 import { formatLength, formatMass, formatSize } from "../../lib/units";
 import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
-import { AGAINST_WALL_CM, WALLS, type LoadingStep, type Simulation } from "./steps";
+import { placeText, WALLS, type LoadingStep, type Simulation } from "./steps";
 
 /** Props of {@link PlaybackBar}. */
 export interface PlaybackBarProps {
@@ -218,14 +218,8 @@ export function StepCard({ simulation, step, playing = false, className }: StepC
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
   const length = (cm: number) => formatLength(Math.round(cm * 10) / 10, units, language);
-  const [x, y, z] = step.box.origin;
   const list = (ranks: readonly number[]) => ranks.join(", ");
-  const place = [
-    x < AGAINST_WALL_CM ? t("steps.againstFront") : t("steps.fromFront", { distance: length(x) }),
-    y < AGAINST_WALL_CM ? t("steps.againstLeft") : t("steps.fromLeft", { distance: length(y) }),
-    step.onFloor ? t("steps.onFloor") : t("steps.above", { distance: length(z) }),
-  ].join(", ");
-  const position = place.charAt(0).toLocaleUpperCase(language) + place.slice(1);
+  const position = placeText(step.box.origin, step.onFloor, t, length, language);
   const securing: string[] = [
     ...step.hints.map((hint) =>
       t("steps.hint", {

@@ -187,6 +187,24 @@ independently.
 - **Indicators.** `remaining = body - loaded - unusable`, where
   `unusable = too_small + inaccessible + forbidden`. The remaining volume is the union of usable
   boxes, an upper bound, since filling one box may block another. Union volumes are exact.
+- **Shown to the user (P1.42, ADR-0042).** The plan answer carries the volumes and the remaining
+  weight as `indicators` only when `check_free_spaces` finds no problem in the report. The plan
+  read runs the analysis with `with_loads=False`, so no admissible load is computed there: the
+  validator does not derive them again, and P1.43 checks every proposal in full.
+
+### Neighbours in the control view (P1.42, ADR-0042)
+
+`tlo_api.instructions.neighbour_ranks` names, for each step, the units that touch it at a side
+(CF-02). A face across x or y of one unit must lie on a face of the other within the validator's
+tolerance (`TOLERANCE_CM`, the same as for "rests on"), and the two faces must overlap by more
+than that tolerance on both other axes. An edge or a corner in common is no neighbourhood. Units
+above and below are supports. A Hypothesis test checks on random grids that the relation is
+mutual and gives exactly the side cells. `touched_walls` names the walls of the cargo space a
+unit touches with the same tolerance.
+
+The card shows the load on a unit as static masses: `load_kg = load_n / (factor × g)` and
+`limit_kg = limit_n / (factor × g)`, with the vertical dynamic factor of the rule set and
+g = 9.806 65 m/s² (EM-03). The share stays the checked `load_n / limit_n`.
 
 ### Fill suggestions and minimal changes (P1.22, ADR-0023)
 

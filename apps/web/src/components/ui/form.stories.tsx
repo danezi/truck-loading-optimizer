@@ -138,6 +138,7 @@ export const Switches: Story = {
     <div>
       <Switch label="Show labels" defaultChecked />
       <Switch label="Show free spaces" />
+      <Switch label="Fragile goods only" description="Medium or high fragility, or not declared." />
       <Switch label="Follow the camera (not available)" disabled />
     </div>
   ),

@@ -136,7 +136,14 @@ describe("[SI-04] colour modes", () => {
 
   it("sorts load versus capacity into bands like the validator's strict limit", () => {
     const band = (loadN: number, limitN: number | null, nothingOnTop = false) =>
-      capacityBand({ loadN, limitN, nothingOnTop });
+      capacityBand({
+        loadN,
+        limitN,
+        nothingOnTop,
+        loadKg: 0,
+        limitKg: null,
+        dynamicFactor: null,
+      });
     expect(band(0, 100)).toBe("light");
     expect(band(50, 100)).toBe("light");
     expect(band(50.01, 100)).toBe("medium");
@@ -220,7 +227,14 @@ describe("[SI-04] colour modes", () => {
   it("shows an unknown limit as unknown, not as light", () => {
     const blind = planWith((answer) => {
       for (const step of answer.instructions?.steps ?? []) {
-        step.capacity = { load_n: 10, limit_n: null, nothing_on_top: false };
+        step.capacity = {
+          load_n: 10,
+          limit_n: null,
+          nothing_on_top: false,
+          load_kg: 1,
+          limit_kg: null,
+          dynamic_factor: 1.2,
+        };
       }
     });
     const { legend } = colouring("capacity", blind, simulationOf(planView(blind)));

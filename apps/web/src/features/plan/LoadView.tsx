@@ -1,4 +1,4 @@
-import { Box, Scissors } from "lucide-react";
+import { Box, ListFilter, Scissors } from "lucide-react";
 import { Component, lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +10,7 @@ import { cn } from "../../lib/utils";
 import { formatLength } from "../../lib/units";
 import { ColourLegend } from "./ColourLegend";
 import { colouring, type ColourMode } from "./colour-modes";
+import type { Marks } from "./control";
 import { FlatView } from "./FlatView";
 import type { PlacedBox } from "./model";
 import { MOTION_MS, type StepPlayback } from "./playback";
@@ -35,10 +36,16 @@ function hasGraphics(): boolean {
 export interface LoadViewProps {
   /** The plan; it has placed units. */
   view: LoadedPlan;
-  /** Line whose units are highlighted, or `null`. */
-  selected: string | null;
-  /** Called with the line of a unit the user points at. */
-  onSelect: (lineId: string) => void;
+  /** Outlined and faded units: the selection and the filters (CF-02, CF-03). */
+  marks: Marks;
+  /** What the marks show, in words for screen readers; empty when nothing is marked. */
+  marksText: string;
+  /** Called with the unit the user points at. */
+  onSelect: (unitId: string) => void;
+  /** Units the filters keep, or `null` without a filter (CF-03). */
+  filtered: { shown: number; total: number } | null;
+  /** Ends the filters. */
+  onResetFilter: () => void;
   /** The step-by-step playback (SI-02). */
   playback: StepPlayback;
 }
@@ -75,8 +82,11 @@ export function LoadView(props: LoadViewProps) {
         vehicle={vehicle.name}
         interior={[length_cm, width_cm, height_cm]}
         boxes={props.view.boxes}
-        selected={props.selected}
+        marks={props.marks}
       />
+      {/* The drawing says what is marked and filtered too, with the way back (CF-02, CF-03). */}
+      {props.marksText !== "" && <p className="sr-only">{props.marksText}</p>}
+      {props.filtered !== null && <FilterNote {...props.filtered} onReset={props.onResetFilter} />}
       {failed && (
         <p role="status" className="text-center text-sm">
           {t("scene.failed")}
@@ -142,7 +152,9 @@ function followMove(
   return { kind: "frame", min: [start, 0, 0], max: [end, widthCm, heightCm] };
 }
 
-function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneProps) {
+function Scene(props: SceneProps) {
+  const { view, marks, marksText, onSelect, PlanScene, onLost, playback } = props;
+  const { filtered, onResetFilter } = props;
   const { t } = useTranslation();
   const { simulation } = view;
   const { state: playState, dispatch } = playback;
@@ -159,6 +171,7 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
   const { vehicle, tractor } = view.answer.plan;
   const [walls, setWalls] = useState<WallMode>("open");
   const [sectionCm, setSectionCm] = useState<number | null>(null);
+  const [sliceFromCm, setSliceFromCm] = useState<number | null>(null);
   const [move, setMove] = useState<CameraMove>({ kind: "view", view: "overview" });
   const [preset, setPreset] = useState<SceneView | null>("overview");
   const [ready, setReady] = useState(false);
@@ -213,9 +226,20 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
   const done = useCallback(() => {
     setReady(true);
   }, []);
-  const chosen = view.boxes.filter((box) => box.lineId === selected);
+  const chosen = view.boxes.filter((box) => marks.chosen.has(box.id));
+  const cutting = sectionCm !== null || sliceFromCm !== null;
   const selectedHidden =
-    sectionCm !== null && chosen.length > 0 && chosen.every((box) => box.origin[0] >= sectionCm);
+    cutting &&
+    chosen.length > 0 &&
+    chosen.every(
+      (box) =>
+        box.origin[0] >= (sectionCm ?? cargoLength) ||
+        box.origin[0] + box.size[0] <= (sliceFromCm ?? 0),
+    );
+  const highlight = useMemo(
+    () => ({ chosen: marks.chosen, support: marks.support }),
+    [marks.chosen, marks.support],
+  );
   return (
     <div className={cn("flex flex-col gap-3", wide ? "h-[max(22rem,calc(100cqh-1rem))]" : "")}>
       <figure
@@ -223,11 +247,16 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
       >
         <div
           role="img"
-          aria-label={t("view.description", {
-            view: t("scene.title"),
-            vehicle: vehicle.name,
-            units: view.boxes.length,
-          })}
+          aria-label={[
+            t("view.description", {
+              view: t("scene.title"),
+              vehicle: vehicle.name,
+              units: view.boxes.length,
+            }),
+            marksText,
+          ]
+            .filter((part) => part !== "")
+            .join(" ")}
           data-ready={ready}
           className="scene-fade absolute inset-0"
         >
@@ -244,7 +273,8 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
               centre={centre}
               tints={colourMode === "packaging" ? null : colours.tints}
               stopLabels={colourMode === "packaging" || colourMode === "stop"}
-              {...{ selected, onSelect, walls, sectionCm, move, onLost }}
+              dimmed={marks.dimmed}
+              {...{ highlight, onSelect, walls, sectionCm, sliceFromCm, move, onLost }}
             />
           </Suspense>
         </div>
@@ -269,14 +299,22 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
             {legend}
           </div>
         )}
-        {sectionCm !== null && (
-          <SectionNote
-            hidden={selectedHidden}
-            sectionCm={sectionCm}
-            onEnd={() => {
-              setSectionCm(null);
-            }}
-          />
+        {(cutting || filtered !== null) && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-2">
+            {cutting && (
+              <SectionNote
+                hidden={selectedHidden}
+                fromCm={sliceFromCm}
+                toCm={sectionCm}
+                lengthCm={cargoLength}
+                onEnd={() => {
+                  setSectionCm(null);
+                  setSliceFromCm(null);
+                }}
+              />
+            )}
+            {filtered !== null && <FilterNote {...filtered} onReset={onResetFilter} />}
+          </div>
         )}
       </figure>
       {/* On a narrow screen the colours are explained right under the picture. */}
@@ -306,6 +344,8 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
         lengthCm={vehicle.interior.length_cm}
         onWallsChange={setWalls}
         onSectionChange={setSectionCm}
+        sliceFromCm={sliceFromCm}
+        onSliceFromChange={setSliceFromCm}
         onMove={moveTo}
         view={preset}
         onDrawing={showDrawing}
@@ -330,28 +370,59 @@ function Scene({ view, selected, onSelect, PlanScene, onLost, playback }: SceneP
 // A section hides part of the load: the picture says so, above all when the selected item is gone.
 function SectionNote({
   hidden,
-  sectionCm,
+  fromCm,
+  toCm,
+  lengthCm,
   onEnd,
 }: {
   hidden: boolean;
-  sectionCm: number;
+  fromCm: number | null;
+  toCm: number | null;
+  lengthCm: number;
   onEnd: () => void;
 }) {
   const { t } = useTranslation();
   const units = usePreferences((p) => p.units);
   const language = usePreferences((p) => p.language);
+  const length = (cm: number) => formatLength(cm, units, language);
   return (
-    <div className="absolute inset-x-0 top-0 flex justify-center">
-      <div className="flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-surface py-1 pr-1 pl-4 text-sm text-surface-foreground shadow-panel">
-        <Scissors aria-hidden="true" className="size-4 shrink-0" />
-        <span>{t("scene.sectionAt", { distance: formatLength(sectionCm, units, language) })}</span>
-        <span role="status" className="font-medium">
-          {hidden && t("scene.selectedCut")}
-        </span>
-        <Button variant="ghost" className="px-3" onClick={onEnd}>
-          {t("scene.showAll")}
-        </Button>
-      </div>
+    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-surface py-1 pr-1 pl-4 text-sm text-surface-foreground shadow-panel">
+      <Scissors aria-hidden="true" className="size-4 shrink-0" />
+      <span>
+        {fromCm === null && toCm !== null
+          ? t("scene.sectionAt", { distance: length(toCm) })
+          : t("scene.sliceAt", { from: length(fromCm ?? 0), to: length(toCm ?? lengthCm) })}
+      </span>
+      <span role="status" className="font-medium">
+        {hidden && t("scene.selectedCut")}
+      </span>
+      <Button variant="ghost" className="px-3" onClick={onEnd}>
+        {t("scene.showAll")}
+      </Button>
+    </div>
+  );
+}
+
+// The filters fade part of the load: the picture says so, with the way back (CF-03).
+function FilterNote({
+  shown,
+  total,
+  onReset,
+}: {
+  shown: number;
+  total: number;
+  onReset: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-surface py-1 pr-1 pl-4 text-sm text-surface-foreground shadow-panel">
+      <ListFilter aria-hidden="true" className="size-4 shrink-0" />
+      <span>
+        {t(total === 1 ? "control.filteredOne" : "control.filteredMany", { shown, total })}
+      </span>
+      <Button variant="ghost" className="px-3" onClick={onReset}>
+        {t("control.reset")}
+      </Button>
     </div>
   );
 }

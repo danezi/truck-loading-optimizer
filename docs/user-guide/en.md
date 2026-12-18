@@ -32,6 +32,28 @@ Under **Display → Colours** you can colour the goods by stop, by type of goods
 load versus capacity: how much each unit carries with the full load, against the limit the check
 applies. A legend explains every colour with an icon and a text.
 
+## Check the finished load
+
+The tab **By unit** in the load list shows every unit in loading order, with its weight,
+position, orientation and what it rests on. Select a unit there or click it in the 3D view: it is
+outlined, what it rests on is outlined thinly, and the rest of the load fades. The details panel
+then shows its size as loaded, its weight, what it rests on, what it carries, its neighbours and
+the walls it touches, and the mass resting on it against the most it may carry, in kg. The check
+also adds a margin for bumps on the road; the panel names it. Select a step number in the panel to
+go to that unit, or **Clear selection** to end it. For a refused plan the list shows positions
+only: they are not a loading instruction.
+
+Filter the list by stop, by type of goods or for fragile goods only. Fragile means medium or high
+fragility, glass, or fragility not declared, as the check then assumes limited stacking. The 3D
+view fades what the filters leave out; **Clear filters** ends them. Under **Display**, **Section
+from** and **Section to** cut a slice of the load along its length; **End section** shows it all
+again. **Top** and **Doors** show the load from above and from the doors.
+
+Without a selected step, **What is left** gives the remaining volume, the remaining weight and
+the voids that cannot be used: too small, or out of reach from an opening. The remaining volume
+is an upper bound: filling one space can block another. The remaining weight is the payload left;
+axle loads and what the goods below may carry limit where it can go, so plan any added item again.
+
 ## What TLO will do for you
 
 - **Planners:** compute a safe and legal plan for a vehicle and a list of shipments, with axle

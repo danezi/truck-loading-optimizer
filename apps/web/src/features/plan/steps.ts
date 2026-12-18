@@ -5,6 +5,8 @@
  * module only joins that with the units' boxes and articles for the screens. Nothing about safety
  * is computed here (CLAUDE.md 2.2).
  */
+import type { TFunction } from "i18next";
+
 import type { components } from "../../api/schema";
 import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
 
@@ -31,6 +33,12 @@ export interface Capacity {
   limitN: number | null;
   /** Whether nothing may rest on the unit. */
   nothingOnTop: boolean;
+  /** Mass resting on it, directly or through others (kg, static), as the server gives it. */
+  loadKg: number;
+  /** Largest static mass it may carry (kg), or `null` when the limit is unknown. */
+  limitKg: number | null;
+  /** The vertical dynamic factor the check applies, or `null` without one. */
+  dynamicFactor: number | null;
 }
 
 /** How a unit stands (SI-03): which of its own sides points up. */
@@ -81,6 +89,10 @@ export interface LoadingStep {
   onFloor: boolean;
   /** Steps it rests on (empty on the floor). */
   support: number[];
+  /** Steps whose units touch it at a side (CF-02). */
+  neighbours: number[];
+  /** The walls of the cargo space it touches (CF-02). */
+  walls: (typeof WALLS)[number][];
   /** Of those, the steps whose size or weight is estimated. */
   supportEstimated: number[];
   /** Whether its size or weight is estimated (DM-02). */
@@ -111,7 +123,14 @@ export interface Simulation {
   planNotes: Violation[];
 }
 
-function poseOf(rotation: string): Pose {
+/**
+ * How a unit stands, from its rotation code (ADR-0009).
+ *
+ * @param rotation - E.g. `"+L+W+H"`.
+ * @returns Which of its own sides points up.
+ * @throws {RangeError} If the code is unknown.
+ */
+export function poseOf(rotation: string): Pose {
   switch (rotation.charAt(5)) {
     case "H":
       return rotation.charAt(4) === "+" ? "upright" : "upside_down";
@@ -124,7 +143,14 @@ function poseOf(rotation: string): Pose {
   }
 }
 
-function alongOf(rotation: string): "L" | "W" | "H" {
+/**
+ * Which of a unit's own sides lies along the vehicle, from its rotation code (ADR-0009).
+ *
+ * @param rotation - E.g. `"+L+W+H"`.
+ * @returns The side along x.
+ * @throws {RangeError} If the code is unknown.
+ */
+export function alongOf(rotation: string): "L" | "W" | "H" {
   const side = rotation.charAt(1);
   if (side !== "L" && side !== "W" && side !== "H") {
     throw new RangeError(`unknown rotation ${rotation}`);
@@ -185,6 +211,8 @@ export function simulationOf(view: PlanView): Simulation | null {
       along: alongOf(rotation),
       onFloor: step.on_floor,
       support: step.support,
+      neighbours: step.neighbours,
+      walls: step.walls,
       supportEstimated: step.support.filter((rank) => estimated.has(rank)),
       estimated: step.estimated,
       hints: step.hints,
@@ -215,6 +243,9 @@ export function simulationOf(view: PlanView): Simulation | null {
               loadN: step.capacity.load_n,
               limitN: step.capacity.limit_n ?? null,
               nothingOnTop: step.capacity.nothing_on_top,
+              loadKg: step.capacity.load_kg,
+              limitKg: step.capacity.limit_kg ?? null,
+              dynamicFactor: step.capacity.dynamic_factor ?? null,
             },
     };
   });
@@ -233,4 +264,31 @@ export function simulationOf(view: PlanView): Simulation | null {
     maxGapCm: instructions.max_gap_cm ?? null,
     planNotes,
   };
+}
+
+/**
+ * Where a unit stands, in words: distances from the front wall, the left wall and the floor, or
+ * "against" a wall below {@link AGAINST_WALL_CM} (SI-03).
+ *
+ * @param origin - Its corner nearest the front wall, the left wall and the floor (cm).
+ * @param onFloor - Whether it stands on the floor.
+ * @param t - The translation function.
+ * @param length - Formats a length in cm for the user.
+ * @param language - The language, for the capital letter.
+ * @returns For example "310 cm from the front wall, against the left wall, on the floor".
+ */
+export function placeText(
+  origin: readonly [number, number, number],
+  onFloor: boolean,
+  t: TFunction,
+  length: (cm: number) => string,
+  language: string,
+): string {
+  const [x, y, z] = origin;
+  const place = [
+    x < AGAINST_WALL_CM ? t("steps.againstFront") : t("steps.fromFront", { distance: length(x) }),
+    y < AGAINST_WALL_CM ? t("steps.againstLeft") : t("steps.fromLeft", { distance: length(y) }),
+    onFloor ? t("steps.onFloor") : t("steps.above", { distance: length(z) }),
+  ].join(", ");
+  return place.charAt(0).toLocaleUpperCase(language) + place.slice(1);
 }
