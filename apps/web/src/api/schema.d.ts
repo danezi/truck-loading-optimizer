@@ -1304,6 +1304,12 @@ export interface components {
       width_cm: number;
     };
     /**
+     * Direction
+     * @description Horizontal direction of an acceleration acting on the load, in the vehicle frame.
+     * @enum {string}
+     */
+    Direction: "forward" | "rearward" | "left" | "right";
+    /**
      * DismantledPart
      * @description One part of the dismantled form of an object (LI-05), e.g. a bed frame side.
      */
@@ -1648,6 +1654,19 @@ export interface components {
       version: string;
     };
     /**
+     * HintKind
+     * @description Securing measures proposed for a void (AR-03, RP-04); translated by key in the UI.
+     * @enum {string}
+     */
+    HintKind:
+      | "dunnage_bag_or_wedges"
+      | "bracing_or_fill"
+      | "reposition_or_fill"
+      | "locking_bar"
+      | "lash_directly"
+      | "timber_bracing"
+      | "chocks";
+    /**
      * IbcShape
      * @description An intermediate bulk container: upright only, usually liquid inside (§4.1).
      *
@@ -1665,6 +1684,24 @@ export interface components {
       size: components["schemas"]["Dimensions"];
       /** Volume L */
       volume_l?: number | null;
+    };
+    /**
+     * InstructionsOut
+     * @description The steps of a plan and what the void check could judge.
+     *
+     *     Attributes:
+     *         steps: One per placed unit, in loading order.
+     *         voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,
+     *             "no void found" must never be said.
+     *         max_gap_cm: The void allowed without a measure (cm), when known.
+     */
+    InstructionsOut: {
+      /** Max Gap Cm */
+      max_gap_cm: number | null;
+      /** Steps */
+      steps: components["schemas"]["StepOut"][];
+      /** Voids Checked */
+      voids_checked: boolean;
     };
     /**
      * Item
@@ -2289,6 +2326,8 @@ export interface components {
      *
      *     ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
      *     ``refused``, possibly without an error finding, until it is computed again.
+     *     ``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is
+     *     never a loading instruction (CLAUDE.md 2.2).
      */
     PlanOut: {
       figures: components["schemas"]["PlanFigures"];
@@ -2297,6 +2336,7 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      instructions: components["schemas"]["InstructionsOut"] | null;
       /**
        * Outdated
        * @default false
@@ -2687,6 +2727,62 @@ export interface components {
       may_rest_on_others?: boolean | null;
       /** Nothing On Top */
       nothing_on_top?: boolean | null;
+    };
+    /**
+     * StepHintOut
+     * @description A securing measure for a void next to the step's unit (AR-03, RP-04).
+     *
+     *     Attributes:
+     *         kind: The proposed measure.
+     *         size_cm: Width of the void (cm).
+     *         direction: Side of the unit where the void lies.
+     *         wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right
+     *             wall``), or ``None`` when another unit bounds it.
+     *         other_rank: The step of the unit on the other side, or ``None`` for a wall.
+     */
+    StepHintOut: {
+      direction: components["schemas"]["Direction"];
+      kind: components["schemas"]["HintKind"];
+      /** Other Rank */
+      other_rank: number | null;
+      /** Size Cm */
+      size_cm: number;
+      /** Wall */
+      wall: ("headboard" | "rear wall" | "left wall" | "right wall") | null;
+    };
+    /**
+     * StepOut
+     * @description One loading step (SI-03).
+     *
+     *     Attributes:
+     *         rank: Loading order, 1 first.
+     *         unit_id: The unit.
+     *         on_floor: Whether it stands on the floor.
+     *         support: Steps whose tops carry this unit (empty on the floor).
+     *         estimated: Whether its size or weight is estimated (DM-02).
+     *         hints: Voids to fill at this step: next to a wall, or between this unit and an earlier
+     *             one (a void between two units exists only once both are loaded).
+     *         later_hints: Steps at which a void next to this unit is filled.
+     *         findings: Indices into the plan answer's ``validation`` of the findings that name this
+     *             unit, without the void findings already given as hints.
+     */
+    StepOut: {
+      /** Estimated */
+      estimated: boolean;
+      /** Findings */
+      findings: number[];
+      /** Hints */
+      hints: components["schemas"]["StepHintOut"][];
+      /** Later Hints */
+      later_hints: number[];
+      /** On Floor */
+      on_floor: boolean;
+      /** Rank */
+      rank: number;
+      /** Support */
+      support: number[];
+      /** Unit Id */
+      unit_id: string;
     };
     /**
      * Stop

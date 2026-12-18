@@ -1,0 +1,194 @@
+/**
+ * The loading steps of a plan, read from the server's instructions (SI-02, SI-03, ADR-0040).
+ *
+ * The server says what each unit rests on, which voids to fill and which findings name it; this
+ * module only joins that with the units' boxes and articles for the screens. Nothing about safety
+ * is computed here (CLAUDE.md 2.2).
+ */
+import type { components } from "../../api/schema";
+import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
+
+type Violation = components["schemas"]["Violation"];
+type StepHint = components["schemas"]["StepHintOut"];
+type Fragility = components["schemas"]["Fragility"];
+
+/** How a unit stands (SI-03): which of its own sides points up. */
+export type Pose = "upright" | "upside_down" | "on_end" | "lying";
+
+/**
+ * Distances below this are said as "against the wall" (cm). A display threshold, below the 1 mm
+ * to which the card rounds: the plan's own figure is still in the drawing and the PDF.
+ */
+export const AGAINST_WALL_CM = 0.05;
+
+/** The walls the server names for a void. */
+export const WALLS = ["headboard", "rear wall", "left wall", "right wall"] as const;
+
+/** What the article itself asks of the loader (SI-03, DM-03). */
+export interface Handling {
+  /** This side up. */
+  thisSideUp: boolean;
+  /** Nothing may stand on it. */
+  nothingOnTop: boolean;
+  /** How fragile it is; `null` when not declared (stacking is then limited as a precaution). */
+  fragility: Fragility | null;
+  /** UN number of dangerous goods, or `null`. */
+  unNumber: string | null;
+}
+
+/** One loading step. */
+export interface LoadingStep {
+  /** Loading order, 1 first. */
+  rank: number;
+  /** The unit. */
+  box: PlacedBox;
+  /** Designation of its article. */
+  name: string;
+  /** Gross mass of one piece (kg). */
+  massKg: number;
+  /** Number of its stop, or `null`. */
+  stop: number | null;
+  /** Name of its stop, or `null`. */
+  stopName: string | null;
+  /** Rotation code (ADR-0009), e.g. `"+L+W+H"`. */
+  rotation: string;
+  /** How it stands. */
+  pose: Pose;
+  /** Which of its own sides lies along the vehicle. */
+  along: "L" | "W" | "H";
+  /** Whether it stands on the floor. */
+  onFloor: boolean;
+  /** Steps it rests on (empty on the floor). */
+  support: number[];
+  /** Of those, the steps whose size or weight is estimated. */
+  supportEstimated: number[];
+  /** Whether its size or weight is estimated (DM-02). */
+  estimated: boolean;
+  /** Voids to fill at this step. */
+  hints: StepHint[];
+  /** Steps at which a void next to it is filled. */
+  laterHints: number[];
+  /** The validator's findings that name it, errors first. */
+  findings: Violation[];
+  /** What its article asks. */
+  handling: Handling;
+}
+
+/** The steps of a plan and what holds for all of them. */
+export interface Simulation {
+  /** Steps in loading order. */
+  steps: LoadingStep[];
+  /** Whether the void check ran (AR-03); if not, "no void found" is never said. */
+  voidsChecked: boolean;
+  /** The void allowed without a measure (cm), when known. */
+  maxGapCm: number | null;
+  /** Findings that name no unit: shown during every step (DM-03). */
+  planNotes: Violation[];
+}
+
+function poseOf(rotation: string): Pose {
+  switch (rotation.charAt(5)) {
+    case "H":
+      return rotation.charAt(4) === "+" ? "upright" : "upside_down";
+    case "L":
+      return "on_end";
+    case "W":
+      return "lying";
+    default:
+      throw new RangeError(`unknown rotation ${rotation}`);
+  }
+}
+
+function alongOf(rotation: string): "L" | "W" | "H" {
+  const side = rotation.charAt(1);
+  if (side !== "L" && side !== "W" && side !== "H") {
+    throw new RangeError(`unknown rotation ${rotation}`);
+  }
+  return side;
+}
+
+/**
+ * The loading steps of a plan.
+ *
+ * @param view - The plan.
+ * @returns The steps, or `null` when the server gives none: the plan is refused and is not a
+ *   loading instruction.
+ * @throws {RangeError} If the instructions name a unit that is not placed.
+ */
+export function simulationOf(view: PlanView): Simulation | null {
+  const { answer, boxes } = view;
+  const instructions = answer.instructions;
+  if (instructions === null || answer.status === "refused") {
+    return null;
+  }
+  const byId = new Map(boxes.map((box) => [box.id, box]));
+  const lines = new Map(answer.plan.load_list.lines.map((line) => [line.id, line]));
+  const stops = new Map(answer.plan.load_list.stops.map((stop) => [stop.id, stop]));
+  const rotations = new Map(answer.plan.placements.map((p) => [p.unit_id, p.rotation]));
+  const estimated = new Set(instructions.steps.filter((s) => s.estimated).map((s) => s.rank));
+  const steps = instructions.steps.map((step): LoadingStep => {
+    const box = byId.get(step.unit_id);
+    const line = lines.get(lineIdOf(step.unit_id));
+    const rotation = rotations.get(step.unit_id);
+    if (box === undefined || line === undefined || rotation === undefined) {
+      throw new RangeError(`unknown unit ${step.unit_id}`);
+    }
+    const article = articleOf(line, step.unit_id);
+    const stop = line.stop_id ? stops.get(line.stop_id) : undefined;
+    // A finding that cannot be read must not vanish: the card would then say "no void".
+    const found = step.findings.map((index) => {
+      const finding = answer.validation[index];
+      if (finding === undefined) {
+        throw new RangeError(`unknown finding ${String(index)} of ${step.unit_id}`);
+      }
+      return finding;
+    });
+    for (const hint of step.hints) {
+      if (hint.other_rank === null && !WALLS.some((wall) => wall === hint.wall)) {
+        throw new RangeError(`unknown wall ${String(hint.wall)} of ${step.unit_id}`);
+      }
+    }
+    return {
+      rank: step.rank,
+      box,
+      name: article.designation,
+      massKg: article.gross_mass_kg,
+      stop: stop?.sequence ?? null,
+      stopName: stop?.name ?? null,
+      rotation,
+      pose: poseOf(rotation),
+      along: alongOf(rotation),
+      onFloor: step.on_floor,
+      support: step.support,
+      supportEstimated: step.support.filter((rank) => estimated.has(rank)),
+      estimated: step.estimated,
+      hints: step.hints,
+      laterHints: step.later_hints,
+      findings: [
+        ...found.filter((f) => f.severity === "error"),
+        ...found.filter((f) => f.severity !== "error"),
+      ],
+      handling: {
+        thisSideUp: article.orientation.this_side_up,
+        nothingOnTop: article.stacking.nothing_on_top === true,
+        fragility: article.contents.fragility ?? null,
+        unNumber: article.dangerous_goods?.un_number ?? null,
+      },
+    };
+  });
+  const seen = new Set<string>();
+  const planNotes = [...answer.validation, ...answer.plan.violations].filter((finding) => {
+    const key = `${finding.code} ${finding.message}`;
+    if (finding.unit_ids.length > 0 || seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+  return {
+    steps,
+    voidsChecked: instructions.voids_checked,
+    maxGapCm: instructions.max_gap_cm ?? null,
+    planNotes,
+  };
+}

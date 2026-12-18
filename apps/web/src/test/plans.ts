@@ -45,6 +45,31 @@ export const INCOMPLETE = planWith((answer) => {
   const out = answer.plan.placements.filter((p) => ["KE-110/2", "KE-110/3"].includes(p.unit_id));
   answer.status = "incomplete";
   answer.plan.placements = answer.plan.placements.filter((p) => !out.includes(p));
+  // The loading order stays without gaps, as the domain demands.
+  const ranks = new Map(
+    [...answer.plan.placements]
+      .sort((a, b) => a.loading_rank - b.loading_rank)
+      .map((p, index) => [p.loading_rank, index + 1]),
+  );
+  const renumber = (rank: number) => ranks.get(rank) ?? rank;
+  for (const placement of answer.plan.placements) {
+    placement.loading_rank = renumber(placement.loading_rank);
+  }
+  if (answer.instructions) {
+    const gone = new Set(out.map((p) => p.unit_id));
+    answer.instructions.steps = answer.instructions.steps
+      .filter((s) => !gone.has(s.unit_id))
+      .map((s) => ({
+        ...s,
+        rank: renumber(s.rank),
+        support: s.support.map(renumber),
+        later_hints: s.later_hints.map(renumber),
+        hints: s.hints.map((h) => ({
+          ...h,
+          other_rank: h.other_rank === null ? null : renumber(h.other_rank),
+        })),
+      }));
+  }
   answer.plan.unplaced = out.map((p) => ({
     unit_id: p.unit_id,
     reason: "no_space",
@@ -76,6 +101,9 @@ export const EMPTY = planWith((answer) => {
     detail: null,
   }));
   answer.plan.placements = [];
+  if (answer.instructions) {
+    answer.instructions.steps = [];
+  }
   answer.figures = { ...answer.figures, units_loaded: 0, mass_kg: 0, volume_share: 0, axles: [] };
 });
 

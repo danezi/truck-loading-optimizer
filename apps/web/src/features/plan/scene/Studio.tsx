@@ -19,7 +19,11 @@ const TO_FRONT = new Vector3(-1, 0, 0);
 
 /** Something the toolbar asks the camera to do. */
 export type CameraMove =
-  { kind: "view"; view: SceneView } | { kind: "zoom"; by: number } | { kind: "turn"; by: number };
+  | { kind: "view"; view: SceneView }
+  | { kind: "zoom"; by: number }
+  | { kind: "turn"; by: number }
+  // Frames a part of the cargo space from the overview's direction (cinematic playback, SI-02).
+  | { kind: "frame"; min: Vector; max: Vector };
 
 /** Props of {@link SceneContent}. */
 export interface SceneContentProps {
@@ -37,6 +41,12 @@ export interface SceneContentProps {
   sectionCm: number | null;
   /** Colours of the theme. */
   palette: Palette;
+  /** Index of the playback step shown: units after it are not loaded yet; `null` for all. */
+  stepIndex?: number | null;
+  /** Whether the step's unit moves into place (SI-02). */
+  entering?: boolean;
+  /** How long that takes (ms); 0 when the user prefers reduced motion. */
+  motionMs?: number;
 }
 
 /**
@@ -48,6 +58,7 @@ export interface SceneContentProps {
  */
 export function SceneContent(props: SceneContentProps) {
   const { drawing, boxes, selected, onSelect, walls, sectionCm, palette } = props;
+  const { stepIndex = null, entering = false, motionMs = 0 } = props;
   // One plane for all sections: moving it changes no material, so nothing is compiled again. The x
   // axis is the same in both frames.
   const [plane] = useState(() => new Plane(TO_FRONT, 0));
@@ -55,10 +66,26 @@ export function SceneContent(props: SceneContentProps) {
     plane.set(TO_FRONT, sectionCm ?? 0);
   }, [plane, sectionCm]);
   const cut = sectionCm === null ? null : plane;
+  const shown = useMemo(
+    () => (stepIndex === null ? boxes : boxes.slice(0, stepIndex + 1)),
+    [boxes, stepIndex],
+  );
+  const current = stepIndex === null ? null : (boxes[stepIndex] ?? null);
+  const ghost = stepIndex === null ? null : (boxes[stepIndex + 1] ?? null);
+  const entryCm = useMemo(() => cargoOf(drawing, boundsOf(drawing)).max[0], [drawing]);
+  const id = entering && motionMs > 0 ? current?.id : undefined;
+  const arriving = useMemo(
+    () => (id === undefined ? null : { id, motionMs, entryCm }),
+    [id, motionMs, entryCm],
+  );
   return (
     <group name="vehicle-frame" rotation={[-Math.PI / 2, 0, 0]}>
       <VehicleModel {...{ drawing, walls, cut, sectionCm, palette }} />
-      <LoadModel {...{ boxes, selected, onSelect, cut, palette }} />
+      <LoadModel
+        boxes={shown}
+        all={boxes}
+        {...{ selected, onSelect, cut, palette, arriving, current, ghost }}
+      />
     </group>
   );
 }
@@ -119,7 +146,7 @@ export function Studio(props: StudioProps) {
           <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         </EffectComposer>
       )}
-      <StillShadows about={[drawing, boxes, walls, sectionCm, palette, quality]} />
+      <StillShadows about={[drawing, boxes, walls, sectionCm, palette, quality, props.stepIndex]} />
       <Loss onLost={onLost} />
       <Ready onReady={onReady} />
       {children}
@@ -283,8 +310,8 @@ function Camera({
   const controls = useRef<CameraControls>(null);
   const size = useThree((state) => state.size);
   const aspect = size.width / Math.max(size.height, 1);
-  // The ready-made view in use; none once the user has turned the picture.
-  const view = useRef<SceneView | null>(null);
+  // The ready-made view in use, with the part it frames; none once the user has turned the picture.
+  const view = useRef<{ view: SceneView; box: Bounds | null } | null>(null);
   const done = useRef<CameraMove | null>(null);
   const turning = useRef(false);
   const resting = useRef(true);
@@ -307,14 +334,17 @@ function Camera({
       void camera.rotate(move.by, 0, smooth);
     } else {
       if (asked && move.kind === "view") {
-        view.current = move.view;
+        view.current = { view: move.view, box: null };
+      } else if (asked && move.kind === "frame") {
+        view.current = { view: "overview", box: { min: move.min, max: move.max } };
       }
       if (view.current === null) {
         return; // a new window size: what the user has set stays
       }
       // From the doors only the cargo space counts, not the cab behind it.
-      const box = view.current === "doors" ? cargoOf(drawing, bounds) : bounds;
-      const place = placeFor(view.current, box, aspect);
+      const box =
+        view.current.box ?? (view.current.view === "doors" ? cargoOf(drawing, bounds) : bounds);
+      const place = placeFor(view.current.view, box, aspect);
       const [x, y, z] = place.target;
       camera.maxDistance = place.distance * 2.5;
       camera.normalizeRotations();

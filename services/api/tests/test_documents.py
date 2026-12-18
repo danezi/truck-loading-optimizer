@@ -616,3 +616,95 @@ def test_a_centre_axle_trailer_says_its_diagram_is_stricter_than_the_check() -> 
     assert doc.distribution.reason is None
     assert texts["caveat.coupling"] in doc.distribution.caveats
     assert texts["caveat.towing"] in doc.distribution.caveats
+
+
+@pytest.mark.req("SI-03", "DO-03")
+def test_the_steps_on_screen_say_what_the_document_says() -> None:
+    from tlo_api.instructions import loading_instructions
+
+    checked = reference()
+    shown = loading_instructions(checked)
+    assert shown is not None
+    assert shown.voids_checked
+    doc = plan_document(checked)
+    texts = TEXTS[Language.EN]
+    assert [s.rank for s in shown.steps] == [s.rank for s in doc.steps]
+    for step, printed in zip(shown.steps, doc.steps, strict=True):
+        expected = (texts["floor"] if step.on_floor
+                    else f"{texts['steps.on']} {', '.join(map(str, step.support))}")  # fmt: skip
+        assert printed.support == expected
+        # Supports are loaded first (the validator refuses anything else).
+        assert all(rank < step.rank for rank in step.support)
+    # Every hint is given exactly once, on the step at which both sides of the void are loaded.
+    assert sum(len(s.hints) for s in shown.steps) == len(checked.hints)
+    for step in shown.steps:
+        assert all(h.other_rank is None or h.other_rank < step.rank for h in step.hints)
+
+
+@pytest.mark.req("SI-03", "AR-03")
+def test_no_finding_is_lost_and_no_void_is_said_twice() -> None:
+    from tlo_api.instructions import hint_key, loading_instructions
+
+    checked = reference()
+    shown = loading_instructions(checked)
+    assert shown is not None
+    hinted = {hint_key(h) for h in checked.hints}
+    listed = {i for s in shown.steps for i in s.findings}
+    for index, finding in enumerate(checked.findings):
+        as_hint = (finding.code, finding.unit_ids, finding.measured) in hinted
+        assert (index in listed) == (bool(finding.unit_ids) and not as_hint)
+
+
+@pytest.mark.req("AR-07", "AR-03", "DM-03")
+def test_a_refused_plan_has_no_steps_and_an_unchecked_void_rule_says_so() -> None:
+    from tlo_api.instructions import loading_instructions
+
+    checked = reference()
+    # A refused plan is never a loading instruction (CLAUDE.md 2.2).
+    assert loading_instructions(dataclasses.replace(checked, status=PlanStatus.REFUSED)) is None
+    assert checked.rules is not None
+    stowage = checked.rules.stowage.model_copy(update={"max_gap_cm": None})
+    rules = checked.rules.model_copy(update={"stowage": stowage})
+    unchecked = loading_instructions(check(checked.plan, rules))
+    assert unchecked is not None
+    assert not unchecked.voids_checked
+    assert unchecked.max_gap_cm is None
+
+
+@pytest.mark.req("SI-03", "AR-03")
+def test_a_void_between_two_units_is_filled_at_the_later_step() -> None:
+    from tlo_api.instructions import loading_instructions
+
+    checked = reference()
+    shown = loading_instructions(checked)
+    assert shown is not None
+    rank = {s.unit_id: s.rank for s in shown.steps}
+    by_rank = {s.rank: s for s in shown.steps}
+    between = [h for h in checked.hints if h.gap.wall is None]
+    assert between  # the reference has voids between units: the test is not vacuous
+    opposite = {"forward": "rearward", "rearward": "forward", "left": "right", "right": "left"}
+    for hint in between:
+        first, second = sorted((rank[hint.gap.unit_id], rank[hint.gap.towards]))
+        later = by_rank[second]
+        moved = later.unit_id != hint.gap.unit_id
+        expected = opposite[hint.gap.direction.value] if moved else hint.gap.direction.value
+        assert any(h.other_rank == first and h.size_cm == hint.gap.size_cm
+                   and h.direction.value == expected for h in later.hints)  # fmt: skip
+        if moved:
+            assert second in by_rank[first].later_hints
+
+
+@pytest.mark.req("DM-02", "SI-03")
+def test_estimated_units_are_flagged_on_their_steps() -> None:
+    from tlo_api.instructions import estimated_units, loading_instructions
+    from tlo_domain.article import DataSource
+
+    checked = reference(estimated=True)
+    shown = loading_instructions(checked)
+    assert shown is not None
+    flagged = {s.unit_id for s in shown.steps if s.estimated}
+    assert flagged
+    for unit_id in flagged:
+        article = checked.plan.unit(unit_id).article
+        assert DataSource.ESTIMATED in (article.mass_source, article.dimensions_source)
+    assert flagged <= estimated_units(checked.plan)

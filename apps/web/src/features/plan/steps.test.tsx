@@ -1,0 +1,262 @@
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  json,
+  OUTDATED,
+  PLAN,
+  PLAN_PAGE,
+  PLAN_PATH,
+  planWith,
+  REFUSED,
+  server,
+} from "../../test/plans";
+import { renderApp } from "../../test/render";
+import { planView } from "./model";
+import { keyAction, playback, STEP_MS, type PlaybackState } from "./playback";
+import type { PlanSceneProps } from "./scene/PlanScene";
+import { arrivalShift, ease } from "./scene/motion";
+import { simulationOf } from "./steps";
+
+const shown = vi.hoisted((): { props: unknown } => ({ props: undefined }));
+vi.mock("./scene/PlanScene", () => ({
+  default: (props: PlanSceneProps) => {
+    shown.props = props;
+    return null;
+  },
+}));
+const scene = () => shown.props as PlanSceneProps;
+
+const start: PlaybackState = { count: 3, current: null, playing: false, speed: 1, entering: false };
+
+describe("[SI-02] playback", () => {
+  it("plays from the first step, steps both ways and ends on the whole load", () => {
+    let state = playback(start, { kind: "toggle" });
+    expect(state).toMatchObject({ playing: true, current: 0, entering: true });
+    state = playback(state, { kind: "tick" });
+    expect(state).toMatchObject({ current: 1, entering: true });
+    state = playback(state, { kind: "toggle" });
+    expect(state).toMatchObject({ playing: false, current: 1 });
+    state = playback(state, { kind: "previous" });
+    expect(state).toMatchObject({ current: 0, entering: false });
+    state = playback(state, { kind: "previous" });
+    expect(state.current).toBe(0);
+    state = playback(state, { kind: "go", to: 2 });
+    expect(state.current).toBe(2);
+    state = playback(state, { kind: "next" });
+    expect(state.current).toBeNull();
+    state = playback(state, { kind: "previous" });
+    expect(state.current).toBe(2);
+    // Playing from the last step starts again.
+    expect(playback(state, { kind: "toggle" })).toMatchObject({ current: 0, playing: true });
+  });
+
+  it("lets a motion go on when it plays again after a pause", () => {
+    let state = playback(start, { kind: "next" });
+    expect(state.entering).toBe(true);
+    state = playback(state, { kind: "toggle" });
+    state = playback(state, { kind: "toggle" });
+    expect(state).toMatchObject({ playing: false, current: 0, entering: true });
+    state = playback(state, { kind: "toggle" });
+    expect(state).toMatchObject({ playing: true, current: 0, entering: true });
+  });
+
+  it("stops on the last step and keeps the speed", () => {
+    const last = { ...start, current: 2, playing: true };
+    expect(playback(last, { kind: "tick" })).toMatchObject({ current: 2, playing: false });
+    expect(playback(start, { kind: "speed", speed: 2 }).speed).toBe(2);
+    expect(playback({ ...start, count: 0 }, { kind: "toggle" }).playing).toBe(false);
+  });
+
+  it("leaves Space and the arrows to fields, controls and dialogs", () => {
+    const key = (key: string, target: Element, more = {}) =>
+      keyAction({
+        key,
+        target,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        ...more,
+      });
+    const make = (tag: string, attributes: Record<string, string> = {}, parent = document.body) => {
+      const element = document.createElement(tag);
+      for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, value);
+      }
+      parent.append(element);
+      return element;
+    };
+    make("input", { id: "i" });
+    make("button", { id: "b" });
+    make("input", { id: "r", type: "range" });
+    make("span", { id: "d" }, make("div", { role: "dialog" }));
+    make("div", { id: "p" });
+    const by = (id: string) => document.getElementById(id) as Element;
+    expect(key(" ", by("p"))).toEqual({ kind: "toggle" });
+    expect(key("ArrowRight", by("p"))).toEqual({ kind: "next" });
+    expect(key("ArrowLeft", by("b"))).toEqual({ kind: "previous" });
+    expect(key(" ", by("b"))).toBeNull();
+    expect(key(" ", by("i"))).toBeNull();
+    expect(key("ArrowRight", by("r"))).toBeNull();
+    expect(key("ArrowRight", by("d"))).toBeNull();
+    expect(key("ArrowRight", by("p"), { ctrlKey: true })).toBeNull();
+    expect(key("Enter", by("p"))).toBeNull();
+  });
+
+  it("moves a unit in through the doors and ends exactly in its place", () => {
+    expect(ease(0)).toBe(0);
+    expect(ease(1)).toBe(1);
+    expect(ease(0.5)).toBeCloseTo(0.5);
+    const first = arrivalShift(0, 100, 700);
+    expect(first[0]).toBeGreaterThan(600); // behind the doors
+    expect(first[2]).toBeGreaterThan(0); // carried, not dragged
+    expect(arrivalShift(1, 100, 700)).toEqual([0, 0, 0]);
+    expect(arrivalShift(2, 100, 700)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("[SI-03] loading steps", () => {
+  it("joins the server's steps with the units in loading order", () => {
+    const simulation = simulationOf(planView(PLAN));
+    expect(simulation).not.toBeNull();
+    const steps = simulation?.steps ?? [];
+    expect(steps.map((s) => s.rank)).toEqual(steps.map((_, i) => i + 1));
+    expect(steps.map((s) => s.box.id)).toEqual(planView(PLAN).boxes.map((b) => b.id));
+    for (const step of steps) {
+      expect(step.support.every((rank) => rank < step.rank)).toBe(true);
+      expect(step.onFloor).toBe(step.support.length === 0 && step.box.origin[2] < 0.001);
+    }
+  });
+
+  it("has no steps for a refused or outdated plan (AR-07)", () => {
+    expect(simulationOf(planView(REFUSED))).toBeNull();
+    expect(simulationOf(planView(OUTDATED))).toBeNull();
+  });
+
+  it("keeps findings that name no unit for every step (DM-03)", () => {
+    const plan = planWith((answer) => {
+      answer.validation.push({
+        code: "tipping",
+        severity: "error",
+        message: "tipping cannot be checked",
+        unit_ids: [],
+        line_ids: [],
+      });
+    });
+    expect(simulationOf(planView(plan))?.planNotes.map((n) => n.message)).toContain(
+      "tipping cannot be checked",
+    );
+  });
+});
+
+describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
+  beforeEach(() => {
+    shown.props = undefined;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as never);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  async function open(plan = PLAN) {
+    const app = renderApp({ path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: () => json(plan) }) });
+    await vi.waitFor(() => {
+      expect(shown.props).toBeDefined();
+    });
+    return app;
+  }
+
+  it("steps with the keyboard and says position, orientation, support and securing", async () => {
+    await open();
+    expect(scene().stepIndex).toBeNull();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(scene().stepIndex).toBe(0);
+    expect(scene().entering).toBe(true);
+    const card = screen.getByRole("region", { name: /./ });
+    expect(within(card).getByRole("heading", { name: "Machine base, crate" })).toBeDefined();
+    expect(within(card).getAllByText(/Step 1 of 50/).length).toBeGreaterThan(0);
+    expect(
+      within(card).getByText("Against the front wall, against the left wall, on the floor"),
+    ).toBeDefined();
+    expect(
+      within(card).getByText(
+        /^(Upright|Upside down|Standing on its end|Lying on its side), \w+ along the vehicle/,
+      ),
+    ).toBeDefined();
+    expect(within(card).getByText(/^([+-][LWH]){3}$/)).toBeDefined();
+    expect(within(card).getByText("The floor")).toBeDefined();
+    expect(within(card).getByText(/dimension the lashing according to EN 12195-1/)).toBeDefined();
+    expect(within(card).getByText(/It is not a certification of load securing/)).toBeDefined();
+    expect(card.textContent).not.toMatch(/\bsafe\b/);
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    expect(scene().stepIndex).toBe(0);
+    expect(scene().entering).toBe(false);
+  });
+
+  it("plays with Space, frames each step and stops following when the user turns the view", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open();
+    fireEvent.keyDown(document.body, { key: " " });
+    expect(scene().stepIndex).toBe(0);
+    expect(scene().move).toMatchObject({ kind: "frame" });
+    expect(scene().motionMs).toBeGreaterThan(0);
+    act(() => {
+      vi.advanceTimersByTime(STEP_MS);
+    });
+    expect(scene().stepIndex).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "2×" }));
+    expect(scene().motionMs).toBeLessThan(1000);
+    fireEvent.keyDown(document.body, { key: " " });
+    act(() => {
+      vi.advanceTimersByTime(STEP_MS * 2);
+    });
+    expect(scene().stepIndex).toBe(1);
+    const framed = scene().move;
+    act(() => {
+      scene().onFree();
+    });
+    expect(screen.getByRole("button", { name: "Follow camera" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(scene().move).toBe(framed);
+    fireEvent.click(screen.getByRole("button", { name: "Show the whole load" }));
+    expect(scene().stepIndex).toBeNull();
+  });
+
+  it("never says 'no void' for a unit whose void is filled at a later step (AR-03)", async () => {
+    await open();
+    fireEvent.change(screen.getByRole("slider", { name: "Loading step" }), {
+      target: { value: "11" },
+    });
+    const card = screen.getByRole("region", { name: /./ });
+    expect(within(card).getByText("A void next to it is filled at step 22.")).toBeDefined();
+    expect(card.textContent).not.toMatch(/No void larger than/);
+  });
+
+  it("puts units in place without motion when the user prefers reduced motion", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("reduced-motion"),
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    await open();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(scene().stepIndex).toBe(0);
+    expect(scene().motionMs).toBe(0);
+  });
+
+  it("offers no steps for a refused plan", async () => {
+    await open(REFUSED);
+    expect(screen.getByText(/it has no loading steps/)).toBeDefined();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(scene().stepIndex).toBeNull();
+    expect(screen.queryByRole("button", { name: "Play the loading steps" })).toBeNull();
+  });
+});

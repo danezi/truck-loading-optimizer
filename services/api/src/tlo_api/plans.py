@@ -53,6 +53,7 @@ from tlo_api.documents.pdf import DocumentLayoutError, render_pdf
 from tlo_api.documents.texts import Language
 from tlo_api.errors import ApiError, ErrorBody
 from tlo_api.figures import PlanFigures, plan_figures
+from tlo_api.instructions import InstructionsOut, loading_instructions
 from tlo_api.planning import (
     DEFAULT_RULE_SETS,
     Checked,
@@ -111,6 +112,8 @@ class PlanOut(BaseModel):
 
     ``outdated`` is true when a fresh check no longer gives the stored status: the plan is then
     ``refused``, possibly without an error finding, until it is computed again.
+    ``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is
+    never a loading instruction (CLAUDE.md 2.2).
     """
 
     id: uuid.UUID
@@ -119,6 +122,7 @@ class PlanOut(BaseModel):
     plan: LoadPlan
     figures: PlanFigures
     validation: list[Violation]
+    instructions: InstructionsOut | None
 
 
 class PlanSummaryOut(BaseModel):
@@ -397,7 +401,8 @@ def _store(engine: Engine, principal: Principal, checked: Checked,
         plan_id = repo.add_plan(checked.plan, vehicle_id=vehicle_id, load_list_id=load_list_id)
         repo.set_plan_status(plan_id, checked.status.value)
     return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
-                   figures=plan_figures(checked), validation=list(checked.findings))  # fmt: skip
+                   figures=plan_figures(checked), validation=list(checked.findings),
+                   instructions=loading_instructions(checked))  # fmt: skip
 
 
 def _suggestion(s: Suggestion) -> SuggestionOut:
@@ -513,7 +518,8 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
             checked = dataclasses.replace(checked, status=PlanStatus.REFUSED, hints=())
         return PlanOut(id=plan_id, status=checked.status, outdated=outdated, plan=checked.plan,
                        figures=plan_figures(checked),
-                       validation=list(checked.findings))  # fmt: skip
+                       validation=list(checked.findings),
+                       instructions=loading_instructions(checked))  # fmt: skip
 
     return await _answer(request, principal, work)
 

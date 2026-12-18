@@ -140,8 +140,16 @@ export function rotatedSize(size: Vector, rotation: string): Vector {
   return [side(1), side(3), side(5)];
 }
 
-// "LINE/2" is the second piece of a line, "LINE/2/1/3" a part of it when taken apart (LI-05).
-function articleOf(line: LoadLine, unitId: string): Article {
+/**
+ * The article of a unit: "LINE/2" is the second piece of a line, "LINE/2/1/3" a part of it when
+ * taken apart (LI-05).
+ *
+ * @param line - The unit's line.
+ * @param unitId - The unit.
+ * @returns Its article.
+ * @throws {RangeError} If the part does not exist.
+ */
+export function articleOf(line: LoadLine, unitId: string): Article {
   const part = unitId.split("/")[2];
   if (part === undefined) {
     return line.article;
@@ -153,7 +161,13 @@ function articleOf(line: LoadLine, unitId: string): Article {
   return found.article;
 }
 
-function lineIdOf(unitId: string): string {
+/**
+ * The line of a unit.
+ *
+ * @param unitId - The unit, e.g. `"LINE/2"`.
+ * @returns The line id.
+ */
+export function lineIdOf(unitId: string): string {
   return unitId.split("/")[0] ?? unitId;
 }
 

@@ -1234,6 +1234,17 @@
         "title": "Dimensions",
         "type": "object"
       },
+      "Direction": {
+        "description": "Horizontal direction of an acceleration acting on the load, in the vehicle frame.",
+        "enum": [
+          "forward",
+          "rearward",
+          "left",
+          "right"
+        ],
+        "title": "Direction",
+        "type": "string"
+      },
       "DismantledPart": {
         "additionalProperties": false,
         "description": "One part of the dismantled form of an object (LI-05), e.g. a bed frame side.",
@@ -2136,6 +2147,20 @@
         "title": "Health",
         "type": "object"
       },
+      "HintKind": {
+        "description": "Securing measures proposed for a void (AR-03, RP-04); translated by key in the UI.",
+        "enum": [
+          "dunnage_bag_or_wedges",
+          "bracing_or_fill",
+          "reposition_or_fill",
+          "locking_bar",
+          "lash_directly",
+          "timber_bracing",
+          "chocks"
+        ],
+        "title": "HintKind",
+        "type": "string"
+      },
       "IbcShape": {
         "additionalProperties": false,
         "description": "An intermediate bulk container: upright only, usually liquid inside (§4.1).\n\nADR defines an IBC as holding at most 3 000 l (1.2.1, secondary source). A partly filled IBC\nis the worst case for sloshing, so the fill ratio is recorded when known.",
@@ -2180,6 +2205,40 @@
           "size"
         ],
         "title": "IbcShape",
+        "type": "object"
+      },
+      "InstructionsOut": {
+        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.",
+        "properties": {
+          "max_gap_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gap Cm"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "voids_checked": {
+            "title": "Voids Checked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "steps",
+          "voids_checked",
+          "max_gap_cm"
+        ],
+        "title": "InstructionsOut",
         "type": "object"
       },
       "Item": {
@@ -3391,7 +3450,7 @@
         "type": "object"
       },
       "PlanOut": {
-        "description": "A stored plan, its validation status, key figures and the validator's findings.\n\n``outdated`` is true when a fresh check no longer gives the stored status: the plan is then\n``refused``, possibly without an error finding, until it is computed again.",
+        "description": "A stored plan, its validation status, key figures and the validator's findings.\n\n``outdated`` is true when a fresh check no longer gives the stored status: the plan is then\n``refused``, possibly without an error finding, until it is computed again.\n``instructions`` holds the loading steps (SI-03); it is ``None`` for a refused plan, which is\nnever a loading instruction (CLAUDE.md 2.2).",
         "properties": {
           "figures": {
             "$ref": "#/components/schemas/PlanFigures"
@@ -3400,6 +3459,16 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstructionsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "outdated": {
             "default": false,
@@ -3425,7 +3494,8 @@
           "status",
           "plan",
           "figures",
-          "validation"
+          "validation",
+          "instructions"
         ],
         "title": "PlanOut",
         "type": "object"
@@ -4186,6 +4256,119 @@
           }
         },
         "title": "Stacking",
+        "type": "object"
+      },
+      "StepHintOut": {
+        "description": "A securing measure for a void next to the step's unit (AR-03, RP-04).\n\nAttributes:\n    kind: The proposed measure.\n    size_cm: Width of the void (cm).\n    direction: Side of the unit where the void lies.\n    wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right\n        wall``), or ``None`` when another unit bounds it.\n    other_rank: The step of the unit on the other side, or ``None`` for a wall.",
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HintKind"
+          },
+          "other_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Rank"
+          },
+          "size_cm": {
+            "title": "Size Cm",
+            "type": "number"
+          },
+          "wall": {
+            "anyOf": [
+              {
+                "enum": [
+                  "headboard",
+                  "rear wall",
+                  "left wall",
+                  "right wall"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wall"
+          }
+        },
+        "required": [
+          "kind",
+          "size_cm",
+          "direction",
+          "wall",
+          "other_rank"
+        ],
+        "title": "StepHintOut",
+        "type": "object"
+      },
+      "StepOut": {
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.",
+        "properties": {
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "findings": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/StepHintOut"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "later_hints": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Later Hints",
+            "type": "array"
+          },
+          "on_floor": {
+            "title": "On Floor",
+            "type": "boolean"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "support": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Support",
+            "type": "array"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rank",
+          "unit_id",
+          "on_floor",
+          "support",
+          "estimated",
+          "hints",
+          "later_hints",
+          "findings"
+        ],
+        "title": "StepOut",
         "type": "object"
       },
       "Stop": {

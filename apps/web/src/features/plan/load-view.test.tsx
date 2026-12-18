@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, PLAN, PLAN_PAGE, PLAN_PATH, planWith, server } from "../../test/plans";
@@ -131,7 +131,9 @@ describe("[SI-01] 3D view of a plan", () => {
   it("marks the view on screen until the user turns the picture", async () => {
     await open();
     const pressed = () =>
-      screen.queryAllByRole("button", { pressed: true }).map((button) => button.textContent);
+      within(screen.getByRole("group", { name: "3D view controls" }))
+        .queryAllByRole("button", { pressed: true })
+        .map((button) => button.textContent);
     expect(pressed()).toEqual(["Overview"]);
     fireEvent.click(screen.getByRole("button", { name: "Top" }));
     expect(pressed()).toEqual(["Top"]);

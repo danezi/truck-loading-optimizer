@@ -33,6 +33,12 @@ export interface PlanSceneProps {
   onReady: () => void;
   /** Called when the graphics card gives up. */
   onLost: () => void;
+  /** Index of the playback step shown, or `null` for the whole load (SI-02). */
+  stepIndex: number | null;
+  /** Whether the step's unit moves into place. */
+  entering: boolean;
+  /** How long that takes (ms); 0 for no motion. */
+  motionMs: number;
 }
 
 /**

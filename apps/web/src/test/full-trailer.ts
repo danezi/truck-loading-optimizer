@@ -60,6 +60,21 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
       received_load_n: null,
     };
   });
+  // Each unit stands on the one below it in its stack.
+  answer.instructions = {
+    voids_checked: true,
+    max_gap_cm: 15,
+    steps: answer.plan.placements.map((p) => ({
+      rank: p.loading_rank,
+      unit_id: p.unit_id,
+      on_floor: p.position.z_cm === 0,
+      support: p.position.z_cm === 0 ? [] : [p.loading_rank - 1],
+      estimated: false,
+      hints: [],
+      later_hints: [],
+      findings: [],
+    })),
+  };
   answer.figures.units_loaded = answer.figures.units_total = count;
   return answer;
 }
