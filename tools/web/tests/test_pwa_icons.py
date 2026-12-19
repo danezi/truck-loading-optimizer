@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import json
 import math
 import re
@@ -10,26 +9,27 @@ import sys
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pwa_icons
 
 
-def _png(image: Image.Image) -> bytes:
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG", optimize=False)
-    return buffer.getvalue()
-
-
 @pytest.mark.req("NF-04")
 @pytest.mark.parametrize("name", sorted(pwa_icons.ICONS))
 def test_committed_icons_are_the_drawing(name: str) -> None:
-    """A changed drawing without new files, or edited files, fails: run the script again."""
+    """A changed drawing without new files, or edited files, fails: run the script again.
+
+    The pixels are compared, not the file bytes: zlib compresses the same pixels differently on
+    other platforms. One step per channel absorbs rounding of the resampling filter.
+    """
     size, maskable = pwa_icons.ICONS[name]
-    committed = (pwa_icons.OUTPUT / name).read_bytes()
-    assert _png(pwa_icons.draw(size, maskable=maskable)) == committed
+    drawn = pwa_icons.draw(size, maskable=maskable)
+    with Image.open(pwa_icons.OUTPUT / name) as committed:
+        assert (committed.mode, committed.size) == (drawn.mode, drawn.size)
+        difference = ImageChops.difference(committed.convert(drawn.mode), drawn)
+    assert max(high for _, high in difference.getextrema()) <= 1
 
 
 @pytest.mark.req("NF-04")
