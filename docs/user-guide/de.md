@@ -42,8 +42,10 @@ ein anderes ist, und zwei Fahrten mit einem kleineren Fahrzeug, mit dem, was in 
 Ein Fahrzeug, das Ihr Führerschein vielleicht nicht abdeckt, trägt eine Warnung: Fragen Sie vor der
 Buchung bei der Vermietung nach. **Zeigen Sie mir, wie ich belade** öffnet die Schritte auf dem Handy in
 Alltagssprache: wohin jedes Teil kommt, wie es steht, worauf es steht und was zu tun ist, etwa eine
-Lücke mit Decken füllen. Am Ende gibt es Tipps zum Festhalten der Ladung und zum Fahren. Typische
-Maße sind Schätzungen: Prüfen Sie, ob jedes Teil wirklich passt.
+Lücke mit vollen Kartons oder Decken füllen oder es mit einem Spanngurt an den Ösen festhalten. Am
+Ende gibt es Prüfpunkte für vor der Abfahrt. Typische Maße sind Schätzungen: Prüfen Sie, ob jedes
+Teil wirklich passt. Dies sind Tipps, keine Garantie: Als Fahrerin oder Fahrer sind Sie für eine
+sichere Ladung verantwortlich.
 
 ## Achslasten, Schwerpunkt und Farben
 

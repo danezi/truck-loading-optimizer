@@ -38,8 +38,10 @@ space it fills, the smallest one your licence allows when that is a different on
 in a smaller vehicle with what goes in each trip. A vehicle your licence may not cover carries a
 warning: ask the rental company before you book. **Show me how to load it** opens the steps on
 your phone in everyday words: where each thing goes, how it stands, what it stands on and what to
-do, such as filling a gap with blankets. At the end you get tips for holding the load and driving.
-Typical sizes are estimates: check that each thing really fits.
+do, such as filling a gap with full boxes or blankets, or holding it with a strap hooked to the
+rings. At the end you get checks for before you drive off. Typical sizes are estimates: check that
+each thing really fits. These are tips, not a guarantee: as the driver, you are responsible for a
+safe load.
 
 ## Axle loads, centre of gravity and colours
 

@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 
@@ -11,6 +11,7 @@ import { Problem } from "../../components/problem";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
+import { cn } from "../../lib/utils";
 import { FlatView } from "./FlatView";
 import { followMove, Guard, hasGraphics, loadPicture } from "./LoadView";
 import { keyAction, MOTION_MS, usePlayback, type PlaybackAction } from "./playback";
@@ -52,7 +53,10 @@ function DockScreen({ planId, mode }: { planId: string; mode: DockMode }) {
   const name = view?.answer.plan.name ?? t("plan.title");
   usePageTitle(`${mode === "rental" ? t("rental.stepsTitle") : t("dock.title")} · ${name}`);
   useWakeLock();
-  const simulation = view?.simulation ?? null;
+  // A private user never sees the planner's screen: only a plan that loads everything is shown
+  // as their steps, never one with things left out (ADR-0045).
+  const simulation =
+    mode === "rental" && view?.answer.status !== "validated" ? null : (view?.simulation ?? null);
   return (
     <div className="flex h-dvh flex-col gap-3 bg-background p-3 text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
@@ -84,7 +88,7 @@ function DockScreen({ planId, mode }: { planId: string; mode: DockMode }) {
         ) : simulation === null || simulation.steps.length === 0 ? (
           <Alert
             tone="danger"
-            title={t("dock.noSteps")}
+            title={mode === "rental" ? t("rental.noSteps") : t("dock.noSteps")}
             action={
               <Button asChild size="lg">
                 <Link to={exitPath(mode, planId)}>
@@ -98,7 +102,7 @@ function DockScreen({ planId, mode }: { planId: string; mode: DockMode }) {
           <DockSteps view={view} simulation={simulation} planId={planId} mode={mode} />
         )}
       </main>
-      <Notice />
+      <Notice rental={mode === "rental"} />
     </div>
   );
 }
@@ -144,9 +148,22 @@ function DockSteps({
   useStepKeys(dispatch, current === null);
   const step = current === null ? null : (simulation.steps[current] ?? null);
   const rank = current === null ? count : current + 1;
+  // Private users count things, not goods (LO-06).
+  const words =
+    mode === "rental"
+      ? ({ itemOf: "rental.itemOf", allLoaded: "rental.allLoaded" } as const)
+      : ({ itemOf: "dock.itemOf", allLoaded: "dock.allLoaded" } as const);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid min-h-0 flex-1 gap-3 portrait:grid-rows-[minmax(16rem,2fr)_minmax(0,3fr)] landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div
+        className={cn(
+          "grid min-h-0 flex-1 gap-3 landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
+          // On a phone the card gets more room: its first lines are what to do.
+          mode === "rental"
+            ? "portrait:grid-rows-[minmax(12rem,1fr)_minmax(0,2fr)]"
+            : "portrait:grid-rows-[minmax(16rem,2fr)_minmax(0,3fr)]",
+        )}
+      >
         <div className="min-h-0 portrait:order-2">
           {step === null ? (
             <Finished count={count} mode={mode} />
@@ -195,7 +212,11 @@ function DockSteps({
               dispatch({ kind: "next" });
             }}
           >
-            {current === count - 1 ? t("dock.finish") : t("dock.next")}
+            {current === count - 1
+              ? mode === "rental"
+                ? t("rental.finish")
+                : t("dock.finish")
+              : t("dock.next")}
             <ArrowRight aria-hidden="true" />
           </Button>
         )}
@@ -207,7 +228,7 @@ function DockSteps({
         aria-valuemax={count}
         aria-valuenow={rank}
         aria-valuetext={
-          step === null ? t("dock.allLoaded", { count }) : t("dock.itemOf", { rank, count })
+          step === null ? t(words.allLoaded, { count }) : t(words.itemOf, { rank, count })
         }
         className="flex shrink-0 items-center gap-4"
       >
@@ -218,7 +239,7 @@ function DockSteps({
           />
         </div>
         <p className="text-xl font-semibold tabular-nums" aria-hidden="true">
-          {step === null ? t("dock.allLoaded", { count }) : t("dock.itemOf", { rank, count })}
+          {step === null ? t(words.allLoaded, { count }) : t(words.itemOf, { rank, count })}
         </p>
       </div>
     </div>
@@ -232,20 +253,28 @@ const DOCK_BUTTON =
 
 // Tips for holding the load in a rented van, in the order of loading (LO-06). Plain words; the
 // load securing itself is the driver's duty and is never called done.
-const RENTAL_TIPS = ["tight", "fill", "strap", "upright", "check", "drive"] as const;
+// Each tip is a check the driver can tick, ending with the doors.
+const RENTAL_TIPS = ["tight", "fill", "strap", "appliances", "doors", "check", "drive"] as const;
 
 function Finished({ count, mode }: { count: number; mode: DockMode }) {
   const { t } = useTranslation();
+  const titleId = useId();
+  const title =
+    mode === "rental" ? t("rental.allLoaded", { count }) : t("dock.allLoaded", { count });
   return (
     <section
-      role="status"
+      aria-labelledby={titleId}
       // It scrolls on a small phone: the keyboard must reach it (WCAG 2.1.1).
       tabIndex={0}
       className="focus-ring flex h-full flex-col justify-center-safe gap-4 overflow-y-auto rounded-lg border-2 border-border bg-surface p-6 text-surface-foreground"
     >
-      <h2 className="flex items-center gap-3 text-3xl font-bold">
+      {/* One short line is announced, not the whole list of tips. */}
+      <p role="status" className="sr-only">
+        {title}
+      </p>
+      <h2 id={titleId} className="flex items-center gap-3 text-3xl font-bold">
         <CircleCheck aria-hidden="true" className="size-9 shrink-0 text-success" />
-        {t("dock.allLoaded", { count })}
+        {title}
       </h2>
       {mode === "rental" ? (
         <>

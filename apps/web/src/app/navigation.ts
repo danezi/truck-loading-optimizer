@@ -5,7 +5,7 @@ import {
   Layers,
   Package,
   Settings,
-  Truck,
+  KeyRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,7 +24,7 @@ export interface NavEntry {
 
 const PLANS: NavEntry = { to: "/", icon: Layers, name: "plans" };
 // Which van takes my things (LO-02): asking computes plans, so it needs the right to plan.
-const RENT: NavEntry = { to: "/rent", icon: Truck, name: "rent" };
+const RENT: NavEntry = { to: "/rent", icon: KeyRound, name: "rent" };
 const DATA: readonly NavEntry[] = [
   { to: "/lists", icon: ClipboardList, name: "lists" },
   { to: "/fleet", icon: Container, name: "fleet" },

@@ -40,9 +40,11 @@ remplit, le plus petit que votre permis autorise s’il est différent, et deux 
 véhicule plus petit, avec ce qui va dans chaque trajet. Un véhicule que votre permis ne couvre
 peut-être pas porte un avertissement : demandez au loueur avant de réserver. **Montrez-moi comment
 charger** ouvre les étapes sur votre téléphone, en mots simples : où va chaque objet, comment il se
-tient, sur quoi il est posé et quoi faire, par exemple combler un vide avec des couvertures. À la
-fin, vous trouvez des conseils pour tenir le chargement et pour conduire. Les tailles habituelles
-sont des estimations : vérifiez que chaque objet tient vraiment.
+tient, sur quoi il est posé et quoi faire, par exemple combler un vide avec des cartons pleins ou
+des couvertures, ou le maintenir avec une sangle accrochée aux anneaux. À la fin, vous trouvez
+les vérifications à faire avant de partir. Les tailles habituelles sont des estimations : vérifiez
+que chaque objet tient vraiment. Ce sont des conseils, pas une garantie : en tant que conducteur,
+vous êtes responsable d’un chargement sûr.
 
 ## Charges par essieu, centre de gravité et couleurs
 

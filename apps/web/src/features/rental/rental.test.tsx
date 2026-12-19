@@ -1,16 +1,22 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { TFunction } from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { components } from "../../api/schema";
 
 import de from "../../i18n/locales/de.json";
 import en from "../../i18n/locales/en.json";
 import fr from "../../i18n/locales/fr.json";
 import { renderApp } from "../../test/render";
 import { RENTAL, rentalServer, type Sent } from "../../test/rental";
+import { plainHint } from "./PlainStep";
 import { doorProblems, JARGON, tripContents } from "./rental";
 
 vi.mock("../plan/scene/PlanScene", () => ({
   default: () => null,
 }));
+
+type StepHint = components["schemas"]["StepHintOut"];
 
 const LIST = RENTAL.list;
 const RECOMMENDED = RENTAL.rental.recommended;
@@ -74,6 +80,27 @@ describe("[LO-02, LO-05] the rental flow", () => {
     expect(twoTrips.getByText(/^Trip 1 · fills 29%/)).toBeDefined();
     expect(twoTrips.getByText(/^Trip 2 · fills 18%/)).toBeDefined();
     expect(twoTrips.queryByText(/licence/)).toBeNull();
+  });
+
+  it("names a door problem on the card of its vehicle, and a licence it does not know", async () => {
+    if (RECOMMENDED === null) {
+      throw new Error("the fixture recommends a vehicle");
+    }
+    const rental = {
+      ...RENTAL.rental,
+      recommended: { ...RECOMMENDED, licence: null },
+      door_checks: [
+        { vehicle_id: RECOMMENDED.vehicle_id, unit_id: "sofa-3-seat/1", status: "needs_tilting" },
+      ],
+    };
+    renderApp({ path: `/rent?list=${LIST.id}`, fetch: rentalServer([], rental) });
+    await screen.findByRole("checkbox", { name: /Large van/ });
+    fireEvent.click(screen.getByRole("button", { name: /Find my vehicle/ }));
+    await screen.findByRole("heading", { name: /Our answer/ });
+    const best = within(card("Box truck 7.5 t"));
+    expect(best.getByText(/^Sofa, three seats only goes in tilted/)).toBeDefined();
+    expect(best.getByText("Check which licence this vehicle needs")).toBeDefined();
+    expect(within(card("Large van")).queryByText(/tilted/)).toBeNull();
   });
 
   it("asks with the truck licence when the user holds it", async () => {
@@ -142,12 +169,58 @@ describe("[LO-06] plain loading steps for a rented van", () => {
     expect(readable()).not.toMatch(JARGON);
     // To the end: the tips for holding the load, and the way back to the rental question.
     for (let index = 0; index < count; index += 1) {
-      fireEvent.click(screen.getByRole("button", { name: /^(Next|Done)$/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^(Next|Finish loading)$/ }));
       expect(readable()).not.toMatch(JARGON);
     }
     expect(screen.getByText("Before you drive off")).toBeDefined();
     expect(screen.getByRole("link", { name: "Done" }).getAttribute("href")).toBe("/rent");
     expect(readable()).not.toMatch(JARGON);
+  });
+
+  it.each([
+    ["refused", "These steps did not pass our safety check"],
+    ["incomplete", "Not everything fits any more"],
+  ] as const)("does not show steps that the check gave as %s", async (status, title) => {
+    const plan = { ...RENTAL.plan, status };
+    const { router } = renderApp({
+      path: `/rent?list=${LIST.id}`,
+      fetch: rentalServer([], RENTAL.rental, plan),
+    });
+    await screen.findByRole("checkbox", { name: /Large van/ });
+    fireEvent.click(screen.getByRole("button", { name: /Find my vehicle/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Show me how to load it/ }));
+    expect(await screen.findByText(title)).toBeDefined();
+    expect(router.state.location.pathname).toBe("/rent");
+  });
+
+  it("shows no steps of a refused plan opened by its address", async () => {
+    const plan = { ...RENTAL.plan, status: "refused" as const };
+    renderApp({
+      path: `/rent/plans/${RENTAL.plan.id}`,
+      fetch: rentalServer([], RENTAL.rental, plan),
+    });
+    expect(await screen.findByText(/These steps cannot be shown/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(screen.getByText(/As the driver, you are responsible/)).toBeDefined();
+  });
+
+  it("says how to hold each gap with what a removal has at hand", () => {
+    const t = ((key: string, words?: Record<string, string>) =>
+      `${key}${words ? ` ${JSON.stringify(words)}` : ""}`) as unknown as TFunction;
+    const length = (cm: number) => `${String(cm)} cm`;
+    const hint = (kind: StepHint["kind"], size_cm: number, direction: StepHint["direction"]) =>
+      ({ kind, size_cm, direction, wall: null, other_rank: null }) as StepHint;
+    expect(plainHint(hint("dunnage_bag_or_wedges", 12, "forward"), t, length)).toBe(
+      'rental.step.fill {"size":"12 cm","side":"rental.step.side.forward"}',
+    );
+    // Too wide to fill, or a measure of the trade: a strap to the rings.
+    expect(plainHint(hint("bracing_or_fill", 45, "left"), t, length)).toMatch(
+      /^rental\.step\.strap /,
+    );
+    expect(plainHint(hint("timber_bracing", 5, "rearward"), t, length)).toMatch(
+      /^rental\.step\.strap /,
+    );
+    expect(plainHint(hint("chocks", 0, "right"), t, length)).toBe("rental.step.wedge");
   });
 
   it("uses no word of the trade in any language", () => {
@@ -166,10 +239,27 @@ describe("[LO-06] plain loading steps for a rented van", () => {
           locale.dock.progress,
           locale.dock.steps,
           locale.dock.noSteps,
-          locale.app.notice,
         ],
       ];
       expect(words.filter((text) => JARGON.test(text))).toEqual([]);
+    }
+  });
+
+  it("finds the trade's words in each language, also next to accented letters", () => {
+    for (const word of [
+      "Rear axle",
+      "Die Achslast hinten",
+      "l'essieu avant",
+      "le centre de gravité.",
+      "an der Stirnwand",
+      "Zurrgurt",
+      "the payload",
+    ]) {
+      expect(word).toMatch(JARGON);
+    }
+    // Parts of everyday words are not terms of the trade.
+    for (const word of ["Taxes", "Startare", "Gravitéa", "écharge utile", "Mitarbeiter"]) {
+      expect(word).not.toMatch(JARGON);
     }
   });
 });

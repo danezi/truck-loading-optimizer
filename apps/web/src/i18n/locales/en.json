@@ -992,7 +992,6 @@
     "noListTitle": "No list yet",
     "noListBody": "Add what you are moving: moving boxes, a washing machine, a sofa. Common things are ready to pick, with typical sizes.",
     "things": "Things: {{count}}",
-    "otherList": "Other list",
     "vehiclesTitle": "Vehicles you can rent",
     "whichVehicles": "Compare these vehicles",
     "noVehiclesTitle": "No vehicles yet",
@@ -1015,7 +1014,7 @@
     "oneTrip": "Everything fits in one trip. It fills {{share}} of the space.",
     "trip": "Trip {{number}} · fills {{share}} of the space",
     "tripLine": "{{count}} × {{name}}",
-    "twoTripsSteps": "Load each trip with the things listed for it. Step-by-step help is shown for vehicles that take everything at once.",
+    "twoTripsSteps": "Load trip 1 with the things above, drive, unload, then load trip 2. Heavy things go in first, against the front wall.",
     "doorsTitle": "What does not fit through the doors",
     "door": {
       "needs_tilting": "{{vehicle}}: {{thing}} only goes in tilted.",
@@ -1049,28 +1048,77 @@
       "how": "How",
       "on": "Stands on",
       "onFloor": "Floor",
-      "onTopOf": "{{list}}",
       "pose": {
         "upright": "As it normally stands",
         "upside_down": "Upside down",
         "on_end": "Standing on its end",
         "lying": "Lying on its side"
       },
-      "fillGap": "Fill the gap next to it with blankets, cushions or soft bags, so that it cannot slide.",
-      "keepUpright": "Keep this side up.",
+      "keepUpright": "Keep it the right way up, as it normally stands.",
       "nothingOnTop": "Put nothing on top of it.",
-      "careful": "Fragile: carry it carefully and do not let it bump into anything.",
+      "careful": "Handle it with care: do not let it bump into anything.",
       "heavy": "Heavy: lift it with two people, back straight.",
-      "estimated": "Its size and weight are typical values: check that it really fits here."
+      "estimated": "Its size and weight are typical values: if it does not fit here, do not force it in. Change the list and ask again.",
+      "below": "{{name}} (item {{rank}})",
+      "nothingBelow": "Nothing: it stands across what is under it",
+      "wholeLoad": "For the whole load",
+      "dangerous": "Something dangerous is in it: ask the rental company before you transport it.",
+      "belowEstimated": "What it stands on has typical values: check that it holds.",
+      "gapsUnchecked": "Gaps were not checked: fill any gap you see with blankets or soft bags.",
+      "fill": "Fill the gap of about {{size}} {{side}} tightly with full boxes, a rolled-up mattress or blankets pressed in firmly, so that it cannot slide.",
+      "strap": "The gap of about {{size}} {{side}} is too wide to fill: hold it with a tension strap hooked to the rings.",
+      "wedge": "Put wedges on both sides so that it cannot roll.",
+      "side": {
+        "forward": "in front of it (towards the cab)",
+        "rearward": "behind it (towards the doors)",
+        "left": "on its left",
+        "right": "on its right"
+      },
+      "fragile": "Fragile: carry it carefully and do not let it bump into anything.",
+      "veryHeavy": "Very heavy: use a hand truck and at least two people."
     },
     "tipsTitle": "Before you drive off",
     "tips": {
-      "tight": "Everything stands close together and against the front wall: what cannot move cannot fall.",
-      "fill": "Every gap is filled with blankets, cushions or soft bags.",
-      "strap": "Each section is held with tension straps hooked to the rings on the walls or floor, pulled tight.",
-      "upright": "Tall, heavy things such as the fridge or the washing machine stand upright, strapped to the wall.",
-      "check": "Check the straps after the first few kilometres and pull them tight again.",
-      "drive": "Drive gently and keep more distance: a loaded van brakes later and leans more in bends."
+      "tight": "Is everything close together and pushed against the front wall (towards the cab)? What cannot move cannot fall.",
+      "fill": "Is every gap filled with full boxes, blankets or soft bags?",
+      "strap": "Is each section held by a tension strap hooked to the rings on the walls or floor, pulled tight?",
+      "check": "After the first few kilometres: stop, check the straps and pull them tight again.",
+      "drive": "Drive gently and keep more distance: a loaded van brakes later and leans more in bends.",
+      "appliances": "Did the plan lay the fridge or the washing machine down? Read their instructions first: a fridge that travelled lying must stand for a few hours before you switch it on, and a washing machine needs its transport bolts.",
+      "doors": "Are both doors closed and locked?"
+    },
+    "changeList": "Change list",
+    "itemOf": "Item {{rank}} of {{count}}",
+    "allLoaded": "All {{count}} items are in",
+    "finish": "Finish loading",
+    "noSteps": "These steps cannot be shown: not everything fits, or they did not pass our safety check. Ask again with your vehicles.",
+    "planChanged": "Not everything fits any more",
+    "planChangedBody": "Your list or the vehicle changed since the answer. Ask again.",
+    "oneTripOnly": "Everything fits in one trip.",
+    "tripOnly": "Trip {{number}}",
+    "doorHere": {
+      "needs_tilting": "{{thing}} only goes in tilted: tilt it only if it may be tilted, with a second person.",
+      "too_large_for_door": "{{thing}} does not go through the doors.",
+      "too_large_for_body": "{{thing}} is too large for this vehicle."
+    },
+    "finding": {
+      "blocking_capacity": "The wall may not hold this on its own: strap it as well.",
+      "centre_of_gravity": "The load leans to one side: put heavy things nearer the middle where you can.",
+      "estimated_data": "Some values are typical values, not measured: check sizes and weights.",
+      "void": "There is a gap next to it: fill it or strap it.",
+      "tipping": "It could tip over: put it against something solid or strap it.",
+      "dangerous_goods": "Something dangerous is in the load: ask the rental company before you transport it.",
+      "adr_review_required": "Something dangerous is in the load: ask the rental company before you transport it.",
+      "other": "Our check found something here: have somebody who knows how to secure a load look at it."
+    },
+    "notice": "These are tips, not a guarantee. As the driver, you are responsible for a safe load: check it yourself before you drive off.",
+    "place": {
+      "fromFront": "{{distance}} from the front wall (towards the cab)",
+      "againstFront": "against the front wall (towards the cab)",
+      "fromLeft": "{{distance}} from the left wall",
+      "againstLeft": "against the left wall",
+      "above": "{{distance}} above the floor",
+      "onFloor": "on the floor"
     }
   }
 }

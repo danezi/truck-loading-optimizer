@@ -275,6 +275,7 @@ export function simulationOf(view: PlanView): Simulation | null {
  * @param t - The translation function.
  * @param length - Formats a length in cm for the user.
  * @param language - The language, for the capital letter.
+ * @param texts - The texts: the planner's, or the rental flow's plain ones (LO-06).
  * @returns For example "310 cm from the front wall, against the left wall, on the floor".
  */
 export function placeText(
@@ -283,12 +284,17 @@ export function placeText(
   t: TFunction,
   length: (cm: number) => string,
   language: string,
+  texts: "steps" | "rental.place" = "steps",
 ): string {
   const [x, y, z] = origin;
   const place = [
-    x < AGAINST_WALL_CM ? t("steps.againstFront") : t("steps.fromFront", { distance: length(x) }),
-    y < AGAINST_WALL_CM ? t("steps.againstLeft") : t("steps.fromLeft", { distance: length(y) }),
-    onFloor ? t("steps.onFloor") : t("steps.above", { distance: length(z) }),
+    x < AGAINST_WALL_CM
+      ? t(`${texts}.againstFront`)
+      : t(`${texts}.fromFront`, { distance: length(x) }),
+    y < AGAINST_WALL_CM
+      ? t(`${texts}.againstLeft`)
+      : t(`${texts}.fromLeft`, { distance: length(y) }),
+    onFloor ? t(`${texts}.onFloor`) : t(`${texts}.above`, { distance: length(z) }),
   ].join(", ");
   return place.charAt(0).toLocaleUpperCase(language) + place.slice(1);
 }

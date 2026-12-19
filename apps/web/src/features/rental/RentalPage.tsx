@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { ArrowRight, ChevronRight, ClipboardList, Container, DoorOpen, Truck } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
-import { usePreferences, useServices } from "../../app/context";
+import { usePreferences, useServices, useSession } from "../../app/context";
 import {
   LoadedContent,
   Page,
@@ -19,6 +19,7 @@ import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
+import { FLEET_WRITERS, may } from "../../lib/permissions";
 import { formatMass, formatSize } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { useVehicles, type StoredVehicle } from "../fleet/queries";
@@ -31,9 +32,14 @@ import {
   storePlan,
   TRUCK_LICENCES,
   tripContents,
+  type DoorProblem,
   type RentalAnswer,
   type RentalOption,
 } from "./rental";
+
+// 56 px, the full width of a phone; faded while it cannot be used (WCAG 1.4.1: also the hint).
+const BIG_BUTTON =
+  "h-14 w-full text-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:shadow-none";
 
 /**
  * Where the step-by-step screen of a rental plan lives.
@@ -88,8 +94,8 @@ function Stage({ number, title }: { number: 1 | 2 | 3; title: string }) {
 function ChooseList() {
   const { t } = useTranslation();
   const lists = useLists();
-  const make = (
-    <Button asChild size="lg">
+  const make = (primary: boolean) => (
+    <Button asChild size="lg" variant={primary ? "primary" : "secondary"}>
       <Link to="/lists/new">
         <ClipboardList aria-hidden="true" />
         {t("rental.makeList")}
@@ -106,7 +112,7 @@ function ChooseList() {
               icon={ClipboardList}
               title={t("rental.noListTitle")}
               body={t("rental.noListBody")}
-              action={make}
+              action={make(true)}
             />
           ) : (
             <>
@@ -130,7 +136,7 @@ function ChooseList() {
                   </li>
                 ))}
               </ul>
-              <div>{make}</div>
+              <div>{make(false)}</div>
             </>
           )
         }
@@ -144,6 +150,7 @@ function AskVehicles({ listId }: { listId: string }) {
   const { api } = useServices();
   const list = useList(listId);
   const vehicles = useVehicles();
+  const mayAddVehicle = useSession((session) => may(session.account, FLEET_WRITERS));
   // Every vehicle is asked about unless the user leaves it out.
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [truck, setTruck] = useState(false);
@@ -161,6 +168,15 @@ function AskVehicles({ listId }: { listId: string }) {
     .filter((v) => !left.has(v.id))
     .slice(0, MAX_VEHICLES)
     .map((v) => v.id);
+  const hintId = useId();
+  // On a phone the answer comes below the fold: it is brought into view and focused once it is in.
+  const answerRef = useRef<HTMLElement>(null);
+  const answered = ask.data !== undefined || ask.error !== null;
+  useEffect(() => {
+    if (answered) {
+      answerRef.current?.focus();
+    }
+  }, [answered]);
   return (
     <>
       <section className="grid gap-3">
@@ -170,7 +186,7 @@ function AskVehicles({ listId }: { listId: string }) {
             {list.data === undefined ? <Skeleton className="h-5 w-40" /> : listName}
           </p>
           <Button asChild variant="secondary" size="lg">
-            <Link to="/rent">{t("rental.otherList")}</Link>
+            <Link to="/rent">{t("rental.changeList")}</Link>
           </Button>
         </div>
         {list.error !== null && list.data === undefined && (
@@ -187,9 +203,11 @@ function AskVehicles({ listId }: { listId: string }) {
                 title={t("rental.noVehiclesTitle")}
                 body={t("rental.noVehiclesBody")}
                 action={
-                  <Button asChild size="lg">
-                    <Link to="/fleet/new">{t("rental.addVehicle")}</Link>
-                  </Button>
+                  mayAddVehicle ? (
+                    <Button asChild size="lg">
+                      <Link to="/fleet/new">{t("rental.addVehicle")}</Link>
+                    </Button>
+                  ) : null
                 }
               />
             ) : (
@@ -243,20 +261,29 @@ function AskVehicles({ listId }: { listId: string }) {
                 <Button
                   type="submit"
                   size="lg"
-                  className="h-14 w-full text-lg"
-                  aria-disabled={asked.length === 0 || ask.isPending ? true : undefined}
+                  className={BIG_BUTTON}
+                  loading={ask.isPending}
+                  aria-disabled={asked.length === 0 ? true : undefined}
+                  aria-describedby={asked.length === 0 ? hintId : undefined}
                 >
                   {ask.isPending ? t("rental.asking") : t("rental.ask")}
                   <ArrowRight aria-hidden="true" />
                 </Button>
-                {asked.length === 0 && <p className="text-sm">{t("rental.chooseOne")}</p>}
+                <p id={hintId} role="status" className="text-sm empty:hidden">
+                  {asked.length === 0 ? t("rental.chooseOne") : ""}
+                </p>
               </form>
             )
           }
         </LoadedContent>
       </section>
       {(ask.isPending || ask.data !== undefined || ask.error !== null) && (
-        <section className="grid gap-4" aria-busy={ask.isPending}>
+        <section
+          ref={answerRef}
+          tabIndex={-1}
+          aria-busy={ask.isPending}
+          className="grid scroll-mt-4 gap-4 outline-none"
+        >
           <Stage number={3} title={t("rental.resultTitle")} />
           {ask.isPending ? (
             <div role="status" className="grid gap-3">
@@ -309,7 +336,7 @@ function VehicleChoice({
           language,
         ),
         mass: formatMass(weights.payload_kg, units, language),
-      })}
+      }).replace(/(\d) (cm|kg|in|lb)/g, "$1\u00a0$2")}
       checked={checked}
       onCheckedChange={(value) => {
         onChange(value === true);
@@ -318,9 +345,12 @@ function VehicleChoice({
   );
 }
 
+// Replaced on mount; a request is only sent after it.
+const UNUSED = new AbortController();
+
 // A request still running when the page is left is cancelled.
 function useAbort() {
-  const abort = useRef(new AbortController());
+  const abort = useRef<AbortController>(UNUSED);
   useEffect(() => {
     const controller = new AbortController();
     abort.current = controller;
@@ -359,6 +389,24 @@ function Result({
     [recommended, drivable, twoTrips].flatMap((option) => (option ? [option.vehicle_id] : [])),
   );
   const elsewhere = doors.filter((problem) => !shown.has(problem.vehicleId));
+  const doorsOf = (vehicleId: string) => doors.filter((problem) => problem.vehicleId === vehicleId);
+  // LO-05: an option the user may drive comes first; a vehicle their licence may not cover stays
+  // in the answer, below, and never carries the main button.
+  const options = [
+    ...(recommended === null
+      ? []
+      : [{ key: "recommended", title: t("rental.recommended"), option: recommended, steps: true }]),
+    ...(drivable === null || drivable.vehicle_id === recommended?.vehicle_id
+      ? []
+      : [{ key: "drivable", title: t("rental.drivable"), option: drivable, steps: true }]),
+    ...(twoTrips === null
+      ? []
+      : [{ key: "twoTrips", title: t("rental.twoTrips"), option: twoTrips, steps: false }]),
+  ];
+  const cards = [
+    ...options.filter((card) => !card.option.licence_warning),
+    ...options.filter((card) => card.option.licence_warning),
+  ];
   return (
     <div className="grid gap-4">
       {recommended === null && twoTrips === null && (
@@ -366,30 +414,17 @@ function Result({
           {t("rental.nothingFitsBody")}
         </Alert>
       )}
-      {recommended !== null && (
+      {cards.map(({ key, title, option, steps }, index) => (
         <OptionCard
-          title={t("rental.recommended")}
-          option={recommended}
-          vehicle={nameOf(recommended.vehicle_id)}
-          plan={{ listId, name: `${listName} · ${nameOf(recommended.vehicle_id)}` }}
+          key={key}
+          title={title}
+          option={option}
+          vehicle={nameOf(option.vehicle_id)}
+          plan={steps ? { listId, name: `${listName} · ${nameOf(option.vehicle_id)}` } : null}
+          main={index === 0}
+          doors={doorsOf(option.vehicle_id)}
         />
-      )}
-      {drivable !== null && drivable.vehicle_id !== recommended?.vehicle_id && (
-        <OptionCard
-          title={t("rental.drivable")}
-          option={drivable}
-          vehicle={nameOf(drivable.vehicle_id)}
-          plan={{ listId, name: `${listName} · ${nameOf(drivable.vehicle_id)}` }}
-        />
-      )}
-      {twoTrips !== null && (
-        <OptionCard
-          title={t("rental.twoTrips", { vehicle: nameOf(twoTrips.vehicle_id) })}
-          option={twoTrips}
-          vehicle={nameOf(twoTrips.vehicle_id)}
-          plan={null}
-        />
-      )}
+      ))}
       {elsewhere.length > 0 && (
         <section className="grid gap-2 rounded-lg border border-border bg-surface p-4">
           <h3 className="flex items-center gap-2 text-base font-semibold">
@@ -422,38 +457,53 @@ function OptionCard({
   option,
   vehicle,
   plan,
+  main,
+  doors,
 }: {
   title: string;
   option: RentalOption;
   vehicle: string;
   plan: { listId: string; name: string } | null;
+  main: boolean;
+  doors: readonly DoorProblem[];
 }) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const percent = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 });
   const trips = option.plans.length;
+  // A missing fill rate is left out, never shown as 0 %.
+  const share = (of: RentalOption, index: number) => {
+    const rate = of.fill_rates[index];
+    return rate === undefined ? null : percent.format(rate);
+  };
   return (
-    <article className="grid gap-3 rounded-lg border-2 border-border bg-surface p-4 text-surface-foreground shadow-panel">
+    <article
+      className={cn(
+        "grid gap-3 rounded-lg border-2 bg-surface p-4 text-surface-foreground shadow-panel",
+        main ? "border-primary" : "border-border",
+      )}
+    >
       <header className="flex items-start gap-3">
         <Truck aria-hidden="true" className="mt-1 size-6 shrink-0 text-primary" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-wide">{title}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{title}</p>
           <h3 className="text-2xl font-bold break-words">{vehicle}</h3>
         </div>
       </header>
       {trips === 1 ? (
         <p className="text-base">
-          {t("rental.oneTrip", { share: percent.format(option.fill_rates[0] ?? 0) })}
+          {share(option, 0) === null
+            ? t("rental.oneTripOnly")
+            : t("rental.oneTrip", { share: share(option, 0) })}
         </p>
       ) : (
         <ol className="grid gap-3">
           {option.plans.map((trip, index) => (
             <li key={index}>
               <p className="font-semibold">
-                {t("rental.trip", {
-                  number: index + 1,
-                  share: percent.format(option.fill_rates[index] ?? 0),
-                })}
+                {share(option, index) === null
+                  ? t("rental.tripOnly", { number: index + 1 })
+                  : t("rental.trip", { number: index + 1, share: share(option, index) })}
               </p>
               <p className="text-base">
                 {tripContents(trip.plan)
@@ -465,10 +515,27 @@ function OptionCard({
         </ol>
       )}
       {option.licence_warning && <LicenceWarning licence={option.licence} />}
+      {doors.length > 0 && (
+        // LO-04: what passes the doors only tilted, or not at all, is said on the card itself.
+        <Alert tone="warning" title={t("rental.doorsTitle")}>
+          <ul className="grid gap-1">
+            {doors.map((problem) => (
+              <li key={problem.name}>
+                {t(`rental.doorHere.${problem.status}`, { thing: problem.name })}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
       {plan === null ? (
         <p className="text-sm">{t("rental.twoTripsSteps")}</p>
       ) : (
-        <ShowSteps vehicleId={option.vehicle_id} listId={plan.listId} name={plan.name} />
+        <ShowSteps
+          vehicleId={option.vehicle_id}
+          listId={plan.listId}
+          name={plan.name}
+          primary={!option.licence_warning}
+        />
       )}
     </article>
   );
@@ -499,10 +566,12 @@ function ShowSteps({
   vehicleId,
   listId,
   name,
+  primary,
 }: {
   vehicleId: string;
   listId: string;
   name: string;
+  primary: boolean;
 }) {
   const { t } = useTranslation();
   const { api } = useServices();
@@ -511,8 +580,10 @@ function ShowSteps({
   const store = useMutation({
     mutationFn: () => storePlan(api, { name, listId, vehicleId }, abort.current.signal),
     onSuccess: (answer) => {
-      // A plan the validator refuses is never a loading instruction (CLAUDE.md 2.2).
-      if (answer.status !== "refused") {
+      // Only a plan that loads everything becomes the user's steps: a refused plan is never a
+      // loading instruction (CLAUDE.md 2.2), and one that leaves things out (the list or the
+      // vehicle changed since the question) would end with "all loaded" (ADR-0045).
+      if (answer.status === "validated") {
         void navigate(rentalPlanPath(answer.id));
       }
     },
@@ -521,8 +592,9 @@ function ShowSteps({
     <div className="grid gap-2">
       <Button
         size="lg"
-        className={cn("h-14 w-full text-lg")}
-        aria-disabled={store.isPending ? true : undefined}
+        variant={primary ? "primary" : "secondary"}
+        className={BIG_BUTTON}
+        loading={store.isPending}
         onClick={() => {
           if (!store.isPending) {
             store.mutate();
@@ -535,6 +607,11 @@ function ShowSteps({
       {store.data?.status === "refused" && (
         <Alert tone="danger" title={t("rental.planRefused")}>
           {t("rental.planRefusedBody")}
+        </Alert>
+      )}
+      {store.data?.status === "incomplete" && (
+        <Alert tone="danger" title={t("rental.planChanged")}>
+          {t("rental.planChangedBody")}
         </Alert>
       )}
       {store.error !== null && (

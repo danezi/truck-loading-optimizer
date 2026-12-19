@@ -69,7 +69,7 @@ for (const theme of ["light", "dark"] as const) {
 
       // The end: tips for holding the load, and the way back.
       await open(page, `/rent/plans/${RENTAL.plan.id}?step=done`);
-      await expect(page.getByText("Before you drive off")).toBeVisible();
+      await expect(page.getByText("Before you drive off", { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Done" })).toBeVisible();
       await plainWords(page);
       await audit(page);

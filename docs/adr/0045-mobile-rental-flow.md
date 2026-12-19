@@ -52,6 +52,8 @@ Chosen option: "1. A page in three stages and the dock screen in a rental mode",
 plan shown is stored and checked by the server, no interface changes, and the step screen is the
 one already built and measured for touch.
 
+- **Order of the answer.** The vehicles the user may drive come first; a vehicle that needs
+  another licence follows, with its warning. Each card names what does not pass its own doors.
 - **Stages.** 1, the list (`?list=` keeps it on a reload; a new list is made in the list editor,
   whose common items have typical sizes). 2, the vehicles of the fleet, all ticked, at most 20
   (the server's limit), and one tick "I may also drive trucks up to 7.5 t" (licences B and C1;
@@ -64,19 +66,32 @@ one already built and measured for touch.
   shown: the user decides.
 - **Same plan again.** The stored plan uses seed 0, the volume objective and no search, as the
   rental question; the engine is deterministic (OP-05), so it is the plan of the answer, checked
-  once more. The fixture test asserts that the placements are equal.
-- **Plain step card (LO-06).** `PlainStep` shows the item, its rough weight, where it goes (the
-  same position sentence as the planner's card), how it stands, what it stands on, and short
-  to-dos: fill the gap next to it (whenever the server found one, whatever the measure), keep this
-  side up, nothing on top, fragile, heavy (25 kg and more: two people), typical values to check.
-  Nothing is ever called secured. The end screen lists six tips for holding the load and driving;
-  the notice stays.
+  once more. The fixture test asserts that the placements are equal. Steps are shown only for a
+  stored plan the validator gave as `validated`: a `refused` or `incomplete` one shows an alert
+  and stays on the answer, and the step screen opened by its address shows no step either.
+- **Plain step card (LO-06).** `PlainStep` shows the item and its rough weight, then what to
+  watch and do, then where it goes (the planner's position sentence with plain wall names, e.g.
+  "front wall (towards the cab)"), how it stands and what it stands on. Warnings: something
+  dangerous inside, every finding of the check in plain words (a code without its own sentence
+  gets a general one, never nothing), fragile or "handle with care", heavy (25 kg: two people,
+  ISO 11228-1) or very heavy (50 kg: a hand truck and two people), typical values that may not
+  fit. To-dos follow the server's hints, in everyday means and with the side: a gap up to 30 cm
+  is filled with full boxes, a rolled mattress or blankets; a wider gap, direct lashing, a bar or
+  timber becomes a strap hooked to the rings; a thing that rolls gets wedges. When the plan's gaps
+  were not checked, the card says so. Notes on the whole load follow. Nothing is ever called
+  secured.
+- **End and notice.** The end screen lists checks before driving off: close together against the
+  front wall, gaps filled, straps tight, the instructions of a fridge or washing machine laid
+  down, doors locked, straps checked after a few kilometres, gentle driving. The notice on the
+  rental screens speaks to the driver: these are tips, not a guarantee, and the driver is
+  responsible for a safe load (AR-07). Private users have no trained person to approve a plan.
 - **Two trips.** Shown with their contents; step-by-step help is offered for vehicles that take
   everything at once, and the card says so.
 - **Words of the trade.** `JARGON` in `features/rental/rental.ts` lists them in the three
   languages (axle, ADR, BCT, ECT, payload, tare, centre of gravity, lashing, dunnage, standards).
-  "Load securing" (Ladungssicherung, arrimage) is everyday language and stays: the notice names
-  it.
+  "Load securing" (Ladungssicherung, arrimage) is everyday language and stays. German
+  "Stirnwand" is a trade word too: the rental card says "vordere Wand (zum Fahrerhaus hin)".
+  Word edges are Unicode letters, so accented words are matched whole.
 
 ### Consequences
 
@@ -89,14 +104,20 @@ one already built and measured for touch.
   weakest carton and stacks nothing on them, so a removal needs a larger vehicle than a person
   would choose. Typical strengths for common boxes, confirmed by the domain expert, are an open
   point for the Phase 1 gate.
+- Bad, because the engine plans no straps yet: a tall appliance standing upright would tip
+  (AR-04), so the plan lays a fridge or a washing machine down. Marking them "this side up" in the
+  common items made them unplaceable; the end screen asks the user to read their instructions
+  instead. Planning straps for tall items is an open point for the Phase 1 gate.
 - Neutral: the vehicles come from the fleet, as the user or the company entered them; the rental
   catalogue entries without figures cannot be candidates (LO-09, ADR-0024).
 
 ### Confirmation
 
 - `apps/web/src/features/rental/rental.test.tsx`: the flow with the real answer, the licence
-  warning, two trips, the request bodies, nothing fits, no vehicle ticked, the stored plan and its
-  plain steps to the end, no trade word on any screen or in any text of the three languages.
+  warning, two trips, the request bodies, nothing fits, no vehicle ticked, a door problem on its
+  card, an unknown licence, a refused or incomplete stored plan, the stored plan and its plain
+  steps to the end, the hints in everyday means, no trade word on any screen or in any text of
+  the three languages, and the word list itself in each language.
 - `apps/web/e2e/rental.spec.ts`: on a 390 × 844 phone with touch, light and dark: recommendation,
   licence warning, two trips, the steps and the tips, no trade word and no serious axe finding on
   every screen.

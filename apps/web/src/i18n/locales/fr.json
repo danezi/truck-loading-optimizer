@@ -992,7 +992,6 @@
     "noListTitle": "Pas encore de liste",
     "noListBody": "Ajoutez ce que vous emportez : cartons de déménagement, lave-linge, canapé. Les objets courants sont prêts à choisir, avec des tailles habituelles.",
     "things": "Objets : {{count}}",
-    "otherList": "Autre liste",
     "vehiclesTitle": "Véhicules que vous pouvez louer",
     "whichVehicles": "Comparer ces véhicules",
     "noVehiclesTitle": "Pas encore de véhicule",
@@ -1015,7 +1014,7 @@
     "oneTrip": "Tout tient en un trajet. Il remplit {{share}} de l’espace.",
     "trip": "Trajet {{number}} · remplit {{share}} de l’espace",
     "tripLine": "{{count}} × {{name}}",
-    "twoTripsSteps": "Chargez chaque trajet avec les objets indiqués. L’aide pas à pas est proposée pour les véhicules qui prennent tout en une fois.",
+    "twoTripsSteps": "Chargez le trajet 1 avec les objets ci-dessus, roulez, déchargez, puis chargez le trajet 2. Les objets lourds entrent en premier, contre la paroi avant.",
     "doorsTitle": "Ce qui ne passe pas par les portes",
     "door": {
       "needs_tilting": "{{vehicle}} : {{thing}} n’entre qu’incliné.",
@@ -1049,28 +1048,77 @@
       "how": "Comment",
       "on": "Posé sur",
       "onFloor": "Plancher",
-      "onTopOf": "{{list}}",
       "pose": {
         "upright": "Comme il se tient d’habitude",
         "upside_down": "À l’envers",
         "on_end": "Debout sur un bout",
         "lying": "Couché sur le côté"
       },
-      "fillGap": "Comblez l’espace à côté avec des couvertures, des coussins ou des sacs souples, pour qu’il ne glisse pas.",
-      "keepUpright": "Ce côté vers le haut.",
+      "keepUpright": "Gardez-le dans le bon sens, comme il est d’habitude.",
       "nothingOnTop": "Ne posez rien dessus.",
-      "careful": "Fragile : portez-le avec soin, sans le cogner.",
+      "careful": "Manipulez-le avec soin : ne le cognez nulle part.",
       "heavy": "Lourd : portez-le à deux, le dos droit.",
-      "estimated": "Ses dimensions et son poids sont des valeurs habituelles : vérifiez qu’il tient bien ici."
+      "estimated": "Ses dimensions et son poids sont des valeurs typiques : s’il ne rentre pas ici, ne forcez pas. Modifiez la liste et demandez à nouveau.",
+      "below": "{{name}} (objet {{rank}})",
+      "nothingBelow": "Rien : il est posé en travers de ce qui est dessous",
+      "wholeLoad": "Pour tout le chargement",
+      "dangerous": "Il contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
+      "belowEstimated": "Ce sur quoi il est posé a des valeurs habituelles : vérifiez que cela tient.",
+      "gapsUnchecked": "Les espaces vides n’ont pas été vérifiés : comblez chaque espace que vous voyez avec des couvertures ou des sacs souples.",
+      "fill": "Comblez bien l’espace d’environ {{size}} {{side}} avec des cartons pleins, un matelas roulé ou des couvertures bien tassées, pour que rien ne glisse.",
+      "strap": "L’espace d’environ {{size}} {{side}} est trop large pour être comblé : maintenez-le avec une sangle à cliquet accrochée aux anneaux.",
+      "wedge": "Placez des cales des deux côtés pour qu’il ne puisse pas rouler.",
+      "side": {
+        "forward": "devant (vers la cabine)",
+        "rearward": "derrière (vers les portes)",
+        "left": "à sa gauche",
+        "right": "à sa droite"
+      },
+      "fragile": "Fragile : portez-le avec soin et ne le cognez nulle part.",
+      "veryHeavy": "Très lourd : prenez un diable et au moins deux personnes."
     },
     "tipsTitle": "Avant de partir",
     "tips": {
-      "tight": "Tout est serré et calé contre la paroi avant : ce qui ne peut pas bouger ne peut pas tomber.",
-      "fill": "Chaque espace vide est comblé avec des couvertures, des coussins ou des sacs souples.",
-      "strap": "Chaque partie est tenue par des sangles à cliquet accrochées aux anneaux des parois ou du plancher, bien serrées.",
-      "upright": "Les objets hauts et lourds, comme le réfrigérateur ou le lave-linge, sont debout et sanglés contre la paroi.",
-      "check": "Vérifiez les sangles après les premiers kilomètres et resserrez-les.",
-      "drive": "Roulez en douceur et gardez plus de distance : un utilitaire chargé freine plus tard et penche davantage dans les virages."
+      "tight": "Tout est-il serré et poussé contre la paroi avant (côté cabine) ? Ce qui ne peut pas bouger ne peut pas tomber.",
+      "fill": "Chaque espace est-il comblé avec des cartons pleins, des couvertures ou des sacs souples ?",
+      "strap": "Chaque section est-elle tenue par une sangle à cliquet accrochée aux anneaux des parois ou du plancher, bien tendue ?",
+      "check": "Après les premiers kilomètres : arrêtez-vous, vérifiez les sangles et retendez-les.",
+      "drive": "Conduisez en douceur et gardez plus de distance : un utilitaire chargé freine plus tard et penche davantage dans les virages.",
+      "appliances": "Le plan a-t-il couché le réfrigérateur ou le lave-linge ? Lisez d’abord leur notice : un réfrigérateur transporté couché doit rester debout quelques heures avant d’être allumé, et un lave-linge a besoin de ses brides de transport.",
+      "doors": "Les deux portes sont-elles fermées et verrouillées ?"
+    },
+    "changeList": "Changer de liste",
+    "itemOf": "Objet {{rank}} sur {{count}}",
+    "allLoaded": "Les {{count}} objets sont chargés",
+    "finish": "Terminer le chargement",
+    "noSteps": "Ces étapes ne peuvent pas être montrées : tout ne tient pas, ou elles n’ont pas passé notre contrôle de sécurité. Reposez la question avec vos véhicules.",
+    "planChanged": "Tout ne tient plus",
+    "planChangedBody": "Votre liste ou le véhicule a changé depuis la réponse. Reposez la question.",
+    "oneTripOnly": "Tout tient en un trajet.",
+    "tripOnly": "Trajet {{number}}",
+    "doorHere": {
+      "needs_tilting": "{{thing}} n’entre qu’incliné : ne l’inclinez que s’il peut l’être, et à deux.",
+      "too_large_for_door": "{{thing}} ne passe pas par les portes.",
+      "too_large_for_body": "{{thing}} est trop grand pour ce véhicule."
+    },
+    "finding": {
+      "blocking_capacity": "La paroi ne tiendra peut-être pas seule : sanglez-le aussi.",
+      "centre_of_gravity": "Le chargement penche d’un côté : mettez si possible les objets lourds plus au milieu.",
+      "estimated_data": "Certaines valeurs sont habituelles, pas mesurées : vérifiez dimensions et poids.",
+      "void": "Il y a un espace vide à côté : comblez-le ou sanglez.",
+      "tipping": "Il pourrait basculer : calez-le contre quelque chose de solide ou sanglez-le.",
+      "dangerous_goods": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
+      "adr_review_required": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
+      "other": "Notre contrôle a trouvé quelque chose ici : faites vérifier par quelqu’un qui sait arrimer un chargement."
+    },
+    "notice": "Ce sont des conseils, pas une garantie. En tant que conducteur, vous êtes responsable d’un chargement sûr : vérifiez-le vous-même avant de partir.",
+    "place": {
+      "fromFront": "à {{distance}} de la paroi avant (côté cabine)",
+      "againstFront": "contre la paroi avant (côté cabine)",
+      "fromLeft": "à {{distance}} de la paroi gauche",
+      "againstLeft": "contre la paroi gauche",
+      "above": "à {{distance}} au-dessus du plancher",
+      "onFloor": "sur le plancher"
     }
   }
 }

@@ -25,10 +25,15 @@ export interface Sent {
  *
  * @param sent - Receives every request with its body.
  * @param rental - The answer to the rental question.
+ * @param plan - The plan stored for the chosen vehicle.
  * @returns A fetch stub.
  */
-export function rentalServer(sent: Sent[] = [], rental: unknown = RENTAL.rental): typeof fetch {
-  const { list, vehicles, plan } = RENTAL;
+export function rentalServer(
+  sent: Sent[] = [],
+  rental: unknown = RENTAL.rental,
+  plan: PlanAnswer = RENTAL.plan,
+): typeof fetch {
+  const { list, vehicles } = RENTAL;
   const summary = {
     id: list.id,
     name: list.load_list.name,

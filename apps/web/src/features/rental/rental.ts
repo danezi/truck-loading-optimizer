@@ -196,7 +196,8 @@ export function doorProblems(
 /**
  * Words of the trade that a private user does not know, in the three languages (LO-06). The flow
  * never shows them; a test reads every screen for them. Securing a load ("Ladungssicherung",
- * "arrimage") is everyday language and stays: the notice on every screen names it.
+ * "arrimage") is everyday language and stays. Word edges are letters of any script (`\p{L}`), not
+ * `\b`, which only knows ASCII letters and would miss "gravité" or split "Stirnwände".
  */
 export const JARGON =
-  /\b(axles?|achsen?|achslast\w*|essieux?|ADR|BCT|ECT|McKee|VDI|EN 12195|kN|daN|payload|nutzlast|charge utile|tare|leergewicht|centre of gravity|schwerpunkt|centre de gravité|dunnage|stauholz|lashing|zurr\w*|friction|reibbeiwert)\b/i;
+  /(?<!\p{L})(axles?|achsen?|achslast\p{L}*|essieux?|ADR|BCT|ECT|McKee|VDI|EN 12195|kN|daN|payload|nutzlast|charge utile|tare|leergewicht|centre of gravity|schwerpunkt|centre de gravité|dunnage|stauholz|lashing|zurr\p{L}*|friction|reibbeiwert|headboard|stirnw[aä]nd\p{L}*)(?!\p{L})/iu;
