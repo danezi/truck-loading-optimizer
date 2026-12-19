@@ -9,6 +9,7 @@ import { ListPage, NewListPage } from "../features/lists/ListPage";
 import { ListsPage } from "../features/lists/ListsPage";
 import { DockPage } from "../features/plan/DockPage";
 import { PlanPage } from "../features/plan/PlanPage";
+import { RentalPage } from "../features/rental/RentalPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlansPage } from "../pages/PlansPage";
 import { SettingsPage } from "../pages/SettingsPage";
@@ -27,10 +28,13 @@ export const ROUTES: RouteObject[] = [
           { path: "plans/:planId", element: <PlanPage /> },
           // The loading bay: one step at a time on a tablet (ER-01, ADR-0044).
           { path: "plans/:planId/dock", element: <DockPage /> },
+          // A private user loading a rented van: the same screen in everyday words (ADR-0045).
+          { path: "rent/plans/:planId", element: <DockPage mode="rental" /> },
           {
             element: <Layout />,
             children: [
               { index: true, element: <PlansPage /> },
+              { path: "rent", element: <RentalPage /> },
               { path: "lists", element: <ListsPage /> },
               { path: "lists/new", element: <NewListPage /> },
               { path: "lists/:listId", element: <ListPage /> },

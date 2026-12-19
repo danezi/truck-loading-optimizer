@@ -22,6 +22,33 @@ export const FILL = read("fill") as {
   added: { id: string; plan: { placements: { unit_id: string }[] } };
 };
 
+/** A removal, three rental vehicles, the rental answer and the stored plan (rental_fixture.py). */
+export const RENTAL = read("rental") as {
+  vehicles: { id: string; vehicle: { name: string } }[];
+  list: { id: string; load_list: { name: string; lines: { quantity: number }[] } };
+  rental: unknown;
+  plan: { id: string; plan: { placements: unknown[] } };
+};
+
+// The rental flow (LO-02): its list, vehicles, answer and plan come before the master data.
+function rentalAnswers(): Record<string, Answer> {
+  const { list, vehicles, rental, plan } = RENTAL;
+  const summary = {
+    id: list.id,
+    name: list.load_list.name,
+    lines: list.load_list.lines.length,
+    units: list.load_list.lines.reduce((sum, line) => sum + line.quantity, 0),
+  };
+  return {
+    "GET /v1/load-lists": { status: 200, body: [summary] },
+    [`GET /v1/load-lists/${list.id}`]: { status: 200, body: list },
+    "GET /v1/vehicles": { status: 200, body: vehicles },
+    "POST /v1/rental": { status: 200, body: rental },
+    "POST /v1/plans": { status: 201, body: plan },
+    [`GET /v1/plans/${plan.id}`]: { status: 200, body: plan },
+  };
+}
+
 /** Vehicles, articles, lists and files written by tools/web/master_data_fixture.py. */
 export const DATA = read("master-data") as MasterData;
 
@@ -85,15 +112,17 @@ export interface ServeOptions {
   offline?: boolean;
   ended?: boolean;
   plan?: unknown;
+  rental?: boolean;
 }
 
 /**
  * Answer the app's API calls without a server; with `offline` no call gets an answer, with `ended`
- * the server no longer knows the session; `plan` replaces the plan of the fixture. Returns the requests as they come in.
+ * the server no longer knows the session; `plan` replaces the plan of the fixture; `rental`
+ * answers the rental flow with its own fixture. Returns the requests as they come in.
  */
 export async function serve(
   page: Page,
-  { offline = false, ended = false, plan = PLAN }: ServeOptions = {},
+  { offline = false, ended = false, plan = PLAN, rental = false }: ServeOptions = {},
 ): Promise<Asked[]> {
   const asked: Asked[] = [];
   const plans: Record<string, unknown> = {
@@ -106,6 +135,7 @@ export async function serve(
   const fills: Record<string, Answer> = {
     [`POST /v1/plans/${PLAN.id}/suggestions`]: { status: 200, body: FILL.suggestions },
     [`POST /v1/plans/${PLAN.id}/items`]: { status: 201, body: FILL.added },
+    ...(rental ? rentalAnswers() : {}),
   };
   await page.unroute("**/api/**");
   await page.route("**/api/**", async (route) => {

@@ -13,7 +13,8 @@
     "fleet": "Fuhrpark",
     "articles": "Artikel",
     "signOut": "Abmelden",
-    "signOutOf": "{{login}} abmelden"
+    "signOutOf": "{{login}} abmelden",
+    "rent": "Transporter mieten"
   },
   "plans": {
     "title": "Ladepläne",
@@ -763,7 +764,8 @@
     "lists": "Listen",
     "fleet": "Fuhrpark",
     "articles": "Artikel",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "rent": "Mieten"
   },
   "steps": {
     "play": "Ladeschritte abspielen",
@@ -980,5 +982,95 @@
     "noSteps": "Dieser Plan hat keine Ladeschritte: Die Prüfung hat ihn abgelehnt. Öffnen Sie den Plan, um den Grund zu sehen.",
     "backToPlan": "Zurück zum Plan",
     "progress": "Ladefortschritt"
+  },
+  "rental": {
+    "title": "Welchen Transporter brauche ich?",
+    "intro": "Sagen Sie uns, was Sie transportieren und welche Fahrzeuge Sie mieten können. Wir finden das kleinste, in das alles passt, oder zwei Fahrten mit einem kleineren, und zeigen Ihnen Schritt für Schritt, wie Sie es beladen.",
+    "stage": "Schritt {{number}} von {{count}}:",
+    "listTitle": "Ihre Sachen",
+    "makeList": "Liste Ihrer Sachen anlegen",
+    "noListTitle": "Noch keine Liste",
+    "noListBody": "Tragen Sie ein, was mitkommt: Umzugskartons, Waschmaschine, Sofa. Übliche Dinge stehen mit typischen Maßen zur Auswahl.",
+    "things": "Sachen: {{count}}",
+    "otherList": "Andere Liste",
+    "vehiclesTitle": "Fahrzeuge, die Sie mieten können",
+    "whichVehicles": "Diese Fahrzeuge vergleichen",
+    "noVehiclesTitle": "Noch keine Fahrzeuge",
+    "noVehiclesBody": "Legen Sie die Fahrzeuge Ihrer Vermietung an, mit den Maßen von ihrer Website oder aus den Unterlagen.",
+    "addVehicle": "Fahrzeug anlegen",
+    "tooMany": "Nur die ersten {{count}} angehakten Fahrzeuge werden verglichen.",
+    "vehicleFacts": "Innen {{size}} · lädt bis {{mass}}",
+    "truckLicence": "Ich darf auch Lkw bis 7,5 t fahren",
+    "truckLicenceHint": "Führerscheinklasse C1. Ein Autoführerschein (B) gilt meist nur bis 3,5 t.",
+    "ask": "Mein Fahrzeug finden",
+    "asking": "Wir prüfen, welches Fahrzeug alles aufnimmt …",
+    "chooseOne": "Haken Sie mindestens ein Fahrzeug an.",
+    "resultTitle": "Unsere Antwort",
+    "unknownVehicle": "Ein Fahrzeug, das nicht mehr in Ihrer Liste ist",
+    "nothingFits": "In keines dieser Fahrzeuge passt alles, auch nicht in zwei Fahrten.",
+    "nothingFitsBody": "Legen Sie ein größeres Fahrzeug an oder nehmen Sie einige Sachen aus der Liste.",
+    "recommended": "Kleinstes Fahrzeug für alles",
+    "drivable": "Das kleinste, das Sie fahren dürfen",
+    "twoTrips": "Oder in zwei Fahrten",
+    "oneTrip": "Alles passt in einer Fahrt. Es füllt {{share}} des Laderaums.",
+    "trip": "Fahrt {{number}} · füllt {{share}} des Laderaums",
+    "tripLine": "{{count}} × {{name}}",
+    "twoTripsSteps": "Beladen Sie jede Fahrt mit den Sachen, die bei ihr stehen. Die Schritt-für-Schritt-Hilfe gibt es für Fahrzeuge, die alles auf einmal aufnehmen.",
+    "doorsTitle": "Was nicht durch die Türen passt",
+    "door": {
+      "needs_tilting": "{{vehicle}}: {{thing}} passt nur gekippt hinein.",
+      "too_large_for_door": "{{vehicle}}: {{thing}} passt nicht durch die Türen.",
+      "too_large_for_body": "{{vehicle}}: {{thing}} ist zu groß dafür."
+    },
+    "leftOutTitle": "Weggelassen, weil der Plan unsere Sicherheitsprüfung nicht bestanden hat",
+    "licenceTitle": "Für dieses Fahrzeug brauchen Sie einen {{licence}}",
+    "licenceUnknownTitle": "Prüfen Sie, welchen Führerschein dieses Fahrzeug braucht",
+    "licenceBody": "Fragen Sie vor der Buchung bei der Vermietung nach und fahren Sie nur, was Ihr Führerschein erlaubt.",
+    "licence": {
+      "B": "Autoführerschein (B)",
+      "BE": "Führerschein für Auto mit Anhänger (BE)",
+      "C1": "Führerschein für Lkw bis 7,5 t (C1)",
+      "C1E": "Führerschein für Lkw bis 7,5 t mit Anhänger (C1E)",
+      "C": "Lkw-Führerschein (C)",
+      "CE": "Führerschein für Lkw mit Anhänger (CE)",
+      "unknown": "Führerschein"
+    },
+    "showSteps": "Zeigen Sie mir, wie ich belade",
+    "preparing": "Die Schritte werden vorbereitet …",
+    "planRefused": "Diese Schritte haben unsere Sicherheitsprüfung nicht bestanden",
+    "planRefusedBody": "Versuchen Sie es später noch einmal oder wählen Sie ein anderes Fahrzeug.",
+    "stepsTitle": "Ladeschritte",
+    "exit": "Zurück",
+    "done": "Fertig",
+    "step": {
+      "of": "Teil {{rank}} von {{count}}",
+      "weighs": "Etwa {{mass}}",
+      "where": "Wohin",
+      "how": "Wie",
+      "on": "Steht auf",
+      "onFloor": "Boden",
+      "onTopOf": "{{list}}",
+      "pose": {
+        "upright": "So, wie es normal steht",
+        "upside_down": "Auf dem Kopf",
+        "on_end": "Hochkant",
+        "lying": "Auf der Seite liegend"
+      },
+      "fillGap": "Füllen Sie die Lücke daneben mit Decken, Kissen oder weichen Taschen, damit nichts rutschen kann.",
+      "keepUpright": "Diese Seite nach oben.",
+      "nothingOnTop": "Nichts darauf stellen.",
+      "careful": "Zerbrechlich: vorsichtig tragen und nirgends anstoßen.",
+      "heavy": "Schwer: zu zweit heben, mit geradem Rücken.",
+      "estimated": "Maße und Gewicht sind typische Werte: Prüfen Sie, ob es hier wirklich passt."
+    },
+    "tipsTitle": "Bevor Sie losfahren",
+    "tips": {
+      "tight": "Alles steht dicht beieinander und an der Stirnwand: Was sich nicht bewegen kann, kann nicht fallen.",
+      "fill": "Jede Lücke ist mit Decken, Kissen oder weichen Taschen gefüllt.",
+      "strap": "Jeder Abschnitt ist mit Spanngurten an den Ösen an Wand oder Boden festgehalten, fest angezogen.",
+      "upright": "Hohe, schwere Dinge wie Kühlschrank oder Waschmaschine stehen aufrecht und sind an der Wand festgegurtet.",
+      "check": "Prüfen Sie die Gurte nach den ersten Kilometern und ziehen Sie sie wieder fest.",
+      "drive": "Fahren Sie ruhig und mit mehr Abstand: Ein beladener Transporter bremst später und neigt sich stärker in Kurven."
+    }
   }
 }

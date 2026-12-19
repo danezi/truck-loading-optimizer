@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { DATA, open, openPlan, pictureReady, PLAN, serve } from "./server.ts";
+import { DATA, open, openPlan, pictureReady, PLAN, RENTAL, serve } from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
 // CI runs (docs/testing.md says how to update them).
@@ -142,6 +142,24 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page).toHaveScreenshot(`dock-${shape}-${theme}.png`);
       });
     }
+
+    // The rental flow on a phone (LO-02, LO-06): the answer, and one plain loading step.
+    test("rental flow, phone", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await serve(page, { rental: true });
+      await open(page, `/rent?list=${RENTAL.list.id}`);
+      await page.getByRole("button", { name: /Find my vehicle/ }).click();
+      await expect(page.getByRole("heading", { name: "Large van" })).toBeVisible();
+      // The page scrolls inside the layout: the answer itself is the picture.
+      const answer = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: /Our answer/ }) })
+        .last();
+      await expect(answer).toHaveScreenshot(`rental-answer-${theme}.png`);
+      await open(page, `/rent/plans/${RENTAL.plan.id}?step=2`);
+      await pictureReady(page);
+      await expect(page).toHaveScreenshot(`rental-step-${theme}.png`);
+    });
 
     test("command palette", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);

@@ -15,6 +15,7 @@ import { FlatView } from "./FlatView";
 import { followMove, Guard, hasGraphics, loadPicture } from "./LoadView";
 import { keyAction, MOTION_MS, usePlayback, type PlaybackAction } from "./playback";
 import { usePlan, type LoadedPlan } from "./queries";
+import { PlainStep } from "../rental/PlainStep";
 import { StepCard } from "./StepPlayer";
 import type { LoadingStep, Simulation } from "./steps";
 
@@ -24,27 +25,41 @@ import type { LoadingStep, Simulation } from "./steps";
  * Previous and Next buttons of 64 px that work with gloves. Nothing else on the screen: no
  * toolbar, no panels. The arrow keys step too, and the screen is kept awake while it is open.
  *
+ * The rental flow (LO-06, ADR-0045) uses the same screen for somebody loading a rented van: the
+ * step card speaks in everyday words, the end gives tips for holding the load, and the way out
+ * leads back to the rental question instead of the planner's workspace.
+ *
+ * @param props - Which screen.
+ * @param props.mode - `dock` for the loading bay (default), `rental` for private users.
  * @returns The dock screen of the plan in the address.
  */
-export function DockPage() {
+export function DockPage({ mode = "dock" }: { mode?: DockMode }) {
   const { planId = "" } = useParams();
-  return <DockScreen key={planId} planId={planId} />;
+  return <DockScreen key={planId} planId={planId} mode={mode} />;
 }
 
-function DockScreen({ planId }: { planId: string }) {
+/** The loading bay of a company, or a private user loading a rented van. */
+export type DockMode = "dock" | "rental";
+
+// Where the way out leads, and the words of the screen, per mode.
+function exitPath(mode: DockMode, planId: string): string {
+  return mode === "rental" ? "/rent" : planPath(planId);
+}
+
+function DockScreen({ planId, mode }: { planId: string; mode: DockMode }) {
   const { t } = useTranslation();
   const { data: view, error, retry, retrying } = usePlan(planId);
   const name = view?.answer.plan.name ?? t("plan.title");
-  usePageTitle(`${t("dock.title")} · ${name}`);
+  usePageTitle(`${mode === "rental" ? t("rental.stepsTitle") : t("dock.title")} · ${name}`);
   useWakeLock();
   const simulation = view?.simulation ?? null;
   return (
     <div className="flex h-dvh flex-col gap-3 bg-background p-3 text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <Button asChild size="lg" variant="secondary">
-          <Link to={planPath(planId)}>
+          <Link to={exitPath(mode, planId)}>
             <ArrowLeft aria-hidden="true" />
-            {t("dock.exit")}
+            {mode === "rental" ? t("rental.exit") : t("dock.exit")}
           </Link>
         </Button>
         <h1 className="min-w-0 truncate text-2xl font-bold">{name}</h1>
@@ -72,15 +87,15 @@ function DockScreen({ planId }: { planId: string }) {
             title={t("dock.noSteps")}
             action={
               <Button asChild size="lg">
-                <Link to={planPath(planId)}>
+                <Link to={exitPath(mode, planId)}>
                   <ArrowLeft aria-hidden="true" />
-                  {t("dock.backToPlan")}
+                  {mode === "rental" ? t("rental.exit") : t("dock.backToPlan")}
                 </Link>
               </Button>
             }
           />
         ) : (
-          <DockSteps view={view} simulation={simulation} planId={planId} />
+          <DockSteps view={view} simulation={simulation} planId={planId} mode={mode} />
         )}
       </main>
       <Notice />
@@ -106,10 +121,12 @@ function DockSteps({
   view,
   simulation,
   planId,
+  mode,
 }: {
   view: LoadedPlan;
   simulation: Simulation;
   planId: string;
+  mode: DockMode;
 }) {
   const { t } = useTranslation();
   const [address, setAddress] = useSearchParams();
@@ -132,7 +149,9 @@ function DockSteps({
       <div className="grid min-h-0 flex-1 gap-3 portrait:grid-rows-[minmax(16rem,2fr)_minmax(0,3fr)] landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="min-h-0 portrait:order-2">
           {step === null ? (
-            <Finished count={count} />
+            <Finished count={count} mode={mode} />
+          ) : mode === "rental" ? (
+            <PlainStep simulation={simulation} step={step} className="h-full" />
           ) : (
             <StepCard
               simulation={simulation}
@@ -163,9 +182,9 @@ function DockSteps({
         {step === null ? (
           // At the end the way forward is the plan, never a button that does nothing.
           <Button asChild size="lg" className={DOCK_BUTTON}>
-            <Link to={planPath(planId)}>
+            <Link to={exitPath(mode, planId)}>
               <CircleCheck aria-hidden="true" />
-              {t("dock.backToPlan")}
+              {mode === "rental" ? t("rental.done") : t("dock.backToPlan")}
             </Link>
           </Button>
         ) : (
@@ -211,18 +230,35 @@ function DockSteps({
 const DOCK_BUTTON =
   "h-16 text-xl aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:shadow-none";
 
-function Finished({ count }: { count: number }) {
+// Tips for holding the load in a rented van, in the order of loading (LO-06). Plain words; the
+// load securing itself is the driver's duty and is never called done.
+const RENTAL_TIPS = ["tight", "fill", "strap", "upright", "check", "drive"] as const;
+
+function Finished({ count, mode }: { count: number; mode: DockMode }) {
   const { t } = useTranslation();
   return (
     <section
       role="status"
-      className="flex h-full flex-col justify-center gap-4 rounded-lg border-2 border-border bg-surface p-6 text-surface-foreground"
+      // It scrolls on a small phone: the keyboard must reach it (WCAG 2.1.1).
+      tabIndex={0}
+      className="focus-ring flex h-full flex-col justify-center-safe gap-4 overflow-y-auto rounded-lg border-2 border-border bg-surface p-6 text-surface-foreground"
     >
       <h2 className="flex items-center gap-3 text-3xl font-bold">
         <CircleCheck aria-hidden="true" className="size-9 shrink-0 text-success" />
         {t("dock.allLoaded", { count })}
       </h2>
-      <p className="text-lg">{t("dock.finished")}</p>
+      {mode === "rental" ? (
+        <>
+          <p className="text-lg font-semibold">{t("rental.tipsTitle")}</p>
+          <ul className="grid list-disc gap-2 pl-6 text-lg">
+            {RENTAL_TIPS.map((tip) => (
+              <li key={tip}>{t(`rental.tips.${tip}`)}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-lg">{t("dock.finished")}</p>
+      )}
     </section>
   );
 }

@@ -28,6 +28,19 @@ and **Next**, that work with gloves. The arrow keys step too. After the last ite
 you to check the load securing before the doors close. **Plan** at the top, and **Back to the plan** at the end, go back to the plan. The screen
 stays on while the dock mode is open, where the browser allows it.
 
+## Which van do I need?
+
+**Rent a van** in the menu helps when you move house or carry your own things. Choose the list of
+your things (common things such as moving boxes or a washing machine are ready to pick, with
+typical sizes), then the vehicles you can rent, and tell us whether you may drive trucks up to
+7.5 t. **Find my vehicle** shows the smallest vehicle that takes everything and how much of its
+space it fills, the smallest one your licence allows when that is a different one, and two trips
+in a smaller vehicle with what goes in each trip. A vehicle your licence may not cover carries a
+warning: ask the rental company before you book. **Show me how to load it** opens the steps on
+your phone in everyday words: where each thing goes, how it stands, what it stands on and what to
+do, such as filling a gap with blankets. At the end you get tips for holding the load and driving.
+Typical sizes are estimates: check that each thing really fits.
+
 ## Axle loads, centre of gravity and colours
 
 During the steps, the details panel shows the axle loads, the load on board and the centre of

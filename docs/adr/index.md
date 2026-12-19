@@ -51,3 +51,4 @@ a safety rule needs a new ADR.
 | [0042](0042-final-control-view.md) | Final control view: unit list, selection in both directions, filters, slice and the final indicators confirmed by the validator | accepted |
 | [0043](0043-free-spaces-and-fill.md) | Free spaces, gaps to fill and one more item: spaces confirmed by the validator, loads as an estimate, every added item checked in full | accepted |
 | [0044](0044-dock-mode.md) | Dock mode for the loading bay tablet: a screen of its own with a large step card and 64 px buttons, a reference tablet profile for the 30 fps benchmark | accepted |
+| [0045](0045-mobile-rental-flow.md) | Mobile rental flow for private users: list, vehicles and answer on one page, the chosen plan stored and shown in the dock screen with plain words | accepted |

@@ -13,7 +13,8 @@
     "fleet": "Fleet",
     "articles": "Articles",
     "signOut": "Sign out",
-    "signOutOf": "Sign out {{login}}"
+    "signOutOf": "Sign out {{login}}",
+    "rent": "Rent a van"
   },
   "plans": {
     "title": "Load plans",
@@ -763,7 +764,8 @@
     "lists": "Lists",
     "fleet": "Fleet",
     "articles": "Articles",
-    "settings": "Settings"
+    "settings": "Settings",
+    "rent": "Rent"
   },
   "steps": {
     "play": "Play the loading steps",
@@ -980,5 +982,95 @@
     "noSteps": "This plan has no loading steps: the check refused it. Open the plan to see why.",
     "backToPlan": "Back to the plan",
     "progress": "Loading progress"
+  },
+  "rental": {
+    "title": "Which van do I need?",
+    "intro": "Tell us what you are moving and which vehicles you can rent. We find the smallest one that takes everything, or two trips in a smaller one, and show you how to load it, step by step.",
+    "stage": "Step {{number}} of {{count}}:",
+    "listTitle": "Your things",
+    "makeList": "Make a list of your things",
+    "noListTitle": "No list yet",
+    "noListBody": "Add what you are moving: moving boxes, a washing machine, a sofa. Common things are ready to pick, with typical sizes.",
+    "things": "Things: {{count}}",
+    "otherList": "Other list",
+    "vehiclesTitle": "Vehicles you can rent",
+    "whichVehicles": "Compare these vehicles",
+    "noVehiclesTitle": "No vehicles yet",
+    "noVehiclesBody": "Add the vehicles your rental company offers, with the sizes from its website or papers.",
+    "addVehicle": "Add a vehicle",
+    "tooMany": "Only the first {{count}} ticked vehicles are compared.",
+    "vehicleFacts": "Inside {{size}} · carries up to {{mass}}",
+    "truckLicence": "I may also drive trucks up to 7.5 t",
+    "truckLicenceHint": "Licence category C1. A car licence (B) usually covers vehicles up to 3.5 t only.",
+    "ask": "Find my vehicle",
+    "asking": "Checking which vehicle takes everything…",
+    "chooseOne": "Tick at least one vehicle.",
+    "resultTitle": "Our answer",
+    "unknownVehicle": "A vehicle no longer in your list",
+    "nothingFits": "None of these vehicles takes everything, not even in two trips.",
+    "nothingFitsBody": "Add a larger vehicle, or leave some things out of the list.",
+    "recommended": "Smallest vehicle for everything",
+    "drivable": "Smallest one you may drive",
+    "twoTrips": "Or in two trips",
+    "oneTrip": "Everything fits in one trip. It fills {{share}} of the space.",
+    "trip": "Trip {{number}} · fills {{share}} of the space",
+    "tripLine": "{{count}} × {{name}}",
+    "twoTripsSteps": "Load each trip with the things listed for it. Step-by-step help is shown for vehicles that take everything at once.",
+    "doorsTitle": "What does not fit through the doors",
+    "door": {
+      "needs_tilting": "{{vehicle}}: {{thing}} only goes in tilted.",
+      "too_large_for_door": "{{vehicle}}: {{thing}} does not go through the doors.",
+      "too_large_for_body": "{{vehicle}}: {{thing}} is too large for it."
+    },
+    "leftOutTitle": "Left out because its plan did not pass our safety check",
+    "licenceTitle": "You need a {{licence}} for this vehicle",
+    "licenceUnknownTitle": "Check which licence this vehicle needs",
+    "licenceBody": "Ask the rental company before you book, and drive only what your licence allows.",
+    "licence": {
+      "B": "car licence (B)",
+      "BE": "car and trailer licence (BE)",
+      "C1": "licence for trucks up to 7.5 t (C1)",
+      "C1E": "licence for trucks up to 7.5 t with a trailer (C1E)",
+      "C": "truck licence (C)",
+      "CE": "licence for trucks with a trailer (CE)",
+      "unknown": "licence"
+    },
+    "showSteps": "Show me how to load it",
+    "preparing": "Preparing the steps…",
+    "planRefused": "These steps did not pass our safety check",
+    "planRefusedBody": "Try again later, or choose another vehicle.",
+    "stepsTitle": "Loading steps",
+    "exit": "Back",
+    "done": "Done",
+    "step": {
+      "of": "Item {{rank}} of {{count}}",
+      "weighs": "About {{mass}}",
+      "where": "Where",
+      "how": "How",
+      "on": "Stands on",
+      "onFloor": "Floor",
+      "onTopOf": "{{list}}",
+      "pose": {
+        "upright": "As it normally stands",
+        "upside_down": "Upside down",
+        "on_end": "Standing on its end",
+        "lying": "Lying on its side"
+      },
+      "fillGap": "Fill the gap next to it with blankets, cushions or soft bags, so that it cannot slide.",
+      "keepUpright": "Keep this side up.",
+      "nothingOnTop": "Put nothing on top of it.",
+      "careful": "Fragile: carry it carefully and do not let it bump into anything.",
+      "heavy": "Heavy: lift it with two people, back straight.",
+      "estimated": "Its size and weight are typical values: check that it really fits here."
+    },
+    "tipsTitle": "Before you drive off",
+    "tips": {
+      "tight": "Everything stands close together and against the front wall: what cannot move cannot fall.",
+      "fill": "Every gap is filled with blankets, cushions or soft bags.",
+      "strap": "Each section is held with tension straps hooked to the rings on the walls or floor, pulled tight.",
+      "upright": "Tall, heavy things such as the fridge or the washing machine stand upright, strapped to the wall.",
+      "check": "Check the straps after the first few kilometres and pull them tight again.",
+      "drive": "Drive gently and keep more distance: a loaded van brakes later and leans more in bends."
+    }
   }
 }

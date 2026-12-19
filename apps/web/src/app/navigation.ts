@@ -1,7 +1,15 @@
 /** The pages of the main navigation; top bar and command palette show the same ones. */
-import { ClipboardList, Container, Layers, Package, Settings, type LucideIcon } from "lucide-react";
+import {
+  ClipboardList,
+  Container,
+  Layers,
+  Package,
+  Settings,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 
-import { DATA_READERS, may } from "../lib/permissions";
+import { DATA_READERS, may, PLAN_WRITERS } from "../lib/permissions";
 import type { Session } from "../stores/session";
 
 /** One page of the navigation. */
@@ -11,10 +19,12 @@ export interface NavEntry {
   /** Icon, shown alone where room is short. */
   icon: LucideIcon;
   /** Key of its name under `nav`. */
-  name: "plans" | "lists" | "fleet" | "articles" | "settings";
+  name: "plans" | "rent" | "lists" | "fleet" | "articles" | "settings";
 }
 
 const PLANS: NavEntry = { to: "/", icon: Layers, name: "plans" };
+// Which van takes my things (LO-02): asking computes plans, so it needs the right to plan.
+const RENT: NavEntry = { to: "/rent", icon: Truck, name: "rent" };
 const DATA: readonly NavEntry[] = [
   { to: "/lists", icon: ClipboardList, name: "lists" },
   { to: "/fleet", icon: Container, name: "fleet" },
@@ -37,5 +47,10 @@ export function navigation({
   if (status !== "signedIn") {
     return [SETTINGS];
   }
-  return [PLANS, ...(may(account, DATA_READERS) ? DATA : []), SETTINGS];
+  return [
+    PLANS,
+    ...(may(account, PLAN_WRITERS) ? [RENT] : []),
+    ...(may(account, DATA_READERS) ? DATA : []),
+    SETTINGS,
+  ];
 }

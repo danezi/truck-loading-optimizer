@@ -13,7 +13,8 @@
     "fleet": "Parc",
     "articles": "Articles",
     "signOut": "Se déconnecter",
-    "signOutOf": "Déconnecter {{login}}"
+    "signOutOf": "Déconnecter {{login}}",
+    "rent": "Louer un utilitaire"
   },
   "plans": {
     "title": "Plans de chargement",
@@ -763,7 +764,8 @@
     "lists": "Listes",
     "fleet": "Parc",
     "articles": "Articles",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "rent": "Louer"
   },
   "steps": {
     "play": "Lire les étapes de chargement",
@@ -980,5 +982,95 @@
     "noSteps": "Ce plan n’a pas d’étapes de chargement : le contrôle l’a refusé. Ouvrez le plan pour en voir la raison.",
     "backToPlan": "Retour au plan",
     "progress": "Avancement du chargement"
+  },
+  "rental": {
+    "title": "Quel utilitaire me faut-il ?",
+    "intro": "Dites-nous ce que vous transportez et quels véhicules vous pouvez louer. Nous trouvons le plus petit qui prend tout, ou deux trajets avec un plus petit, et nous vous montrons comment le charger, pas à pas.",
+    "stage": "Étape {{number}} sur {{count}} :",
+    "listTitle": "Vos affaires",
+    "makeList": "Faire la liste de vos affaires",
+    "noListTitle": "Pas encore de liste",
+    "noListBody": "Ajoutez ce que vous emportez : cartons de déménagement, lave-linge, canapé. Les objets courants sont prêts à choisir, avec des tailles habituelles.",
+    "things": "Objets : {{count}}",
+    "otherList": "Autre liste",
+    "vehiclesTitle": "Véhicules que vous pouvez louer",
+    "whichVehicles": "Comparer ces véhicules",
+    "noVehiclesTitle": "Pas encore de véhicule",
+    "noVehiclesBody": "Ajoutez les véhicules de votre loueur, avec les dimensions de son site ou de ses documents.",
+    "addVehicle": "Ajouter un véhicule",
+    "tooMany": "Seuls les {{count}} premiers véhicules cochés sont comparés.",
+    "vehicleFacts": "Intérieur {{size}} · emporte jusqu’à {{mass}}",
+    "truckLicence": "Je peux aussi conduire des camions jusqu’à 7,5 t",
+    "truckLicenceHint": "Permis C1. Un permis voiture (B) ne couvre en général que les véhicules jusqu’à 3,5 t.",
+    "ask": "Trouver mon véhicule",
+    "asking": "Nous vérifions quel véhicule prend tout…",
+    "chooseOne": "Cochez au moins un véhicule.",
+    "resultTitle": "Notre réponse",
+    "unknownVehicle": "Un véhicule qui n’est plus dans votre liste",
+    "nothingFits": "Aucun de ces véhicules ne prend tout, même en deux trajets.",
+    "nothingFitsBody": "Ajoutez un véhicule plus grand, ou retirez quelques objets de la liste.",
+    "recommended": "Le plus petit véhicule pour tout",
+    "drivable": "Le plus petit que vous pouvez conduire",
+    "twoTrips": "Ou en deux trajets",
+    "oneTrip": "Tout tient en un trajet. Il remplit {{share}} de l’espace.",
+    "trip": "Trajet {{number}} · remplit {{share}} de l’espace",
+    "tripLine": "{{count}} × {{name}}",
+    "twoTripsSteps": "Chargez chaque trajet avec les objets indiqués. L’aide pas à pas est proposée pour les véhicules qui prennent tout en une fois.",
+    "doorsTitle": "Ce qui ne passe pas par les portes",
+    "door": {
+      "needs_tilting": "{{vehicle}} : {{thing}} n’entre qu’incliné.",
+      "too_large_for_door": "{{vehicle}} : {{thing}} ne passe pas par les portes.",
+      "too_large_for_body": "{{vehicle}} : {{thing}} est trop grand pour ce véhicule."
+    },
+    "leftOutTitle": "Écarté, car son plan n’a pas passé notre contrôle de sécurité",
+    "licenceTitle": "Il vous faut un {{licence}} pour ce véhicule",
+    "licenceUnknownTitle": "Vérifiez quel permis ce véhicule demande",
+    "licenceBody": "Demandez au loueur avant de réserver, et ne conduisez que ce que votre permis autorise.",
+    "licence": {
+      "B": "permis voiture (B)",
+      "BE": "permis voiture avec remorque (BE)",
+      "C1": "permis camion jusqu’à 7,5 t (C1)",
+      "C1E": "permis camion jusqu’à 7,5 t avec remorque (C1E)",
+      "C": "permis camion (C)",
+      "CE": "permis camion avec remorque (CE)",
+      "unknown": "permis"
+    },
+    "showSteps": "Montrez-moi comment charger",
+    "preparing": "Préparation des étapes…",
+    "planRefused": "Ces étapes n’ont pas passé notre contrôle de sécurité",
+    "planRefusedBody": "Réessayez plus tard, ou choisissez un autre véhicule.",
+    "stepsTitle": "Étapes de chargement",
+    "exit": "Retour",
+    "done": "Terminé",
+    "step": {
+      "of": "Objet {{rank}} sur {{count}}",
+      "weighs": "Environ {{mass}}",
+      "where": "Où",
+      "how": "Comment",
+      "on": "Posé sur",
+      "onFloor": "Plancher",
+      "onTopOf": "{{list}}",
+      "pose": {
+        "upright": "Comme il se tient d’habitude",
+        "upside_down": "À l’envers",
+        "on_end": "Debout sur un bout",
+        "lying": "Couché sur le côté"
+      },
+      "fillGap": "Comblez l’espace à côté avec des couvertures, des coussins ou des sacs souples, pour qu’il ne glisse pas.",
+      "keepUpright": "Ce côté vers le haut.",
+      "nothingOnTop": "Ne posez rien dessus.",
+      "careful": "Fragile : portez-le avec soin, sans le cogner.",
+      "heavy": "Lourd : portez-le à deux, le dos droit.",
+      "estimated": "Ses dimensions et son poids sont des valeurs habituelles : vérifiez qu’il tient bien ici."
+    },
+    "tipsTitle": "Avant de partir",
+    "tips": {
+      "tight": "Tout est serré et calé contre la paroi avant : ce qui ne peut pas bouger ne peut pas tomber.",
+      "fill": "Chaque espace vide est comblé avec des couvertures, des coussins ou des sacs souples.",
+      "strap": "Chaque partie est tenue par des sangles à cliquet accrochées aux anneaux des parois ou du plancher, bien serrées.",
+      "upright": "Les objets hauts et lourds, comme le réfrigérateur ou le lave-linge, sont debout et sanglés contre la paroi.",
+      "check": "Vérifiez les sangles après les premiers kilomètres et resserrez-les.",
+      "drive": "Roulez en douceur et gardez plus de distance : un utilitaire chargé freine plus tard et penche davantage dans les virages."
+    }
   }
 }
