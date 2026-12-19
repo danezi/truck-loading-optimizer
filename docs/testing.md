@@ -146,6 +146,13 @@ refused plan, wake lock), in `e2e/dock.spec.ts` on a touch tablet in light and d
 least 56 px, no serious axe finding with WCAG 2.2 A and AA rules, which include contrast) and by the
 dock snapshots in `e2e/visual.spec.ts`.
 
+The rental flow (LO-02, LO-04, LO-05, LO-06) is tested in `rental.test.tsx` with the real answer of
+`rental.json` (licence warning, two trips, the request bodies, nothing fits, the stored plan and its
+plain steps, no word of the trade in any of the three languages), in `e2e/rental.spec.ts` on a
+390 × 844 phone with touch in light and dark (recommendation and two trips, no trade word and no
+serious axe finding on every screen) and by the rental snapshots in `e2e/visual.spec.ts`.
+`services/api/tests/test_rental_fixture.py` keeps the fixture what the API answers.
+
 The loading steps (SI-02, SI-03) are tested in three places:
 
 - `services/api/tests/test_documents.py` checks that the steps on screen give the same support as

@@ -29,6 +29,23 @@ avancent aussi. Après la dernière marchandise, l’écran rappelle de vérifie
 fermer les portes. **Au plan** en haut, et **Retour au plan** à la fin, reviennent au plan. L’écran reste allumé tant que le mode quai est
 ouvert, si le navigateur le permet.
 
+## Quel utilitaire me faut-il ?
+
+**Louer un utilitaire** dans le menu vous aide pour un déménagement ou pour transporter vos propres
+affaires. Choisissez la liste de vos affaires (les objets courants, comme les cartons de
+déménagement ou un lave-linge, sont prêts à choisir avec des tailles habituelles), puis les
+véhicules que vous pouvez louer, et indiquez si vous pouvez conduire des camions jusqu’à 7,5 t.
+**Trouver mon véhicule** montre le plus petit véhicule qui prend tout et la part de l’espace qu’il
+remplit, le plus petit que votre permis autorise s’il est différent, et deux trajets avec un
+véhicule plus petit, avec ce qui va dans chaque trajet. Un véhicule que votre permis ne couvre
+peut-être pas porte un avertissement : demandez au loueur avant de réserver. **Montrez-moi comment
+charger** ouvre les étapes sur votre téléphone, en mots simples : où va chaque objet, comment il se
+tient, sur quoi il est posé et quoi faire, par exemple combler un vide avec des cartons pleins ou
+des couvertures, ou le maintenir avec une sangle accrochée aux anneaux. À la fin, vous trouvez
+les vérifications à faire avant de partir. Les tailles habituelles sont des estimations : vérifiez
+que chaque objet tient vraiment. Ce sont des conseils, pas une garantie : en tant que conducteur,
+vous êtes responsable d’un chargement sûr.
+
 ## Charges par essieu, centre de gravité et couleurs
 
 Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le

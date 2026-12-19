@@ -31,6 +31,22 @@ Nach der letzten Ware erinnert der Bildschirm daran, die Ladungssicherung zu pr�
 schließen. **Zum Plan** oben und am Ende **Zurück zum Plan** führen zurück zum Plan. Der Bildschirm bleibt an, solange der Dock-Modus
 offen ist, wo der Browser es erlaubt.
 
+## Welchen Transporter brauche ich?
+
+**Transporter mieten** im Menü hilft beim Umzug oder wenn Sie Ihre eigenen Sachen transportieren.
+Wählen Sie die Liste Ihrer Sachen (übliche Dinge wie Umzugskartons oder eine Waschmaschine stehen
+mit typischen Maßen zur Auswahl), dann die Fahrzeuge, die Sie mieten können, und geben Sie an, ob
+Sie Lkw bis 7,5 t fahren dürfen. **Mein Fahrzeug finden** zeigt das kleinste Fahrzeug, in das alles
+passt, und wie viel seines Laderaums es füllt, das kleinste, das Ihr Führerschein erlaubt, wenn das
+ein anderes ist, und zwei Fahrten mit einem kleineren Fahrzeug, mit dem, was in jede Fahrt kommt.
+Ein Fahrzeug, das Ihr Führerschein vielleicht nicht abdeckt, trägt eine Warnung: Fragen Sie vor der
+Buchung bei der Vermietung nach. **Zeigen Sie mir, wie ich belade** öffnet die Schritte auf dem Handy in
+Alltagssprache: wohin jedes Teil kommt, wie es steht, worauf es steht und was zu tun ist, etwa eine
+Lücke mit vollen Kartons oder Decken füllen oder es mit einem Spanngurt an den Ösen festhalten. Am
+Ende gibt es Prüfpunkte für vor der Abfahrt. Typische Maße sind Schätzungen: Prüfen Sie, ob jedes
+Teil wirklich passt. Dies sind Tipps, keine Garantie: Als Fahrerin oder Fahrer sind Sie für eine
+sichere Ladung verantwortlich.
+
 ## Achslasten, Schwerpunkt und Farben
 
 Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord und den Schwerpunkt

@@ -160,6 +160,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Control view | Unit list with filters, unit card, selection marks, slice, what is left (ADR-0042) | `src/features/plan/control.ts`, `UnitList.tsx`, `PlanDetails.tsx` |
 | Free space | Ranked free spaces, gaps to fill, one more item at a checked place (ADR-0043) | `src/features/plan/fill.ts`, `FreeSpacePanel.tsx`, `scene/Volumes.tsx` |
 | Dock mode | One step at a time for the loading bay tablet, 64 px buttons, `/plans/{id}/dock` (ADR-0044) | `src/features/plan/DockPage.tsx`, `StepPlayer.tsx` (`size="dock"`) |
+| Rental flow | Which van takes my things, on a phone: list, vehicles, answer at `/rent`; plain steps at `/rent/plans/{id}` (ADR-0045) | `src/features/rental/`, `DockPage.tsx` (`mode="rental"`) |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
@@ -210,12 +211,16 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   unsaved entries by accident. Read the record with `useRecord` (`src/api/useLoaded.ts`): a refresh in
   the background then never replaces what the user is typing. Import Zod from `src/lib/zod.ts`, which
   works under the content security policy; the linter rejects the direct import.
+- **Words for private users (LO-06):** the rental flow never shows a term of the trade. Add new
+  words to `JARGON` in `src/features/rental/rental.ts`; the tests read every rental text in the
+  three languages and every screen of the flow for them.
 - **Who may do what:** `may()` in `src/lib/permissions.ts` hides what the API would refuse. Keep its
   role lists like those of the API.
 - **Test data:** `src/test/fixtures/plan.json` is a real plan answer, `master-data.json` holds answers
   about vehicles, articles, lists and sample files. After a change of these API formats run
-  `uv run python tools/web/plan_fixture.py`, `uv run python tools/web/master_data_fixture.py` and
-  `make format`; a test fails when a file is out of date. Whole screens in every state are in Storybook under "Screens".
+  `uv run python tools/web/plan_fixture.py`, `uv run python tools/web/master_data_fixture.py`,
+  `uv run python tools/web/rental_fixture.py` (`rental.json`: a removal, three rental vehicles, the
+  answer and the stored plan) and `make format`; a test fails when a file is out of date. Whole screens in every state are in Storybook under "Screens".
 - **Units (ER-03):** keep cm and kg everywhere; format for display with `formatLength` and
   `formatMass` in `src/lib/units.ts`, which follow the user's metric or imperial choice.
 - **API changes:** `make api-docs` regenerates the OpenAPI document and

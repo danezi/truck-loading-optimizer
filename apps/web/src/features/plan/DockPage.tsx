@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 
@@ -11,10 +11,12 @@ import { Problem } from "../../components/problem";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
+import { cn } from "../../lib/utils";
 import { FlatView } from "./FlatView";
 import { followMove, Guard, hasGraphics, loadPicture } from "./LoadView";
 import { keyAction, MOTION_MS, usePlayback, type PlaybackAction } from "./playback";
 import { usePlan, type LoadedPlan } from "./queries";
+import { PlainStep } from "../rental/PlainStep";
 import { StepCard } from "./StepPlayer";
 import type { LoadingStep, Simulation } from "./steps";
 
@@ -24,27 +26,44 @@ import type { LoadingStep, Simulation } from "./steps";
  * Previous and Next buttons of 64 px that work with gloves. Nothing else on the screen: no
  * toolbar, no panels. The arrow keys step too, and the screen is kept awake while it is open.
  *
+ * The rental flow (LO-06, ADR-0045) uses the same screen for somebody loading a rented van: the
+ * step card speaks in everyday words, the end gives tips for holding the load, and the way out
+ * leads back to the rental question instead of the planner's workspace.
+ *
+ * @param props - Which screen.
+ * @param props.mode - `dock` for the loading bay (default), `rental` for private users.
  * @returns The dock screen of the plan in the address.
  */
-export function DockPage() {
+export function DockPage({ mode = "dock" }: { mode?: DockMode }) {
   const { planId = "" } = useParams();
-  return <DockScreen key={planId} planId={planId} />;
+  return <DockScreen key={planId} planId={planId} mode={mode} />;
 }
 
-function DockScreen({ planId }: { planId: string }) {
+/** The loading bay of a company, or a private user loading a rented van. */
+export type DockMode = "dock" | "rental";
+
+// Where the way out leads, and the words of the screen, per mode.
+function exitPath(mode: DockMode, planId: string): string {
+  return mode === "rental" ? "/rent" : planPath(planId);
+}
+
+function DockScreen({ planId, mode }: { planId: string; mode: DockMode }) {
   const { t } = useTranslation();
   const { data: view, error, retry, retrying } = usePlan(planId);
   const name = view?.answer.plan.name ?? t("plan.title");
-  usePageTitle(`${t("dock.title")} · ${name}`);
+  usePageTitle(`${mode === "rental" ? t("rental.stepsTitle") : t("dock.title")} · ${name}`);
   useWakeLock();
-  const simulation = view?.simulation ?? null;
+  // A private user never sees the planner's screen: only a plan that loads everything is shown
+  // as their steps, never one with things left out (ADR-0045).
+  const simulation =
+    mode === "rental" && view?.answer.status !== "validated" ? null : (view?.simulation ?? null);
   return (
     <div className="flex h-dvh flex-col gap-3 bg-background p-3 text-foreground">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <Button asChild size="lg" variant="secondary">
-          <Link to={planPath(planId)}>
+          <Link to={exitPath(mode, planId)}>
             <ArrowLeft aria-hidden="true" />
-            {t("dock.exit")}
+            {mode === "rental" ? t("rental.exit") : t("dock.exit")}
           </Link>
         </Button>
         <h1 className="min-w-0 truncate text-2xl font-bold">{name}</h1>
@@ -69,21 +88,21 @@ function DockScreen({ planId }: { planId: string }) {
         ) : simulation === null || simulation.steps.length === 0 ? (
           <Alert
             tone="danger"
-            title={t("dock.noSteps")}
+            title={mode === "rental" ? t("rental.noSteps") : t("dock.noSteps")}
             action={
               <Button asChild size="lg">
-                <Link to={planPath(planId)}>
+                <Link to={exitPath(mode, planId)}>
                   <ArrowLeft aria-hidden="true" />
-                  {t("dock.backToPlan")}
+                  {mode === "rental" ? t("rental.exit") : t("dock.backToPlan")}
                 </Link>
               </Button>
             }
           />
         ) : (
-          <DockSteps view={view} simulation={simulation} planId={planId} />
+          <DockSteps view={view} simulation={simulation} planId={planId} mode={mode} />
         )}
       </main>
-      <Notice />
+      <Notice rental={mode === "rental"} />
     </div>
   );
 }
@@ -106,10 +125,12 @@ function DockSteps({
   view,
   simulation,
   planId,
+  mode,
 }: {
   view: LoadedPlan;
   simulation: Simulation;
   planId: string;
+  mode: DockMode;
 }) {
   const { t } = useTranslation();
   const [address, setAddress] = useSearchParams();
@@ -127,12 +148,27 @@ function DockSteps({
   useStepKeys(dispatch, current === null);
   const step = current === null ? null : (simulation.steps[current] ?? null);
   const rank = current === null ? count : current + 1;
+  // Private users count things, not goods (LO-06).
+  const words =
+    mode === "rental"
+      ? ({ itemOf: "rental.itemOf", allLoaded: "rental.allLoaded" } as const)
+      : ({ itemOf: "dock.itemOf", allLoaded: "dock.allLoaded" } as const);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid min-h-0 flex-1 gap-3 portrait:grid-rows-[minmax(16rem,2fr)_minmax(0,3fr)] landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div
+        className={cn(
+          "grid min-h-0 flex-1 gap-3 landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
+          // On a phone the card gets more room: its first lines are what to do.
+          mode === "rental"
+            ? "portrait:grid-rows-[minmax(12rem,1fr)_minmax(0,2fr)]"
+            : "portrait:grid-rows-[minmax(16rem,2fr)_minmax(0,3fr)]",
+        )}
+      >
         <div className="min-h-0 portrait:order-2">
           {step === null ? (
-            <Finished count={count} />
+            <Finished count={count} mode={mode} />
+          ) : mode === "rental" ? (
+            <PlainStep simulation={simulation} step={step} className="h-full" />
           ) : (
             <StepCard
               simulation={simulation}
@@ -163,9 +199,9 @@ function DockSteps({
         {step === null ? (
           // At the end the way forward is the plan, never a button that does nothing.
           <Button asChild size="lg" className={DOCK_BUTTON}>
-            <Link to={planPath(planId)}>
+            <Link to={exitPath(mode, planId)}>
               <CircleCheck aria-hidden="true" />
-              {t("dock.backToPlan")}
+              {mode === "rental" ? t("rental.done") : t("dock.backToPlan")}
             </Link>
           </Button>
         ) : (
@@ -176,7 +212,11 @@ function DockSteps({
               dispatch({ kind: "next" });
             }}
           >
-            {current === count - 1 ? t("dock.finish") : t("dock.next")}
+            {current === count - 1
+              ? mode === "rental"
+                ? t("rental.finish")
+                : t("dock.finish")
+              : t("dock.next")}
             <ArrowRight aria-hidden="true" />
           </Button>
         )}
@@ -188,7 +228,7 @@ function DockSteps({
         aria-valuemax={count}
         aria-valuenow={rank}
         aria-valuetext={
-          step === null ? t("dock.allLoaded", { count }) : t("dock.itemOf", { rank, count })
+          step === null ? t(words.allLoaded, { count }) : t(words.itemOf, { rank, count })
         }
         className="flex shrink-0 items-center gap-4"
       >
@@ -199,7 +239,7 @@ function DockSteps({
           />
         </div>
         <p className="text-xl font-semibold tabular-nums" aria-hidden="true">
-          {step === null ? t("dock.allLoaded", { count }) : t("dock.itemOf", { rank, count })}
+          {step === null ? t(words.allLoaded, { count }) : t(words.itemOf, { rank, count })}
         </p>
       </div>
     </div>
@@ -211,18 +251,43 @@ function DockSteps({
 const DOCK_BUTTON =
   "h-16 text-xl aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:shadow-none";
 
-function Finished({ count }: { count: number }) {
+// Tips for holding the load in a rented van, in the order of loading (LO-06). Plain words; the
+// load securing itself is the driver's duty and is never called done.
+// Each tip is a check the driver can tick, ending with the doors.
+const RENTAL_TIPS = ["tight", "fill", "strap", "appliances", "doors", "check", "drive"] as const;
+
+function Finished({ count, mode }: { count: number; mode: DockMode }) {
   const { t } = useTranslation();
+  const titleId = useId();
+  const title =
+    mode === "rental" ? t("rental.allLoaded", { count }) : t("dock.allLoaded", { count });
   return (
     <section
-      role="status"
-      className="flex h-full flex-col justify-center gap-4 rounded-lg border-2 border-border bg-surface p-6 text-surface-foreground"
+      aria-labelledby={titleId}
+      // It scrolls on a small phone: the keyboard must reach it (WCAG 2.1.1).
+      tabIndex={0}
+      className="focus-ring flex h-full flex-col justify-center-safe gap-4 overflow-y-auto rounded-lg border-2 border-border bg-surface p-6 text-surface-foreground"
     >
-      <h2 className="flex items-center gap-3 text-3xl font-bold">
+      {/* One short line is announced, not the whole list of tips. */}
+      <p role="status" className="sr-only">
+        {title}
+      </p>
+      <h2 id={titleId} className="flex items-center gap-3 text-3xl font-bold">
         <CircleCheck aria-hidden="true" className="size-9 shrink-0 text-success" />
-        {t("dock.allLoaded", { count })}
+        {title}
       </h2>
-      <p className="text-lg">{t("dock.finished")}</p>
+      {mode === "rental" ? (
+        <>
+          <p className="text-lg font-semibold">{t("rental.tipsTitle")}</p>
+          <ul className="grid list-disc gap-2 pl-6 text-lg">
+            {RENTAL_TIPS.map((tip) => (
+              <li key={tip}>{t(`rental.tips.${tip}`)}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-lg">{t("dock.finished")}</p>
+      )}
     </section>
   );
 }

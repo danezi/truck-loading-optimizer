@@ -13,7 +13,8 @@
     "fleet": "Fuhrpark",
     "articles": "Artikel",
     "signOut": "Abmelden",
-    "signOutOf": "{{login}} abmelden"
+    "signOutOf": "{{login}} abmelden",
+    "rent": "Transporter mieten"
   },
   "plans": {
     "title": "Ladepläne",
@@ -763,7 +764,8 @@
     "lists": "Listen",
     "fleet": "Fuhrpark",
     "articles": "Artikel",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "rent": "Mieten"
   },
   "steps": {
     "play": "Ladeschritte abspielen",
@@ -980,5 +982,143 @@
     "noSteps": "Dieser Plan hat keine Ladeschritte: Die Prüfung hat ihn abgelehnt. Öffnen Sie den Plan, um den Grund zu sehen.",
     "backToPlan": "Zurück zum Plan",
     "progress": "Ladefortschritt"
+  },
+  "rental": {
+    "title": "Welchen Transporter brauche ich?",
+    "intro": "Sagen Sie uns, was Sie transportieren und welche Fahrzeuge Sie mieten können. Wir finden das kleinste, in das alles passt, oder zwei Fahrten mit einem kleineren, und zeigen Ihnen Schritt für Schritt, wie Sie es beladen.",
+    "stage": "Schritt {{number}} von {{count}}:",
+    "listTitle": "Ihre Sachen",
+    "makeList": "Liste Ihrer Sachen anlegen",
+    "noListTitle": "Noch keine Liste",
+    "noListBody": "Tragen Sie ein, was mitkommt: Umzugskartons, Waschmaschine, Sofa. Übliche Dinge stehen mit typischen Maßen zur Auswahl.",
+    "things": "Sachen: {{count}}",
+    "vehiclesTitle": "Fahrzeuge, die Sie mieten können",
+    "whichVehicles": "Diese Fahrzeuge vergleichen",
+    "noVehiclesTitle": "Noch keine Fahrzeuge",
+    "noVehiclesBody": "Legen Sie die Fahrzeuge Ihrer Vermietung an, mit den Maßen von ihrer Website oder aus den Unterlagen.",
+    "addVehicle": "Fahrzeug anlegen",
+    "tooMany": "Nur die ersten {{count}} angehakten Fahrzeuge werden verglichen.",
+    "vehicleFacts": "Innen {{size}} · lädt bis {{mass}}",
+    "truckLicence": "Ich darf auch Lkw bis 7,5 t fahren",
+    "truckLicenceHint": "Führerscheinklasse C1. Ein Autoführerschein (B) gilt meist nur bis 3,5 t.",
+    "ask": "Mein Fahrzeug finden",
+    "asking": "Wir prüfen, welches Fahrzeug alles aufnimmt …",
+    "chooseOne": "Haken Sie mindestens ein Fahrzeug an.",
+    "resultTitle": "Unsere Antwort",
+    "unknownVehicle": "Ein Fahrzeug, das nicht mehr in Ihrer Liste ist",
+    "nothingFits": "In keines dieser Fahrzeuge passt alles, auch nicht in zwei Fahrten.",
+    "nothingFitsBody": "Legen Sie ein größeres Fahrzeug an oder nehmen Sie einige Sachen aus der Liste.",
+    "recommended": "Kleinstes Fahrzeug für alles",
+    "drivable": "Das kleinste, das Sie fahren dürfen",
+    "twoTrips": "Oder in zwei Fahrten",
+    "oneTrip": "Alles passt in einer Fahrt. Es füllt {{share}} des Laderaums.",
+    "trip": "Fahrt {{number}} · füllt {{share}} des Laderaums",
+    "tripLine": "{{count}} × {{name}}",
+    "twoTripsSteps": "Beladen Sie Fahrt 1 mit den Sachen oben, fahren und entladen Sie, dann beladen Sie Fahrt 2. Schweres kommt zuerst hinein, an die vordere Wand (zum Fahrerhaus hin).",
+    "doorsTitle": "Was nicht durch die Türen passt",
+    "door": {
+      "needs_tilting": "{{vehicle}}: {{thing}} passt nur gekippt hinein.",
+      "too_large_for_door": "{{vehicle}}: {{thing}} passt nicht durch die Türen.",
+      "too_large_for_body": "{{vehicle}}: {{thing}} ist zu groß dafür."
+    },
+    "leftOutTitle": "Weggelassen, weil der Plan unsere Sicherheitsprüfung nicht bestanden hat",
+    "licenceTitle": "Für dieses Fahrzeug brauchen Sie einen {{licence}}",
+    "licenceUnknownTitle": "Prüfen Sie, welchen Führerschein dieses Fahrzeug braucht",
+    "licenceBody": "Fragen Sie vor der Buchung bei der Vermietung nach und fahren Sie nur, was Ihr Führerschein erlaubt.",
+    "licence": {
+      "B": "Autoführerschein (B)",
+      "BE": "Führerschein für Auto mit Anhänger (BE)",
+      "C1": "Führerschein für Lkw bis 7,5 t (C1)",
+      "C1E": "Führerschein für Lkw bis 7,5 t mit Anhänger (C1E)",
+      "C": "Lkw-Führerschein (C)",
+      "CE": "Führerschein für Lkw mit Anhänger (CE)",
+      "unknown": "Führerschein"
+    },
+    "showSteps": "Zeigen Sie mir, wie ich belade",
+    "preparing": "Die Schritte werden vorbereitet …",
+    "planRefused": "Diese Schritte haben unsere Sicherheitsprüfung nicht bestanden",
+    "planRefusedBody": "Versuchen Sie es später noch einmal oder wählen Sie ein anderes Fahrzeug.",
+    "stepsTitle": "Ladeschritte",
+    "exit": "Zurück",
+    "done": "Fertig",
+    "step": {
+      "of": "Teil {{rank}} von {{count}}",
+      "weighs": "Etwa {{mass}}",
+      "where": "Wohin",
+      "how": "Wie",
+      "on": "Steht auf",
+      "onFloor": "Boden",
+      "pose": {
+        "upright": "So, wie es normal steht",
+        "upside_down": "Auf dem Kopf",
+        "on_end": "Hochkant",
+        "lying": "Auf der Seite liegend"
+      },
+      "keepUpright": "Lassen Sie es richtig herum stehen, so wie es normal steht.",
+      "nothingOnTop": "Nichts darauf stellen.",
+      "careful": "Gehen Sie vorsichtig damit um: nirgends anstoßen.",
+      "heavy": "Schwer: zu zweit heben, mit geradem Rücken.",
+      "estimated": "Maße und Gewicht sind typische Werte: Wenn es hier nicht passt, nicht mit Gewalt hineinschieben. Ändern Sie die Liste und fragen Sie erneut.",
+      "below": "{{name}} (Teil {{rank}})",
+      "nothingBelow": "Nichts: Es liegt quer über dem, was darunter steht",
+      "wholeLoad": "Für die ganze Ladung",
+      "dangerous": "Darin ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
+      "belowEstimated": "Worauf es steht, hat typische Werte: Prüfen Sie, ob es hält.",
+      "gapsUnchecked": "Lücken wurden nicht geprüft: Füllen Sie jede Lücke, die Sie sehen, mit Decken oder weichen Taschen.",
+      "fill": "Füllen Sie die Lücke von etwa {{size}} {{side}} dicht mit vollen Kartons, einer gerollten Matratze oder fest hineingedrückten Decken, damit nichts rutschen kann.",
+      "strap": "Die Lücke von etwa {{size}} {{side}} ist zu breit zum Füllen: Halten Sie es mit einem Spanngurt fest, der in die Ösen eingehakt ist.",
+      "wedge": "Legen Sie auf beiden Seiten Keile unter, damit es nicht rollen kann.",
+      "side": {
+        "forward": "davor (zum Fahrerhaus hin)",
+        "rearward": "dahinter (zu den Türen hin)",
+        "left": "links daneben",
+        "right": "rechts daneben"
+      },
+      "fragile": "Zerbrechlich: vorsichtig tragen und nirgends anstoßen.",
+      "veryHeavy": "Sehr schwer: Nehmen Sie eine Sackkarre und mindestens zwei Personen."
+    },
+    "tipsTitle": "Bevor Sie losfahren",
+    "tips": {
+      "tight": "Steht alles dicht beieinander und an der vorderen Wand (zum Fahrerhaus hin)? Was sich nicht bewegen kann, kann nicht fallen.",
+      "fill": "Ist jede Lücke mit vollen Kartons, Decken oder weichen Taschen gefüllt?",
+      "strap": "Ist jeder Abschnitt mit einem Spanngurt an den Ösen an Wand oder Boden festgehalten und fest angezogen?",
+      "check": "Nach den ersten Kilometern: Halten Sie an, prüfen Sie die Gurte und ziehen Sie sie wieder fest.",
+      "drive": "Fahren Sie ruhig und mit mehr Abstand: Ein beladener Transporter bremst später und neigt sich stärker in Kurven.",
+      "appliances": "Hat der Plan Kühlschrank oder Waschmaschine hingelegt? Lesen Sie zuerst deren Anleitung: Ein liegend transportierter Kühlschrank muss einige Stunden stehen, bevor Sie ihn einschalten, und eine Waschmaschine braucht ihre Transportsicherung.",
+      "doors": "Sind beide Türen geschlossen und verriegelt?"
+    },
+    "changeList": "Liste wechseln",
+    "itemOf": "Teil {{rank}} von {{count}}",
+    "allLoaded": "Alle {{count}} Teile sind drin",
+    "finish": "Beladen abschließen",
+    "noSteps": "Diese Schritte können nicht gezeigt werden: Nicht alles passt, oder sie haben unsere Sicherheitsprüfung nicht bestanden. Fragen Sie mit Ihren Fahrzeugen neu.",
+    "planChanged": "Es passt nicht mehr alles",
+    "planChangedBody": "Ihre Liste oder das Fahrzeug hat sich seit der Antwort geändert. Fragen Sie neu.",
+    "oneTripOnly": "Alles passt in einer Fahrt.",
+    "tripOnly": "Fahrt {{number}}",
+    "doorHere": {
+      "needs_tilting": "{{thing}} passt nur gekippt hinein: nur kippen, wenn es gekippt werden darf, und zu zweit.",
+      "too_large_for_door": "{{thing}} passt nicht durch die Türen.",
+      "too_large_for_body": "{{thing}} ist zu groß für dieses Fahrzeug."
+    },
+    "finding": {
+      "blocking_capacity": "Die Wand hält das vielleicht nicht allein: zusätzlich festgurten.",
+      "centre_of_gravity": "Die Ladung hängt zu einer Seite: Schweres wenn möglich mehr in die Mitte stellen.",
+      "estimated_data": "Einige Werte sind typische Werte, nicht gemessen: Maße und Gewichte prüfen.",
+      "void": "Daneben ist eine Lücke: füllen oder festgurten.",
+      "tipping": "Es könnte umkippen: an etwas Festes stellen oder festgurten.",
+      "dangerous_goods": "In der Ladung ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
+      "adr_review_required": "In der Ladung ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
+      "other": "Unsere Prüfung hat hier etwas gefunden: Lassen Sie jemanden draufschauen, der sich mit dem Sichern von Ladung auskennt."
+    },
+    "notice": "Dies sind Tipps, keine Garantie. Als Fahrerin oder Fahrer sind Sie für eine sichere Ladung verantwortlich: Prüfen Sie sie selbst, bevor Sie losfahren.",
+    "place": {
+      "fromFront": "{{distance}} von der vorderen Wand (zum Fahrerhaus hin)",
+      "againstFront": "an der vorderen Wand (zum Fahrerhaus hin)",
+      "fromLeft": "{{distance}} von der linken Wand",
+      "againstLeft": "an der linken Wand",
+      "above": "{{distance}} über dem Boden",
+      "onFloor": "auf dem Boden"
+    }
   }
 }
