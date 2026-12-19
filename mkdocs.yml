@@ -141,6 +141,7 @@ nav:
       - adr/0043-free-spaces-and-fill.md
       - adr/0044-dock-mode.md
       - adr/0045-mobile-rental-flow.md
+      - adr/0046-pwa-offline-basics.md
   - Design:
       - design/index.md
   - Development:

@@ -16,6 +16,7 @@ import { Input } from "../components/ui/input";
 import { useForm } from "../lib/useForm";
 import { rememberCompany, rememberedCompany, type Account } from "../stores/session";
 import { useServices, useSession } from "./context";
+import { useOnline } from "./online";
 import { revoke } from "./revoke";
 import { usePageTitle } from "./usePageTitle";
 
@@ -99,6 +100,7 @@ export function SignIn() {
     },
   });
   const { values, set, error, problem } = form;
+  const online = useOnline();
   const field = (name: keyof Credentials) => ({
     value: values[name],
     onChange: (event: { target: { value: string } }) => {
@@ -128,6 +130,13 @@ export function SignIn() {
           }
         >
           {t("signIn.expiredBody")}
+        </Alert>
+      )}
+      {/* Before anyone types: signing in cannot work without a network (NF-04, ADR-0046). The
+          button stays enabled; the alert says why it will fail. */}
+      {!online && (
+        <Alert tone="warning" title={t("api.noNetwork")}>
+          {t("signIn.offlineHint")}
         </Alert>
       )}
       <Card className="p-4 shadow-panel sm:p-6">

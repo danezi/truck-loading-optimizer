@@ -21,6 +21,9 @@
   --border: oklch(0.91 0.006 247);
   --input: oklch(0.64 0.012 255);
   --ring: oklch(0.52 0.17 255);
+  /* --primary (app icons) and --background (light and dark: browser bar, splash screen) are also in
+     public/manifest.webmanifest, index.html and tools/web/pwa_icons.py as sRGB hex; a test
+     (tools/web/tests/test_pwa_icons.py) keeps them equal. */
   --primary: oklch(0.52 0.17 255);
   --primary-hover: oklch(0.47 0.16 255);
   --primary-foreground: oklch(0.99 0 0);

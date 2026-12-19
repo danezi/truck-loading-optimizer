@@ -153,6 +153,14 @@ plain steps, no word of the trade in any of the three languages), in `e2e/rental
 serious axe finding on every screen) and by the rental snapshots in `e2e/visual.spec.ts`.
 `services/api/tests/test_rental_fixture.py` keeps the fixture what the API answers.
 
+Offline use (NF-04) is tested in `src/pwa/pwa.test.ts` (what the service worker answers from its
+cache, never the API; registration), `pwa/plugin.test.ts` (the cached files and a version that
+changes with any of them), `src/app/app.test.tsx` (the "No network" badge) and
+`e2e/offline.spec.ts`, the only end-to-end spec with the service worker on: a dock loaded, the
+network cut, steps with the 3D picture, the plan and back, a reload that opens the app from the
+cache, no API answer in the cache, and every step to the end without WebGL (the drawing is fast
+enough to walk all of them).
+
 The loading steps (SI-02, SI-03) are tested in three places:
 
 - `services/api/tests/test_documents.py` checks that the steps on screen give the same support as

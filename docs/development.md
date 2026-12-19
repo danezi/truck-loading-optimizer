@@ -161,6 +161,7 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
 | Free space | Ranked free spaces, gaps to fill, one more item at a checked place (ADR-0043) | `src/features/plan/fill.ts`, `FreeSpacePanel.tsx`, `scene/Volumes.tsx` |
 | Dock mode | One step at a time for the loading bay tablet, 64 px buttons, `/plans/{id}/dock` (ADR-0044) | `src/features/plan/DockPage.tsx`, `StepPlayer.tsx` (`size="dock"`) |
 | Rental flow | Which van takes my things, on a phone: list, vehicles, answer at `/rent`; plain steps at `/rent/plans/{id}` (ADR-0045) | `src/features/rental/`, `DockPage.tsx` (`mode="rental"`) |
+| Offline and install | Service worker caching the app's own files (never the API), manifest and icons, "No network" badge (ADR-0046) | `src/pwa/`, `pwa/plugin.ts`, `public/manifest.webmanifest`, `src/app/online.ts` |
 | UI state | Zustand (preferences: language, units, theme; workspace panels) | `src/stores/` |
 | API | `openapi-fetch` with types generated from `docs/api/openapi.json` | `src/api/` |
 | Languages | i18next, English, German and French | `src/i18n/locales/*.json` |
@@ -221,6 +222,11 @@ text, add its key in all three languages in `tlo_api.documents.texts` (a test co
   `uv run python tools/web/plan_fixture.py`, `uv run python tools/web/master_data_fixture.py`,
   `uv run python tools/web/rental_fixture.py` (`rental.json`: a removal, three rental vehicles, the
   answer and the stored plan) and `make format`; a test fails when a file is out of date. Whole screens in every state are in Storybook under "Screens".
+- **Service worker (NF-04, ADR-0046):** only the production build has one (`pnpm build`, then
+  `pnpm preview`); `pnpm dev` runs without it. It must never answer for `/api/`: change the rules in
+  `src/pwa/policy.ts` with their tests, not in the worker. The worker has its own TypeScript program
+  (`tsconfig.sw.json`, worker types instead of the DOM). Playwright blocks it except in
+  `e2e/offline.spec.ts`. The icons are drawn by `uv run python tools/web/pwa_icons.py`.
 - **Units (ER-03):** keep cm and kg everywhere; format for display with `formatLength` and
   `formatMass` in `src/lib/units.ts`, which follow the user's metric or imperial choice.
 - **API changes:** `make api-docs` regenerates the OpenAPI document and

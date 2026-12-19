@@ -26,7 +26,11 @@
     "checking": "Connecting to the server…",
     "online": "Server connected (version {{version}})",
     "offline": "Server unavailable",
-    "offlineDetail": "Computing and saving plans needs a connection; the app retries by itself."
+    "offlineDetail": "Computing and saving plans needs a connection; the app retries by itself.",
+    "noNetwork": "No network",
+    "noNetworkDetail": "You can keep following the loaded steps. Computing and saving resume when the network is back.",
+    "noNetworkShort": "Steps still work. Saving waits for the network.",
+    "offlineShort": "Steps still work. Saving waits for the server."
   },
   "settings": {
     "title": "Settings",
@@ -301,7 +305,8 @@
     "offline": "No connection to the server. Check the network and try again.",
     "failed": "The server could not sign you in. Try again. If it keeps happening, tell your administrator.",
     "showPassword": "Show the password",
-    "discard": "Not you? Discard the entries"
+    "discard": "Not you? Discard the entries",
+    "offlineHint": "Signing in needs the network. This page reconnects by itself."
   },
   "form": {
     "optional": "optional",

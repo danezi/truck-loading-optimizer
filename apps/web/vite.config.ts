@@ -2,9 +2,11 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+import { serviceWorker } from "./pwa/plugin.ts";
+
 // Vite and Vitest share one configuration so tests see the same transforms as the app.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), serviceWorker(import.meta.dirname)],
   server: {
     // In development the API runs on port 8000 (make dev-api); the app calls it under /api, as
     // behind the production web server.
@@ -16,7 +18,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.ts", "pwa/**/*.test.ts"],
     environment: "jsdom",
     testTimeout: 20_000,
     // Without this, importing the token files as text (tokens.test.ts) gives an empty string.
@@ -32,6 +34,9 @@ export default defineConfig({
         "src/**/*.test.{ts,tsx}",
         "src/**/*.stories.tsx",
         "src/main.tsx",
+        // The worker runs in the browser only; its rules are in policy.ts, tested here, and the
+        // whole is tested offline by Playwright (e2e/offline.spec.ts).
+        "src/pwa/service-worker.ts",
         "src/test/**",
         "src/**/*.d.ts",
       ],

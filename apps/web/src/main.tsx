@@ -7,6 +7,7 @@ import { createApiClient } from "./api/client";
 import { AppProviders, createQueryClient } from "./app/AppProviders";
 import { ROUTES } from "./app/routes";
 import { createI18n, initialLanguage } from "./i18n";
+import { registerServiceWorker } from "./pwa/register";
 import { browserStorage, createPreferences, storedLanguage } from "./stores/preferences";
 import { createSession } from "./stores/session";
 import { createWorkspace } from "./stores/workspace";
@@ -40,3 +41,11 @@ createRoot(rootElement).render(
     </AppProviders>
   </StrictMode>,
 );
+
+// The app opens offline from the next visit on (NF-04, ADR-0046). After the page has loaded: the
+// worker's downloads must not slow down the first screen.
+if (import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    registerServiceWorker(navigator.serviceWorker);
+  });
+}

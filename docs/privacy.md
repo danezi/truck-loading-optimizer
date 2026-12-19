@@ -61,7 +61,12 @@ and says which company uses the device, not which person. It can also come with 
 knows the name from memory until the page is closed or the entries are discarded. The session token is
 held in memory only, never in local or session storage. The server marks every answer
 `Cache-Control: no-store`, so the browser keeps no copy of the data. Fonts and icons are bundled with the app, so the browser
-makes no request to a third party (see [assets](assets.md)).
+makes no request to a third party (see [assets](assets.md)). The service worker keeps the app's own
+files (page, scripts, styles, fonts, icons) in the browser's Cache Storage (`tlo-shell-*`) so that the
+installed app opens without a network; it never stores an answer of the API, so no plan, list or
+account and no personal data (ADR-0046). This storage is strictly necessary for a service the user
+asks for (opening the app offline, ePrivacy Directive Art. 5(3)), like the local preferences, and
+goes with the site's data.
 
 ## Development
 

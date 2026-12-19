@@ -13,6 +13,7 @@
     "storybook-tests",
     ".storybook/main.ts",
     "vite.config.ts",
+    "pwa",
     "playwright.config.ts",
     "playwright.storybook.config.ts"
   ]

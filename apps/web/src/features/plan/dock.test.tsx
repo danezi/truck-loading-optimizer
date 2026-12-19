@@ -110,6 +110,26 @@ describe("[ER-01, SI-02, SI-03] the dock mode", () => {
     });
   });
 
+  it("[NF-04] says in large words that the network is gone and the steps still work", async () => {
+    open();
+    expect(await screen.findByText(`Item 1 of ${String(COUNT)}`)).toBeDefined();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      const pill = screen.getByText("No network").closest("[role=status]");
+      expect(pill?.className).toContain("bg-warning");
+      expect(pill?.className).toContain("text-lg");
+      expect(pill?.textContent).toContain("Steps still work. Saving waits for the network.");
+      // The steps go on.
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getAllByText(`Item 2 of ${String(COUNT)}`).length).toBeGreaterThan(0);
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
   it("opens the end of the load for step=done", async () => {
     open(PLAN, `${DOCK}?step=done`);
     expect(

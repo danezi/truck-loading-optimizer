@@ -29,6 +29,14 @@ avancent aussi. Après la dernière marchandise, l’écran rappelle de vérifie
 fermer les portes. **Au plan** en haut, et **Retour au plan** à la fin, reviennent au plan. L’écran reste allumé tant que le mode quai est
 ouvert, si le navigateur le permet.
 
+**Sans réseau.** Un plan ouvert reste à l’écran avec toutes ses étapes quand le réseau tombe : le
+badge en haut indique **Pas de réseau**. Le calcul et l’enregistrement attendent le retour du
+réseau. Ne rechargez pas la page sans réseau : pour la sécurité de vos données, TLO ne garde aucun
+plan sur l’appareil, et après un rechargement il faut le réseau pour se connecter et rouvrir le
+plan. Vous pouvez installer TLO sur l’écran d’accueil de la tablette (dans le menu du navigateur :
+**Installer l’application** ou **Sur l’écran d’accueil**) : il s’ouvre alors dans sa propre
+fenêtre, même sans réseau.
+
 ## Quel utilitaire me faut-il ?
 
 **Louer un utilitaire** dans le menu vous aide pour un déménagement ou pour transporter vos propres

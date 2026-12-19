@@ -26,7 +26,11 @@
     "checking": "Verbindung zum Server…",
     "online": "Server verbunden (Version {{version}})",
     "offline": "Server nicht erreichbar",
-    "offlineDetail": "Zum Berechnen und Speichern von Plänen ist eine Verbindung nötig; die App versucht es automatisch erneut."
+    "offlineDetail": "Zum Berechnen und Speichern von Plänen ist eine Verbindung nötig; die App versucht es automatisch erneut.",
+    "noNetwork": "Kein Netz",
+    "noNetworkDetail": "Sie können den geladenen Schritten weiter folgen. Berechnen und Speichern gehen weiter, sobald das Netz zurück ist.",
+    "noNetworkShort": "Die Schritte gehen weiter. Speichern wartet auf das Netz.",
+    "offlineShort": "Die Schritte gehen weiter. Speichern wartet auf den Server."
   },
   "settings": {
     "title": "Einstellungen",
@@ -301,7 +305,8 @@
     "offline": "Keine Verbindung zum Server. Prüfen Sie das Netz und versuchen Sie es erneut.",
     "failed": "Der Server konnte Sie nicht anmelden. Versuchen Sie es erneut. Passiert es wieder, sagen Sie Ihrer Administration Bescheid.",
     "showPassword": "Passwort anzeigen",
-    "discard": "Nicht Sie? Eingaben verwerfen"
+    "discard": "Nicht Sie? Eingaben verwerfen",
+    "offlineHint": "Zum Anmelden braucht es das Netz. Diese Seite verbindet sich von selbst wieder."
   },
   "form": {
     "optional": "optional",

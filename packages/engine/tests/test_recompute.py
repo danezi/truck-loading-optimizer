@@ -117,6 +117,11 @@ def test_every_recalculated_plan_passes_the_validator(
             **line["article"],
             "gross_mass_kg": round(line["article"]["gross_mass_kg"] * factor, 1),
         }
+        # An estimated mass scales as a whole: the low estimate stays at or below the high one.
+        if line["article"].get("mass_low_kg") is not None:
+            article["mass_low_kg"] = min(
+                round(line["article"]["mass_low_kg"] * factor, 1), article["gross_mass_kg"]
+            )
         priority = data.draw(st.sampled_from([line["priority"], "mandatory", "optional"]))
         changed.append({**line, "quantity": q, "article": article, "priority": priority})
     kept = LoadList.model_validate({**original, "lines": changed})
