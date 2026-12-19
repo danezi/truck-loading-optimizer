@@ -1222,7 +1222,7 @@ steps:
       - A loaded plan stays viewable step by step with the network disabled (e2e)
     requirement_ids: [NF-04]
     depends_on: [P1.44]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
