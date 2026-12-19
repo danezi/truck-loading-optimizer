@@ -28,6 +28,13 @@ and **Next**, that work with gloves. The arrow keys step too. After the last ite
 you to check the load securing before the doors close. **Plan** at the top, and **Back to the plan** at the end, go back to the plan. The screen
 stays on while the dock mode is open, where the browser allows it.
 
+**Without a network.** A plan that is open stays on the screen with all its steps when the network
+drops: the badge at the top says **No network**. Computing and saving wait until the network is
+back. Do not reload the page while offline: for your data's safety TLO keeps no plan on the device,
+so after a reload you need the network to sign in and open the plan again. You can install TLO on
+the tablet's home screen (in the browser's menu: **Install app** or **Add to Home Screen**): it
+then opens in its own window, also without a network.
+
 ## Which van do I need?
 
 **Rent a van** in the menu helps when you move house or carry your own things. Choose the list of

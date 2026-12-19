@@ -26,7 +26,11 @@
     "checking": "Connexion au serveur…",
     "online": "Serveur connecté (version {{version}})",
     "offline": "Serveur indisponible",
-    "offlineDetail": "Calculer et enregistrer des plans nécessite une connexion ; l'application réessaie d'elle-même."
+    "offlineDetail": "Calculer et enregistrer des plans nécessite une connexion ; l'application réessaie d'elle-même.",
+    "noNetwork": "Pas de réseau",
+    "noNetworkDetail": "Vous pouvez continuer à suivre les étapes chargées. Le calcul et l’enregistrement reprennent dès le retour du réseau.",
+    "noNetworkShort": "Les étapes restent disponibles. L’enregistrement attend le réseau.",
+    "offlineShort": "Les étapes restent disponibles. L’enregistrement attend le serveur."
   },
   "settings": {
     "title": "Paramètres",
@@ -301,7 +305,8 @@
     "offline": "Pas de connexion au serveur. Vérifiez le réseau et réessayez.",
     "failed": "Le serveur n'a pas pu vous connecter. Réessayez. Si cela se répète, prévenez votre administration.",
     "showPassword": "Afficher le mot de passe",
-    "discard": "Ce n'est pas vous ? Abandonner les saisies"
+    "discard": "Ce n'est pas vous ? Abandonner les saisies",
+    "offlineHint": "La connexion a besoin du réseau. Cette page se reconnecte d’elle-même."
   },
   "form": {
     "optional": "facultatif",

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 
 import { useMediaQuery } from "../../app/media";
+import { ApiStatus } from "../../app/ApiStatus";
 import { Notice } from "../../app/Notice";
 import { MAIN_ID } from "../../app/shell-context";
 import { usePageTitle } from "../../app/usePageTitle";
@@ -67,6 +68,8 @@ function DockScreen({ planId, mode }: { planId: string; mode: DockMode }) {
           </Link>
         </Button>
         <h1 className="min-w-0 truncate text-2xl font-bold">{name}</h1>
+        {/* Only when something is wrong: no network, or no answer from the server (NF-04). */}
+        <ApiStatus compact variant="dock" />
       </header>
       <main id={MAIN_ID} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
         {view === undefined ? (

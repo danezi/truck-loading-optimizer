@@ -19,5 +19,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", ".storybook/preview.tsx"]
+  "include": ["src", ".storybook/preview.tsx"],
+  "exclude": ["src/pwa/service-worker.ts"]
 }

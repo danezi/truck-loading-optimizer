@@ -30,9 +30,10 @@ export default tseslint.config(
     languageOptions: {
       globals: globals.browser,
       parserOptions: {
-        // Two programs: browser code (tsconfig.json) and Node-side config and e2e files
-        // (tsconfig.node.json), so browser code cannot use Node globals by accident.
-        project: ["./tsconfig.json", "./tsconfig.node.json"],
+        // Three programs: browser code (tsconfig.json), Node-side config and e2e files
+        // (tsconfig.node.json), and the service worker (tsconfig.sw.json), so that none of them
+        // can use the globals of another by accident.
+        project: ["./tsconfig.json", "./tsconfig.node.json", "./tsconfig.sw.json"],
         tsconfigRootDir: import.meta.dirname,
       },
     },

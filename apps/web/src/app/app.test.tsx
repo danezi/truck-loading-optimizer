@@ -1,5 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { healthyFetch, renderApp } from "../test/render";
 
@@ -20,6 +20,41 @@ describe("app shell", () => {
     const status = await screen.findByText("Server unavailable", {}, { timeout: 5000 });
     expect(status.closest("[role=status]")?.textContent).toContain("needs a connection");
     expect(screen.getByRole("heading", { level: 1, name: "Load plans" })).toBeDefined();
+  });
+
+  it("[NF-04] says when the device has no network, and stops saying it when it is back", async () => {
+    renderApp();
+    expect(await screen.findByText("Server connected (version 9.9.9)")).toBeDefined();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      const status = screen.getByText("No network").closest("[role=status]");
+      expect(status?.textContent).toContain("You can keep following the loaded steps");
+      onLine.mockReturnValue(true);
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      expect(screen.queryByText("No network")).toBeNull();
+    } finally {
+      // Never left behind for the next test, also when an assertion fails.
+      onLine.mockRestore();
+    }
+  });
+
+  it("[NF-04] tells before anyone types that signing in needs the network", async () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      renderApp({ account: null });
+      expect(
+        await screen.findByText("Signing in needs the network. This page reconnects by itself."),
+      ).toBeDefined();
+      // The button stays: the alert says why it will fail, a dead button would not.
+      expect(screen.getByRole("button", { name: "Sign in" }).hasAttribute("disabled")).toBe(false);
+    } finally {
+      onLine.mockRestore();
+    }
   });
 
   it("never calls the server connected while a page has no connection, and the other way round", async () => {

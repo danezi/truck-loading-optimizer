@@ -31,6 +31,14 @@ Nach der letzten Ware erinnert der Bildschirm daran, die Ladungssicherung zu pr�
 schließen. **Zum Plan** oben und am Ende **Zurück zum Plan** führen zurück zum Plan. Der Bildschirm bleibt an, solange der Dock-Modus
 offen ist, wo der Browser es erlaubt.
 
+**Ohne Netz.** Ein geöffneter Plan bleibt mit allen Schritten auf dem Bildschirm, wenn das Netz
+wegfällt: Oben steht dann **Kein Netz**. Berechnen und Speichern warten, bis das Netz zurück ist.
+Laden Sie die Seite ohne Netz nicht neu: Zum Schutz Ihrer Daten speichert TLO keinen Plan auf dem
+Gerät, nach dem Neuladen brauchen Sie also das Netz, um sich anzumelden und den Plan wieder zu
+öffnen. Sie können TLO auf dem Startbildschirm des Tablets installieren (im Menü des Browsers:
+**App installieren** oder **Zum Startbildschirm**): Es öffnet dann in einem eigenen Fenster, auch
+ohne Netz.
+
 ## Welchen Transporter brauche ich?
 
 **Transporter mieten** im Menü hilft beim Umzug oder wenn Sie Ihre eigenen Sachen transportieren.

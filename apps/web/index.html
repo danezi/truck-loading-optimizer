@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Truck Loading Optimizer</title>
+    <!-- Installable web app (NF-04, ADR-0046); colours from tokens.css (light theme). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- The browser's bar takes the page background: the accent stays for actions and warnings. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1015" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <!-- Sets the theme class before the first paint (no light flash for dark users). -->
     <script src="/theme-init.js"></script>
   </head>

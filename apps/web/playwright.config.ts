@@ -14,6 +14,10 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${String(PORT)}`,
     trace: "retain-on-failure",
+    // The production build registers a service worker (ADR-0046). Blocked here, so that a cached
+    // file never hides a change and every request reaches the routes of e2e/server.ts;
+    // e2e/offline.spec.ts allows it.
+    serviceWorkers: "block",
   },
   // One picture per name: they are made on Linux only (e2e/visual.spec.ts).
   snapshotPathTemplate: "{testDir}/snapshots/{arg}{ext}",
