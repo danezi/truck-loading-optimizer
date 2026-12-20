@@ -1240,7 +1240,7 @@ steps:
       - axe reports zero serious issues on all key screens
     requirement_ids: [ER-04, NF-02, NF-03]
     depends_on: [P1.43, P1.45, P1.46]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
