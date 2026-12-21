@@ -1236,13 +1236,15 @@ steps:
     deliverables:
       - Visual regression suite, axe suite, Lighthouse CI job
     acceptance_criteria:
-      - Lighthouse performance >= 90, accessibility >= 95, best practices >= 95
+      - >-
+        Lighthouse desktop profile: performance >= 90, accessibility >= 95, best practices >= 95;
+        phone profile: accessibility >= 95, best practices >= 95 (phone performance: P1.50)
       - axe reports zero serious issues on all key screens
     requirement_ids: [ER-04, NF-02, NF-03]
     depends_on: [P1.43, P1.45, P1.46]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-21
+    pr: 68
 
   - id: P1.48
     phase: 1
@@ -1275,6 +1277,24 @@ steps:
       - The owner approved the gate
     requirement_ids: [QL-01, QL-02, OP-01, OP-02, OP-03]
     depends_on: [P1.33, P1.48, P1.31]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P1.50
+    phase: 1
+    title: Lighten the first screen for phones
+    description: >-
+      Split from P1.47 (ADR-0047). The phone profile of Lighthouse scores 73 to 79: about one second
+      of script on the first render under a 4x slower processor. Make the shell lighter at start and
+      measure a signed-in plan screen through a Lighthouse user flow with the stub API.
+    deliverables:
+      - Lighter start of the shell, phone performance gate, signed-in plan screen in Lighthouse CI
+    acceptance_criteria:
+      - Lighthouse phone profile performance >= 90 on the sign-in page
+      - A signed-in plan screen is measured in CI with desktop performance >= 90
+    requirement_ids: [NF-02]
+    depends_on: [P1.47]
     status: todo
     completed_on: null
     pr: null

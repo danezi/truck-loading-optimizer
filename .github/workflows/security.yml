@@ -61,9 +61,11 @@ jobs:
           fail-on-severity: moderate
           # Licence gate (T06): a newly added dependency must carry a permissive or font licence.
           # Zlib (postprocessing, for the 3D scene): permissive and OSI-approved, see ADR-0039.
+          # PSF-2.0 (argparse 3, through Lighthouse CI's js-yaml): the Python licence family that
+          # Python-2.0 already allows, permissive and OSI-approved, see ADR-0047.
           allow-licenses: >-
             MIT, MIT-0, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, Unlicense, CC0-1.0,
-            CC-BY-4.0, OFL-1.1, BlueOak-1.0.0, Python-2.0, MPL-2.0, Zlib
+            CC-BY-4.0, OFL-1.1, BlueOak-1.0.0, Python-2.0, PSF-2.0, MPL-2.0, Zlib
           # Results stay in the job log; no bot comments on pull requests.
           comment-summary-in-pr: never
 

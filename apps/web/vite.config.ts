@@ -18,7 +18,12 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.ts", "pwa/**/*.test.ts"],
+    include: [
+      "src/**/*.test.{ts,tsx}",
+      "eslint-rules/**/*.test.ts",
+      "pwa/**/*.test.ts",
+      "scripts/**/*.test.ts",
+    ],
     environment: "jsdom",
     testTimeout: 20_000,
     // Without this, importing the token files as text (tokens.test.ts) gives an empty string.

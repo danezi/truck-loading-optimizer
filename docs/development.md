@@ -41,6 +41,7 @@ make check
 | `make typecheck` | mypy `--strict` and `tsc` |
 | `make lint-imports` | Architecture contracts (the validator never imports the engine) |
 | `make e2e` | Playwright end-to-end tests against the production build |
+| `make lighthouse` | Lighthouse CI on the production build (run `make build` first): desktop performance ≥ 90, accessibility and best practices ≥ 95 (ADR-0047) |
 | `make storybook` / `make storybook-test` | Show the design system on :6006 / check every story with axe and for 44 px touch targets |
 | `make hooks` | Every pre-commit hook on all files, including the secret scan |
 | `make plan` | Render `docs/plan/plan.yaml` to `docs/plan/PROJECT_PLAN.docx` |

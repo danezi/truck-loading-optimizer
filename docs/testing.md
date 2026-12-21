@@ -13,7 +13,8 @@ gate locally exactly as CI does.
 | Architecture | import-linter | The validator never imports the engine; pure packages stay pure |
 | End-to-end | Playwright | The production build of the web app in Chromium |
 | Visual | Playwright screenshots | Main screens and the views of the 3D scene in both themes, compared on Linux |
-| Accessibility | Playwright with axe | Every Storybook story: WCAG 2.2 A and AA in both themes, touch targets of at least 44 px |
+| Accessibility | Playwright with axe | Every Storybook story and every key screen of the app (`e2e/a11y.spec.ts`): WCAG 2.2 A and AA in both themes, no serious finding; touch targets of at least 44 px |
+| Performance and good practice | Lighthouse CI | The production build through `scripts/serve-dist.ts`: desktop performance ≥ 90, accessibility and best practices ≥ 95 (ADR-0047) |
 | Repository | pytest | Workflows pinned and least-privilege, hygiene files, plan generator, authorship checks |
 
 ## Coverage gates
@@ -29,6 +30,7 @@ make test-py    # Python only
 make test-web   # Vitest only
 make e2e        # Playwright against the production build
 make storybook-test  # axe on every Storybook story, light and dark
+make lighthouse # Lighthouse CI on the build (run make build first); reports in apps/web/.lighthouseci
 make check      # everything CI runs
 ```
 
@@ -227,3 +229,28 @@ pnpm --filter @tlo/web exec playwright test visual --update-snapshots
 
 Without a devcontainer, take the `*-actual.png` files from the `playwright-report` artifact of the
 failed CI run. Look at every picture before committing it.
+
+## Accessibility and Lighthouse gates
+
+`apps/web/e2e/a11y.spec.ts` opens every key screen in light and dark with the stub API and runs
+axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules (`e2e/axe.ts`); one serious or critical finding
+fails the test and names the rule and the elements (ER-04). The dock mode and the rental flow are
+audited at each step in their own specs, every component in Storybook. The suite also blocks the
+fleet screen's file and audits the error screen that replaces it, then checks that "Try again"
+opens the screen once the file arrives.
+
+The headers of the web server are pinned by `apps/web/scripts/web-headers.test.ts`: a weaker
+Content-Security-Policy, another cache rule or the page served for a missing file fails there.
+
+`make lighthouse` (part of `make check-web`, after the build) starts `scripts/serve-dist.ts`,
+which serves the build compressed and with the cache and security headers the production server
+must send, and runs Lighthouse CI on `/` and `/settings` (ADR-0047):
+
+- desktop profile (`lighthouserc.json`), median of five runs: performance ≥ 90, accessibility
+  ≥ 95, best practices ≥ 95, else the build fails;
+- phone profile (`lighthouserc.mobile.json`), one run: accessibility and best practices as above,
+  performance at least 60 (today 73 to 79; the target of 90 is plan step P1.50).
+
+The reports (HTML and JSON) stay in `apps/web/.lighthouseci/` and are the `lighthouse` artifact
+of each CI run; nothing is uploaded elsewhere. Scores depend on the machine: a busy laptop can
+score below 90 where CI passes. Close other programs before judging a local result.

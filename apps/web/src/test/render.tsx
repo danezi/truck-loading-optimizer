@@ -1,10 +1,10 @@
 import { render } from "@testing-library/react";
-import { createMemoryRouter } from "react-router";
+import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
 import { createApiClient } from "../api/client";
 import { AppProviders, createQueryClient } from "../app/AppProviders";
-import { ROUTES } from "../app/routes";
+import { loadedRoutes } from "../app/routes";
 import { createI18n, type Language } from "../i18n";
 import { createPreferences } from "../stores/preferences";
 import { createSession, type Account } from "../stores/session";
@@ -22,7 +22,12 @@ export interface RenderAppOptions {
   fetch?: typeof globalThis.fetch;
   /** Who is signed in: an administrator unless said otherwise, `null` for nobody. */
   account?: Account | null;
+  /** Another route table, e.g. one with screens that load slowly or fail. */
+  routes?: RouteObject[];
 }
+
+// Every screen loaded up front: a test sees its first screen in the first render.
+const ROUTES = await loadedRoutes();
 
 // Nothing but `/health`, and an empty list of plans.
 export const healthyFetch = server({ "/v1/plans": () => json([]) });
@@ -53,7 +58,9 @@ export function renderApp(options: RenderAppOptions = {}) {
       },
     }),
   };
-  const router = createMemoryRouter(ROUTES, { initialEntries: [options.path ?? "/"] });
+  const router = createMemoryRouter(options.routes ?? ROUTES, {
+    initialEntries: [options.path ?? "/"],
+  });
   const queryClient = createQueryClient();
   const result = render(
     <AppProviders services={services} i18n={createI18n(language)} queryClient={queryClient}>

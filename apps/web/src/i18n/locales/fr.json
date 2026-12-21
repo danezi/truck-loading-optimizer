@@ -4,6 +4,13 @@
     "notice": "Les plans de chargement sont une aide à la décision : une personne formée doit vérifier et approuver chaque plan et son arrimage avant le chargement.",
     "skip": "Aller au contenu"
   },
+  "screen": {
+    "loadTitle": "Cet écran n'a pas pu être chargé",
+    "loadBody": "Sa partie de l'application n'est pas arrivée, souvent parce que le réseau a été coupé ou qu'une nouvelle version est sortie. Vos données sont en sécurité. Réessayez ou revenez aux plans de chargement.",
+    "failedTitle": "Une erreur est survenue sur cet écran",
+    "failedBody": "L'écran s'est arrêté à cause d'une erreur de l'application. Vos données sont en sécurité. Réessayez ou revenez aux plans de chargement.",
+    "home": "Aller aux plans de chargement"
+  },
   "nav": {
     "label": "Navigation principale",
     "plans": "Plans de chargement",

@@ -1,61 +1,143 @@
 import type { RouteObject } from "react-router";
 
-import { ArticlePage, NewArticlePage } from "../features/articles/ArticlePage";
-import { ArticlesPage } from "../features/articles/ArticlesPage";
-import { FleetPage } from "../features/fleet/FleetPage";
-import { NewVehiclePage } from "../features/fleet/NewVehiclePage";
-import { VehiclePage } from "../features/fleet/VehiclePage";
-import { ListPage, NewListPage } from "../features/lists/ListPage";
-import { ListsPage } from "../features/lists/ListsPage";
-import { DockPage } from "../features/plan/DockPage";
-import { PlanPage } from "../features/plan/PlanPage";
-import { RentalPage } from "../features/rental/RentalPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlansPage } from "../pages/PlansPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { Layout } from "./Layout";
+import { ScreenLoading, ScreenProblem } from "./ScreenStatus";
 import { SessionGate, SignOut } from "./SessionGate";
 import { Shell } from "./Shell";
+
+// The feature screens are loaded when first opened (NF-02, ADR-0047): the first screen needs none
+// of them, and on a phone their code alone blocked the page for most of a second. The service
+// worker keeps every chunk, so they open offline as well (ADR-0046).
+const articlePages = () => import("../features/articles/ArticlePage");
+const listPages = () => import("../features/lists/ListPage");
+const dockPage = () => import("../features/plan/DockPage");
 
 /** The routes of the app; the browser router and the tests use the same table. */
 export const ROUTES: RouteObject[] = [
   {
     element: <Shell />,
+    // Opening the app at a screen whose code is still on its way (ADR-0047).
+    HydrateFallback: ScreenLoading,
     children: [
       {
-        element: <SessionGate />,
+        // A screen that cannot load or fails shows its error inside the shell, translated.
+        errorElement: <ScreenProblem />,
         children: [
-          { path: "plans/:planId", element: <PlanPage /> },
-          // The loading bay: one step at a time on a tablet (ER-01, ADR-0044).
-          { path: "plans/:planId/dock", element: <DockPage /> },
-          // A private user loading a rented van: the same screen in everyday words (ADR-0045).
-          { path: "rent/plans/:planId", element: <DockPage mode="rental" /> },
+          {
+            element: <SessionGate />,
+            children: [
+              {
+                path: "plans/:planId",
+                lazy: async () => ({
+                  Component: (await import("../features/plan/PlanPage")).PlanPage,
+                }),
+              },
+              // The loading bay: one step at a time on a tablet (ER-01, ADR-0044).
+              {
+                path: "plans/:planId/dock",
+                lazy: async () => ({ Component: (await dockPage()).DockPage }),
+              },
+              // A private user loading a rented van: the same screen in everyday words (ADR-0045).
+              {
+                path: "rent/plans/:planId",
+                lazy: async () => {
+                  const { DockPage } = await dockPage();
+                  return { element: <DockPage mode="rental" /> };
+                },
+              },
+              {
+                element: <Layout />,
+                children: [
+                  { index: true, element: <PlansPage /> },
+                  {
+                    path: "rent",
+                    lazy: async () => ({
+                      Component: (await import("../features/rental/RentalPage")).RentalPage,
+                    }),
+                  },
+                  {
+                    path: "lists",
+                    lazy: async () => ({
+                      Component: (await import("../features/lists/ListsPage")).ListsPage,
+                    }),
+                  },
+                  {
+                    path: "lists/new",
+                    lazy: async () => ({ Component: (await listPages()).NewListPage }),
+                  },
+                  {
+                    path: "lists/:listId",
+                    lazy: async () => ({ Component: (await listPages()).ListPage }),
+                  },
+                  {
+                    path: "fleet",
+                    lazy: async () => ({
+                      Component: (await import("../features/fleet/FleetPage")).FleetPage,
+                    }),
+                  },
+                  {
+                    path: "fleet/new",
+                    lazy: async () => ({
+                      Component: (await import("../features/fleet/NewVehiclePage")).NewVehiclePage,
+                    }),
+                  },
+                  {
+                    path: "fleet/:vehicleId",
+                    lazy: async () => ({
+                      Component: (await import("../features/fleet/VehiclePage")).VehiclePage,
+                    }),
+                  },
+                  {
+                    path: "articles",
+                    lazy: async () => ({
+                      Component: (await import("../features/articles/ArticlesPage")).ArticlesPage,
+                    }),
+                  },
+                  {
+                    path: "articles/new",
+                    lazy: async () => ({ Component: (await articlePages()).NewArticlePage }),
+                  },
+                  {
+                    path: "articles/:articleId",
+                    lazy: async () => ({ Component: (await articlePages()).ArticlePage }),
+                  },
+                ],
+              },
+            ],
+          },
           {
             element: <Layout />,
             children: [
-              { index: true, element: <PlansPage /> },
-              { path: "rent", element: <RentalPage /> },
-              { path: "lists", element: <ListsPage /> },
-              { path: "lists/new", element: <NewListPage /> },
-              { path: "lists/:listId", element: <ListPage /> },
-              { path: "fleet", element: <FleetPage /> },
-              { path: "fleet/new", element: <NewVehiclePage /> },
-              { path: "fleet/:vehicleId", element: <VehiclePage /> },
-              { path: "articles", element: <ArticlesPage /> },
-              { path: "articles/new", element: <NewArticlePage /> },
-              { path: "articles/:articleId", element: <ArticlePage /> },
+              { path: "settings", element: <SettingsPage /> },
+              { path: "sign-out", element: <SignOut /> },
+              { path: "*", element: <NotFoundPage /> },
             ],
           },
-        ],
-      },
-      {
-        element: <Layout />,
-        children: [
-          { path: "settings", element: <SettingsPage /> },
-          { path: "sign-out", element: <SignOut /> },
-          { path: "*", element: <NotFoundPage /> },
         ],
       },
     ],
   },
 ];
+
+/**
+ * The same routes with every screen already loaded, for the tests and the stories: their first
+ * render shows the screen at once instead of waiting for the router to fetch its code.
+ *
+ * @param routes - A route table whose `lazy` entries are functions.
+ * @returns The table without `lazy`, each route with what its function returned.
+ */
+export async function loadedRoutes(routes: RouteObject[] = ROUTES): Promise<RouteObject[]> {
+  return Promise.all(
+    routes.map(async ({ lazy, children, ...route }) => {
+      if (lazy !== undefined && typeof lazy !== "function") {
+        throw new TypeError(`Route ${route.path ?? "(layout)"}: only lazy functions are supported`);
+      }
+      const loaded = lazy === undefined ? {} : await lazy();
+      const nested = children === undefined ? {} : { children: await loadedRoutes(children) };
+      return { ...route, ...loaded, ...nested } as RouteObject;
+    }),
+  );
+}

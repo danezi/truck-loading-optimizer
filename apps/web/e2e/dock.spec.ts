@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { expectNoSeriousIssues } from "./axe.ts";
 import { open, pictureReady, PLAN, serve } from "./server.ts";
 
 // The reference tablet of the loading bay (ADR-0044): 1180 x 820 CSS pixels, touch, landscape.
@@ -31,17 +31,7 @@ for (const theme of ["light", "dark"] as const) {
       }
 
       // WCAG 2.2 AA: no contrast or other serious issue, at a step and at the end.
-      const audit = async () => {
-        const result = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-          .analyze();
-        const serious = result.violations.filter((v) =>
-          ["serious", "critical"].includes(v.impact ?? ""),
-        );
-        expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
-          [],
-        );
-      };
+      const audit = () => expectNoSeriousIssues(page, "the dock mode");
       await audit();
 
       // A tap moves on; the step card follows.

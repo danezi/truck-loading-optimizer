@@ -4,6 +4,13 @@
     "notice": "Load plans are decision support only: a trained person must check and approve every plan and its load securing before loading.",
     "skip": "Skip to the content"
   },
+  "screen": {
+    "loadTitle": "This screen could not be loaded",
+    "loadBody": "Its part of the app did not arrive, often because the network dropped or a new version came out. Your data is safe. Try again, or go back to the load plans.",
+    "failedTitle": "Something went wrong on this screen",
+    "failedBody": "The screen stopped because of an error in the app. Your data is safe. Try again, or go back to the load plans.",
+    "home": "Go to load plans"
+  },
   "nav": {
     "label": "Main navigation",
     "plans": "Load plans",
