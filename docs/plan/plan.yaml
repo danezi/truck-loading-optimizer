@@ -1242,9 +1242,9 @@ steps:
       - axe reports zero serious issues on all key screens
     requirement_ids: [ER-04, NF-02, NF-03]
     depends_on: [P1.43, P1.45, P1.46]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-21
+    pr: 68
 
   - id: P1.48
     phase: 1
