@@ -12,7 +12,7 @@
  *
  * Usage: `node scripts/serve-dist.ts [port]` after `pnpm build` (default port 4174).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { promisify } from "node:util";
@@ -55,15 +55,14 @@ function file(path: string): Buffer | null {
   if (known !== undefined) {
     return known;
   }
+  // Read at once, without checking first: a check and a later read could see different files.
+  let body: Buffer;
   try {
-    if (!statSync(full).isFile()) {
-      return null;
-    }
+    body = readFileSync(full);
   } catch {
-    // Not there: the caller answers 404 or the page.
+    // Not there, or a folder: the caller answers 404 or the page.
     return null;
   }
-  const body = readFileSync(full);
   files.set(full, body);
   return body;
 }

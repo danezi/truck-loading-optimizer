@@ -158,6 +158,9 @@ render shows the screen.
 - Good: a slower first screen or a serious accessibility finding on a key screen fails the
   build; a weaker header fails `web-headers.test.ts`.
 - Good: the measuring server documents what the production server must do.
+- Licence: `@lhci/cli` brings `argparse` 3 (through `js-yaml`) under PSF-2.0, the Python
+  Software Foundation licence. It is permissive, OSI-approved and of the same family as
+  Python-2.0, already allowed; PSF-2.0 joins the allow-list of the dependency review.
 - Bad: about four more minutes for the web job, so its timeout goes from 20 to 30 minutes.
 - Bad: Lighthouse scores vary with the machine. Mitigations:
   - the median of five runs on the desktop profile;
