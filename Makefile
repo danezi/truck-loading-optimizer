@@ -10,7 +10,7 @@ SHELL := /bin/sh
 API_PORT ?= 8000
 
 .PHONY: help setup dev dev-api dev-web db-up db-down db-migrate check check-py check-web lint lint-py lint-web \
-        format hooks test test-py test-web e2e storybook storybook-test typecheck typecheck-py typecheck-web build \
+        format hooks test test-py test-web e2e lighthouse storybook storybook-test typecheck typecheck-py typecheck-web build \
         lint-imports plan step requirements traceability trace-check api-docs api-check api-client-check golden bench docker-build docs docs-serve release release-dry release-prepare
 
 ## help: list the available targets
@@ -55,8 +55,8 @@ check: check-py check-web trace-check api-check docs
 ## check-py: Python lint, format check, architecture contracts, mypy, tests with coverage gates
 check-py: lint-py lint-imports typecheck-py test-py
 
-## check-web: web lint, format check, API client sync, types, unit tests, build, e2e, Storybook axe
-check-web: lint-web api-client-check typecheck-web test-web build e2e storybook-test
+## check-web: web lint, format check, API client sync, types, unit tests, build, Lighthouse, e2e, Storybook axe
+check-web: lint-web api-client-check typecheck-web test-web build lighthouse e2e storybook-test
 
 ## lint: ruff lint and format check (Python), eslint and prettier check (web)
 lint: lint-py lint-web
@@ -100,6 +100,10 @@ test-web:
 ## e2e: Playwright end-to-end tests against the production build
 e2e:
 	pnpm -r e2e
+
+## lighthouse: Lighthouse CI on the production build (desktop gate, phone report; run build first)
+lighthouse:
+	pnpm --filter @tlo/web lighthouse
 
 ## storybook: start Storybook (design system) on port 6006
 storybook:

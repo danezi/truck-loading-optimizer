@@ -1,0 +1,30 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "node scripts/serve-dist.ts 4175",
+      "startServerReadyPattern": "Serving",
+      "startServerReadyTimeout": 120000,
+      "url": ["http://127.0.0.1:4175/", "http://127.0.0.1:4175/settings"],
+      "numberOfRuns": 5,
+      "settings": {
+        "preset": "desktop",
+        "onlyCategories": ["performance", "accessibility", "best-practices"],
+        "chromeFlags": "--headless=new"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median-run" }],
+        "categories:accessibility": [
+          "error",
+          { "minScore": 0.95, "aggregationMethod": "median-run" }
+        ],
+        "categories:best-practices": [
+          "error",
+          { "minScore": 0.95, "aggregationMethod": "median-run" }
+        ]
+      }
+    },
+    "upload": { "target": "filesystem", "outputDir": ".lighthouseci/desktop" }
+  }
+}

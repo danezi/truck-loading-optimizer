@@ -142,6 +142,7 @@ nav:
       - adr/0044-dock-mode.md
       - adr/0045-mobile-rental-flow.md
       - adr/0046-pwa-offline-basics.md
+      - adr/0047-frontend-quality-gates.md
   - Design:
       - design/index.md
   - Development:

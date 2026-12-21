@@ -53,3 +53,4 @@ a safety rule needs a new ADR.
 | [0044](0044-dock-mode.md) | Dock mode for the loading bay tablet: a screen of its own with a large step card and 64 px buttons, a reference tablet profile for the 30 fps benchmark | accepted |
 | [0045](0045-mobile-rental-flow.md) | Mobile rental flow for private users: list, vehicles and answer on one page, the chosen plan stored and shown in the dock screen with plain words | accepted |
 | [0046](0046-pwa-offline-basics.md) | PWA offline basics: a hand-written service worker caches the app's own files only, the plan stays in memory, a "No network" badge | accepted |
+| [0047](0047-frontend-quality-gates.md) | Frontend quality gates: axe on every key screen in both themes, Lighthouse CI on the production build (desktop gate, phone reported), feature screens loaded on demand | accepted |

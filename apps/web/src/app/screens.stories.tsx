@@ -23,7 +23,10 @@ import {
   server,
 } from "../test/plans";
 import { AppProviders, createQueryClient } from "./AppProviders";
-import { ROUTES } from "./routes";
+import { loadedRoutes } from "./routes";
+
+// Every screen loaded up front, so the story shows it at once (the app loads them on demand).
+const ROUTES = await loadedRoutes();
 
 interface ScreenProps {
   /** Address in the app. */

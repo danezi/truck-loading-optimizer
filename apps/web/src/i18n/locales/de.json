@@ -4,6 +4,13 @@
     "notice": "Ladepläne sind nur eine Entscheidungshilfe: Eine geschulte Person muss jeden Plan und seine Ladungssicherung vor dem Beladen prüfen und freigeben.",
     "skip": "Zum Inhalt springen"
   },
+  "screen": {
+    "loadTitle": "Diese Ansicht konnte nicht geladen werden",
+    "loadBody": "Ihr Teil der App ist nicht angekommen, oft weil das Netz weg war oder eine neue Version erschienen ist. Ihre Daten sind sicher. Versuchen Sie es erneut oder gehen Sie zu den Ladeplänen.",
+    "failedTitle": "In dieser Ansicht ist ein Fehler aufgetreten",
+    "failedBody": "Die Ansicht wurde wegen eines Fehlers in der App angehalten. Ihre Daten sind sicher. Versuchen Sie es erneut oder gehen Sie zu den Ladeplänen.",
+    "home": "Zu den Ladeplänen"
+  },
   "nav": {
     "label": "Hauptnavigation",
     "plans": "Ladepläne",

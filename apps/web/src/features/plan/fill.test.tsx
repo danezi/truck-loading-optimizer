@@ -96,9 +96,13 @@ async function open(plan: PlanAnswer = PLAN, added: PlanAnswer = FILL.added) {
       [`/v1/plans/${FILL.added.id}`]: () => json(FILL.added),
     }),
   });
-  await vi.waitFor(() => {
-    expect(shown.props).toBeDefined();
-  });
+  // The first opening of the 3D view in a file loads its code: more than a second on CI.
+  await vi.waitFor(
+    () => {
+      expect(shown.props).toBeDefined();
+    },
+    { timeout: 8000 },
+  );
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Free space" }));
   return app;
 }

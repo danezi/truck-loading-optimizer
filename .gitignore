@@ -30,6 +30,7 @@ apps/*/dist/
 *.tsbuildinfo
 coverage/
 playwright-report/
+.lighthouseci/
 test-results/
 storybook-static/
 .vite/

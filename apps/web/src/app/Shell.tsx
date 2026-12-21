@@ -14,6 +14,7 @@ import {
 } from "./commands";
 import { usePreferences, useSession } from "./context";
 import { navigation } from "./navigation";
+import { NavigationProgress } from "./ScreenStatus";
 import { MAIN_ID, PALETTE_SHORTCUT, ShellContext } from "./shell-context";
 
 const THEMES: readonly Theme[] = ["light", "dark", "system"];
@@ -128,6 +129,7 @@ function ShellFrame() {
       >
         {t("app.skip")}
       </a>
+      <NavigationProgress />
       <Outlet />
       <CommandPalette
         open={open}
