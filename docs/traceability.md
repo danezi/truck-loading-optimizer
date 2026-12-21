@@ -14,10 +14,10 @@ has no test. See [testing](testing.md#requirement-traceability).
 | | Value |
 | --- | ---: |
 | Current phase | 1 |
-| Requirements with at least one test | 108 of 172 |
-| Must-have requirements with a test | 90 of 109 |
+| Requirements with at least one test | 109 of 172 |
+| Must-have requirements with a test | 91 of 109 |
 | Must-have requirements due now | 87 |
-| Due requirements without a test | 1 |
+| Due requirements without a test | 0 |
 
 ## Matrix
 
@@ -171,7 +171,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | IN-09 | Vehicle telematics: measured axle loads (if sensors), position | C | 3 |  | - |
 | IN-10 | Corporate directory (SSO with SAML / OpenID Connect): authentication and roles | M | 2 |  | - |
 | NF-01 | Service availability (operating hours) | M | 2 |  | - |
-| NF-02 | Screen response time | M | 1 | yes | - |
+| NF-02 | Screen response time | M | 1 | yes | `apps/web/scripts/lighthouse-config.test.ts` Lighthouse CI gate |
 | NF-03 | Smooth 3D view on a standard tablet with 500 items | M | 1 | yes | `apps/web/src/features/plan/scene/scene.test.tsx` bounds every placed unit, also those a step does not show yet<br>`apps/web/src/features/plan/scene/scene.test.tsx` needs no more draw calls for 500 units than for 50<br>`apps/web/src/features/plan/scene/scene.test.tsx` quality<br>`apps/web/src/features/plan/scene/scene.test.tsx` steps by changing how many units are drawn, never the meshes or materials |
 | NF-04 | Offline mode at the dock: view the plan and validate by scan, synchronise when the network returns | M | 1 | yes | `apps/web/e2e/offline.spec.ts` offline at the dock<br>`apps/web/pwa/plugin.test.ts` the files the service worker caches<br>`apps/web/src/app/app.test.tsx` says when the device has no network, and stops saying it when it is back<br>`apps/web/src/app/app.test.tsx` tells before anyone types that signing in needs the network<br>`apps/web/src/features/plan/dock.test.tsx` says in large words that the network is gone and the steps still work<br>`apps/web/src/features/plan/plan.test.tsx` keeps a loaded plan on screen when the connection is lost<br>`apps/web/src/features/plan/plan.test.tsx` says when the list is from before the connection was lost<br>`apps/web/src/pwa/pwa.test.ts` a page from the network, or the cached app<br>`apps/web/src/pwa/pwa.test.ts` registering the service worker<br>`apps/web/src/pwa/pwa.test.ts` what the service worker answers from its cache<br>`tools/web/tests/test_pwa_icons.py` test_committed_icons_are_the_drawing<br>`tools/web/tests/test_pwa_icons.py` test_install_colours_follow_the_tokens<br>`tools/web/tests/test_pwa_icons.py` test_maskable_icon_fills_the_square_and_keeps_the_box_in_the_safe_zone |
 | NF-05 | Scalability: hundreds of sites, thousands of plans per day | S | 2 |  | - |
