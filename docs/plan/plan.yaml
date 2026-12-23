@@ -1246,6 +1246,26 @@ steps:
     completed_on: 2026-12-21
     pr: 68
 
+  - id: P1.51
+    phase: 1
+    title: Let planners compute a plan in the web app
+    description: >-
+      Found while writing the user guides (P1.48): the web app shows, steps and checks plans, but
+      only the rental flow can compute one. Planners get a form to compute a plan from a stored
+      load list and a fleet vehicle, and a way to compute an outdated plan again (LI-06, CA-07).
+    deliverables:
+      - New load plan screen (list, vehicle, name, objective), Compute again on an outdated plan,
+        entry points from the plans and load list screens, tests, translations
+    acceptance_criteria:
+      - A planner computes a plan from a stored list and vehicle and lands on it (end-to-end test)
+      - An outdated plan can be computed again from its screen (test)
+      - Roles without the right to plan see no such action; every failure has a clear message
+    requirement_ids: [CA-01, CA-04, CA-07, LI-06, ER-02]
+    depends_on: [P1.47]
+    status: in_progress
+    completed_on: null
+    pr: null
+
   - id: P1.48
     phase: 1
     title: Write the user guides
@@ -1258,7 +1278,7 @@ steps:
       - A new user can follow the guide to make a simple plan in under 10 minutes (usability test script)
       - mkdocs build --strict passes
     requirement_ids: [ER-02, AR-07, IA-03]
-    depends_on: [P1.47]
+    depends_on: [P1.47, P1.51]
     status: todo
     completed_on: null
     pr: null
