@@ -24,7 +24,16 @@ export default defineConfig({
   // Machines without a graphics card (CI) draw the 3D view with the processor.
   timeout: 90_000,
   expect: { timeout: 15_000, toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /perf\.spec\.ts/ },
+    // Wall-clock budgets (e2e/perf.spec.ts): run alone, once every other test has finished.
+    {
+      name: "perf",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /perf\.spec\.ts/,
+      dependencies: ["chromium"],
+    },
+  ],
   webServer: {
     command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,
     url: `http://127.0.0.1:${String(PORT)}`,

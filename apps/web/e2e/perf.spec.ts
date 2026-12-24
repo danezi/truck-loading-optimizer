@@ -13,6 +13,13 @@ import { PLAN, serve, signIn } from "./server.ts";
  * - layout shift ≤ 0.1;
  * - the plan visible within 1.2 s.
  *
+ * Layout shift follows the CLS definition: shifts within 500 ms of the click count as caused by the
+ * user and are left out, so the swap from the sign-in form to the plan screen itself is not scored.
+ * What is scored is the plan screen moving after it settled (late data, late fonts, the drawing).
+ *
+ * The test runs in a Playwright project of its own, after all other tests: the budgets are wall-clock
+ * times, and a 3D test drawing with the processor next to it would decide the result.
+ *
  * WebGL is turned off. The 3D view then draws its plain drawing. Machines without a graphics card
  * (CI) would otherwise measure the software rasteriser, not the app; the 3D frame rate has a
  * benchmark of its own (P1.39).
@@ -38,14 +45,23 @@ test("[NF-02] the signed-in plan screen is fast and stable on a desktop", async 
   await expect(page.getByLabel("Company number")).toBeVisible();
   await page.evaluate(() => {
     const store = window as unknown as {
-      measures: { start: number; visible: number; blocking: number; shift: number };
+      measures: {
+        start: number;
+        visible: number;
+        blocking: number;
+        shift: number;
+        lastTask: number;
+      };
     };
-    store.measures = { start: 0, visible: 0, blocking: 0, shift: 0 };
+    store.measures = { start: 0, visible: 0, blocking: 0, shift: 0, lastTask: 0 };
     const m = store.measures;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (m.start > 0 && entry.startTime >= m.start) {
-          m.blocking += Math.max(0, entry.duration - 50);
+        const end = entry.startTime + entry.duration;
+        if (m.start > 0 && end > m.start) {
+          // The task that handles the click starts before the clock; its part after it counts.
+          m.blocking += Math.max(0, end - Math.max(entry.startTime, m.start) - 50);
+          m.lastTask = Math.max(m.lastTask, end);
         }
       }
     }).observe({ type: "longtask" });
@@ -59,13 +75,20 @@ test("[NF-02] the signed-in plan screen is fast and stable on a desktop", async 
         }
       }
     }).observe({ type: "layout-shift" });
+    let seen = false;
     new MutationObserver(() => {
       if (
         m.start > 0 &&
-        m.visible === 0 &&
-        document.querySelector("h1")?.textContent === "Tour 118"
+        !seen &&
+        [...document.querySelectorAll("h1")].some((h) => h.textContent === "Tour 118")
       ) {
-        m.visible = performance.now();
+        seen = true;
+        // In the DOM is not on screen: the frame after next has been styled, laid out and painted.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            m.visible = performance.now();
+          });
+        });
       }
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
     document.addEventListener(
@@ -78,8 +101,19 @@ test("[NF-02] the signed-in plan screen is fast and stable on a desktop", async 
   });
   await signIn(page);
   await expect(page.getByRole("heading", { level: 1, name: "Tour 118" })).toBeVisible();
-  // Quiet: two seconds for late tasks (the drawing, the free spaces) to land in the count.
-  await page.waitForTimeout(2_000);
+  // Quiet: wait until no long task has ended for one second, so late work (the drawing, the free
+  // spaces) lands in the count.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const m = (window as unknown as { measures: { visible: number; lastTask: number } })
+            .measures;
+          return m.visible > 0 && performance.now() - Math.max(m.visible, m.lastTask) >= 1_000;
+        }),
+      { timeout: 15_000, intervals: [250] },
+    )
+    .toBe(true);
 
   const measures = await page.evaluate((): Measures => {
     const m = (

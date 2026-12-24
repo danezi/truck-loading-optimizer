@@ -50,16 +50,29 @@ export async function loadTranslations(language: Language): Promise<Resources> {
 /**
  * Make a language ready in a running instance: fetch its file once, then switch to it.
  *
+ * When the user picks another language while a file is still on its way, the older request must
+ * not win: `isCurrent` is asked after the fetch, and a stale request only keeps the file for later.
+ *
  * @param instance - The app's i18next instance.
  * @param language - The language the user chose.
+ * @param isCurrent - Whether this choice is still the latest one (always, by default).
+ * @returns `true` when the instance switched, `false` when the choice was stale.
  * @throws {Error} When the file cannot be fetched; the previous language then stays.
  */
-export async function switchLanguage(instance: i18n, language: Language): Promise<void> {
+export async function switchLanguage(
+  instance: i18n,
+  language: Language,
+  isCurrent: () => boolean = () => true,
+): Promise<boolean> {
   if (!instance.hasResourceBundle(language, "translation")) {
     const resources = await loadTranslations(language);
     instance.addResourceBundle(language, "translation", resources[language]);
   }
+  if (!isCurrent()) {
+    return false;
+  }
   await instance.changeLanguage(language);
+  return true;
 }
 
 /**
@@ -99,8 +112,12 @@ export function initialLanguage(stored: string | null, browser: readonly string[
  * @param language - The language to start with; its translations must be in `resources`.
  * @param resources - The translations at hand, from {@link loadTranslations} (English by default).
  * @returns The ready instance; the translations are given, so initialisation is synchronous.
+ * @throws {Error} When `resources` lacks the language: the screen would show raw keys otherwise.
  */
 export function createI18n(language: Language, resources: Resources = { en }): i18n {
+  if (resources[language] === undefined) {
+    throw new Error(`createI18n: no translations for "${language}"`);
+  }
   const instance = i18next.createInstance();
   void instance.use(initReactI18next).init({
     resources: Object.fromEntries(

@@ -1307,9 +1307,9 @@ steps:
     description: >-
       Split from P1.47 (ADR-0047). The phone profile of Lighthouse scores 73 to 79: about one second
       of script on the first render under a 4x slower processor. Make the shell lighter at start and
-      measure a signed-in plan screen through a Lighthouse user flow with the stub API.
+      measure a signed-in plan screen with the stub API inside the page (ADR-0049).
     deliverables:
-      - Lighter start of the shell, phone performance gate, signed-in plan screen in Lighthouse CI
+      - Lighter start of the shell, phone performance gate, signed-in plan screen measured in CI
     acceptance_criteria:
       - Lighthouse phone profile performance >= 90 on the sign-in page
       - A signed-in plan screen is measured in CI against the thresholds of a desktop performance score of 90 (total blocking time <= 150 ms, layout shift <= 0.1, plan visible within 1.2 s; measured inside the page because the session lives in memory, ADR-0049)

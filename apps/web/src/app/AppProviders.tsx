@@ -58,15 +58,23 @@ function PreferenceEffects({ i18n }: { i18n: i18n }) {
   useEffect(() => {
     // German and French are fetched on first use (ADR-0049). If the file cannot be fetched (no
     // network before the app is cached), the screen stays in its language and the browser reports
-    // the error.
-    switchLanguage(i18n, language).then(
-      () => {
-        document.documentElement.lang = language;
+    // the error. Only the latest choice may switch: a slower, older fetch must not win.
+    let current = true;
+    switchLanguage(i18n, language, () => current).then(
+      (switched) => {
+        if (switched) {
+          document.documentElement.lang = language;
+        }
       },
       (error: unknown) => {
-        reportError(error);
+        if (current) {
+          reportError(error);
+        }
       },
     );
+    return () => {
+      current = false;
+    };
   }, [i18n, language]);
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");

@@ -105,6 +105,21 @@ describe("[ER-03] languages loaded on demand (ADR-0049)", () => {
     expect(i18n.t("nav.plans")).toBe(RESOURCES.fr.nav.plans);
   });
 
+  it("lets only the latest choice switch when an older fetch lands late", async () => {
+    const i18n = createI18n("en");
+    // The user picked German, then French before the German file arrived.
+    expect(await switchLanguage(i18n, "de", () => false)).toBe(false);
+    expect(i18n.language).toBe("en");
+    // The late file is kept, so a later choice of German needs no second fetch.
+    expect(i18n.hasResourceBundle("de", "translation")).toBe(true);
+    expect(await switchLanguage(i18n, "fr")).toBe(true);
+    expect(i18n.language).toBe("fr");
+  });
+
+  it("refuses to start in a language whose translations are missing", () => {
+    expect(() => createI18n("de")).toThrow(/no translations for "de"/);
+  });
+
   it("keeps German and French out of the start file", () => {
     expect(startFile).not.toMatch(/^import .* from "\.\/locales\/(de|fr)\.json";$/m);
     expect(startFile).toMatch(/import\("\.\/locales\/de\.json"\)/);

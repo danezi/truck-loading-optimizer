@@ -52,11 +52,21 @@ because it measures the real app and keeps the session in memory.
   files of their own (`loadTranslations` in `src/i18n/index.ts`), fetched before the first
   render. A switch in the settings fetches them too.
   - If the fetch fails at start (no network before the app is cached), the app starts in English
-    and the browser reports the error.
+    and the browser reports the error. The stored choice is left alone, so one bad connection
+    does not turn it into English for good; the app tries the language again once it runs, and a
+    reload tries again.
   - If it fails in the settings, the screen keeps its language.
+  - Only the latest choice switches: a slower fetch for an earlier choice keeps its file for later
+    but does not change the screen.
+  - A lint rule (`no-restricted-imports`) rejects a static import of the German or French file,
+    or of the test module with all three, from app code.
   - The service worker caches both files like any other file of the build (ADR-0046), so they
     open offline.
-- **Start file:** 845 kB → 746 kB (gzip 271 → 237 kB).
+- **Start file:** 845 kB → 726 kB (gzip 271 → 231 kB). The settings screen is loaded when first
+  opened, like the feature screens (ADR-0047).
+- **First render as a transition:** `main.tsx` renders the first screen inside `startTransition`.
+  React then builds it in slices of a few milliseconds instead of one long task. The page's own
+  HTML is painted meanwhile.
 - **Phone gate:** `lighthouserc.mobile.json` measures `/` and `/settings` three times each and
   fails below 90 / 95 / 95 (median), like the desktop gate.
 - **Signed-in plan screen:** `e2e/perf.spec.ts` opens a plan, signs in through the stub API and
@@ -64,6 +74,13 @@ because it measures the real app and keeps the session in memory.
   - It fails above 150 ms of total blocking time, 0.1 of layout shift, or 1.2 s until the plan's
     heading shows. These are the points at which Lighthouse's desktop scoring gives 90 or more
     for the matching metric.
+  - Layout shift follows the CLS definition: shifts within 500 ms of the click count as caused by
+    the user. The swap from the form to the plan screen is therefore not scored, only the plan
+    screen moving after that.
+  - "On screen" is the frame after the next one once the heading is in the page, so style, layout
+    and paint are included.
+  - The test runs in a Playwright project of its own (`perf`), after all other tests, so a 3D test
+    drawing with the processor next to it does not decide a wall-clock budget.
   - WebGL is turned off, so the 3D view draws its plain drawing. The app's own code is measured,
     not the processor drawing 3D on a machine without a graphics card. The 3D frame rate keeps
     its own benchmark (P1.39, P1.44).
@@ -78,12 +95,16 @@ because it measures the real app and keeps the session in memory.
   trip on a cold start; from the cache afterwards).
 - Bad, because the plan screen measure is not a Lighthouse score, and it leaves out the 3D drawing
   cost.
+- Bad, because the phone gate runs with an English browser: the extra request of German and French
+  users is not in its score.
 
 ### Confirmation
 
 - `scripts/lighthouse-config.test.ts` checks the phone thresholds and the three runs.
-- `src/i18n/i18n.test.ts` checks that German and French stay out of the start file and load on
-  demand.
+- `src/i18n/i18n.test.ts` checks that German and French stay out of the start file, load on
+  demand and that a stale choice does not switch.
+- `e2e/smoke.spec.ts` blocks the German file for a German browser and checks that the app starts
+  in English without storing English as the choice.
 - `e2e/perf.spec.ts` runs in every CI build.
 
 ## More Information

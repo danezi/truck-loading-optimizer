@@ -287,7 +287,9 @@ must send, and runs Lighthouse CI on `/` and `/settings` (ADR-0047):
 Lighthouse cannot load a signed-in screen, because the session lives in memory (ADR-0038).
 `e2e/perf.spec.ts` therefore measures the plan screen inside one page, from the click on "Sign in"
 until the plan shows, with WebGL off. It fails above 150 ms of total blocking time, 0.1 of layout
-shift or 1.2 s until the plan's heading shows (ADR-0049).
+shift or 1.2 s until the plan's heading shows (ADR-0049). It is the Playwright project `perf`,
+which runs after all other tests so that nothing else competes for the processor. To run it
+alone: `pnpm exec playwright test perf --no-deps`.
 
 The reports (HTML and JSON) stay in `apps/web/.lighthouseci/` and are the `lighthouse` artifact
 of each CI run; nothing is uploaded elsewhere. Scores depend on the machine: a busy laptop can
