@@ -1315,7 +1315,7 @@ steps:
       - A signed-in plan screen is measured in CI with desktop performance >= 90
     requirement_ids: [NF-02]
     depends_on: [P1.47]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
