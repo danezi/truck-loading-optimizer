@@ -322,6 +322,17 @@ def instances(
 
 
 @pytest.mark.req("OP-07")
+def _assert_valid_plan(
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
+) -> int:
+    """Build the plan of a random instance, check it has no validator error; its unit count."""
+    lines, vehicle, stops, tractor = instance
+    plan = build(lines, vehicle, stops, seed, tractor)
+    assert errors(plan) == []
+    assert len(plan.placements) + len(plan.unplaced) == len(plan.units())
+    return len(plan.units())
+
+
 @pytest.mark.req("CA-01")
 @pytest.mark.req("LI-04")
 @pytest.mark.req("AR-04")
@@ -335,10 +346,33 @@ def instances(
 def test_every_plan_passes_the_validator_without_errors(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
 ) -> None:
-    lines, vehicle, stops, tractor = instance
-    plan = build(lines, vehicle, stops, seed, tractor)
-    assert errors(plan) == []
-    assert len(plan.placements) + len(plan.unplaced) == len(plan.units())
+    _assert_valid_plan(instance, seed)
+
+
+# The Phase 1 gate (P1.49) asks for zero validator errors on 1 000 random instances (up to 48
+# units each; warnings such as gaps are allowed). The same 1 000 instances every run
+# (derandomize, for the Hypothesis version locked in uv.lock), so that the gate is reproducible;
+# about 30 s. The count is checked, so that a run cannot pass with fewer instances.
+GATE_INSTANCES = 1000
+
+
+@pytest.mark.req("QL-02")
+@pytest.mark.req("OP-07")
+def test_a_thousand_random_instances_pass_the_validator_without_errors() -> None:
+    units: list[int] = []
+
+    @settings(max_examples=GATE_INSTANCES, deadline=None, derandomize=True, database=None,
+              suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])  # fmt: skip
+    @given(instance=instances(), seed=st.integers(0, 2**31))
+    def check(
+        instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
+        seed: int,
+    ) -> None:
+        units.append(_assert_valid_plan(instance, seed))
+
+    check()
+    assert len(units) == GATE_INSTANCES
+    assert sum(units) > 10 * GATE_INSTANCES
 
 
 @pytest.mark.req("CA-06")

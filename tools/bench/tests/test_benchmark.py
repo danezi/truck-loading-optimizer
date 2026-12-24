@@ -83,6 +83,14 @@ def test_strict_mode_fails_on_a_missed_target(monkeypatch: pytest.MonkeyPatch) -
     assert bench.main(["--strict"], cases=impossible) == 1
 
 
+def test_a_required_target_fails_only_for_its_requirement(monkeypatch: pytest.MonkeyPatch) -> None:
+    # ADR-0048: OP-03 is blocking after the Phase 1 gate, OP-01 and OP-02 stay informative.
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    impossible = (bench.Case("300 units", "OP-01", 1e-9, 6),)
+    assert bench.main(["--require", "OP-03"], cases=impossible) == 0
+    assert bench.main(["--require", "OP-01"], cases=impossible) == 1
+
+
 def test_a_validator_error_always_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     original = bench.measure
