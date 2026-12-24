@@ -6,7 +6,7 @@
 | Gate step | P1.49 |
 | Report date | 2026-12-24 |
 | Verified on | `main` at `54bb770`, plus this gate branch |
-| Owner decision | **Pending** |
+| Owner decision | **Approved** on 2026-12-24, with ADR-0048 and the recommendations of D1 to D4; the release (D5) waits for a separate yes |
 
 ## Summary
 
@@ -43,7 +43,7 @@ about 6 and 11. Decision **D1** comes first.
 | Every M requirement of Phase 1 has a passing test | `make trace-check`: 110 requirements with tests, 88 due, 0 due without a test; CI green on `54bb770`. The gate counts a marked test, not a met target: OP-01 and OP-02 (D1), ER-02 (D3) and NF-03 on a real tablet (R13) have tests but are not met | ✅ with the limits named |
 | Zero validator violations on 1,000 random instances | New test `test_a_thousand_random_instances_pass_the_validator_without_errors` (`packages/engine/tests/test_construct.py`): the same 1,000 instances each run (the test checks the count), up to 48 units each, 15,216 units in all, 0 validator errors (warnings such as gaps are allowed), 31 s locally | ✅ |
 | Benchmarks made blocking (step description) | Partly, by [ADR-0048](../adr/0048-benchmark-gate-after-phase-1.md): the job now blocks on a validator error and on OP-03; OP-01 and OP-02 are reported only, as they are missed (D1) | ⚠️ |
-| The owner approved the gate | Pending | ☐ |
+| The owner approved the gate | Approved on 2026-12-24 | ✅ |
 
 ## Steps and acceptance criteria
 
@@ -116,7 +116,7 @@ a limit named in the evidence, ☐ not started.
 | Validator on random instances | 1,000 instances, 15,216 units, 0 errors |
 | Benchmarks (CI, `54bb770`) | 300 units 58.2 s (target 10 s, OP-01) ✗; 1,000 units 636 s, 600 placed (target 60 s, OP-02) ✗; minor change 0.5 s (target 3 s, OP-03) ✓; 0 validator errors |
 | CI on `main` | `ci`, `security`, `docs` green on `54bb770` |
-| Architecture decisions | 48 ADRs (ADR-0048 proposed with this gate); threat model with 31 threats (new in Phase 1: API, tenants, imports, AI ports, PWA) |
+| Architecture decisions | 48 ADRs (ADR-0048 accepted with this gate); threat model with 31 threats (new in Phase 1: API, tenants, imports, AI ports, PWA) |
 
 ## Demo (about five minutes)
 
@@ -168,7 +168,8 @@ a limit named in the evidence, ☐ not started.
 
 Phase 2 (Integrations and AI, 10 steps) starts with:
 
-1. the performance step of **D1** (to add), then **P2.01** Public API and webhooks;
+1. **P1.50** (phone performance, D4), then the performance step **P2.11** (D1), then **P2.01**
+   Public API and webhooks;
 2. **P2.03** Single sign-on and **P2.09** Security hardening and GDPR documentation, before any
    internet-facing pilot;
 3. **P2.06** Multi-vehicle planning and **P2.08** Extended physics (straps, R9).
@@ -181,5 +182,7 @@ To prepare as the owner:
 
 ## Approval
 
-- [ ] The owner approves the Phase 1 gate (date: ____). Then P1.49 is marked done with this pull
-  request's number, the pull request is merged and Phase 2 starts.
+- [x] The owner approves the Phase 1 gate (date: 2026-12-24), with ADR-0048 and the
+  recommendations of D1 to D4. P1.49 is marked done with this pull request's number. The
+  performance step of D1 is in the plan as P2.11, before P2.01; P1.50 comes first (D4). The
+  release `v0.1.0` (D5) waits for the owner's separate yes.

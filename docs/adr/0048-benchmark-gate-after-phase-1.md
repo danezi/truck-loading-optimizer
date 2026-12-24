@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-24
 ---
 
@@ -56,8 +56,8 @@ engine meets today and keeps OP-01 and OP-02 visible in every job summary.
   misses its target fails the run. A validator error fails it in any case.
 - `make bench` passes `--require OP-03`. The CI job `benchmark` loses `continue-on-error`, so a
   red benchmark blocks the merge like any other job.
-- A performance step at the start of Phase 2 works on OP-01 and OP-02. That step is added to the
-  plan when the owner approves the Phase 1 gate (decision D1 of the
+- A performance step at the start of Phase 2 works on OP-01 and OP-02. That step is P2.11 in the
+  plan, added when the owner approved the Phase 1 gate (decision D1 of the
   [gate report](../reports/phase-1-gate.md)). It follows the path of ADR-0006:
   - algorithmic work first: fewer candidate positions and a spatial index for collision checks;
   - then the Rust kernel with PyO3 and maturin, behind the same interface and determinism tests.

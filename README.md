@@ -8,7 +8,7 @@
 A trustworthy system that computes optimal, safe and legal load plans for trucks, vans and
 containers, and guides the user step by step in an interactive 3D simulation.
 
-> **Status:** Phase 1 (MVP pilot) complete, waiting for the owner's gate approval: the
+> **Status:** Phase 1 (MVP pilot) complete and approved on 2026-12-24: the
 > optimizer, the independent validator, the API and the web app with the 3D loading guide work
 > end to end; see the [Phase 1 gate report](docs/reports/phase-1-gate.md) for what is met and
 > what is open, such as computation times for large loads. Progress is tracked in the

@@ -1297,9 +1297,9 @@ steps:
       - The owner approved the gate
     requirement_ids: [QL-01, QL-02, OP-01, OP-02, OP-03]
     depends_on: [P1.33, P1.48, P1.31]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-24
+    pr: 71
 
   - id: P1.50
     phase: 1
@@ -1322,6 +1322,27 @@ steps:
   # ---------------------------------------------------------------------------------------------
   # Phase 2 - Integrations and AI (Lot 2), epic level
   # ---------------------------------------------------------------------------------------------
+  - id: P2.11
+    phase: 2
+    title: Speed up the engine for large loads
+    description: >-
+      Added at the Phase 1 gate (decision D1, ADR-0048). The pure-Python engine takes 58 s for 300
+      units and 636 s for 1,000 units on the CI runner (targets 10 s and 60 s). Follow the path of
+      ADR-0006: profile, reduce candidate positions and add a spatial index for collision checks,
+      then move the hot kernel to Rust (PyO3, maturin) if needed, behind the same interface and
+      determinism tests. Then turn on a short improvement search in the web app (decision D2).
+    deliverables:
+      - Faster engine, benchmark requiring OP-01 and OP-02, ADR on the chosen path
+    acceptance_criteria:
+      - The CI benchmark meets OP-01 (300 units < 10 s) and OP-02 (1,000 units < 60 s) with zero validator errors
+      - Golden scenarios keep their fill rate and determinism (same seed, byte-identical plan)
+      - make bench requires OP-01, OP-02 and OP-03 (blocking)
+    requirement_ids: [OP-01, OP-02]
+    depends_on: [P1.49]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.01
     phase: 2
     level: epic
