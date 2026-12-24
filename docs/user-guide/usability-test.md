@@ -2,8 +2,12 @@
 
 This script checks requirement **ER-02**: a new user, without training, makes a simple load plan
 in under ten minutes with the [user guide](en.md) alone. Run it before each release that changes
-the main flow, and in the language of each participant ([English](en.md),
-[French](fr.md), [German](de.md)).
+the main flow, with the guide in the language of each participant ([English](en.md),
+[French](fr.md), [German](de.md)). The task card and the vehicle sheet below are in English:
+translate them, with the same figures, for participants who do not read English, and set the
+app to their language.
+
+Until five sessions have been run and recorded below, ER-02 is prepared, not met.
 
 The automated test `tools/tests/test_user_guide.py` keeps the guide in step with the screens: every
 button and field the guide names in bold must exist with that exact text in the app, in all three
@@ -15,7 +19,8 @@ languages. This script measures what no automated test can: whether people succe
   or loader) and at least one should be a private person with no logistics background.
 - No participant is a member of the development team.
 - Each participant agrees to take part. Record no names: number the participants P1 to P5. Record
-  no screen or voice unless the participant agrees in writing; notes on paper are enough.
+  no screen or voice unless the participant agrees in writing; notes on paper are enough. Keep
+  consent forms apart from the results and destroy them once the analysis is done.
 
 ## Set-up (by the facilitator, before each session)
 
@@ -46,15 +51,19 @@ languages. This script measures what no automated test can: whether people succe
 | Value | Figure |
 | --- | --- |
 | Inner length × width × height | 610 × 245 × 240 cm |
-| Rear door width × height | 245 × 240 cm |
+| Rear door width × height | 240 × 230 cm |
 | Gross vehicle weight | 7,490 kg |
 | Empty weight (from the papers) | 4,800 kg |
 | Payload | 2,690 kg |
-| Front axle: distance from the front wall, permitted load, load when empty | −120 cm, 3,300 kg, 2,500 kg |
-| Rear axle: distance from the front wall, permitted load, load when empty | 360 cm, 5,500 kg, 2,300 kg |
+| Front axle (steered): distance from the front wall to its centre, permitted load | −120 cm, 3,300 kg |
+| Rear axle (driven): distance from the front wall to its centre, permitted load | 360 cm, 5,500 kg |
+| Load when empty, from the weighing slip of the body builder: front, rear | 2,500 kg, 2,300 kg |
 
 The catalogue model "Rigid truck 7.5 t with box body" has no figures yet: whether the participant
-starts from it or enters the vehicle from scratch, they type in the figures of this sheet.
+starts from it or enters the vehicle from scratch, they type in the figures of this sheet. A
+participant who starts from the model must, as the guide says, open the saved vehicle again and
+set the empty weight to come from the registration papers; otherwise the plan carries the warning
+of an estimated empty weight. Note that as a finding on step 2.
 
 When this script was written, these figures and this load gave a plan with all 24 units and no
 error from the independent check, only warnings such as gaps to secure. Compute the plan once
@@ -100,6 +109,7 @@ After the session, ask:
 2. Was anything in the guide unclear or missing?
 3. Who must approve the plan before loading?
 4. Did you see any value that was an estimate? How was it shown? (IA-03)
+5. Where would you find the load when empty of each axle?
 
 ## Results
 
@@ -107,4 +117,5 @@ After the session, ask:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | |
 
-Keep the filled sheets with the release notes. Do not keep personal data of the participants.
+Keep the filled, anonymised sheets in the project's internal files, not in published release
+notes. Do not keep personal data of the participants.

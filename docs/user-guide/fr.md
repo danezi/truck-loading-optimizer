@@ -7,17 +7,19 @@ caristes qui chargent au quai et aux particuliers qui veulent savoir quel utilit
 !!! warning "Aide à la décision, pas une certification"
     TLO vous aide à décider ; il ne décide pas à votre place. Une personne formée doit vérifier et
     approuver chaque plan et son arrimage avant le chargement et avant le départ du véhicule. TLO
-    ne certifie pas l'arrimage. En tant que conducteur, vous restez responsable d'un chargement sûr.
+    ne certifie pas l'arrimage. Le conducteur, le chargeur et l'expéditeur restent responsables d'un
+    chargement sûr, chacun dans son rôle.
 
 Les images montrent les écrans en anglais. Dans **Paramètres**, **Langue** passe du français à
 l'anglais ou à l'allemand, **Unités** du système métrique au système impérial et **Thème** du
-clair au sombre.
+clair au sombre ou à **Comme l'appareil**. Sur les petits écrans, le menu affiche des noms
+courts comme **Plans** et **Listes**, et dans un plan seulement des icônes.
 
 ## Qui peut faire quoi
 
 | Vous voulez | Rôle nécessaire |
 | --- | --- |
-| Lire les plans, suivre les étapes, utiliser le mode quai | Tous les rôles |
+| Lire les plans, suivre les étapes, utiliser le mode quai | Planification, chargeur, conducteur, chef de quai, QHSE ou administration |
 | Ajouter ou modifier des véhicules | Gestion des données ou administration |
 | Établir des listes de chargement | Planification, gestion des données ou administration |
 | Calculer des plans | Planification ou administration |
@@ -48,15 +50,27 @@ véhicule et choisissez **Utiliser ce modèle**, ou choisissez **Saisir mon véh
 Les valeurs du catalogue ne sont qu'un point de départ. Chaque valeur indique sa source :
 **Vérifié**, **Non vérifié**, **Déduit**, **Votre valeur** ou **Manquant**. Comparez-les avec la
 carte grise, corrigez ce qui diffère, cochez **J'ai comparé ces valeurs avec les papiers du
-véhicule** et choisissez **Enregistrer**. Prenez le poids à vide sur la carte grise ou d'une
-pesée : un véhicule dont le poids à vide est estimé porte la mention **Poids à vide estimé**, et
-le contrôle de ses charges par essieu est moins fiable.
+véhicule** s'il est affiché, et choisissez **Enregistrer**. Prenez le poids à vide sur la carte grise. Un
+véhicule dont le poids à vide est estimé porte la mention **Poids à vide estimé** : ses charges par
+essieu reposent alors sur une estimation et le plan affiche un avertissement. Ne vous fiez pas à ses
+charges par essieu avant d'avoir saisi le poids à vide de la carte grise et les charges à vide
+d'une pesée. Le poids à vide d'un modèle copié compte comme estimé : une fois le véhicule
+enregistré, rouvrez-le, réglez **Poids à vide selon** sur **Carte grise** et saisissez le poids à vide de sa
+carte grise.
 
-Sous **Essieux et attelage**, indiquez pour chaque essieu la **Distance de la paroi avant**
-(négative si l'essieu est devant l'espace de chargement), la **Charge autorisée** et la
-**Charge à vide**, d'après les papiers ou une pesée essieu par essieu du véhicule vide. TLO a
+Sous **Essieux et attelage**, indiquez pour chaque essieu la **Distance de la paroi avant**,
+mesurée jusqu'au centre de l'essieu (négative si l'essieu est devant l'espace de chargement ; pour
+un groupe d'essieux, jusqu'au centre du groupe), la **Charge autorisée** (carte grise ou plaque du
+constructeur) et la **Charge à vide**. Cochez **Essieu directeur** pour l'essieu directeur et
+**Essieu moteur** pour l'essieu moteur : sur la plupart des camions et utilitaires, l'essieu avant
+et l'essieu arrière.
+
+Les papiers ne donnent pas la charge à vide de chaque essieu. Prenez-la sur le certificat de pesée
+du carrossier, ou pesez le véhicule essieu par essieu, prêt à rouler (plein fait, conducteur, hayon
+et équipements à bord, comme pour le poids à vide de la carte grise). Ne la devinez jamais. TLO a
 besoin de la charge à vide d'au moins un essieu pour contrôler les charges par essieu : sans elle,
-il ne place rien et signale des données manquantes.
+il ne place rien et signale des données manquantes. Si un seul essieu est connu, TLO donne à l'autre
+le reste du poids à vide : cette valeur ne vaut donc que ce que vaut le poids à vide.
 
 ![Choisir un modèle dans le catalogue](img/catalogue.png)
 
@@ -87,7 +101,7 @@ Dans la liste enregistrée, choisissez **Calculer un plan** ; ou ouvrez
 **Plans de chargement** et choisissez **Nouveau plan de chargement**. Choisissez la
 **Liste de chargement** et le **Véhicule**, remplissez le champ **Nom du plan** et indiquez, sous
 **Si tout ne rentre pas**, ce qui compte le plus (par exemple **Charger le plus de volume**). Les
-articles obligatoires passent toujours en premier. Choisissez ensuite **Calculer le plan**.
+articles obligatoires sont toujours prioritaires : le plan écarte d'abord les autres articles. Choisissez ensuite **Calculer le plan**.
 
 Un contrôle indépendant vérifie chaque plan avant que vous ne le voyiez. Un gros chargement peut
 prendre quelques minutes. **Ne plus attendre** arrête seulement l'attente dans votre navigateur :
@@ -100,10 +114,14 @@ Regardez-y avant de le calculer à nouveau.
 
 Le plan s'ouvre. Le badge à côté de son nom donne le résultat du contrôle indépendant :
 
-- **Règles respectées** : le plan respecte toutes les règles que TLO contrôle. Une personne
-  formée doit quand même l'approuver.
-- **Incomplet** : le plan est sûr, mais un article obligatoire reste dehors. **Non planifié**
-  dans la liste de chargement dit lequel et pourquoi.
+- **Règles respectées** : le plan respecte toutes les règles que TLO contrôle. Lisez ses
+  avertissements avant de charger, comme **Vides à sécuriser** et les valeurs estimées : ils
+  demandent une action ou limitent ce que le contrôle a pu juger. Une personne formée doit quand
+  même approuver le plan.
+- **Incomplet** : ce qui est planifié respecte toutes les règles que TLO contrôle, mais un
+  article obligatoire reste dehors. **Non planifié** dans la liste de chargement dit lequel et
+  pourquoi. Une personne formée doit quand même approuver le plan ; l'article manquant demande un
+  autre véhicule ou un autre voyage.
 - **Refusé** : ne pas charger. Le contrôle a trouvé une règle enfreinte ; **Voir les constats**
   dit laquelle. Corrigez les données et calculez le plan à nouveau. Si le plan a été refusé parce
   que les règles ont changé après son calcul, **Recalculer** établit un nouveau plan selon les
@@ -176,9 +194,12 @@ Pendant les étapes, le panneau de détails affiche les charges par essieu, la c
 centre de gravité de la charge après l’étape en cours. Dans la vue 3D, un disque en quartiers marque
 le centre de gravité, avec une ligne pointillée jusqu’au plancher. Pendant le chargement, ces valeurs
 sont données à titre d’information : le contrôle juge le chargement complet et la charge restante
-après chaque arrêt. Si un essieu dépasse sa limite ou se soulève à une étape, le panneau le dit : ne
+après chaque arrêt. Si un essieu dépasse sa limite, porte trop peu (l'essieu directeur a besoin d'une part minimale
+pour diriger et freiner) ou se soulève à une étape, le panneau le dit : ne
 déplacez pas le véhicule dans cet état et faites vérifier l’ordre de chargement. Pour une
-semi-remorque, les valeurs supposent qu’elle est attelée à son tracteur.
+semi-remorque, les valeurs supposent qu’elle est attelée à son tracteur. Quand la semi-remorque
+repose sur ses béquilles, TLO ne la contrôle pas : suivez les règles du site (chandelle, appui sous
+le nez).
 
 Sous **Affichage** → **Couleurs**, vous pouvez colorer les marchandises par arrêt, par type de
 marchandise, par fragilité ou selon la charge par rapport à la capacité : ce que chaque unité porte
@@ -247,16 +268,18 @@ supposition :
 
 - les dimensions et poids des **Objets courants** et des véhicules de location sont des valeurs
   habituelles. Un poids que personne ne connaît exactement s'affiche comme une fourchette avec
-  **(estimé)**, et le plan compte avec le poids probable le plus élevé ;
+  **(estimé)**, et le contrôle retient, pour chaque règle, le poids de la fourchette le plus défavorable
+  pour cette règle ;
 - les valeurs du catalogue portent leur source, et les valeurs **Non vérifié** doivent être
   comparées avec les papiers du véhicule ;
-- un véhicule sans poids à vide connu porte la mention **Poids à vide estimé** ;
+- un véhicule sans poids à vide connu porte la mention **Poids à vide estimé**, et le plan
+  affiche un avertissement : ses charges par essieu reposent sur une estimation ;
 - quand une valeur manque, le contrôle retient le cas prudent : par exemple, il limite le
   gerbage tant que la fragilité d'un objet n'est pas connue.
 
 **L'IA est désactivée par défaut.** Toutes les parties de TLO fonctionnent avec les seuls
-formulaires. Votre entreprise peut activer un assistant IA ou la mesure des objets par photo.
-Dans ce cas :
+formulaires, et l'application web n'a pas encore de fonction d'IA. L'exploitant de votre
+installation TLO pourra activer un assistant IA ou la mesure des objets par photo. Dans ce cas :
 
 - vous savez toujours quand vous parlez à une IA ;
 - l'IA ne fait que remplir des formulaires avec des propositions. Les valeurs issues d'une IA sont

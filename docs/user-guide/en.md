@@ -7,17 +7,19 @@ people who want to know which van to rent.
 !!! warning "Decision support, not certification"
     TLO helps you decide; it does not decide for you. A trained person must check and approve every
     plan and its load securing before loading and before the vehicle leaves. TLO does not certify
-    load securing. As the driver, you stay responsible for a safe load.
+    load securing. The driver, the loader and the shipper stay responsible for a safe load, each in
+    their role.
 
 The pictures show the screens in English. Under **Settings**, **Language** switches between
-English, French and German, **Units** between metric and imperial, and **Theme** between light
-and dark.
+English, French and German, **Units** between metric and imperial, and **Theme** between light,
+dark and **Same as the device**. On small screens the menu shows short names, such as
+**Plans** and **Lists**, and in a plan only icons.
 
 ## Who may do what
 
 | You want to | Role you need |
 | --- | --- |
-| Read plans, follow the steps, use the dock mode | Every role |
+| Read plans, follow the steps, use the dock mode | Planner, loader, driver, dock manager, QHSE or administrator |
 | Add or change vehicles | Data manager or administrator |
 | Make load lists | Planner, data manager or administrator |
 | Compute plans | Planner or administrator |
@@ -45,15 +47,25 @@ Skip this when your fleet already has the vehicle. Open **Fleet** in the menu, t
 Catalogue values are only a starting point. Every value shows its source: **Verified**,
 **Unverified**, **Derived**, **Your value** or **Missing**. Compare them with the registration
 papers, correct what differs, tick **I have compared these values with the papers of the
-vehicle** and select **Save**. Take the empty weight from the papers or from a weighing: a vehicle
-with an estimated empty weight is marked **Empty weight estimated**, and its axle-load check is
-less reliable.
+vehicle** when it is shown, and select **Save**. Take the empty weight from the papers. A vehicle with an estimated
+empty weight is marked **Empty weight estimated**: its axle loads then rest on an estimate and the
+plan shows a warning. Do not rely on its axle loads before you enter the empty weight from the
+papers and the loads when empty from a weighing. The empty weight of a copied model counts as
+estimated: once the vehicle is saved, open it again, set **Empty weight from** to **Registration papers** and enter the empty weight
+from its papers.
 
-Under **Axles and coupling**, enter for each axle its **Distance from the front wall** (negative
-when the axle is in front of the cargo space), its **Permitted load** and its **Load when empty**,
-from the papers or from weighing the empty vehicle on one axle at a time. TLO needs the load when
-empty of at least one axle to check the axle loads: without it, it places nothing and says that
-data is missing.
+Under **Axles and coupling**, enter for each axle its **Distance from the front wall**, measured to
+the centre of the axle (negative when the axle is in front of the cargo space; for an axle group, to
+the centre of the group), its **Permitted load** (registration papers or manufacturer's plate) and
+its **Load when empty**. Tick **Steered** for the steering axle and **Driven** for the driven axle:
+on most trucks and vans, the front and the rear axle.
+
+The papers do not give the load when empty of each axle. Take it from the body builder's weighing
+certificate, or weigh the vehicle one axle at a time, ready to drive (full tank, driver, tail lift
+and equipment on board, as for the empty weight on the papers). Never guess it. TLO needs the load
+when empty of at least one axle to check the axle loads: without it, it places nothing and says
+that data is missing. With one axle known, TLO gives the other the rest of the empty weight, so that
+value is only as good as the empty weight.
 
 ![Choosing a model from the catalogue](img/catalogue.png)
 
@@ -83,7 +95,7 @@ each finding to fix it, then select **Save**.
 In the saved list, select **Compute a plan**; or open **Load plans** and select
 **New load plan**. Choose the **Load list** and the **Vehicle**, enter the **Name of the plan**
 and choose, under **When not everything fits**, what counts most (for example
-**Load the most volume**). Mandatory items always go first. Then select **Compute the plan**.
+**Load the most volume**). Mandatory items always have priority: the plan leaves other items out before them. Then select **Compute the plan**.
 
 An independent check verifies every plan before you see it. A large load can take a few minutes.
 **Stop waiting** only stops the waiting in your browser: the server may still finish the plan, which
@@ -95,10 +107,12 @@ then appears under **Load plans**. Look there before you compute it again.
 
 The plan opens. The badge next to its name gives the result of the independent check:
 
-- **Rules met**: the plan meets every rule that TLO checks. A trained person must still approve
-  it.
-- **Incomplete**: the plan is safe, but a mandatory item is left out. **Not planned** in the
-  load list says what and why.
+- **Rules met**: the plan meets every rule that TLO checks. Read its warnings before loading,
+  such as **Gaps to secure** and estimated values: they need action or limit what the check could
+  judge. A trained person must still approve the plan.
+- **Incomplete**: what is planned meets every rule that TLO checks, but a mandatory item is left
+  out. **Not planned** in the load list says what and why. A trained person must still approve
+  the plan, and the missing item needs another vehicle or another trip.
 - **Refused**: do not load. The check found a broken rule; **Show the findings** says which.
   Correct the data and compute the plan again. If the plan was refused because the rules changed
   after it was computed, **Compute again** makes a new plan with the current rules.
@@ -164,9 +178,12 @@ safe load.
 During the steps, the details panel shows the axle loads, the load on board and the centre of
 gravity of the load after the current step. In the 3D view a quartered disc marks the centre of
 gravity, with a dashed line down to the floor. While loading, these figures are for information:
-the check judges the full load and the load left after each stop. If an axle is beyond its limit
-or lifts off at a step, the panel says so: do not move the vehicle in that state and have the
-loading order checked. For a semi-trailer the figures assume it is coupled to its tractor.
+the check judges the full load and the load left after each stop. If an axle is beyond its limit,
+carries too little (the steering axle needs a minimum share to steer and brake) or lifts off at a
+step, the panel says so: do not move the vehicle in that state and have the
+loading order checked. For a semi-trailer the figures assume it is coupled to its tractor. When the semi-trailer stands
+on its landing legs, TLO does not check it: follow the site rules (trailer stand, support under the
+nose).
 
 Under **Display** → **Colours** you can colour the goods by stop, by type of goods, by fragility, or by
 load versus capacity: how much each unit carries with the full load, against the limit the check
@@ -223,16 +240,18 @@ planners can add items. To add a new article, change the load list.
 TLO always shows where a value comes from, so that you can tell a measured value from a guess:
 
 - sizes and weights of **Common items** and of rental vehicles are typical values. A weight that
-  nobody knows exactly is shown as a range with **(estimated)**, and the plan uses the highest
-  likely weight;
+  nobody knows exactly is shown as a range with **(estimated)**, and the check uses, for each
+  rule, the weight in that range that is worst for that rule;
 - catalogue values carry their source, and **Unverified** values must be compared with the
   vehicle's papers;
-- a vehicle without a known empty weight is marked **Empty weight estimated**;
+- a vehicle without a known empty weight is marked **Empty weight estimated**, and the plan
+  carries a warning: its axle loads rest on an estimate;
 - when a value is missing, the check assumes the cautious case: for example, it limits stacking
   while the fragility of an item is unknown.
 
-**AI is off by default.** Every part of TLO works with forms only. Your company may turn on an AI
-assistant or photo measurement of items. Then:
+**AI is off by default.** Every part of TLO works with forms only, and the web app has no AI
+features yet. The operator of your TLO installation can later turn on an AI assistant or photo
+measurement of items. TLO then keeps these commitments:
 
 - you always know when you are talking to an AI;
 - the AI only fills in forms with proposals. Values that come from an AI are labelled as AI

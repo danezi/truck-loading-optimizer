@@ -7,18 +7,19 @@ der Rampe und an Privatpersonen, die wissen möchten, welchen Transporter sie mi
 !!! warning "Entscheidungshilfe, keine Zertifizierung"
     TLO hilft Ihnen bei der Entscheidung, entscheidet aber nicht für Sie. Eine geschulte Person
     muss jeden Plan und seine Ladungssicherung vor dem Beladen und vor der Abfahrt prüfen und
-    freigeben. TLO zertifiziert keine Ladungssicherung. Als Fahrerin oder Fahrer bleiben Sie für
-    eine sichere Ladung verantwortlich.
+    freigeben. TLO zertifiziert keine Ladungssicherung. Fahrer, Verlader und Absender bleiben für
+    eine sichere Ladung verantwortlich, jeder in seiner Rolle.
 
 Die Bilder zeigen die Bildschirme auf Englisch. Unter **Einstellungen** wechselt **Sprache**
 zwischen Deutsch, Englisch und Französisch, **Einheiten** zwischen metrisch und imperial und
-**Darstellung** zwischen hell und dunkel.
+**Darstellung** zwischen hell, dunkel und **Wie das Gerät**. Auf kleinen Bildschirmen zeigt das Menü
+Kurznamen wie **Pläne** und **Listen**, in einem Plan nur Symbole.
 
 ## Wer was darf
 
 | Sie möchten | Benötigte Rolle |
 | --- | --- |
-| Pläne lesen, den Schritten folgen, den Dock-Modus nutzen | Jede Rolle |
+| Pläne lesen, den Schritten folgen, den Dock-Modus nutzen | Disposition, Verlader, Fahrer, Rampenleitung, QHSE oder Administration |
 | Fahrzeuge anlegen oder ändern | Stammdatenverwaltung oder Administration |
 | Ladelisten erstellen | Disposition, Stammdatenverwaltung oder Administration |
 | Pläne berechnen | Disposition oder Administration |
@@ -48,15 +49,26 @@ das Ihrem Fahrzeug am nächsten kommt, und dann **Dieses Modell verwenden**, ode
 Katalogwerte sind nur ein Ausgangspunkt. Jeder Wert zeigt seine Quelle: **Geprüft**,
 **Ungeprüft**, **Abgeleitet**, **Ihr Wert** oder **Fehlt**. Vergleichen Sie sie mit den
 Fahrzeugpapieren, korrigieren Sie Abweichungen, haken Sie **Ich habe diese Werte mit den Papieren
-des Fahrzeugs verglichen** an und wählen Sie **Speichern**. Nehmen Sie das Leergewicht aus den
-Papieren oder aus einer Wägung: Ein Fahrzeug mit geschätztem Leergewicht trägt den Hinweis
-**Leergewicht geschätzt**, und seine Achslastprüfung ist weniger verlässlich.
+des Fahrzeugs verglichen** an, wenn es angezeigt wird, und wählen Sie **Speichern**. Nehmen Sie das Leergewicht aus den
+Papieren. Ein Fahrzeug mit geschätztem Leergewicht trägt den Hinweis **Leergewicht geschätzt**:
+Seine Achslasten beruhen dann auf einer Schätzung, und der Plan zeigt eine Warnung. Verlassen Sie
+sich nicht auf seine Achslasten, bevor Sie das Leergewicht aus den Papieren und die Lasten im
+Leerzustand aus einer Wägung eingegeben haben. Das Leergewicht eines kopierten Modells gilt als
+geschätzt: Öffnen Sie das Fahrzeug nach dem Speichern erneut, stellen Sie
+**Leergewicht laut** auf **Fahrzeugpapiere** und geben Sie das Leergewicht aus seinen Papieren ein.
 
-Geben Sie unter **Achsen und Kupplung** für jede Achse den **Abstand von der Stirnwand** (negativ,
-wenn die Achse vor dem Laderaum liegt), die **Zulässige Last** und die **Last im Leerzustand** ein,
-aus den Papieren oder aus einer achsweisen Wägung des leeren Fahrzeugs. TLO braucht die Last im
-Leerzustand mindestens einer Achse, um die Achslasten zu prüfen: Ohne sie plant TLO nichts ein und
-meldet fehlende Daten.
+Geben Sie unter **Achsen und Kupplung** für jede Achse den **Abstand von der Stirnwand** bis zur
+Achsmitte ein (negativ, wenn die Achse vor dem Laderaum liegt; bei einer Achsgruppe bis zur Mitte
+der Gruppe), die **Zulässige Last** (Fahrzeugpapiere oder Typenschild) und die
+**Last im Leerzustand**. Haken Sie **Gelenkt** für die Lenkachse und **Angetrieben** für die
+Antriebsachse an: bei den meisten Lkw und Transportern die Vorder- und die Hinterachse.
+
+Die Papiere nennen die Last im Leerzustand je Achse nicht. Nehmen Sie sie aus dem Wiegeschein des
+Aufbauherstellers oder wiegen Sie das Fahrzeug achsweise im fahrbereiten Zustand (voller Tank,
+Fahrer, Ladebordwand und Ausrüstung an Bord, wie beim Leergewicht in den Papieren). Schätzen Sie sie
+nie. TLO braucht die Last im Leerzustand mindestens einer Achse, um die Achslasten zu prüfen: Ohne
+sie plant TLO nichts ein und meldet fehlende Daten. Ist eine Achse bekannt, gibt TLO der anderen den
+Rest des Leergewichts; dieser Wert ist also nur so gut wie das Leergewicht.
 
 ![Ein Modell aus dem Katalog wählen](img/catalogue.png)
 
@@ -87,7 +99,7 @@ Schaltfläche jedes Befunds, um ihn zu beheben, und dann **Speichern**.
 Wählen Sie in der gespeicherten Liste **Plan berechnen**, oder öffnen Sie **Ladepläne** und
 wählen Sie **Neuer Ladeplan**. Wählen Sie die **Ladeliste** und das **Fahrzeug**, füllen Sie das Feld
 **Name des Plans** aus und wählen Sie unter **Wenn nicht alles passt**, was am meisten zählt
-(zum Beispiel **Möglichst viel Volumen laden**). Pflichtteile kommen immer zuerst. Wählen Sie dann
+(zum Beispiel **Möglichst viel Volumen laden**). Pflichtteile haben immer Vorrang: Der Plan lässt zuerst andere Teile weg. Wählen Sie dann
 **Plan berechnen**.
 
 Eine unabhängige Prüfung kontrolliert jeden Plan, bevor Sie ihn sehen. Eine große Ladung kann
@@ -102,10 +114,13 @@ bevor Sie ihn erneut berechnen.
 Der Plan öffnet sich. Das Abzeichen neben seinem Namen zeigt das Ergebnis der unabhängigen
 Prüfung:
 
-- **Regeln erfüllt**: Der Plan erfüllt jede Regel, die TLO prüft. Eine geschulte Person muss ihn
-  trotzdem freigeben.
-- **Unvollständig**: Der Plan ist sicher, aber ein Pflichtteil bleibt draußen. **Nicht
-  eingeplant** in der Ladeliste sagt, was und warum.
+- **Regeln erfüllt**: Der Plan erfüllt jede Regel, die TLO prüft. Lesen Sie vor dem Beladen seine
+  Warnungen, etwa **Lücken sichern** und geschätzte Werte: Sie verlangen Maßnahmen oder begrenzen,
+  was die Prüfung beurteilen konnte. Eine geschulte Person muss den Plan trotzdem freigeben.
+- **Unvollständig**: Was geplant ist, erfüllt jede Regel, die TLO prüft, aber ein Pflichtteil
+  bleibt draußen. **Nicht eingeplant** in der Ladeliste sagt, was und warum. Eine geschulte Person
+  muss den Plan trotzdem freigeben; das fehlende Teil braucht ein anderes Fahrzeug oder eine
+  weitere Fahrt.
 - **Abgelehnt**: nicht so beladen. Die Prüfung hat einen Regelverstoß gefunden; **Befunde
   anzeigen** nennt ihn. Korrigieren Sie die Daten und berechnen Sie den Plan erneut. Wurde der Plan
   abgelehnt, weil sich die Regeln nach der Berechnung geändert haben, erstellt **Neu berechnen**
@@ -178,9 +193,12 @@ Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord
 der Ladung nach dem aktuellen Schritt. In der 3D-Ansicht markiert eine geviertelte Scheibe den
 Schwerpunkt, mit einer gestrichelten Linie bis zum Boden. Während des Beladens dienen diese Werte zur
 Information: Die Prüfung bewertet die volle Ladung und die Ladung nach jedem Stopp. Liegt eine Achse
-in einem Schritt über ihrer Grenze oder hebt ab, sagt der Detailbereich das: Bewegen Sie das
+in einem Schritt über ihrer Grenze, trägt sie zu wenig (die Lenkachse braucht einen Mindestanteil,
+um zu lenken und zu bremsen) oder hebt sie ab, sagt der Detailbereich das: Bewegen Sie das
 Fahrzeug in diesem Zustand nicht und lassen Sie die Ladereihenfolge prüfen. Bei einem
-Sattelauflieger gelten die Werte für den gekuppelten Zustand.
+Sattelauflieger gelten die Werte für den gekuppelten Zustand. Steht der Sattelauflieger auf seinen
+Stützen, prüft TLO ihn nicht: Halten Sie sich an die Regeln des Standorts (Auflieger-Stütze,
+Abstützung unter dem Bug).
 
 Unter **Anzeige** → **Farben** färben Sie die Waren nach Stopp, nach Warenart, nach Zerbrechlichkeit
 oder nach Last gegenüber Tragfähigkeit: wie viel jede Einheit bei voller Ladung trägt, gegenüber der
@@ -243,17 +261,18 @@ TLO zeigt immer, woher ein Wert stammt, damit Sie einen gemessenen Wert von eine
 unterscheiden können:
 
 - Maße und Gewichte unter **Typische Gegenstände** und der Mietfahrzeuge sind typische Werte. Ein
-  Gewicht, das niemand genau kennt, erscheint als Spanne mit **(geschätzt)**, und der Plan
-  rechnet mit dem höchsten wahrscheinlichen Gewicht;
+  Gewicht, das niemand genau kennt, erscheint als Spanne mit **(geschätzt)**, und die Prüfung
+  nimmt für jede Regel das Gewicht der Spanne, das für diese Regel am ungünstigsten ist;
 - Katalogwerte tragen ihre Quelle, und Werte mit **Ungeprüft** müssen mit den Fahrzeugpapieren
   verglichen werden;
-- ein Fahrzeug ohne bekanntes Leergewicht trägt den Hinweis **Leergewicht geschätzt**;
+- ein Fahrzeug ohne bekanntes Leergewicht trägt den Hinweis **Leergewicht geschätzt**, und der
+  Plan zeigt eine Warnung: Seine Achslasten beruhen auf einer Schätzung;
 - fehlt ein Wert, nimmt die Prüfung den vorsichtigen Fall an: Solange zum Beispiel die
   Zerbrechlichkeit unbekannt ist, wird nur begrenzt gestapelt.
 
-**KI ist standardmäßig ausgeschaltet.** Jeder Teil von TLO funktioniert nur mit Formularen. Ihre
-Firma kann einen KI-Assistenten oder die Vermessung von Gegenständen per Foto einschalten. Dann
-gilt:
+**KI ist standardmäßig ausgeschaltet.** Jeder Teil von TLO funktioniert nur mit Formularen, und die
+Web-App hat noch keine KI-Funktionen. Der Betreiber Ihrer TLO-Installation kann später einen
+KI-Assistenten oder die Vermessung von Gegenständen per Foto einschalten. Dann gilt:
 
 - Sie wissen immer, wann Sie mit einer KI sprechen;
 - die KI füllt nur Formulare mit Vorschlägen aus. Werte aus einer KI sind als KI-Schätzung

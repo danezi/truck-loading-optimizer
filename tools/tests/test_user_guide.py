@@ -24,18 +24,7 @@ LANGUAGES = ("en", "de", "fr")
 # Bold text in the guides that is not a label of the app: emphasis, the task card of the
 # usability test, and the menu entries of the browser for installing the app.
 NOT_LABELS = {
-    "en": {
-        "AI is off by default.",
-        "Company number, user name and password:",
-        "Vehicle:",
-        "What has to go, all to one customer:",
-        "Without a network.",
-        "Planners:",
-        "Loaders:",
-        "Private people:",
-        "Install app",
-        "Add to Home Screen",
-    },
+    "en": {"AI is off by default.", "Without a network.", "Install app", "Add to Home Screen"},
     "de": {
         "KI ist standardmäßig ausgeschaltet.",
         "Ohne Netz.",
@@ -61,6 +50,23 @@ DECISION_SUPPORT = {
     "de": ("Entscheidungshilfe", "geschulte", "zertifiziert keine"),
     "fr": ("Aide à la décision", "personne formée", "ne certifie pas"),
 }
+# Safety claims a guide must never make: TLO is decision support (AR-07).
+OVERCLAIMS = {
+    "en": ("is safe", "certified", "guarantees a safe"),
+    "de": ("ist sicher", "zertifiziert ist", "garantiert eine sichere"),
+    "fr": ("est sûr", "certifié", "garantit un chargement sûr"),
+}
+# Each picture of the guides is a copy of a visual snapshot, so that it shows the current screen.
+PICTURES = {
+    "sign-in.png": "sign-in-light.png",
+    "catalogue.png": "catalogue-light.png",
+    "load-list.png": "list-findings-light.png",
+    "new-plan.png": "new-plan-light.png",
+    "plan.png": "plan-desktop-light.png",
+    "dock.png": "dock-landscape-light.png",
+    "rental.png": "rental-answer-light.png",
+}
+SNAPSHOTS = ROOT / "apps" / "web" / "e2e" / "snapshots"
 AI_TRANSPARENCY = {
     "en": ("AI is off by default", "labelled as AI", "never computes"),
     "de": ("KI ist standardmäßig ausgeschaltet", "als KI-Schätzung", "berechnet, ändert"),
@@ -69,7 +75,8 @@ AI_TRANSPARENCY = {
 
 _BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
 _PLACEHOLDER = re.compile(r"\{\{[^}]+\}\}")
-_IMAGE = re.compile(r"!\[[^\]]+\]\(([^)]+)\)")
+_IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+_NOTICE = re.compile(r'^!!! warning "[^"]*"\n((?: {4}.*\n?)+)', re.MULTILINE)
 
 
 def _guide(language: str) -> str:
@@ -106,6 +113,7 @@ def test_every_bold_label_in_the_guide_exists_in_the_app(language: str) -> None:
     bold = {_normalise(text) for text in _BOLD.findall(_guide(language))}
     unknown = sorted(text for text in bold - skipped if text not in labels)
     assert unknown == [], f"{language}.md names texts the app does not show: {unknown}"
+    assert skipped <= bold, f"unused entries in NOT_LABELS[{language!r}]: {skipped - bold}"
 
 
 @pytest.mark.req("ER-02")
@@ -129,12 +137,31 @@ def test_every_picture_of_the_guide_exists(language: str) -> None:
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_guide_opens_and_closes_with_the_decision_support_notice(language: str) -> None:
     text = _guide(language)
-    notices = text.split('!!! warning "')[1:]
+    notices = list(_NOTICE.finditer(text))
     assert len(notices) >= 2
     for notice in (notices[0], notices[-1]):
-        for phrase in DECISION_SUPPORT[language]:
-            assert phrase in " ".join(notice.split()), phrase
-    assert text.index('!!! warning "') < text.index("\n## ")
+        body = " ".join(notice.group(1).split())
+        for phrase in DECISION_SUPPORT[language][1:]:
+            assert phrase in body, phrase
+    assert notices[0].start() < text.index("\n## ")
+    assert notices[-1].start() > text.rindex("\n## ")
+
+
+@pytest.mark.req("AR-07")
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_guide_makes_no_safety_claim(language: str) -> None:
+    text = " ".join(_guide(language).split())
+    for claim in OVERCLAIMS[language]:
+        assert claim not in text, claim
+
+
+@pytest.mark.parametrize(("picture", "snapshot"), sorted(PICTURES.items()))
+def test_every_picture_is_the_current_snapshot(picture: str, snapshot: str) -> None:
+    assert (GUIDES / "img" / picture).read_bytes() == (SNAPSHOTS / snapshot).read_bytes()
+
+
+def test_every_picture_has_its_snapshot() -> None:
+    assert {path.name for path in (GUIDES / "img").glob("*.png")} == set(PICTURES)
 
 
 @pytest.mark.req("IA-03")
