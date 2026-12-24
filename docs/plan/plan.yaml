@@ -1262,9 +1262,9 @@ steps:
       - Roles without the right to plan see no such action; every failure has a clear message
     requirement_ids: [CA-01, CA-04, CA-07, LI-06, ER-02]
     depends_on: [P1.47]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-24
+    pr: 69
 
   - id: P1.48
     phase: 1
