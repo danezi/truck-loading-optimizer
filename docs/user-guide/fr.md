@@ -1,12 +1,124 @@
 # Guide d'utilisation
 
-!!! info "Disponible avec la phase 1"
-    L'application est en cours de développement. Ce guide décrira pas à pas comment saisir une
-    liste de chargement, choisir un véhicule, lire le plan et suivre le guidage 3D.
+TLO calcule des plans de chargement pour camions, utilitaires et conteneurs et montre, étape par
+étape, comment les charger. Ce guide s'adresse aux planificateurs qui établissent les plans, aux
+caristes qui chargent au quai et aux particuliers qui veulent savoir quel utilitaire louer.
+
+!!! warning "Aide à la décision, pas une certification"
+    TLO vous aide à décider ; il ne décide pas à votre place. Une personne formée doit vérifier et
+    approuver chaque plan et son arrimage avant le chargement et avant le départ du véhicule. TLO
+    ne certifie pas l'arrimage. En tant que conducteur, vous restez responsable d'un chargement sûr.
+
+Les images montrent les écrans en anglais. Dans **Paramètres**, **Langue** passe du français à
+l'anglais ou à l'allemand, **Unités** du système métrique au système impérial et **Thème** du
+clair au sombre.
+
+## Qui peut faire quoi
+
+| Vous voulez | Rôle nécessaire |
+| --- | --- |
+| Lire les plans, suivre les étapes, utiliser le mode quai | Tous les rôles |
+| Ajouter ou modifier des véhicules | Gestion des données ou administration |
+| Établir des listes de chargement | Planification, gestion des données ou administration |
+| Calculer des plans | Planification ou administration |
+
+Les boutons que votre rôle ne peut pas utiliser ne sont pas affichés. Demandez un autre rôle à
+votre administration.
+
+## Votre premier plan en dix minutes
+
+Il vous faut le numéro d'entreprise, votre nom d'utilisateur et votre mot de passe fournis par
+votre administration, les dimensions et les poids de ce qui doit partir, et la carte grise du
+véhicule.
+
+### 1. Se connecter
+
+Ouvrez TLO dans le navigateur. Remplissez les champs **Numéro d'entreprise**,
+**Nom d'utilisateur** et **Mot de passe**, puis choisissez **Se connecter**. L'appareil retient
+le numéro d'entreprise.
+
+![La page de connexion](img/sign-in.png)
+
+### 2. Ajouter un véhicule
+
+Passez cette étape si votre parc contient déjà le véhicule. Ouvrez **Parc** dans le menu, puis
+**Nouveau véhicule**. Sous **Choisir un modèle**, prenez le modèle le plus proche de votre
+véhicule et choisissez **Utiliser ce modèle**, ou choisissez **Saisir mon véhicule**.
+
+Les valeurs du catalogue ne sont qu'un point de départ. Chaque valeur indique sa source :
+**Vérifié**, **Non vérifié**, **Déduit**, **Votre valeur** ou **Manquant**. Comparez-les avec la
+carte grise, corrigez ce qui diffère, cochez **J'ai comparé ces valeurs avec les papiers du
+véhicule** et choisissez **Enregistrer**. Prenez le poids à vide sur la carte grise ou d'une
+pesée : un véhicule dont le poids à vide est estimé porte la mention **Poids à vide estimé**, et
+le contrôle de ses charges par essieu est moins fiable.
+
+Sous **Essieux et attelage**, indiquez pour chaque essieu la **Distance de la paroi avant**
+(négative si l'essieu est devant l'espace de chargement), la **Charge autorisée** et la
+**Charge à vide**, d'après les papiers ou une pesée essieu par essieu du véhicule vide. TLO a
+besoin de la charge à vide d'au moins un essieu pour contrôler les charges par essieu : sans elle,
+il ne place rien et signale des données manquantes.
+
+![Choisir un modèle dans le catalogue](img/catalogue.png)
+
+### 3. Établir une liste de chargement
+
+Ouvrez **Listes de chargement**, puis **Nouvelle liste**, et remplissez le champ
+**Nom de la liste**. Ajoutez ce qui doit partir :
+
+- **Ajouter un objet** : désignation, dimensions et poids d'une pièce avec son emballage, et le
+  nombre de pièces ;
+- **Objets courants** : des objets de tous les jours avec des dimensions et des poids
+  habituels. Ce sont des estimations : mesurez vos propres objets si vous le pouvez ;
+- **Nos articles** : les articles enregistrés par votre entreprise ;
+- **Importer un fichier** : un fichier CSV ou Excel.
+
+Pour une tournée avec plusieurs arrêts, choisissez **Ajouter un arrêt** et nommez chaque arrêt.
+Le premier arrêt est déchargé en premier, il est donc chargé en dernier.
+
+**Vérifier les données** indique ce qui doit être corrigé avant l'enregistrement
+(**À corriger**), ce qui semble incohérent (**À vérifier**) et ce qui est estimé (**Estimé**).
+Choisissez le bouton de chaque constat pour le corriger, puis **Enregistrer**.
+
+![Une liste de chargement avec sa vérification des données](img/load-list.png)
+
+### 4. Calculer le plan
+
+Dans la liste enregistrée, choisissez **Calculer un plan** ; ou ouvrez
+**Plans de chargement** et choisissez **Nouveau plan de chargement**. Choisissez la
+**Liste de chargement** et le **Véhicule**, remplissez le champ **Nom du plan** et indiquez, sous
+**Si tout ne rentre pas**, ce qui compte le plus (par exemple **Charger le plus de volume**). Les
+articles obligatoires passent toujours en premier. Choisissez ensuite **Calculer le plan**.
+
+Un contrôle indépendant vérifie chaque plan avant que vous ne le voyiez. Un gros chargement peut
+prendre quelques minutes. **Ne plus attendre** arrête seulement l'attente dans votre navigateur :
+le serveur peut quand même terminer le plan, qui apparaît alors dans **Plans de chargement**.
+Regardez-y avant de le calculer à nouveau.
+
+![Le formulaire d'un nouveau plan de chargement](img/new-plan.png)
+
+### 5. Lire le résultat
+
+Le plan s'ouvre. Le badge à côté de son nom donne le résultat du contrôle indépendant :
+
+- **Règles respectées** : le plan respecte toutes les règles que TLO contrôle. Une personne
+  formée doit quand même l'approuver.
+- **Incomplet** : le plan est sûr, mais un article obligatoire reste dehors. **Non planifié**
+  dans la liste de chargement dit lequel et pourquoi.
+- **Refusé** : ne pas charger. Le contrôle a trouvé une règle enfreinte ; **Voir les constats**
+  dit laquelle. Corrigez les données et calculez le plan à nouveau. Si le plan a été refusé parce
+  que les règles ont changé après son calcul, **Recalculer** établit un nouveau plan selon les
+  règles actuelles.
+- **Non vérifié** : le plan n'a pas été contrôlé. Ne chargez pas d'après lui.
+
+La barre du haut indique l'espace utilisé, la charge, la charge par essieu la plus élevée et le
+nombre d'unités planifiées. Suivez ensuite les étapes de chargement, ou ouvrez le mode quai au
+poste de chargement.
+
+![Un plan dont les règles sont respectées](img/plan.png)
 
 ## Suivre les étapes de chargement
 
-Dans la vue 3D d'un plan, appuyez sur **Lire** ou sur la barre d'espace. Les unités entrent alors une
+Dans la vue 3D d'un plan, appuyez sur le bouton de lecture ou sur la barre d'espace. Les unités entrent alors une
 par une, dans l'ordre de chargement. Les flèches avancent ou reculent d'une étape, et la frise permet
 d'aller à n'importe quelle étape. Le volume pâle montre où va l'unité suivante.
 
@@ -28,6 +140,8 @@ grands boutons, **Précédent** et **Suivant**, utilisables avec des gants. Les 
 avancent aussi. Après la dernière marchandise, l’écran rappelle de vérifier l’arrimage avant de
 fermer les portes. **Au plan** en haut, et **Retour au plan** à la fin, reviennent au plan. L’écran reste allumé tant que le mode quai est
 ouvert, si le navigateur le permet.
+
+![Le mode quai au poste de chargement](img/dock.png)
 
 **Sans réseau.** Un plan ouvert reste à l’écran avec toutes ses étapes quand le réseau tombe : le
 badge en haut indique **Pas de réseau**. Le calcul et l’enregistrement attendent le retour du
@@ -54,6 +168,8 @@ les vérifications à faire avant de partir. Les tailles habituelles sont des es
 que chaque objet tient vraiment. Ce sont des conseils, pas une garantie : en tant que conducteur,
 vous êtes responsable d’un chargement sûr.
 
+![La réponse pour la location](img/rental.png)
+
 ## Charges par essieu, centre de gravité et couleurs
 
 Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le
@@ -64,7 +180,7 @@ après chaque arrêt. Si un essieu dépasse sa limite ou se soulève à une éta
 déplacez pas le véhicule dans cet état et faites vérifier l’ordre de chargement. Pour une
 semi-remorque, les valeurs supposent qu’elle est attelée à son tracteur.
 
-Sous **Affichage → Couleurs**, vous pouvez colorer les marchandises par arrêt, par type de
+Sous **Affichage** → **Couleurs**, vous pouvez colorer les marchandises par arrêt, par type de
 marchandise, par fragilité ou selon la charge par rapport à la capacité : ce que chaque unité porte
 avec le chargement complet, par rapport à la limite appliquée par le contrôle (déclarée ou
 estimée). Une légende explique chaque couleur
@@ -124,14 +240,44 @@ et le panneau le dit. Seuls les
 planificateurs peuvent ajouter des marchandises. Pour un nouvel article, modifiez la liste de
 chargement.
 
-## Ce que TLO fera pour vous
+## Valeurs estimées et IA
 
-- **Planificateurs :** calculer un plan sûr et conforme pour un véhicule et une liste d'envois,
-  en tenant compte des charges par essieu, de l'ordre de livraison et des marchandises
-  dangereuses.
-- **Caristes :** suivre le plan colis par colis sur une tablette au quai.
-- **Particuliers :** savoir dans quel utilitaire de location vos affaires rentrent.
+TLO indique toujours d'où vient une valeur, pour que vous distinguiez une valeur mesurée d'une
+supposition :
+
+- les dimensions et poids des **Objets courants** et des véhicules de location sont des valeurs
+  habituelles. Un poids que personne ne connaît exactement s'affiche comme une fourchette avec
+  **(estimé)**, et le plan compte avec le poids probable le plus élevé ;
+- les valeurs du catalogue portent leur source, et les valeurs **Non vérifié** doivent être
+  comparées avec les papiers du véhicule ;
+- un véhicule sans poids à vide connu porte la mention **Poids à vide estimé** ;
+- quand une valeur manque, le contrôle retient le cas prudent : par exemple, il limite le
+  gerbage tant que la fragilité d'un objet n'est pas connue.
+
+**L'IA est désactivée par défaut.** Toutes les parties de TLO fonctionnent avec les seuls
+formulaires. Votre entreprise peut activer un assistant IA ou la mesure des objets par photo.
+Dans ce cas :
+
+- vous savez toujours quand vous parlez à une IA ;
+- l'IA ne fait que remplir des formulaires avec des propositions. Les valeurs issues d'une IA sont
+  signalées comme estimations de l'IA, et rien n'est utilisé avant que vous l'ayez vérifié et
+  confirmé ;
+- l'IA ne calcule, ne modifie ni n'approuve jamais un plan de chargement. Chaque plan est calculé
+  par l'optimiseur et vérifié par le contrôle indépendant, quelle que soit la proposition d'une
+  IA.
+
+Quand l'IA n'est pas disponible, les formulaires fonctionnent comme d'habitude.
+
+## Protéger les données personnelles
+
+Ne saisissez que ce qui est utile au chargement. Dans **Remarques** et dans les noms des listes,
+des arrêts et des plans, n'écrivez ni noms de personnes ni adresses privées : une ville ou un
+numéro de client suffit. TLO n'enregistre aucune donnée de performance des salariés pris
+individuellement.
 
 !!! warning "Aide à la décision"
     Un plan de chargement doit être vérifié par une personne formée avant le départ du véhicule.
     TLO ne certifie pas l'arrimage.
+
+Voir aussi le [script du test d'utilisabilité](usability-test.md), qui vérifie que ce guide
+permet à un nouvel utilisateur de réussir.

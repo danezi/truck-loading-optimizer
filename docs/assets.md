@@ -9,6 +9,7 @@ shipped with the web app is listed here with its licence.
 | Lucide icons | Interface icons | `lucide-react` (npm) | ISC |
 | Cardboard, wood, film and other surfaces, stop numbers, vehicles | 3D scene | Drawn by our own code (`apps/web/src/features/plan/scene/`) | Own work |
 | App icons (`apps/web/public/icons/`) | Installed app, browser tab | Drawn by `tools/web/pwa_icons.py` | Own work |
+| Screenshots (`docs/user-guide/img/`) | User guides | Copies of the visual snapshots in `apps/web/e2e/snapshots/` | Own work |
 
 Fonts and icons are bundled with the app at build time: no request goes to a font or icon
 service, so no user data leaves the browser for them (privacy by design).
