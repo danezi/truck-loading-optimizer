@@ -6,7 +6,7 @@ import { RouterProvider } from "react-router/dom";
 import { createApiClient } from "./api/client";
 import { AppProviders, createQueryClient } from "./app/AppProviders";
 import { ROUTES } from "./app/routes";
-import { createI18n, initialLanguage } from "./i18n";
+import { createI18n, initialLanguage, loadTranslations } from "./i18n";
 import { registerServiceWorker } from "./pwa/register";
 import { browserStorage, createPreferences, storedLanguage } from "./stores/preferences";
 import { createSession } from "./stores/session";
@@ -34,12 +34,29 @@ const services = {
   }),
 };
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <AppProviders services={services} i18n={createI18n(language)} queryClient={createQueryClient()}>
-      <RouterProvider router={createBrowserRouter(ROUTES)} />
-    </AppProviders>
-  </StrictMode>,
+const root = createRoot(rootElement);
+
+function start(i18n: ReturnType<typeof createI18n>): void {
+  root.render(
+    <StrictMode>
+      <AppProviders services={services} i18n={i18n} queryClient={createQueryClient()}>
+        <RouterProvider router={createBrowserRouter(ROUTES)} />
+      </AppProviders>
+    </StrictMode>,
+  );
+}
+
+// Only English is in this file; German and French are fetched before the first render (ADR-0049).
+// If that fails, the app starts in English rather than not at all, and the browser reports why.
+loadTranslations(language).then(
+  (resources) => {
+    start(createI18n(language, resources));
+  },
+  (error: unknown) => {
+    reportError(error);
+    services.preferences.getState().setLanguage("en");
+    start(createI18n("en"));
+  },
 );
 
 // The app opens offline from the next visit on (NF-04, ADR-0046). After the page has loaded: the

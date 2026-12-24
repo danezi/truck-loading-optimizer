@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { LANGUAGES, RESOURCES, createI18n, initialLanguage, isLanguage } from ".";
+import {
+  LANGUAGES,
+  createI18n,
+  initialLanguage,
+  isLanguage,
+  loadTranslations,
+  switchLanguage,
+} from ".";
+import startFile from "./index.ts?raw";
+import { RESOURCES } from "./resources";
 
 type Tree = Record<string, unknown>;
 
@@ -62,7 +71,7 @@ describe("[ER-03] translations", () => {
   });
 
   it("a missing key is shown as the key, never silently replaced by another language", () => {
-    const i18n = createI18n("de");
+    const i18n = createI18n("de", RESOURCES);
     expect(i18n.t("nav.plans")).toBe("Ladepläne");
     // @ts-expect-error: an unknown key is a type error; at run time it shows as itself.
     expect(i18n.t("no.such.key")).toBe("no.such.key");
@@ -76,5 +85,28 @@ describe("[ER-03] initial language", () => {
     expect(initialLanguage("xx", ["it"])).toBe("en");
     expect(isLanguage("de")).toBe(true);
     expect(isLanguage("DE")).toBe(false);
+  });
+});
+
+describe("[ER-03] languages loaded on demand (ADR-0049)", () => {
+  it("starts in English with English only, and fetches German or French with English", async () => {
+    expect(Object.keys(await loadTranslations("en"))).toEqual(["en"]);
+    const german = await loadTranslations("de");
+    expect(german.en).toEqual(RESOURCES.en);
+    expect(german.de).toEqual(RESOURCES.de);
+    expect((await loadTranslations("fr")).fr).toEqual(RESOURCES.fr);
+  });
+
+  it("switches a running instance to a language it does not have yet", async () => {
+    const i18n = createI18n("en");
+    expect(i18n.hasResourceBundle("fr", "translation")).toBe(false);
+    await switchLanguage(i18n, "fr");
+    expect(i18n.language).toBe("fr");
+    expect(i18n.t("nav.plans")).toBe(RESOURCES.fr.nav.plans);
+  });
+
+  it("keeps German and French out of the start file", () => {
+    expect(startFile).not.toMatch(/^import .* from "\.\/locales\/(de|fr)\.json";$/m);
+    expect(startFile).toMatch(/import\("\.\/locales\/de\.json"\)/);
   });
 });

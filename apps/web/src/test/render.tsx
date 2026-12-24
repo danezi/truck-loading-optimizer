@@ -6,6 +6,7 @@ import { createApiClient } from "../api/client";
 import { AppProviders, createQueryClient } from "../app/AppProviders";
 import { loadedRoutes } from "../app/routes";
 import { createI18n, type Language } from "../i18n";
+import { RESOURCES } from "../i18n/resources";
 import { createPreferences } from "../stores/preferences";
 import { createSession, type Account } from "../stores/session";
 import { createWorkspace } from "../stores/workspace";
@@ -63,7 +64,11 @@ export function renderApp(options: RenderAppOptions = {}) {
   });
   const queryClient = createQueryClient();
   const result = render(
-    <AppProviders services={services} i18n={createI18n(language)} queryClient={queryClient}>
+    <AppProviders
+      services={services}
+      i18n={createI18n(language, RESOURCES)}
+      queryClient={queryClient}
+    >
       <RouterProvider router={router} />
     </AppProviders>,
   );

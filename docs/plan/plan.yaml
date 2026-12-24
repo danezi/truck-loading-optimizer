@@ -1312,7 +1312,7 @@ steps:
       - Lighter start of the shell, phone performance gate, signed-in plan screen in Lighthouse CI
     acceptance_criteria:
       - Lighthouse phone profile performance >= 90 on the sign-in page
-      - A signed-in plan screen is measured in CI with desktop performance >= 90
+      - A signed-in plan screen is measured in CI against the thresholds of a desktop performance score of 90 (total blocking time <= 150 ms, layout shift <= 0.1, plan visible within 1.2 s; measured inside the page because the session lives in memory, ADR-0049)
     requirement_ids: [NF-02]
     depends_on: [P1.47]
     status: in_progress

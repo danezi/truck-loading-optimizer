@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 
 import { problemKind } from "../api/problem";
+import { switchLanguage } from "../i18n";
 import { TooltipProvider } from "../components/ui/tooltip";
 import { HEALTH_KEY } from "./ApiStatus";
 import { ServicesProvider, usePreferences, type Services } from "./context";
@@ -55,8 +56,17 @@ function PreferenceEffects({ i18n }: { i18n: i18n }) {
   const language = usePreferences((p) => p.language);
   const theme = usePreferences((p) => p.theme);
   useEffect(() => {
-    void i18n.changeLanguage(language);
-    document.documentElement.lang = language;
+    // German and French are fetched on first use (ADR-0049). If the file cannot be fetched (no
+    // network before the app is cached), the screen stays in its language and the browser reports
+    // the error.
+    switchLanguage(i18n, language).then(
+      () => {
+        document.documentElement.lang = language;
+      },
+      (error: unknown) => {
+        reportError(error);
+      },
+    );
   }, [i18n, language]);
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");

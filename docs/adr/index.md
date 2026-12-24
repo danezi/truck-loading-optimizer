@@ -55,3 +55,4 @@ a safety rule needs a new ADR.
 | [0046](0046-pwa-offline-basics.md) | PWA offline basics: a hand-written service worker caches the app's own files only, the plan stays in memory, a "No network" badge | accepted |
 | [0047](0047-frontend-quality-gates.md) | Frontend quality gates: axe on every key screen in both themes, Lighthouse CI on the production build (desktop gate, phone reported), feature screens loaded on demand | accepted |
 | [0048](0048-benchmark-gate-after-phase-1.md) | Benchmark gate after Phase 1: block on validator errors and OP-03, report OP-01 and OP-02 until a performance step meets them | accepted |
+| [0049](0049-phone-gate-and-signed-in-measure.md) | Phone performance gate at 90, languages loaded on demand, the signed-in plan screen measured inside the page | accepted |

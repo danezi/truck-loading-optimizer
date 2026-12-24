@@ -5,7 +5,7 @@
       "startServerReadyPattern": "Serving",
       "startServerReadyTimeout": 120000,
       "url": ["http://127.0.0.1:4175/", "http://127.0.0.1:4175/settings"],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
         "onlyCategories": ["performance", "accessibility", "best-practices"],
         "chromeFlags": "--headless=new"
@@ -13,7 +13,7 @@
     },
     "assert": {
       "assertions": {
-        "categories:performance": ["error", { "minScore": 0.6, "aggregationMethod": "median-run" }],
+        "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median-run" }],
         "categories:accessibility": [
           "error",
           { "minScore": 0.95, "aggregationMethod": "median-run" }

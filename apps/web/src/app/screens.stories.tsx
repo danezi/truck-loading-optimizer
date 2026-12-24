@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router/dom";
 
 import { createApiClient } from "../api/client";
 import { createI18n } from "../i18n";
+import { RESOURCES } from "../i18n/resources";
 import { createPreferences } from "../stores/preferences";
 import { createSession, type Account } from "../stores/session";
 import { createWorkspace } from "../stores/workspace";
@@ -67,7 +68,7 @@ function Screen(props: ScreenProps) {
           },
         }),
       },
-      i18n: createI18n("en"),
+      i18n: createI18n("en", RESOURCES),
       queryClient: createQueryClient(),
       router: createMemoryRouter(ROUTES, { initialEntries: [path] }),
     };

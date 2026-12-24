@@ -6,9 +6,11 @@
  *
  * - `lighthouserc.json`, desktop profile, median of five runs per page: performance ≥ 90,
  *   accessibility ≥ 95, best practices ≥ 95, or the build fails.
- * - `lighthouserc.mobile.json`, phone profile (slow processor and network), one run per page:
- *   accessibility ≥ 95 and best practices ≥ 95 as well; performance must not fall below 60, today's
- *   level of 73 to 79 with a margin. The target of 90 is plan step P1.50 (ADR-0047).
+ * - `lighthouserc.mobile.json`, phone profile (slow processor and network), median of three runs
+ *   per page: the same 90 / 95 / 95 (P1.50, ADR-0049).
+ *
+ * The signed-in plan screen cannot be loaded by Lighthouse (the session lives in memory,
+ * ADR-0038): `e2e/perf.spec.ts` measures it inside the page instead.
  *
  * Lighthouse runs the Chromium that Playwright installed, so CI needs no second browser. Reports
  * stay on disk in `.lighthouseci/` (never the public temporary storage of Lighthouse CI).
