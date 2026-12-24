@@ -1297,7 +1297,7 @@ steps:
       - The owner approved the gate
     requirement_ids: [QL-01, QL-02, OP-01, OP-02, OP-03]
     depends_on: [P1.33, P1.48, P1.31]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
