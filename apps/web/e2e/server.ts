@@ -135,6 +135,9 @@ export async function serve(
   const fills: Record<string, Answer> = {
     [`POST /v1/plans/${PLAN.id}/suggestions`]: { status: 200, body: FILL.suggestions },
     [`POST /v1/plans/${PLAN.id}/items`]: { status: 201, body: FILL.added },
+    // Computing a plan (P1.51): the server answers with the fixture's plan, checked and stored.
+    "POST /v1/plans": { status: 201, body: plan },
+    [`POST /v1/plans/${PLAN.id}/recompute`]: { status: 201, body: plan },
     ...(rental ? rentalAnswers() : {}),
   };
   await page.unroute("**/api/**");

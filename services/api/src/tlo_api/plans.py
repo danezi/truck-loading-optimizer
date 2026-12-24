@@ -481,8 +481,12 @@ async def compute(body: PlanRequest, request: Request, principal: Writer) -> Any
 
     def work() -> PlanOut:
         rules = rules_for(names)
-        plan = planner.build(load_list, vehicle.vehicle, rules, seed=body.seed, tractor=None,
-                             parameters=parameters, name=body.name)  # fmt: skip
+        try:
+            plan = planner.build(load_list, vehicle.vehicle, rules, seed=body.seed, tractor=None,
+                                 parameters=parameters, name=body.name)  # fmt: skip
+        except ValueError as error:
+            # Like a recomputation: a refusal of the data is the caller's to fix, not a 500.
+            raise _engine_refused(error) from None
         checked = check(with_rule_sets(plan, names), rules)
         return _store(engine, principal, checked, body.vehicle_id, body.load_list_id)
 

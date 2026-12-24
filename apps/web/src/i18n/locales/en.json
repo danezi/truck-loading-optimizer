@@ -26,8 +26,52 @@
   "plans": {
     "title": "Load plans",
     "emptyTitle": "No load plan yet",
-    "emptyBody": "Load plans you compute will appear here.",
-    "total": "{{loaded}} of {{total}} planned"
+    "emptyBody": "Compute your first plan from a load list and a vehicle: it appears here.",
+    "total": "{{loaded}} of {{total}} planned",
+    "add": "New load plan"
+  },
+  "newPlan": {
+    "title": "New load plan",
+    "readOnly": "Your role may not compute plans. Ask a planner or your administrator.",
+    "what": "Load and vehicle",
+    "list": "Load list",
+    "listHint": "Saved lists only. Changes to a list count once it is saved.",
+    "vehicle": "Vehicle",
+    "tareEstimated": "The empty weight of this vehicle is an estimate: the axle loads are checked against it. Enter the real value in the fleet for a reliable check.",
+    "name": "Name of the plan",
+    "nameMissing": "Give the plan a name.",
+    "nameTooLong": "At most {{max}} characters.",
+    "objective": "When not everything fits",
+    "objectiveHint": "Mandatory items always go first. This decides which of the others go in.",
+    "objectives": {
+      "volume": "Load the most volume",
+      "count": "Load the most pieces",
+      "weight": "Load the most weight",
+      "value": "Load the highest value",
+      "priority": "Follow the priorities of the list"
+    },
+    "notice": "An independent check verifies the plan before you see it. A trained person must still approve it before loading.",
+    "computing": "Computing and checking the plan",
+    "wait": "Large loads can take a few minutes.",
+    "submit": "Compute the plan",
+    "cancel": "Stop waiting",
+    "noListsTitle": "No load list yet",
+    "noListsBody": "A plan needs a saved load list: what has to go, with sizes and weights.",
+    "noVehiclesTitle": "No vehicle yet",
+    "noVehiclesBody": "A plan needs a vehicle of your fleet: copy a model from the catalogue or enter your own.",
+    "noVehiclesAsk": "A plan needs a vehicle of your fleet. Ask the person who manages the fleet to add one.",
+    "problem": {
+      "signedOut": "Not computed: your session had ended. Compute again now.",
+      "forbidden": "Not computed: your role may not compute plans",
+      "gone": "Not computed: the list or the vehicle no longer exists. Choose again.",
+      "refused": "Not computed: the server cannot use this list or vehicle. Check them and try again.",
+      "offline": "Not computed: no connection to the server. Try again.",
+      "failed": "Not computed: the server could not answer. Try again."
+    },
+    "listOptionOne": "{{name}} ({{units}} piece)",
+    "listOptionMany": "{{name}} ({{units}} pieces)",
+    "stopped": "Stopped waiting. If the server finishes the plan, it appears in the list of load plans: look there before you compute it again.",
+    "linkGone": "The list or vehicle from the link is not available. Check the choice below."
   },
   "api": {
     "checking": "Connecting to the server…",
@@ -87,7 +131,17 @@
     "parts": "Parts of the plan",
     "view": "View",
     "showFindings": "Show the findings",
-    "outdated": "The check no longer gives the result stored with this plan. Compute the plan again."
+    "outdated": "The check no longer gives the result stored with this plan. Compute the plan again.",
+    "computeAgain": "Compute again",
+    "computingAgain": "Computing and checking the plan again",
+    "recomputeProblem": {
+      "signedOut": "Not computed again: your session had ended. Sign in and try again.",
+      "forbidden": "Not computed again: your role may not compute plans for this vehicle.",
+      "gone": "Not computed again: this plan, its list or its vehicle no longer exists.",
+      "refused": "Not computed again: the vehicle is archived, or its list or vehicle can no longer be used. Compute a new plan from the load list.",
+      "offline": "Not computed again: no connection to the server. Try again.",
+      "failed": "Not computed again: the server could not answer. Try again."
+    }
   },
   "figures": {
     "space": "Space used",
@@ -636,7 +690,8 @@
     "mass": "weight: {{mass}}",
     "massUpTo": "weight: up to {{mass}}",
     "addedTo": "Lines added for stop {{stop}}. Number: {{lines}}.",
-    "toFix": "To fix before saving: {{findings}}"
+    "toFix": "To fix before saving: {{findings}}",
+    "computePlan": "Compute a plan"
   },
   "line": {
     "new": "New item",

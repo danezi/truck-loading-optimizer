@@ -138,7 +138,7 @@ export function Workspace(props: WorkspaceProps) {
       <TopBar>
         {/* Below the tools on a narrow bar, between navigation and tools on a wide one. */}
         <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-x-8 gap-y-3 px-2 xl:order-none xl:w-auto xl:flex-1">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="min-w-0 text-lg font-semibold break-words">{title}</h1>
             {status}
           </div>
