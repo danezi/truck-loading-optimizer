@@ -26,26 +26,29 @@ Phase 1 turned the Phase 0 skeleton into a working product for a pilot:
   spaces, the tablet dock mode, the mobile rental flow and offline basics;
 - user guides in English, French and German, with a usability test script.
 
-All 49 build steps of the phase are done, each as one pull request (#21 to #70) with green CI. One
-step (P1.50, phone performance) was split off on purpose and is waiting for your decision.
+All 49 build steps of the phase are done, each as one pull request (#21 to #70; #23 was not a
+step) with green CI. One step (P1.50, phone performance) was split off on purpose and waits for
+the owner's decision.
 
-**The pilot is safe but slow on large loads:** no plan of the 1,000 random instances broke a rule.
-But the computation time targets for 300 and 1,000 units (OP-01, OP-02) are missed by a factor of
-6 to 10. Read decision **D1** before you approve.
+**Checked plans, slow on large loads.** No plan of the 1,000 random instances (up to 48 units
+each) had a validator error, and neither had the large benchmark plans. This shows that the
+engine and the independent validator agree; the rule values themselves remain unverified (R1).
+The computation time targets for 300 and 1,000 units (OP-01, OP-02) are missed by a factor of
+about 6 and 11. Decision **D1** comes first.
 
 ## Gate criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
-| Every M requirement of Phase 1 has a passing test | `make trace-check`: 110 requirements with tests, 88 due, 0 due without a test; CI green on `54bb770` | ✅ |
-| Zero validator violations on 1,000 random instances | New test `test_a_thousand_random_instances_pass_the_validator_without_errors` (`packages/engine/tests/test_construct.py`): the same 1,000 instances each run, 15,216 units, 0 validator errors, 31 s locally | ✅ |
-| Benchmarks made blocking (step description) | Not done: two targets are missed, so a blocking job would turn every pull request red. See D1 | ⚠️ owner decision |
+| Every M requirement of Phase 1 has a passing test | `make trace-check`: 110 requirements with tests, 88 due, 0 due without a test; CI green on `54bb770`. The gate counts a marked test, not a met target: OP-01 and OP-02 (D1), ER-02 (D3) and NF-03 on a real tablet (R13) have tests but are not met | ✅ with the limits named |
+| Zero validator violations on 1,000 random instances | New test `test_a_thousand_random_instances_pass_the_validator_without_errors` (`packages/engine/tests/test_construct.py`): the same 1,000 instances each run (the test checks the count), up to 48 units each, 15,216 units in all, 0 validator errors (warnings such as gaps are allowed), 31 s locally | ✅ |
+| Benchmarks made blocking (step description) | Partly, by [ADR-0048](../adr/0048-benchmark-gate-after-phase-1.md): the job now blocks on a validator error and on OP-03; OP-01 and OP-02 are reported only, as they are missed (D1) | ⚠️ |
 | The owner approved the gate | Pending | ☐ |
 
 ## Steps and acceptance criteria
 
 Each criterion was re-checked for this report against the repository and CI. ✅ met, ⚠️ met with
-a limit named in the evidence.
+a limit named in the evidence, ☐ not started.
 
 | Step | PR | Acceptance criteria (short) | Evidence | Result |
 | --- | --- | --- | --- | --- |
@@ -65,10 +68,10 @@ a limit named in the evidence.
 | P1.14 Delivery order, ADR, food, temperature | #35 | Blocked units, ADR table, 0.8 m rule, temperature | `test_cargo.py` | ✅ |
 | P1.15 Tipping, blocking, gaps | #36 | VDI reference cases; every gap gets a hint; notice | `test_securing.py` | ✅ |
 | P1.16 Extreme-point heuristic | #37 | Byte-identical plans; zero violations on random instances | `test_construct.py` | ✅ |
-| P1.17 Objectives and unplaced reasons | #38 | Typed reasons; mandatory never dropped | `test_construct.py` | ✅ |
+| P1.17 Objectives and unplaced reasons | #38 | Typed reasons; mandatory never dropped | `test_objectives.py`, `test_construct.py` | ✅ |
 | P1.18 Wall and layer builder | #39 | Fill rate ≥ extreme points on homogeneous goldens | `test_walls.py`; golden replay in CI | ✅ |
 | P1.19 Multi-start and ALNS | #40 | Never worse; deterministic | `test_search.py` | ✅ |
-| P1.20 Golden scenarios and benchmarks | #41 | Regressions fail the build; benchmark times reported | Golden replay in `make test-py`; `benchmark` job reports times (targets missed, D1) | ✅ |
+| P1.20 Golden scenarios and benchmarks | #41 | Regressions fail the build; benchmark times reported | Golden replay in `make test-py`; `benchmark` job reports times (OP-01 and OP-02 missed, D1; ADR-0048) | ✅ |
 | P1.21 Free spaces | #42 | Maximal, never intersecting; volume balance | `test_free_space.py` | ✅ |
 | P1.22 Fill suggestions | #43 | Suggestions pass the validator; nothing moves | `test_fill.py` | ✅ |
 | P1.23 Vehicle catalogue | #44 | Every value sourced or flagged; copyable | `test_catalog.py`; most models have no figures (R11) | ⚠️ |
@@ -87,12 +90,12 @@ a limit named in the evidence.
 | P1.36 Visual directions | #57 | Owner chose; ADR | ADR-0036 | ✅ |
 | P1.37 Application shell | #58 | Keyboard, Ctrl+K; 44 px targets | e2e `shell.spec.ts` | ✅ |
 | P1.38 Fleet, article, list screens | #59 | Sign-in, list and CSV import e2e; findings before computing | e2e `master-data.spec.ts` | ✅ |
-| P1.39 3D scene | #60 | 500 units at 60 fps; axles in place | ~76 fps on a mid-range laptop (Iris Xe, `docs/reports/3d-scene-benchmark.md`); test | ✅ |
+| P1.39 3D scene | #60 | 500 units at 60 fps; axles in place | 85 fps at 1440 × 900 on a mid-range laptop (Iris Xe, [3D scene benchmark](3d-scene-benchmark.md)); test | ✅ |
 | P1.40 Step-by-step simulation | #61 | Space and arrows; instruction texts | e2e `scene.spec.ts` | ✅ |
 | P1.41 Overlays and colour modes | #62 | Axle loads equal the API; legends | Tests in `apps/web` | ✅ |
 | P1.42 Control view | #63 | Selection both ways; filters | e2e `control.spec.ts` | ✅ |
 | P1.43 Free spaces and suggestions | #64 | Adding keeps the plan valid; securing proposals | e2e `fill.spec.ts` | ✅ |
-| P1.44 Tablet dock mode | #65 | 56 px buttons, AA contrast; 30 fps with 500 units | e2e `dock.spec.ts`; 31–37 fps on an emulated tablet, no real tablet measured (R13) | ⚠️ |
+| P1.44 Tablet dock mode | #65 | 56 px buttons, AA contrast; 30 fps with 500 units | e2e `dock.spec.ts`; 31–37 fps on an emulated tablet (95 % of frames under 73 ms), no real tablet measured (R13) | ⚠️ |
 | P1.45 Mobile rental flow | #66 | Recommendation and two trips; no jargon | e2e `rental.spec.ts` | ✅ |
 | P1.46 PWA offline basics | #67 | Plan viewable offline step by step | e2e `offline.spec.ts` | ✅ |
 | P1.47 Frontend quality gates | #68 | Lighthouse desktop ≥ 90/95/95; axe on key screens | Lighthouse CI in the `web` job; e2e axe | ✅ |
@@ -111,26 +114,28 @@ a limit named in the evidence.
 | Lighthouse (desktop, CI) | performance, accessibility, best practices ≥ 90 / 95 / 95 (P1.47) |
 | Traceability | 110 requirements with tests; 88 due in Phase 1; 0 due without a test |
 | Validator on random instances | 1,000 instances, 15,216 units, 0 errors |
-| Benchmarks (CI, `54bb770`) | 300 units 58.2 s (target 10 s, OP-01) ✗; 1,000 units 636 s (target 60 s, OP-02) ✗; minor change 0.5 s (target 3 s, OP-03) ✓; 0 validator errors |
+| Benchmarks (CI, `54bb770`) | 300 units 58.2 s (target 10 s, OP-01) ✗; 1,000 units 636 s, 600 placed (target 60 s, OP-02) ✗; minor change 0.5 s (target 3 s, OP-03) ✓; 0 validator errors |
 | CI on `main` | `ci`, `security`, `docs` green on `54bb770` |
-| Architecture decisions | 47 ADRs; threat model with 31 threats (new in Phase 1: API, tenants, imports, AI ports, PWA) |
+| Architecture decisions | 48 ADRs (ADR-0048 proposed with this gate); threat model with 31 threats (new in Phase 1: API, tenants, imports, AI ports, PWA) |
 
 ## Demo (about five minutes)
 
-1. Start PostgreSQL, the API and the web app: `make setup`, then `make dev`. The database login
-   and the first migration are described in [Database](../development.md#database).
-2. Create a company and its administrator:
-   `uv run python -m tlo_api.auth.admin create-tenant "Demo" --admin-login admin`. Keep the
-   printed company number.
-3. Open <http://localhost:5173>, sign in, and follow the
+1. Install and start the database: `make setup`, then `make db-up`. Create the API login and
+   apply the migrations as described in [Database](../development.md#database)
+   (`CREATE ROLE tlo_api ...`, then `make db-migrate` with the owner's `TLO_DATABASE_URL`).
+2. Create a company and its administrator with the owner's connection:
+   `ADMIN_DATABASE_URL=... ADMIN_PASSWORD=... uv run python -m tlo_api.auth.admin create-tenant
+   "Demo" --admin-login admin`. Keep the printed company number.
+3. Start the API and the web app with the `tlo_api` login in `TLO_DATABASE_URL`: `make dev`.
+4. Open <http://localhost:5173>, sign in, and follow the
    [user guide's quick start](../user-guide/en.md#your-first-plan-in-ten-minutes). For the vehicle,
    use the sheet of the [usability test](../user-guide/usability-test.md) (7.5 t truck, 4 pallets
    and 20 cartons). The plan opens with **Rules met** and all 24 units.
-4. In the plan:
+5. In the plan:
    - press the Space bar to play the loading steps;
    - open **Dock mode** for the tablet view;
    - switch to **Free space** to see what still fits.
-5. **Rent a van** in the menu shows the private-user flow.
+6. **Rent a van** in the menu shows the private-user flow.
 
 ## Open risks and decisions for the owner
 
@@ -138,11 +143,11 @@ a limit named in the evidence.
 
 | # | Decision | Impact | Recommendation |
 | --- | --- | --- | --- |
-| D1 | **Computation time.** OP-01 (300 units in < 10 s) and OP-02 (1,000 units in < 60 s) are missed by a factor of 6 to 10 (58 s and 636 s on CI); OP-03 (minor change < 3 s) is met. The pure-Python engine (ADR-0006, R2 of Phase 0) is the cause. | Large tours wait minutes. The web app waits 10 s, then the plan runs as a job and appears later. A blocking benchmark would fail every pull request today. | Keep the benchmark informative, and add a performance step at the start of Phase 2: profile, add an indexed collision structure, and run the native-code options of ADR-0006 (Rust or NumPy core) behind the same tests. Make the benchmark blocking when it passes. |
-| D2 | **Fill quality in greedy mode.** The web app computes with the improvement search off. On a 7.5 t truck with little front-axle reserve, it placed 2 of 4 pallets that all fit when moved rearward. The search places them. | Plans leave goods behind that would fit; safe, but users lose trust. | Turn on a short improvement search (a few seconds) for plans below a size limit, after D1. |
-| D3 | **Usability test (ER-02).** The script exists; no session with new users has been run. | ER-02 is prepared, not met. | Run five sessions with the script before a pilot customer sees the product; I fix what they find. |
+| D1 | **Computation time.** OP-01 (300 units in < 10 s) and OP-02 (1,000 units in < 60 s) are missed by a factor of about 6 and 11 (58 s and 636 s on CI); OP-03 (minor change < 3 s) is met. The pure-Python engine (ADR-0006, R2 of Phase 0) is the cause. | Large tours wait minutes: the web app waits 10 s, then the plan runs as a job and appears later. | Approve [ADR-0048](../adr/0048-benchmark-gate-after-phase-1.md): the benchmark blocks on validator errors and OP-03 now. Add a performance step at the start of Phase 2, following ADR-0006: first algorithmic work (fewer candidate positions, a spatial index), then the Rust kernel (PyO3, maturin) behind the same tests. OP-01 and OP-02 become blocking when they pass. |
+| D2 | **Fill quality in greedy mode.** The web app computes with the improvement search off. On a 7.5 t truck with little front-axle reserve, it placed 2 of 4 pallets that all fit when moved rearward; the search places them. | Plans leave goods behind that would fit: safe, but they cost trust. | Turn on a short improvement search (a few seconds) for plans below a size limit, after D1. |
+| D3 | **Usability test (ER-02).** The script exists; no session with new users has been run. | ER-02 is prepared, not met. | Run five sessions with the script before a pilot customer sees the product, then fix what they find. |
 | D4 | **P1.50 phone performance** (≥ 90 on phones; desktop passes). | Private users on phones wait longer on the first screen. | Do P1.50 right after approval, before Phase 2 work starts. |
-| D5 | **Release.** `v0.1.0` has never been published (R3 of Phase 0). | The release pipeline is unproven. | After approval, publish `v0.1.0` with `make release` (needs your explicit yes and a choice: GHCR image public or private). |
+| D5 | **Release.** `v0.1.0` has never been published (R3 of Phase 0). | The release pipeline is unproven. | After approval, the owner runs `make release-prepare VERSION=0.1.0`, merges its pull request, then runs `make release`; and decides whether the GHCR image is public or private. |
 
 ### Risks
 
@@ -155,13 +160,13 @@ a limit named in the evidence.
 | R11 | Vehicle catalogue: only the containers have figures; trucks, vans and rental categories need user values. The vehicle form lets "Load when empty" stay empty, and then the engine places nothing | Slow first use; a confusing empty plan | Fill the catalogue from manufacturer sheets; require or derive the load when empty in the form (small step) |
 | R12 | No CSP and security headers on a production server yet; the audit chain is not anchored outside the database; no MFA or SSO | Not ready for an internet-facing deployment | Phase 2 P2.03 (SSO) and P2.09 (security hardening) |
 | R13 | Performance on a real tablet was not measured (emulated 31–37 fps with 500 units); the 3D bundle is about 400 kB gzip | Dock mode may stutter on old tablets | Measure on the pilot's tablet; reduce detail there if needed |
-| R14 | The PDF prints only Latin-1 text (Polish, Czech and Asian names print as "?") | Wrong documents in those markets | Embed a Unicode font before those markets |
+| R14 | The PDF uses the cp1252 encoding: letters such as ł, ą, č and ř, and Asian scripts, print as "?" | Wrong documents in those markets | Embed a Unicode font before those markets |
 | R15 | Load lists are company-wide, not per site; dock prefixes are not checked against axle limits during loading (shown as information) | Larger companies may want separation | Phase 2 field operations (P2.07) |
 | R16 | Material for MkDocs reaches end of support on 2027-05-05 (R5 of Phase 0) | Documentation tool unmaintained | Migrate to Zensical with an ADR in the first half of 2027 |
 
 ## Next phase
 
-Phase 2 (integration and scale, 10 steps) starts with:
+Phase 2 (Integrations and AI, 10 steps) starts with:
 
 1. the performance step of **D1** (to add), then **P2.01** Public API and webhooks;
 2. **P2.03** Single sign-on and **P2.09** Security hardening and GDPR documentation, before any

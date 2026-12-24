@@ -9,12 +9,13 @@ Three cases, each built from a fixed recipe so that every run measures the same 
   and the validator's re-check of the new plan, timed together as the user waits for both.
 
 Every plan is re-checked by the validator, and its fill rate and unit counts are reported next
-to the time, so that a faster but worse engine shows. The job is informative in CI for now
-(non-blocking); ``--strict`` makes a missed target fail, for the end of Phase 1.
+to the time, so that a faster but worse engine shows. A validator error always fails.
+``--require OP-03`` (repeatable) makes a missed target of that requirement fail, and
+``--strict`` every missed target. CI requires OP-03 since the Phase 1 gate (ADR-0048).
 
 Usage::
 
-    uv run python tools/bench/benchmark.py [--json out.json] [--strict] [--only NAME]
+    uv run python tools/bench/benchmark.py [--json FILE] [--strict] [--require REQ] [--only NAME]
 """
 
 from __future__ import annotations
@@ -161,7 +162,7 @@ def report(results: Sequence[dict[str, Any]]) -> str:
 
 
 def main(argv: Sequence[str] | None = None, cases: Sequence[Case] = CASES) -> int:
-    """Run the benchmarks; return 1 on a validator error, or on a missed target with --strict.
+    """Run the benchmarks; return 1 on a validator error, or on a missed target that is required.
 
     Each row is printed, added to the CI job summary and saved as soon as its case is done, so
     that a job stopped by its timeout keeps the results of the cases before.
@@ -169,6 +170,8 @@ def main(argv: Sequence[str] | None = None, cases: Sequence[Case] = CASES) -> in
     parser = argparse.ArgumentParser(description="Engine benchmarks (OP-01, OP-02, OP-03).")
     parser.add_argument("--json", type=Path, help="also write the results to this file")
     parser.add_argument("--strict", action="store_true", help="fail when a target is missed")
+    parser.add_argument("--require", action="append", default=[], metavar="REQ",
+                        help="fail when a case of this requirement misses its target")  # fmt: skip
     parser.add_argument("--only", choices=[c.name for c in cases], action="append",
                         help="run only this case (repeatable)")  # fmt: skip
     args = parser.parse_args(argv)
@@ -191,7 +194,10 @@ def main(argv: Sequence[str] | None = None, cases: Sequence[Case] = CASES) -> in
             args.json.write_bytes((json.dumps(results, indent=2) + "\n").encode("utf-8"))
     if any(r["validator_errors"] for r in results):
         return 1
-    return 1 if args.strict and not all(r["met"] for r in results) else 0
+    missed = [r for r in results if not r["met"]]
+    if args.strict and missed:
+        return 1
+    return 1 if any(r["requirement"] in args.require for r in missed) else 0
 
 
 if __name__ == "__main__":

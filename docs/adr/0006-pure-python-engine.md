@@ -77,6 +77,13 @@ validator's re-check, about 2.5 s for 300 units (OP-03 met on the development ma
 ADR-0030). A full computation of 300 units still takes several minutes (OP-01, OP-02 missed):
 the follow-up decision remains due before the Phase 1 gate.
 
+**Phase 1 gate (2026-12-24, CI runner, `main` at `54bb770`):** 300 units 58.2 s, 1000 units
+636 s, minor change 0.5 s, zero validator errors. OP-03 is met; OP-01 and OP-02 are missed by a
+factor of about 6 and 11. The follow-up decision is
+[ADR-0048](0048-benchmark-gate-after-phase-1.md): the benchmark blocks on validator errors and on
+OP-03, and a Phase 2 performance step follows the path above. It replaces the plan to make the
+whole job blocking at the gate.
+
 ## More Information
 
 Specification §6.3 (algorithms), §6.4 (OP-01 to OP-03) and §10.1 (technology recommendations).
