@@ -341,6 +341,22 @@ def test_every_plan_passes_the_validator_without_errors(
     assert len(plan.placements) + len(plan.unplaced) == len(plan.units())
 
 
+# The Phase 1 gate (P1.49) asks for zero validator errors on 1 000 random instances. The same
+# 1 000 instances every run (derandomize), so that the gate is reproducible; about 30 s.
+@pytest.mark.req("QL-02")
+@pytest.mark.req("OP-07")
+@settings(max_examples=1000, deadline=None, derandomize=True, database=None,
+          suppress_health_check=list(HealthCheck))  # fmt: skip
+@given(instance=instances(), seed=st.integers(0, 2**31))
+def test_a_thousand_random_instances_pass_the_validator_without_errors(
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
+) -> None:
+    lines, vehicle, stops, tractor = instance
+    plan = build(lines, vehicle, stops, seed, tractor)
+    assert errors(plan) == []
+    assert len(plan.placements) + len(plan.unplaced) == len(plan.units())
+
+
 @pytest.mark.req("CA-06")
 @pytest.mark.req("OP-06")
 @settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])

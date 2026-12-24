@@ -160,6 +160,7 @@ nav:
       - Usability test script: user-guide/usability-test.md
   - Reports:
       - reports/phase-0-gate.md
+      - reports/phase-1-gate.md
       - reports/3d-scene-benchmark.md
   - Reference:
       - requirements.md
