@@ -1,13 +1,141 @@
 # Benutzerhandbuch
 
-!!! info "Verfügbar mit Phase 1"
-    Die Anwendung wird gerade entwickelt. Dieses Handbuch beschreibt dann Schritt für Schritt,
-    wie Sie eine Ladeliste erfassen, ein Fahrzeug wählen, den Plan lesen und der
-    3D-Beladeanleitung folgen.
+TLO berechnet Ladepläne für Lkw, Transporter und Container und zeigt Schritt für Schritt, wie sie
+beladen werden. Dieses Handbuch richtet sich an Disponenten, die Pläne erstellen, an Verlader an
+der Rampe und an Privatpersonen, die wissen möchten, welchen Transporter sie mieten sollen.
+
+!!! warning "Entscheidungshilfe, keine Zertifizierung"
+    TLO hilft Ihnen bei der Entscheidung, entscheidet aber nicht für Sie. Eine geschulte Person
+    muss jeden Plan und seine Ladungssicherung vor dem Beladen und vor der Abfahrt prüfen und
+    freigeben. TLO zertifiziert keine Ladungssicherung. Fahrer, Verlader und Absender bleiben für
+    eine sichere Ladung verantwortlich, jeder in seiner Rolle.
+
+Die Bilder zeigen die Bildschirme auf Englisch. Unter **Einstellungen** wechselt **Sprache**
+zwischen Deutsch, Englisch und Französisch, **Einheiten** zwischen metrisch und imperial und
+**Darstellung** zwischen hell, dunkel und **Wie das Gerät**. Auf kleinen Bildschirmen zeigt das Menü
+Kurznamen wie **Pläne** und **Listen**, in einem Plan nur Symbole.
+
+## Wer was darf
+
+| Sie möchten | Benötigte Rolle |
+| --- | --- |
+| Pläne lesen, den Schritten folgen, den Dock-Modus nutzen | Disposition, Verlader, Fahrer, Rampenleitung, QHSE oder Administration |
+| Fahrzeuge anlegen oder ändern | Stammdatenverwaltung oder Administration |
+| Ladelisten erstellen | Disposition, Stammdatenverwaltung oder Administration |
+| Pläne berechnen | Disposition oder Administration |
+
+Schaltflächen, die Ihre Rolle nicht nutzen darf, werden nicht angezeigt. Fragen Sie Ihre
+Administration nach einer anderen Rolle.
+
+## Ihr erster Plan in zehn Minuten
+
+Sie brauchen die Firmennummer, Ihren Benutzernamen und Ihr Passwort von Ihrer Administration,
+Maße und Gewichte dessen, was mit muss, und die Fahrzeugpapiere.
+
+### 1. Anmelden
+
+Öffnen Sie TLO im Browser. Füllen Sie die Felder **Firmennummer**, **Benutzername** und
+**Passwort** aus und wählen Sie **Anmelden**. Das Gerät merkt sich die Firmennummer.
+
+![Die Anmeldeseite](img/sign-in.png)
+
+### 2. Ein Fahrzeug anlegen
+
+Überspringen Sie diesen Schritt, wenn Ihr Fuhrpark das Fahrzeug schon hat. Öffnen Sie
+**Fuhrpark** im Menü, dann **Neues Fahrzeug**. Wählen Sie unter **Modell wählen** das Modell,
+das Ihrem Fahrzeug am nächsten kommt, und dann **Dieses Modell verwenden**, oder wählen Sie
+**Eigenes Fahrzeug erfassen**.
+
+Katalogwerte sind nur ein Ausgangspunkt. Jeder Wert zeigt seine Quelle: **Geprüft**,
+**Ungeprüft**, **Abgeleitet**, **Ihr Wert** oder **Fehlt**. Vergleichen Sie sie mit den
+Fahrzeugpapieren, korrigieren Sie Abweichungen, haken Sie **Ich habe diese Werte mit den Papieren
+des Fahrzeugs verglichen** an, wenn es angezeigt wird, und wählen Sie **Speichern**. Nehmen Sie das Leergewicht aus den
+Papieren. Ein Fahrzeug mit geschätztem Leergewicht trägt den Hinweis **Leergewicht geschätzt**:
+Seine Achslasten beruhen dann auf einer Schätzung, und der Plan zeigt eine Warnung. Verlassen Sie
+sich nicht auf seine Achslasten, bevor Sie das Leergewicht aus den Papieren und die Lasten im
+Leerzustand aus einer Wägung eingegeben haben. Das Leergewicht eines kopierten Modells gilt als
+geschätzt: Öffnen Sie das Fahrzeug nach dem Speichern erneut, stellen Sie
+**Leergewicht laut** auf **Fahrzeugpapiere** und geben Sie das Leergewicht aus seinen Papieren ein.
+
+Geben Sie unter **Achsen und Kupplung** für jede Achse den **Abstand von der Stirnwand** bis zur
+Achsmitte ein (negativ, wenn die Achse vor dem Laderaum liegt; bei einer Achsgruppe bis zur Mitte
+der Gruppe), die **Zulässige Last** (Fahrzeugpapiere oder Typenschild) und die
+**Last im Leerzustand**. Haken Sie **Gelenkt** für die Lenkachse und **Angetrieben** für die
+Antriebsachse an: bei den meisten Lkw und Transportern die Vorder- und die Hinterachse.
+
+Die Papiere nennen die Last im Leerzustand je Achse nicht. Nehmen Sie sie aus dem Wiegeschein des
+Aufbauherstellers oder wiegen Sie das Fahrzeug achsweise im fahrbereiten Zustand (voller Tank,
+Fahrer, Ladebordwand und Ausrüstung an Bord, wie beim Leergewicht in den Papieren). Schätzen Sie sie
+nie. TLO braucht die Last im Leerzustand mindestens einer Achse, um die Achslasten zu prüfen: Ohne
+sie plant TLO nichts ein und meldet fehlende Daten. Ist eine Achse bekannt, gibt TLO der anderen den
+Rest des Leergewichts; dieser Wert ist also nur so gut wie das Leergewicht.
+
+![Ein Modell aus dem Katalog wählen](img/catalogue.png)
+
+### 3. Eine Ladeliste erstellen
+
+Öffnen Sie **Ladelisten**, dann **Neue Ladeliste**, und füllen Sie das Feld **Name der Liste**
+aus.
+Fügen Sie hinzu, was mit muss:
+
+- **Gegenstand hinzufügen**: Bezeichnung, Maße und Gewicht eines Stücks mit Verpackung und die
+  Stückzahl;
+- **Typische Gegenstände**: Alltagsdinge mit typischen Maßen und Gewichten. Das sind
+  Schätzwerte: Messen Sie Ihre eigenen Sachen, wenn Sie können;
+- **Unsere Artikel**: die Artikel, die Ihre Firma gespeichert hat;
+- **Datei importieren**: eine CSV- oder Excel-Datei.
+
+Für eine Tour mit mehreren Stopps wählen Sie **Stopp hinzufügen** und benennen jeden Stopp. Der
+erste Stopp wird zuerst entladen und daher zuletzt beladen.
+
+**Daten prüfen** zeigt, was vor dem Speichern behoben werden muss (**Zu beheben**), was
+auffällig ist (**Bitte prüfen**) und was geschätzt ist (**Geschätzt**). Wählen Sie die
+Schaltfläche jedes Befunds, um ihn zu beheben, und dann **Speichern**.
+
+![Eine Ladeliste mit ihrer Datenprüfung](img/load-list.png)
+
+### 4. Den Plan berechnen
+
+Wählen Sie in der gespeicherten Liste **Plan berechnen**, oder öffnen Sie **Ladepläne** und
+wählen Sie **Neuer Ladeplan**. Wählen Sie die **Ladeliste** und das **Fahrzeug**, füllen Sie das Feld
+**Name des Plans** aus und wählen Sie unter **Wenn nicht alles passt**, was am meisten zählt
+(zum Beispiel **Möglichst viel Volumen laden**). Pflichtteile haben immer Vorrang: Der Plan lässt zuerst andere Teile weg. Wählen Sie dann
+**Plan berechnen**.
+
+Eine unabhängige Prüfung kontrolliert jeden Plan, bevor Sie ihn sehen. Eine große Ladung kann
+einige Minuten dauern. **Nicht mehr warten** beendet nur das Warten in Ihrem Browser: Der Server
+kann den Plan trotzdem fertigstellen; er erscheint dann unter **Ladepläne**. Sehen Sie dort nach,
+bevor Sie ihn erneut berechnen.
+
+![Das Formular für einen neuen Ladeplan](img/new-plan.png)
+
+### 5. Das Ergebnis lesen
+
+Der Plan öffnet sich. Das Abzeichen neben seinem Namen zeigt das Ergebnis der unabhängigen
+Prüfung:
+
+- **Regeln erfüllt**: Der Plan erfüllt jede Regel, die TLO prüft. Lesen Sie vor dem Beladen seine
+  Warnungen, etwa **Lücken sichern** und geschätzte Werte: Sie verlangen Maßnahmen oder begrenzen,
+  was die Prüfung beurteilen konnte. Eine geschulte Person muss den Plan trotzdem freigeben.
+- **Unvollständig**: Was geplant ist, erfüllt jede Regel, die TLO prüft, aber ein Pflichtteil
+  bleibt draußen. **Nicht eingeplant** in der Ladeliste sagt, was und warum. Eine geschulte Person
+  muss den Plan trotzdem freigeben; das fehlende Teil braucht ein anderes Fahrzeug oder eine
+  weitere Fahrt.
+- **Abgelehnt**: nicht so beladen. Die Prüfung hat einen Regelverstoß gefunden; **Befunde
+  anzeigen** nennt ihn. Korrigieren Sie die Daten und berechnen Sie den Plan erneut. Wurde der Plan
+  abgelehnt, weil sich die Regeln nach der Berechnung geändert haben, erstellt **Neu berechnen**
+  einen neuen Plan nach den aktuellen Regeln.
+- **Nicht geprüft**: Der Plan wurde nicht geprüft. Beladen Sie nicht danach.
+
+Die obere Leiste zeigt den genutzten Raum, die Ladung, die höchste Achslast und wie viele
+Einheiten eingeplant sind. Folgen Sie dann den Ladeschritten oder öffnen Sie an der Rampe den
+Dock-Modus.
+
+![Ein Plan, dessen Regeln erfüllt sind](img/plan.png)
 
 ## Den Ladeschritten folgen
 
-Drücken Sie in der 3D-Ansicht eines Plans **Abspielen** oder die Leertaste. Die Einheiten fahren dann
+Drücken Sie in der 3D-Ansicht eines Plans die Wiedergabetaste oder die Leertaste. Die Einheiten fahren dann
 nacheinander in der Ladereihenfolge ein. Mit den Pfeiltasten gehen Sie einen Schritt vor oder zurück,
 über die Zeitleiste springen Sie zu jedem Schritt. Der blasse Quader zeigt, wohin die nächste Einheit
 kommt.
@@ -30,6 +158,8 @@ Tasten, **Zurück** und **Weiter**, die auch mit Handschuhen gehen. Die Pfeiltas
 Nach der letzten Ware erinnert der Bildschirm daran, die Ladungssicherung zu prüfen, bevor die Türen
 schließen. **Zum Plan** oben und am Ende **Zurück zum Plan** führen zurück zum Plan. Der Bildschirm bleibt an, solange der Dock-Modus
 offen ist, wo der Browser es erlaubt.
+
+![Der Dock-Modus an der Rampe](img/dock.png)
 
 **Ohne Netz.** Ein geöffneter Plan bleibt mit allen Schritten auf dem Bildschirm, wenn das Netz
 wegfällt: Oben steht dann **Kein Netz**. Berechnen und Speichern warten, bis das Netz zurück ist.
@@ -55,17 +185,22 @@ Ende gibt es Prüfpunkte für vor der Abfahrt. Typische Maße sind Schätzungen:
 Teil wirklich passt. Dies sind Tipps, keine Garantie: Als Fahrerin oder Fahrer sind Sie für eine
 sichere Ladung verantwortlich.
 
+![Die Antwort für Mietfahrzeuge](img/rental.png)
+
 ## Achslasten, Schwerpunkt und Farben
 
 Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord und den Schwerpunkt
 der Ladung nach dem aktuellen Schritt. In der 3D-Ansicht markiert eine geviertelte Scheibe den
 Schwerpunkt, mit einer gestrichelten Linie bis zum Boden. Während des Beladens dienen diese Werte zur
 Information: Die Prüfung bewertet die volle Ladung und die Ladung nach jedem Stopp. Liegt eine Achse
-in einem Schritt über ihrer Grenze oder hebt ab, sagt der Detailbereich das: Bewegen Sie das
+in einem Schritt über ihrer Grenze, trägt sie zu wenig (die Lenkachse braucht einen Mindestanteil,
+um zu lenken und zu bremsen) oder hebt sie ab, sagt der Detailbereich das: Bewegen Sie das
 Fahrzeug in diesem Zustand nicht und lassen Sie die Ladereihenfolge prüfen. Bei einem
-Sattelauflieger gelten die Werte für den gekuppelten Zustand.
+Sattelauflieger gelten die Werte für den gekuppelten Zustand. Steht der Sattelauflieger auf seinen
+Stützen, prüft TLO ihn nicht: Halten Sie sich an die Regeln des Standorts (Auflieger-Stütze,
+Abstützung unter dem Bug).
 
-Unter **Anzeige → Farben** färben Sie die Waren nach Stopp, nach Warenart, nach Zerbrechlichkeit
+Unter **Anzeige** → **Farben** färben Sie die Waren nach Stopp, nach Warenart, nach Zerbrechlichkeit
 oder nach Last gegenüber Tragfähigkeit: wie viel jede Einheit bei voller Ladung trägt, gegenüber der
 Grenze, die die Prüfung anwendet (angegeben oder geschätzt). Eine Legende erklärt jede Farbe mit einem Symbol und einem Text.
 
@@ -120,13 +255,42 @@ Plan bleibt, wie er ist. Lehnt die Prüfung den Plan mit der Ware ab, wird nicht
 Bereich sagt es. Nur Planer können Ware
 hinzufügen. Einen neuen Artikel fügen Sie über die Ladeliste hinzu.
 
-## Was TLO für Sie tun wird
+## Geschätzte Werte und KI
 
-- **Disponenten:** einen sicheren und rechtskonformen Plan für ein Fahrzeug und eine Liste von
-  Sendungen berechnen, unter Berücksichtigung von Achslasten, Lieferreihenfolge und Gefahrgut.
-- **Verlader:** dem Plan an der Rampe Stück für Stück auf einem Tablet folgen.
-- **Privatpersonen:** herausfinden, in welchen Miettransporter Ihre Sachen passen.
+TLO zeigt immer, woher ein Wert stammt, damit Sie einen gemessenen Wert von einer Annahme
+unterscheiden können:
+
+- Maße und Gewichte unter **Typische Gegenstände** und der Mietfahrzeuge sind typische Werte. Ein
+  Gewicht, das niemand genau kennt, erscheint als Spanne mit **(geschätzt)**, und die Prüfung
+  nimmt für jede Regel das Gewicht der Spanne, das für diese Regel am ungünstigsten ist;
+- Katalogwerte tragen ihre Quelle, und Werte mit **Ungeprüft** müssen mit den Fahrzeugpapieren
+  verglichen werden;
+- ein Fahrzeug ohne bekanntes Leergewicht trägt den Hinweis **Leergewicht geschätzt**, und der
+  Plan zeigt eine Warnung: Seine Achslasten beruhen auf einer Schätzung;
+- fehlt ein Wert, nimmt die Prüfung den vorsichtigen Fall an: Solange zum Beispiel die
+  Zerbrechlichkeit unbekannt ist, wird nur begrenzt gestapelt.
+
+**KI ist standardmäßig ausgeschaltet.** Jeder Teil von TLO funktioniert nur mit Formularen, und die
+Web-App hat noch keine KI-Funktionen. Der Betreiber Ihrer TLO-Installation kann später einen
+KI-Assistenten oder die Vermessung von Gegenständen per Foto einschalten. Dann gilt:
+
+- Sie wissen immer, wann Sie mit einer KI sprechen;
+- die KI füllt nur Formulare mit Vorschlägen aus. Werte aus einer KI sind als KI-Schätzung
+  gekennzeichnet, und nichts wird verwendet, bevor Sie es geprüft und bestätigt haben;
+- die KI berechnet, ändert oder genehmigt nie einen Ladeplan. Jeder Plan wird vom Optimierer
+  berechnet und von der unabhängigen Prüfung kontrolliert, egal was eine KI vorgeschlagen hat.
+
+Ist die KI nicht verfügbar, funktionieren die Formulare wie gewohnt.
+
+## Personenbezogene Daten schützen
+
+Geben Sie nur ein, was zum Laden nötig ist. Schreiben Sie in **Bemerkungen** und in die Namen von
+Listen, Stopps und Plänen keine Namen von Personen und keine Privatadressen: Ein Ort oder eine
+Kundennummer genügt. TLO erfasst keine Leistungsdaten einzelner Beschäftigter.
 
 !!! warning "Entscheidungshilfe"
     Ein Ladeplan muss vor der Abfahrt von einer geschulten Person geprüft werden. TLO zertifiziert
     keine Ladungssicherung.
+
+Siehe auch das [Skript für den Usability-Test](usability-test.md), mit dem geprüft wird, ob neue
+Nutzer mit diesem Handbuch zurechtkommen.

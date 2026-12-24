@@ -232,6 +232,21 @@ The free-space view (CF-04, CF-05, RP-01, RP-04) is tested like this:
 - `e2e/compute.spec.ts` computes a plan in a real browser in both themes with an axe audit of
   the form (acceptance of P1.51); `e2e/visual.spec.ts` keeps a snapshot of the form.
 
+### User guides (P1.48)
+
+- `tools/tests/test_user_guide.py` keeps the [user guides](user-guide/en.md) in step with the
+  screens: every button and field a guide names in bold must exist with that exact text in the
+  web app's translations of the same language (ER-02). It also checks the five steps of the quick
+  start and their pictures, the decision-support notice at the start and end of each guide and
+  the absence of safety claims such as "is safe" (AR-07), and the section on estimated values and
+  AI (IA-03).
+- The [usability test script](user-guide/usability-test.md) measures what a test cannot: whether
+  five new users make a first plan with the guide in under ten minutes (ER-02). Until those
+  sessions have been run and recorded, ER-02 is prepared, not met: the tests above only show that
+  the guide matches the screens.
+- The pictures in `docs/user-guide/img/` are copies of the visual snapshots. The test fails when a
+  snapshot changes and its copy does not: copy the new snapshot over the picture.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in
