@@ -1260,7 +1260,7 @@ steps:
       - A planner computes a plan from a stored list and vehicle and lands on it (end-to-end test)
       - An outdated plan can be computed again from its screen (test)
       - Roles without the right to plan see no such action; every failure has a clear message
-    requirement_ids: [CA-01, CA-04, CA-07, LI-06, ER-02]
+    requirement_ids: [CA-01, CA-04, CA-07, LI-06]
     depends_on: [P1.47]
     status: done
     completed_on: 2026-12-24
