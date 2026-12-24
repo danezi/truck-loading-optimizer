@@ -26,8 +26,52 @@
   "plans": {
     "title": "Ladepläne",
     "emptyTitle": "Noch kein Ladeplan",
-    "emptyBody": "Berechnete Ladepläne erscheinen hier.",
-    "total": "{{loaded}} von {{total}} eingeplant"
+    "emptyBody": "Berechnen Sie Ihren ersten Plan aus einer Ladeliste und einem Fahrzeug: Er erscheint hier.",
+    "total": "{{loaded}} von {{total}} eingeplant",
+    "add": "Neuer Ladeplan"
+  },
+  "newPlan": {
+    "title": "Neuer Ladeplan",
+    "readOnly": "Ihre Rolle darf keine Pläne berechnen. Fragen Sie die Disposition oder Ihre Administration.",
+    "what": "Ladung und Fahrzeug",
+    "list": "Ladeliste",
+    "listHint": "Nur gespeicherte Listen. Änderungen an einer Liste zählen, sobald sie gespeichert ist.",
+    "vehicle": "Fahrzeug",
+    "tareEstimated": "Das Leergewicht dieses Fahrzeugs ist geschätzt: Die Achslasten werden damit geprüft. Tragen Sie den echten Wert im Fuhrpark ein, damit die Prüfung verlässlich ist.",
+    "name": "Name des Plans",
+    "nameMissing": "Geben Sie dem Plan einen Namen.",
+    "nameTooLong": "Höchstens {{max}} Zeichen.",
+    "objective": "Wenn nicht alles passt",
+    "objectiveHint": "Pflichtteile kommen immer zuerst. Dies entscheidet, welche der anderen mitkommen.",
+    "objectives": {
+      "volume": "Möglichst viel Volumen laden",
+      "count": "Möglichst viele Stück laden",
+      "weight": "Möglichst viel Gewicht laden",
+      "value": "Möglichst hohen Wert laden",
+      "priority": "Den Prioritäten der Liste folgen"
+    },
+    "notice": "Eine unabhängige Prüfung kontrolliert den Plan, bevor Sie ihn sehen. Eine geschulte Person muss ihn vor dem Beladen trotzdem freigeben.",
+    "computing": "Plan wird berechnet und geprüft",
+    "wait": "Große Ladungen können einige Minuten dauern.",
+    "submit": "Plan berechnen",
+    "cancel": "Nicht mehr warten",
+    "noListsTitle": "Noch keine Ladeliste",
+    "noListsBody": "Ein Plan braucht eine gespeicherte Ladeliste: was mit muss, mit Maßen und Gewichten.",
+    "noVehiclesTitle": "Noch kein Fahrzeug",
+    "noVehiclesBody": "Ein Plan braucht ein Fahrzeug Ihres Fuhrparks: Übernehmen Sie ein Modell aus dem Katalog oder erfassen Sie Ihr eigenes.",
+    "noVehiclesAsk": "Ein Plan braucht ein Fahrzeug Ihres Fuhrparks. Bitten Sie die Person, die den Fuhrpark pflegt, eines anzulegen.",
+    "problem": {
+      "signedOut": "Nicht berechnet: Ihre Sitzung war abgelaufen. Jetzt erneut berechnen.",
+      "forbidden": "Nicht berechnet: Ihre Rolle darf keine Pläne berechnen",
+      "gone": "Nicht berechnet: Die Liste oder das Fahrzeug gibt es nicht mehr. Wählen Sie neu.",
+      "refused": "Nicht berechnet: Der Server kann diese Liste oder dieses Fahrzeug nicht verwenden. Prüfen Sie beide und versuchen Sie es erneut.",
+      "offline": "Nicht berechnet: keine Verbindung zum Server. Versuchen Sie es erneut.",
+      "failed": "Nicht berechnet: Der Server konnte nicht antworten. Versuchen Sie es erneut."
+    },
+    "listOptionOne": "{{name}} ({{units}} Stück)",
+    "listOptionMany": "{{name}} ({{units}} Stück)",
+    "stopped": "Warten beendet. Wenn der Server den Plan fertig berechnet, erscheint er in der Liste der Ladepläne: Sehen Sie dort nach, bevor Sie ihn erneut berechnen.",
+    "linkGone": "Die Liste oder das Fahrzeug aus dem Link ist nicht verfügbar. Prüfen Sie die Auswahl unten."
   },
   "api": {
     "checking": "Verbindung zum Server…",
@@ -87,7 +131,17 @@
     "parts": "Teile des Plans",
     "view": "Ansicht",
     "showFindings": "Befunde anzeigen",
-    "outdated": "Die Prüfung kommt nicht mehr zum gespeicherten Ergebnis dieses Plans. Den Plan neu berechnen."
+    "outdated": "Die Prüfung kommt nicht mehr zum gespeicherten Ergebnis dieses Plans. Den Plan neu berechnen.",
+    "computeAgain": "Neu berechnen",
+    "computingAgain": "Der Plan wird neu berechnet und geprüft",
+    "recomputeProblem": {
+      "signedOut": "Nicht neu berechnet: Ihre Sitzung war abgelaufen. Melden Sie sich an und versuchen Sie es erneut.",
+      "forbidden": "Nicht neu berechnet: Ihre Rolle darf für dieses Fahrzeug keine Pläne berechnen.",
+      "gone": "Nicht neu berechnet: Dieser Plan, seine Liste oder sein Fahrzeug existiert nicht mehr.",
+      "refused": "Nicht neu berechnet: Das Fahrzeug ist archiviert oder Liste bzw. Fahrzeug sind nicht mehr verwendbar. Berechnen Sie einen neuen Plan aus der Ladeliste.",
+      "offline": "Nicht neu berechnet: keine Verbindung zum Server. Versuchen Sie es erneut.",
+      "failed": "Nicht neu berechnet: Der Server konnte nicht antworten. Versuchen Sie es erneut."
+    }
   },
   "figures": {
     "space": "Laderaum genutzt",
@@ -636,7 +690,8 @@
     "mass": "Gewicht: {{mass}}",
     "massUpTo": "Gewicht: bis {{mass}}",
     "addedTo": "Positionen für Stopp {{stop}} hinzugefügt. Anzahl: {{lines}}.",
-    "toFix": "Vor dem Speichern zu beheben: {{findings}}"
+    "toFix": "Vor dem Speichern zu beheben: {{findings}}",
+    "computePlan": "Plan berechnen"
   },
   "line": {
     "new": "Neuer Gegenstand",

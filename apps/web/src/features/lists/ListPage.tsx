@@ -1,9 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { FileUp, LayoutList, Package, PackagePlus, Plus, Save, Trash2, Undo2 } from "lucide-react";
+import {
+  Calculator,
+  FileUp,
+  LayoutList,
+  Package,
+  PackagePlus,
+  Plus,
+  Save,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { answered, ApiProblem } from "../../api/problem";
 import { usePreferences, useServices, useSession } from "../../app/context";
@@ -17,7 +27,7 @@ import { EmptyState } from "../../components/ui/empty-state";
 import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { StopMark } from "../../components/ui/stop-mark";
-import { LIST_WRITERS, may } from "../../lib/permissions";
+import { LIST_WRITERS, may, PLAN_WRITERS } from "../../lib/permissions";
 import { formatMass } from "../../lib/units";
 import type { SendProblem } from "../../lib/useForm";
 import { goodsOf, type Goods, type MassEstimate } from "../articles/goods";
@@ -112,6 +122,7 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const editable = useSession((s) => may(s.account, LIST_WRITERS));
+  const mayPlan = useSession((s) => may(s.account, PLAN_WRITERS));
   // What the editor started from: a refetch in the background must not change it underneath.
   const [first] = useState(initial);
   const [draft, setDraft] = useState(first);
@@ -270,12 +281,23 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
         ),
       }}
       actions={
-        editable && (
-          <Button loading={saving} onClick={() => void save()}>
-            <Save aria-hidden="true" />
-            {t("form.save")}
-          </Button>
-        )
+        <>
+          {/* A plan is computed from the stored list, so only once every change is saved (P1.51). */}
+          {mayPlan && id !== null && draft === first && (
+            <Button asChild variant="secondary">
+              <Link to={`/plans/new?list=${encodeURIComponent(id)}`}>
+                <Calculator aria-hidden="true" />
+                {t("lists.computePlan")}
+              </Link>
+            </Button>
+          )}
+          {editable && (
+            <Button loading={saving} onClick={() => void save()}>
+              <Save aria-hidden="true" />
+              {t("form.save")}
+            </Button>
+          )}
+        </>
       }
     >
       {!editable && <Alert tone="info" title={t("form.readOnly")} />}

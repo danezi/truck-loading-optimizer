@@ -20,7 +20,7 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_LOGIN_RATE_PER_MIN`` | ``30`` | Login attempts per tenant and minute (429), 5 to 10000 |
 | ``TLO_PLAN_WORKERS`` | ``2`` | Plan computations run at once (background threads), 1 to 32 |
 | ``TLO_PLAN_MAX_PENDING`` | ``8`` | Computations queued or running before 503, 1 to 1000 |
-| ``TLO_PLAN_WAIT_S`` | ``20`` | Wait before answering 202 (s), below the timeout; see plan_wait |
+| ``TLO_PLAN_WAIT_S`` | ``10`` | Wait before answering 202 (s), below the timeout; see plan_wait |
 | ``TLO_PLAN_SEARCH_BUDGET_S`` | ``30`` | Time budget of the improvement search (s), 1 to 3600 |
 | ``TLO_AI_ENABLED`` | ``false`` | Offer the AI assistant and photo measurement (ADR-0031) |
 | ``TLO_AI_TIMEOUT_S`` | ``15`` | Longest wait for an AI answer (s), 1 to 60, below the timeout |
@@ -108,12 +108,14 @@ class Settings(BaseModel):
     def plan_wait(self) -> float:
         """How long a plan request waits before answering 202 (s).
 
-        ``plan_wait_s`` when set; else 20 s, or two thirds of the request timeout when that
-        is shorter, so that a request always answers before it times out.
+        ``plan_wait_s`` when set; else 10 s, or two thirds of the request timeout when that
+        is shorter, so that a request always answers before it times out. 10 s stays below the
+        web app's own request timeout (15 s, ``apps/web/src/api/client.ts``): a plan the server
+        stores is never lost to a client that has given up (P1.51).
         """
         if self.plan_wait_s is not None:
             return self.plan_wait_s
-        return min(20.0, self.request_timeout_s * 2 / 3)
+        return min(10.0, self.request_timeout_s * 2 / 3)
 
 
 def load_settings(environ: Mapping[str, str]) -> Settings:

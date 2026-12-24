@@ -26,8 +26,52 @@
   "plans": {
     "title": "Plans de chargement",
     "emptyTitle": "Aucun plan de chargement",
-    "emptyBody": "Les plans de chargement calculés apparaîtront ici.",
-    "total": "{{loaded}} unités sur {{total}} planifiées"
+    "emptyBody": "Calculez votre premier plan à partir d'une liste de chargement et d'un véhicule : il apparaîtra ici.",
+    "total": "{{loaded}} unités sur {{total}} planifiées",
+    "add": "Nouveau plan de chargement"
+  },
+  "newPlan": {
+    "title": "Nouveau plan de chargement",
+    "readOnly": "Votre rôle ne permet pas de calculer des plans. Demandez à un planificateur ou à votre administrateur.",
+    "what": "Chargement et véhicule",
+    "list": "Liste de chargement",
+    "listHint": "Listes enregistrées uniquement. Les modifications d'une liste comptent dès qu'elle est enregistrée.",
+    "vehicle": "Véhicule",
+    "tareEstimated": "Le poids à vide de ce véhicule est une estimation : les charges à l'essieu sont vérifiées avec elle. Saisissez la vraie valeur dans la flotte pour une vérification fiable.",
+    "name": "Nom du plan",
+    "nameMissing": "Donnez un nom au plan.",
+    "nameTooLong": "{{max}} caractères au plus.",
+    "objective": "Si tout ne rentre pas",
+    "objectiveHint": "Les articles obligatoires passent toujours en premier. Ce choix décide lesquels des autres sont chargés.",
+    "objectives": {
+      "volume": "Charger le plus de volume",
+      "count": "Charger le plus de pièces",
+      "weight": "Charger le plus de poids",
+      "value": "Charger la plus grande valeur",
+      "priority": "Suivre les priorités de la liste"
+    },
+    "notice": "Une vérification indépendante contrôle le plan avant que vous le voyiez. Une personne formée doit tout de même le valider avant le chargement.",
+    "computing": "Calcul et contrôle du plan",
+    "wait": "Les grands chargements peuvent prendre quelques minutes.",
+    "submit": "Calculer le plan",
+    "cancel": "Ne plus attendre",
+    "noListsTitle": "Pas encore de liste de chargement",
+    "noListsBody": "Un plan a besoin d'une liste de chargement enregistrée : ce qui doit partir, avec dimensions et poids.",
+    "noVehiclesTitle": "Pas encore de véhicule",
+    "noVehiclesBody": "Un plan a besoin d'un véhicule de votre flotte : reprenez un modèle du catalogue ou saisissez le vôtre.",
+    "noVehiclesAsk": "Un plan a besoin d'un véhicule de votre flotte. Demandez à la personne qui gère la flotte d'en ajouter un.",
+    "problem": {
+      "signedOut": "Non calculé : votre session avait expiré. Calculez à nouveau maintenant.",
+      "forbidden": "Non calculé : votre rôle ne permet pas de calculer des plans",
+      "gone": "Non calculé : la liste ou le véhicule n'existe plus. Choisissez à nouveau.",
+      "refused": "Non calculé : le serveur ne peut pas utiliser cette liste ou ce véhicule. Vérifiez-les et réessayez.",
+      "offline": "Non calculé : pas de connexion au serveur. Réessayez.",
+      "failed": "Non calculé : le serveur n'a pas pu répondre. Réessayez."
+    },
+    "listOptionOne": "{{name}} ({{units}} unité)",
+    "listOptionMany": "{{name}} ({{units}} unités)",
+    "stopped": "Attente arrêtée. Si le serveur termine le plan, il apparaît dans la liste des plans de chargement : regardez-y avant de le recalculer.",
+    "linkGone": "La liste ou le véhicule du lien n'est pas disponible. Vérifiez le choix ci-dessous."
   },
   "api": {
     "checking": "Connexion au serveur…",
@@ -87,7 +131,17 @@
     "parts": "Parties du plan",
     "view": "Vue",
     "showFindings": "Voir les constats",
-    "outdated": "Le contrôle ne donne plus le résultat enregistré avec ce plan. Recalculer le plan."
+    "outdated": "Le contrôle ne donne plus le résultat enregistré avec ce plan. Recalculer le plan.",
+    "computeAgain": "Recalculer",
+    "computingAgain": "Le plan est recalculé et vérifié",
+    "recomputeProblem": {
+      "signedOut": "Plan non recalculé : votre session avait expiré. Connectez-vous et réessayez.",
+      "forbidden": "Plan non recalculé : votre rôle ne permet pas de calculer des plans pour ce véhicule.",
+      "gone": "Plan non recalculé : ce plan, sa liste ou son véhicule n'existe plus.",
+      "refused": "Plan non recalculé : le véhicule est archivé, ou sa liste ou son véhicule n'est plus utilisable. Calculez un nouveau plan depuis la liste de chargement.",
+      "offline": "Plan non recalculé : pas de connexion au serveur. Réessayez.",
+      "failed": "Plan non recalculé : le serveur n'a pas pu répondre. Réessayez."
+    }
   },
   "figures": {
     "space": "Espace utilisé",
@@ -636,7 +690,8 @@
     "mass": "poids : {{mass}}",
     "massUpTo": "poids : jusqu'à {{mass}}",
     "addedTo": "Lignes ajoutées pour l'arrêt {{stop}}. Nombre : {{lines}}.",
-    "toFix": "À corriger avant d'enregistrer : {{findings}}"
+    "toFix": "À corriger avant d'enregistrer : {{findings}}",
+    "computePlan": "Calculer un plan"
   },
   "line": {
     "new": "Nouvel objet",

@@ -52,6 +52,13 @@ export const ROUTES: RouteObject[] = [
                 element: <Layout />,
                 children: [
                   { index: true, element: <PlansPage /> },
+                  // A planner computes a new plan from a load list and a vehicle (P1.51).
+                  {
+                    path: "plans/new",
+                    lazy: async () => ({
+                      Component: (await import("../features/plan/NewPlanPage")).NewPlanPage,
+                    }),
+                  },
                   {
                     path: "rent",
                     lazy: async () => ({

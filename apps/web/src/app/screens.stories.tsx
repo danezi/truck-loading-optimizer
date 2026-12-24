@@ -127,6 +127,14 @@ export const SessionEnded: Story = {
 
 const data = dataServer();
 const none = (path: string) => dataServer({ [`GET ${path}`]: () => json([]) });
+// Computing a plan (P1.51): the form, the empty states and the role without the right.
+export const NewPlan: Story = { args: { path: "/plans/new", fetch: data } };
+export const NewPlanNoList: Story = {
+  args: { path: "/plans/new", fetch: none("/v1/load-lists") },
+};
+export const NewPlanReadOnly: Story = {
+  args: { path: "/plans/new", fetch: data, account: DOCK },
+};
 export const Fleet: Story = { args: { path: "/fleet", fetch: data } };
 export const FleetEmpty: Story = { args: { path: "/fleet", fetch: none("/v1/vehicles") } };
 export const Catalogue: Story = {

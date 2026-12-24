@@ -182,6 +182,14 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page).toHaveScreenshot(`plans-${theme}.png`);
     });
 
+    test("new plan form", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page);
+      await open(page, "/plans/new");
+      await expect(page.getByRole("button", { name: "Compute the plan" })).toBeVisible();
+      await expect(page).toHaveScreenshot(`new-plan-${theme}.png`, { fullPage: true });
+    });
+
     test("no connection", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);

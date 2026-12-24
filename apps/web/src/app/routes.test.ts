@@ -23,6 +23,7 @@ describe("routes", () => {
     const table = Object.fromEntries(paths(ROUTES));
     for (const path of [
       "plans/:planId",
+      "plans/new",
       "plans/:planId/dock",
       "rent/plans/:planId",
       "rent",

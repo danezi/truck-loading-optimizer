@@ -104,6 +104,13 @@ class FailingPlanner(Planner):
         raise RuntimeError("engine bug")
 
 
+class RefusingPlanner(Planner):
+    """An engine that refuses the data, as for a vehicle without axle data."""
+
+    def build(self, *args: Any, **kwargs: Any) -> LoadPlan:
+        raise ValueError("the vehicle has no axle data")
+
+
 # --- database fixtures -------------------------------------------------------------------------
 
 
@@ -438,7 +445,8 @@ def test_a_request_never_waits_longer_than_its_timeout_allows() -> None:
     assert load_settings({"TLO_PLAN_WORKERS": "4"}).plan_workers == 4
     # Unset, the wait follows a short timeout instead of refusing to start.
     assert load_settings({"TLO_REQUEST_TIMEOUT_S": "6"}).plan_wait == 4.0
-    assert load_settings({}).plan_wait == 20.0
+    # Below the web app's 15 s request timeout (P1.51).
+    assert load_settings({}).plan_wait == 10.0
 
 
 @pytest.mark.req("CA-06", "OP-07")
@@ -521,6 +529,17 @@ def test_a_failed_computation_is_reported_by_its_job(engines: tuple[Engine, Engi
     # Another account of the same tenant does not see the job.
     colleague = acme.user("planner-2", "planner")
     assert acme.client.get(f"/v1/plan-jobs/{job['id']}", headers=colleague).status_code == 404
+
+
+@pytest.mark.req("CA-01")
+def test_data_the_engine_refuses_give_a_conflict_not_a_server_error(
+    engines: tuple[Engine, Engine],
+) -> None:
+    acme = Tenant(engines, planner=RefusingPlanner())
+    planner = acme.user("planner-1", "planner")
+    refused = acme.compute(planner, acme.vehicle(), acme.load_list())
+    assert refused.status_code == 409
+    assert refused.json()["error"]["message"] == "the vehicle has no axle data"
 
 
 # --- the job pool (no database) ----------------------------------------------------------------

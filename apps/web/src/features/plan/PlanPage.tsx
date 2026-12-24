@@ -1,21 +1,25 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { PackageX, Tablet } from "lucide-react";
+
+import { ApiProblem } from "../../api/problem";
+import { PackageX, RefreshCw, Tablet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCommands, type Command } from "../../app/commands";
 import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
-import { usePreferences, useWorkspace } from "../../app/context";
+import { usePreferences, useSession, useWorkspace } from "../../app/context";
 import { useMediaQuery, WORKSPACE_QUERY } from "../../app/media";
 import { usePageTitle } from "../../app/usePageTitle";
 import { useShowPanel, Workspace } from "../../app/Workspace";
+import { SendProblemNote } from "../../components/form";
 import { Problem, StaleNote } from "../../components/problem";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Tabs } from "../../components/ui/tabs";
+import { may, PLAN_WRITERS } from "../../lib/permissions";
 import { formatSize } from "../../lib/units";
 import {
   isFiltered,
@@ -27,6 +31,7 @@ import {
   type ControlFilter,
   type Selection,
 } from "./control";
+import { useComputeAgain, type ComputeAgain } from "./compute";
 import { areaIsSmaller, useFreeSpaces, volumeOf, type Volume } from "./fill";
 import { FreeSpacePanel, sizeOf, type PlacePreview } from "./FreeSpacePanel";
 import { LoadList } from "./LoadList";
@@ -60,6 +65,9 @@ interface AddedState {
 
 // One workspace for every state: it keeps its place in the page, and with it the keyboard focus.
 function PlanScreen({ planId }: { planId: string }) {
+  // Planners compute the plan again after its load list changed (CA-07, LI-06).
+  const mayPlan = useSession((session) => may(session.account, PLAN_WRITERS));
+  const again = useComputeAgain(planId);
   const { t } = useTranslation();
   const { data: view, error, retry, retrying } = usePlan(planId);
   const name = view?.answer.plan.name ?? t("plan.title");
@@ -219,7 +227,22 @@ function PlanScreen({ planId }: { planId: string }) {
       figures={<PlanFigures figures={view.answer.figures} />}
       message={
         <>
-          {view.answer.status === "refused" && <RefusedAlert view={view} />}
+          {/* Always there, so that the start of a recomputation is read out (CA-07). */}
+          <p role="status" className="empty:hidden text-sm text-muted-foreground">
+            {again.pending ? t("plan.computingAgain") : ""}
+          </p>
+          {again.error !== null && (
+            <SendProblemNote
+              problem={{
+                error: again.error,
+                rest: again.error instanceof ApiProblem ? again.error.details : [],
+              }}
+              texts="plan.recomputeProblem"
+            />
+          )}
+          {view.answer.status === "refused" && (
+            <RefusedAlert view={view} again={mayPlan ? again : null} />
+          )}
           {addedFrom !== null && (
             <Alert
               tone="success"
@@ -390,29 +413,52 @@ function DockLink({ planId }: { planId: string }) {
   );
 }
 
-function RefusedAlert({ view }: { view: PlanView }) {
+// Compute an outdated plan again (CA-07, LI-06), also from the command palette.
+function ComputeAgainButton({ again }: { again: ComputeAgain }) {
+  const { t } = useTranslation();
+  const { run } = again;
+  const commands = useMemo<Command[]>(
+    () => [{ id: "plan.computeAgain", group: t("plan.title"), label: t("plan.computeAgain"), run }],
+    [t, run],
+  );
+  useCommands(commands);
+  return (
+    <Button variant="secondary" loading={again.pending} onClick={run}>
+      <RefreshCw aria-hidden="true" />
+      {t("plan.computeAgain")}
+    </Button>
+  );
+}
+
+// The refusal of a plan, with the way to its findings. An outdated plan also offers to compute it
+// again to those who may plan.
+function RefusedAlert({ view, again }: { view: PlanView; again: ComputeAgain | null }) {
   const { t } = useTranslation();
   const show = useShowPanel();
+  const outdated = isOutdated(view);
   return (
     <Alert
       tone="danger"
       title={t("plan.refusedTitle")}
       action={
-        <Button
-          variant="secondary"
-          onClick={() => {
-            // The heading must exist before it can take the focus.
-            flushSync(() => {
-              show("right");
-            });
-            document.getElementById(FINDINGS_ID)?.focus();
-          }}
-        >
-          {t("plan.showFindings")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {outdated && again !== null && <ComputeAgainButton again={again} />}
+          <Button
+            variant="secondary"
+            onClick={() => {
+              // The heading must exist before it can take the focus.
+              flushSync(() => {
+                show("right");
+              });
+              document.getElementById(FINDINGS_ID)?.focus();
+            }}
+          >
+            {t("plan.showFindings")}
+          </Button>
+        </div>
       }
     >
-      {isOutdated(view) ? t("plan.outdated") : null}
+      {outdated ? t("plan.outdated") : null}
     </Alert>
   );
 }

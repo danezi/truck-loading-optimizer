@@ -215,6 +215,23 @@ The free-space view (CF-04, CF-05, RP-01, RP-04) is tested like this:
 - `e2e/fill.spec.ts` adds one more piece at a checked place in a real browser (acceptance of
   P1.43); `e2e/visual.spec.ts` keeps a snapshot of the free-space view in both themes.
 
+### Computing a plan in the web app (P1.51)
+
+- `compute.test.ts` checks the request of a new plan (list, vehicle, objective, seed 0), the
+  wait for the job of a large plan, the request to compute a plan again, and the name the form
+  proposes.
+- `new-plan.test.tsx` computes a plan from the form and lands on it, takes the list from a load
+  list's screen (not while the list has unsaved changes), warns when a link names a list that is
+  not offered, names every failure with the server's details, says after "Stop waiting" that the
+  plan may still appear, shows the empty states, offers "Compute again" on an outdated plan only,
+  opens the new plan or names why it was not computed again (403, 409, 503), and shows no way to
+  compute to a role without the right.
+- `services/api/tests/test_plans.py` checks that data the engine refuses give 409 on a new plan
+  as on a recomputation, and that the server's default wait (10 s) stays below the web app's
+  15 s request timeout, so that a stored plan is never lost to a client that gave up.
+- `e2e/compute.spec.ts` computes a plan in a real browser in both themes with an axe audit of
+  the form (acceptance of P1.51); `e2e/visual.spec.ts` keeps a snapshot of the form.
+
 ## Visual snapshots
 
 `apps/web/e2e/visual.spec.ts` compares the main screens with the pictures in

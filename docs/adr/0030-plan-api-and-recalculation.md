@@ -59,7 +59,8 @@ bounded jobs; incremental recalculation in the engine".
 - **Jobs.** Computations run on a fixed pool of worker threads (`TLO_PLAN_WORKERS`, default 2)
   with at most `TLO_PLAN_MAX_PENDING` (default 8) queued or running, and a quarter of them (at
   least one) per tenant; beyond, 503 with `Retry-After`. Database reads and parsing run off the
-  event loop. A request waits up to `TLO_PLAN_WAIT_S` (default 20 s); a result answered in time
+  event loop. A request waits up to `TLO_PLAN_WAIT_S` (default 10 s since P1.51, below the web app's
+  15 s request timeout; 20 s before); a result answered in time
   is forgotten at once. A longer computation answers 202 with a job, polled at
   `GET /v1/plan-jobs/{id}`, visible to the account that started it only, kept 15 minutes after
   it ends and at most 64 of them (oldest first). Queued jobs are dropped at shutdown. The improvement search has a time budget
