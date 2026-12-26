@@ -147,6 +147,7 @@ nav:
       - adr/0049-phone-gate-and-signed-in-measure.md
       - adr/0050-engine-speed-load-path-graph.md
       - adr/0051-api-keys-for-machine-clients.md
+      - adr/0052-public-api-v1-contract.md
   - Design:
       - design/index.md
   - Development:

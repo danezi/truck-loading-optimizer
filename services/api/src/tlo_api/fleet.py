@@ -48,6 +48,7 @@ from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.db.repository import NotFoundError, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, FieldError
+from tlo_api.paging import Cursor, Limit, Offset, page, start
 
 __all__ = ["READ_ROLES", "WRITE_ROLES", "router"]
 
@@ -64,8 +65,11 @@ Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.FLEET_RE
 Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.FLEET_WRITE))]
 ArticleReader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.ARTICLES_READ))]
 ArticleWriter = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.ARTICLES_WRITE))]
-Limit = Annotated[int, Query(ge=1, le=500)]
-Offset = Annotated[int, Query(ge=0, le=1_000_000)]
+# Routes that create or change records answer a repeated Idempotency-Key once (ADR-0052).
+Creator = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.FLEET_WRITE,
+                                                idempotent=True))]  # fmt: skip
+ArticleCreator = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.ARTICLES_WRITE,
+                                                       idempotent=True))]  # fmt: skip
 Archived = Annotated[bool, Query()]
 
 
@@ -191,26 +195,39 @@ def catalogue(_: Reader) -> list[CatalogEntry]:
 
 
 @router.get("/sites", tags=["fleet"], summary="List the sites")
-def sites(request: Request, principal: Reader, limit: Limit = 100,
-          offset: Offset = 0) -> list[SiteOut]:  # fmt: skip
-    """The sites the reader's roles cover, to say where a vehicle belongs (FL-01)."""
+def sites(request: Request, response: Response, principal: Reader, limit: Limit = 100,
+          cursor: Cursor = None, offset: Offset = None) -> list[SiteOut]:  # fmt: skip
+    """The sites the reader's roles cover, to say where a vehicle belongs (FL-01).
+
+    Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
-        found = repo.sites(_sites(principal, READ_ROLES), limit=limit, offset=offset)
-    return [SiteOut(id=i, name=n) for i, n in found]
+        found = repo.sites(_sites(principal, READ_ROLES), limit=limit + 1, offset=skip,
+                           after=after)  # fmt: skip
+    shown = page(request, response, found, limit, lambda s: (s[1], s[0]), offset=offset)
+    return [SiteOut(id=i, name=n) for i, n in shown]
 
 
 # --- vehicles ----------------------------------------------------------------------------------
 
 
 @router.get("/vehicles", tags=["fleet"], summary="List the vehicles")
-def vehicles(request: Request, principal: Reader, include_archived: Archived = False,
-             limit: Limit = 100, offset: Offset = 0) -> list[VehicleOut]:  # fmt: skip
-    """The vehicles of the reader's sites; archived ones only on request (FL-01)."""
+def vehicles(request: Request, response: Response, principal: Reader,
+             include_archived: Archived = False, limit: Limit = 100, cursor: Cursor = None,
+             offset: Offset = None) -> list[VehicleOut]:  # fmt: skip
+    """The vehicles of the reader's sites; archived ones only on request (FL-01).
+
+    Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
         records = repo.vehicle_records(include_archived=include_archived,
-                                       sites=_sites(principal, READ_ROLES), limit=limit,
-                                       offset=offset)  # fmt: skip
-    return [_out(r) for r in records]
+                                       sites=_sites(principal, READ_ROLES), limit=limit + 1,
+                                       offset=skip, after=after)  # fmt: skip
+    shown = page(request, response, records, limit, lambda r: (r.sort_name, r.id),
+                 offset=offset)  # fmt: skip
+    return [_out(r) for r in shown]
 
 
 def _check_new(repo: Repository, vehicle: Vehicle, site_id: uuid.UUID | None) -> None:
@@ -222,7 +239,7 @@ def _check_new(repo: Repository, vehicle: Vehicle, site_id: uuid.UUID | None) ->
 
 
 @router.post("/vehicles", tags=["fleet"], summary="Create a vehicle", status_code=201)
-def create_vehicle(body: VehicleIn, request: Request, principal: Writer) -> Created:
+def create_vehicle(body: VehicleIn, request: Request, principal: Creator) -> Created:
     """Store a vehicle validated by the domain model (FL-01, audited)."""
     if not _may(principal, WRITE_ROLES, body.site_id):
         raise _forbidden()
@@ -244,7 +261,7 @@ def _copy_errors(error: ValidationError) -> list[FieldError]:
 
 @router.post("/vehicles/from-catalogue", tags=["fleet"], status_code=201,
              summary="Create a vehicle from a catalogue model")  # fmt: skip
-def copy_vehicle(body: CatalogueCopy, request: Request, principal: Writer) -> Created:
+def copy_vehicle(body: CatalogueCopy, request: Request, principal: Creator) -> Created:
     """Copy a catalogue model, apply the user's values and store the vehicle (FL-08).
 
     A missing value, or an unverified one not accepted, is a 422 naming each field; a completed
@@ -315,7 +332,7 @@ def replace_vehicle(vehicle_id: uuid.UUID, body: VehicleIn, request: Request,
 
 @router.post("/vehicles/{vehicle_id}/archive", tags=["fleet"], summary="Archive a vehicle",
              status_code=204)  # fmt: skip
-def archive_vehicle(vehicle_id: uuid.UUID, request: Request, principal: Writer) -> Response:
+def archive_vehicle(vehicle_id: uuid.UUID, request: Request, principal: Creator) -> Response:
     """Hide a vehicle from planning; it stays for the plans that used it (FL-01)."""
     with _repository(request, principal) as repo:
         record = _readable_vehicle(repo, principal, vehicle_id)
@@ -329,17 +346,24 @@ def archive_vehicle(vehicle_id: uuid.UUID, request: Request, principal: Writer) 
 
 
 @router.get("/articles", tags=["articles"], summary="List the articles")
-def articles(request: Request, principal: ArticleReader, include_archived: Archived = False,
-             limit: Limit = 100, offset: Offset = 0) -> list[ArticleOut]:  # fmt: skip
-    """The tenant's articles; archived ones only on request (MA-01)."""
+def articles(request: Request, response: Response, principal: ArticleReader,
+             include_archived: Archived = False, limit: Limit = 100, cursor: Cursor = None,
+             offset: Offset = None) -> list[ArticleOut]:  # fmt: skip
+    """The tenant's articles; archived ones only on request (MA-01).
+
+    Paged by reference with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
-        records = repo.article_records(include_archived=include_archived, limit=limit,
-                                       offset=offset)  # fmt: skip
-    return [ArticleOut(id=r.id, archived=r.archived, article=r.article) for r in records]
+        records = repo.article_records(include_archived=include_archived, limit=limit + 1,
+                                       offset=skip, after=after)  # fmt: skip
+    shown = page(request, response, records, limit, lambda r: (r.sort_name, r.id),
+                 offset=offset)  # fmt: skip
+    return [ArticleOut(id=r.id, archived=r.archived, article=r.article) for r in shown]
 
 
 @router.post("/articles", tags=["articles"], summary="Create an article", status_code=201)
-def create_article(article: Article, request: Request, principal: ArticleWriter) -> Created:
+def create_article(article: Article, request: Request, principal: ArticleCreator) -> Created:
     """Store an article validated by the domain model (MA-01, MA-03, MA-07; audited)."""
     if not _may(principal, WRITE_ROLES, None):
         raise _forbidden()
@@ -375,7 +399,8 @@ def replace_article(article_id: uuid.UUID, article: Article, request: Request,
 
 @router.post("/articles/{article_id}/archive", tags=["articles"], summary="Archive an article",
              status_code=204)  # fmt: skip
-def archive_article(article_id: uuid.UUID, request: Request, principal: ArticleWriter) -> Response:
+def archive_article(article_id: uuid.UUID, request: Request,
+                    principal: ArticleCreator) -> Response:  # fmt: skip
     """Hide an article from planning; it stays for the lists and plans that used it."""
     if not _may(principal, WRITE_ROLES, None):
         raise _forbidden()

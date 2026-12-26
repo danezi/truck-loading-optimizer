@@ -18,6 +18,7 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_LOGIN_LOCK_S`` | ``900`` | Lock after too many wrong passwords (s), 60 to 86400 |
 | ``TLO_MAX_CONCURRENT_LOGINS`` | ``4`` | Logins checked at once (503 beyond), 1 to 64 |
 | ``TLO_LOGIN_RATE_PER_MIN`` | ``30`` | Login attempts per tenant and minute (429), 5 to 10000 |
+| ``TLO_API_KEY_RATE_PER_MIN`` | ``600`` | Requests per API key and minute (429), 1 to 100000 |
 | ``TLO_PLAN_WORKERS`` | ``2`` | Plan computations run at once (background threads), 1 to 32 |
 | ``TLO_PLAN_MAX_PENDING`` | ``8`` | Computations queued or running before 503, 1 to 1000 |
 | ``TLO_PLAN_WAIT_S`` | ``10`` | Wait before answering 202 (s), below the timeout; see plan_wait |
@@ -77,6 +78,7 @@ class Settings(BaseModel):
     login_lock_s: Annotated[int, Field(ge=60, le=86_400)] = 900
     max_concurrent_logins: Annotated[int, Field(ge=1, le=64)] = 4
     login_rate_per_min: Annotated[int, Field(ge=5, le=10_000)] = 30
+    api_key_rate_per_min: Annotated[int, Field(ge=1, le=100_000)] = 600
     plan_workers: Annotated[int, Field(ge=1, le=32)] = 2
     plan_max_pending: Annotated[int, Field(ge=1, le=1000)] = 8
     plan_wait_s: Annotated[float, Field(ge=0, le=300)] | None = None

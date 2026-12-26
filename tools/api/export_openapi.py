@@ -34,10 +34,16 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 `http://127.0.0.1:8000/docs`). The machine-readable schema is
 [`api/openapi.json`](api/openapi.json) (OpenAPI {openapi}, API version {version}).
 
+## Contract
+
+{description}
 ## Endpoints
 
-| Method | Path | Summary |
-| --- | --- | --- |
+The last column names the scope an API key needs; an empty cell means the route is for
+signed-in people only.
+
+| Method | Path | Summary | API key scope |
+| --- | --- | --- | --- |
 """
 
 _FOOTER: Final = """
@@ -60,16 +66,19 @@ per problem in `details` with the field `path`:
 
 | Status | Code | When |
 | --- | --- | --- |
-| 400 | `bad_request` | Invalid `Content-Length` header |
+| 400 | `bad_request` | Invalid `Content-Length` or `Idempotency-Key` header |
 | 401 | `unauthorized` | No bearer token, or an invalid or expired one; failed sign-in |
 | 403 | `forbidden` | The signed-in role does not allow this |
 | 404 | `not_found` | Unknown path, or a record that does not exist for this account |
 | 405 | `method_not_allowed` | Known path, other method |
 | 409 | `conflict` | The record exists already (e.g. a taken login) |
+| 409 | `idempotency_key_in_use` | The first request with this key still runs; `Retry-After` |
+| 409 | `idempotency_result_unavailable` | First answer too large to keep; read it with a GET |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |
 | 415 | `unsupported_media_type` | An import body that is neither CSV nor `.xlsx` |
-| 422 | `validation_error` | Body, path or query does not match the model |
-| 429 | `too_many_requests` | Too many sign-in attempts for the tenant; see `Retry-After` |
+| 422 | `validation_error` | Body, path or query does not match the model; invalid `cursor` |
+| 422 | `idempotency_key_reused` | The idempotency key was used with another request |
+| 429 | `too_many_requests` | Too many sign-ins (tenant) or requests (API key); `Retry-After` |
 | 500 | `internal_error` | Unexpected failure (details are logged, never returned) |
 | 503 | `service_unavailable` | More than `TLO_MAX_CONCURRENT_REQUESTS` at once; see `Retry-After` |
 | 504 | `timeout` | Request longer than `TLO_REQUEST_TIMEOUT_S` |
@@ -116,13 +125,16 @@ def schema_text(data: dict[str, Any]) -> str:
 def page(data: dict[str, Any]) -> str:
     """docs/api.md rendered from the schema."""
     info = data["info"]
-    lines = [_HEADER.format(openapi=data["openapi"], version=info["version"])]
+    lines = [_HEADER.format(openapi=data["openapi"], version=info["version"],
+                            description=info.get("description", ""))]  # fmt: skip
     for path in sorted(data["paths"]):
         operations = data["paths"][path]
         for method in _METHODS:
             if method in operations:
                 summary = operations[method].get("summary", "").replace("|", "\\|")
-                lines.append(f"| {method.upper()} | `{path}` | {summary} |\n")
+                scope = operations[method].get("x-tlo-api-key-scope")
+                cell = f"`{scope}`" if scope else ""
+                lines.append(f"| {method.upper()} | `{path}` | {summary} | {cell} |\n")
     lines.append(_FOOTER)
     return "".join(lines)
 

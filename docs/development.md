@@ -61,6 +61,7 @@ The API reads `TLO_*` environment variables at start-up and refuses unknown or i
 `TLO_REQUEST_TIMEOUT_S` (default 30), `TLO_MAX_BODY_BYTES` (default 5 MB) and
 `TLO_MAX_CONCURRENT_REQUESTS` (default 32), `TLO_DATABASE_URL` (a secret), `TLO_SESSION_TTL_S`
 (default 8 h), `TLO_LOGIN_MAX_FAILURES` (default 5) and `TLO_LOGIN_LOCK_S` (default 15 min);
+`TLO_API_KEY_RATE_PER_MIN` (default 600 requests per API key and minute, ADR-0052);
 for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
 `TLO_PLAN_WAIT_S` (default 10, below the web app's 15 s request timeout, or two thirds of a shorter request timeout; a set value must be
 below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S` (default 30); for AI `TLO_AI_ENABLED`
@@ -107,6 +108,21 @@ Machine clients use API keys (`/v1/api-keys`, ADR-0051). A new route is closed t
 its `Requires(...)` declares a `scope`; give it one only when machine clients need it, then
 update `SCOPE_MAP` in `services/api/tests/test_api_keys.py`, which pins the routes open to keys.
 Copying a module's `Reader` or `Writer` alias opens the route to keys of that resource.
+
+The public v1 contract (ADR-0052) adds four rules for new routes:
+
+- **Lists** take `limit`, `cursor` and the deprecated `offset` from `tlo_api.paging`, ask the
+  repository for `limit + 1` records after the cursor's `(name, id)`, and return
+  `page(...)`, which sets the `Link` and `Deprecation` headers.
+- **POST routes that create or change records** declare `Requires(..., idempotent=True)`
+  (the module's `Creator` alias) and are added to `IDEMPOTENT` in
+  `services/api/tests/test_public_contract.py`. Never for routes whose answers hold secrets
+  or whose bodies hold credentials; computations that store nothing stay without it.
+- **The web app** calls the API only through the typed client (`api.GET("/v1/...")`).
+  `tools/api/web_contract.py` (run by the tools tests) fails when it calls a route the
+  committed schema lacks, or one API keys cannot reach without a reason in `NOT_FOR_KEYS`.
+- **Changes inside v1 are additive only**; anything else needs `/v2` and a deprecation
+  (`deprecated=True` on the parameter or route, then the `Deprecation` header).
 
 Fleet and articles (`/v1/vehicles`, `/v1/articles`, `/v1/catalogue`): planners, dock
 managers, QHSE, data managers and administrators read; data managers and administrators write.

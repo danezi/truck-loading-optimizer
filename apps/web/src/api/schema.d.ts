@@ -116,6 +116,8 @@ export interface paths {
     /**
      * List the articles
      * @description The tenant's articles; archived ones only on request (MA-01).
+     *
+     *     Paged by reference with a cursor (``Link: rel="next"``, ADR-0052).
      */
     get: operations["articles_v1_articles_get"];
     put?: never;
@@ -308,7 +310,7 @@ export interface paths {
     };
     /**
      * List the load lists
-     * @description The tenant's load lists, paginated.
+     * @description The tenant's load lists, paged by name with a cursor (``Link: rel="next"``, ADR-0052).
      */
     get: operations["lists_v1_load_lists_get"];
     put?: never;
@@ -464,7 +466,9 @@ export interface paths {
     };
     /**
      * List the plans
-     * @description The plans of the vehicles of the caller's sites (and of every site), paginated.
+     * @description The plans of the vehicles of the caller's sites (and of every site).
+     *
+     *     Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
      */
     get: operations["plans_v1_plans_get"];
     put?: never;
@@ -688,6 +692,8 @@ export interface paths {
     /**
      * List the sites
      * @description The sites the reader's roles cover, to say where a vehicle belongs (FL-01).
+     *
+     *     Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
      */
     get: operations["sites_v1_sites_get"];
     put?: never;
@@ -731,6 +737,8 @@ export interface paths {
     /**
      * List the vehicles
      * @description The vehicles of the reader's sites; archived ones only on request (FL-01).
+     *
+     *     Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
      */
     get: operations["vehicles_v1_vehicles_get"];
     put?: never;
@@ -3696,7 +3704,10 @@ export interface components {
       | "other";
   };
   responses: never;
-  parameters: never;
+  parameters: {
+    /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+    IdempotencyKey: string;
+  };
   requestBodies: never;
   headers: never;
   pathItems: never;
@@ -3721,6 +3732,15 @@ export interface operations {
           "application/json": components["schemas"]["Health"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -3741,6 +3761,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -3775,7 +3804,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -3831,6 +3860,15 @@ export interface operations {
           "application/json": components["schemas"]["AiStatus"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -3851,6 +3889,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -3885,7 +3932,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -3944,6 +3991,15 @@ export interface operations {
           "application/json": components["schemas"]["KeyOut"][];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -3964,6 +4020,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -3998,7 +4063,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4058,6 +4123,15 @@ export interface operations {
           "application/json": components["schemas"]["KeyCreated"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -4078,6 +4152,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4112,7 +4195,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4168,6 +4251,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -4188,6 +4280,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4222,7 +4323,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4284,6 +4385,15 @@ export interface operations {
           "application/json": components["schemas"]["KeyCreated"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -4304,6 +4414,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4338,7 +4457,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4380,8 +4499,15 @@ export interface operations {
     parameters: {
       query?: {
         include_archived?: boolean;
+        /** @description Most records in the page. */
         limit?: number;
-        offset?: number;
+        /** @description Where the page starts: the cursor of the `Link: rel="next"` header of the previous page. */
+        cursor?: string | null;
+        /**
+         * @deprecated
+         * @description Records skipped first. Deprecated: use `cursor`.
+         */
+        offset?: number | null;
       };
       header?: never;
       path?: never;
@@ -4392,10 +4518,23 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Set when the request used the deprecated `offset` (RFC 9745). */
+          Deprecation?: string;
+          /** @description The next page, when there is one: `<url>; rel="next"` (RFC 8288). */
+          Link?: string;
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["ArticleOut"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -4418,6 +4557,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4452,7 +4600,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4493,7 +4641,10 @@ export interface operations {
   create_article_v1_articles_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4510,6 +4661,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Created"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -4532,6 +4692,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4566,7 +4735,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4624,6 +4793,15 @@ export interface operations {
           "application/json": components["schemas"]["ArticleOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -4644,6 +4822,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4678,7 +4865,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4738,6 +4925,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -4758,6 +4954,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4792,7 +4997,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4833,7 +5038,10 @@ export interface operations {
   archive_article_v1_articles__article_id__archive_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path: {
         article_id: string;
       };
@@ -4847,6 +5055,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
       };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
@@ -4868,6 +5085,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -4902,7 +5128,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -4962,6 +5188,15 @@ export interface operations {
           "application/json": components["schemas"]["AssistantOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -4982,6 +5217,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5016,7 +5260,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5074,6 +5318,15 @@ export interface operations {
           "application/json": components["schemas"]["LoginResponse"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5094,6 +5347,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5128,7 +5390,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5182,6 +5444,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5202,6 +5473,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5236,7 +5516,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5292,6 +5572,15 @@ export interface operations {
           "application/json": components["schemas"]["Me"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5312,6 +5601,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5346,7 +5644,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5402,6 +5700,15 @@ export interface operations {
           "application/json": components["schemas"]["CatalogEntry"][];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5422,6 +5729,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5456,7 +5772,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5512,6 +5828,15 @@ export interface operations {
           "application/json": components["schemas"]["Item"][];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5532,6 +5857,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5566,7 +5900,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5607,8 +5941,15 @@ export interface operations {
   lists_v1_load_lists_get: {
     parameters: {
       query?: {
+        /** @description Most records in the page. */
         limit?: number;
-        offset?: number;
+        /** @description Where the page starts: the cursor of the `Link: rel="next"` header of the previous page. */
+        cursor?: string | null;
+        /**
+         * @deprecated
+         * @description Records skipped first. Deprecated: use `cursor`.
+         */
+        offset?: number | null;
       };
       header?: never;
       path?: never;
@@ -5619,10 +5960,23 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Set when the request used the deprecated `offset` (RFC 9745). */
+          Deprecation?: string;
+          /** @description The next page, when there is one: `<url>; rel="next"` (RFC 8288). */
+          Link?: string;
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["ListSummary"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -5645,6 +5999,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5679,7 +6042,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5720,7 +6083,10 @@ export interface operations {
   create_list_v1_load_lists_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -5737,6 +6103,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Saved"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -5759,6 +6134,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5793,7 +6177,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5853,6 +6237,15 @@ export interface operations {
           "application/json": components["schemas"]["LoadListCheck"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5873,6 +6266,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5907,7 +6309,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5967,6 +6369,15 @@ export interface operations {
           "application/json": components["schemas"]["Completion"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -5987,6 +6398,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6021,7 +6441,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6079,6 +6499,15 @@ export interface operations {
           "application/json": components["schemas"]["Completion"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -6099,6 +6528,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6133,7 +6571,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6191,6 +6629,15 @@ export interface operations {
           "application/json": components["schemas"]["StoredList"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -6211,6 +6658,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6245,7 +6701,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6307,6 +6763,15 @@ export interface operations {
           "application/json": components["schemas"]["Saved"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -6327,6 +6792,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6361,7 +6835,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6417,6 +6891,15 @@ export interface operations {
         };
         content: {
           "text/csv": unknown;
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -6482,7 +6965,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6540,6 +7023,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -6560,6 +7052,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6594,7 +7095,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6635,8 +7136,15 @@ export interface operations {
   plans_v1_plans_get: {
     parameters: {
       query?: {
+        /** @description Most records in the page. */
         limit?: number;
-        offset?: number;
+        /** @description Where the page starts: the cursor of the `Link: rel="next"` header of the previous page. */
+        cursor?: string | null;
+        /**
+         * @deprecated
+         * @description Records skipped first. Deprecated: use `cursor`.
+         */
+        offset?: number | null;
       };
       header?: never;
       path?: never;
@@ -6647,10 +7155,23 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Set when the request used the deprecated `offset` (RFC 9745). */
+          Deprecation?: string;
+          /** @description The next page, when there is one: `<url>; rel="next"` (RFC 8288). */
+          Link?: string;
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["PlanSummaryOut"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -6673,6 +7194,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6707,7 +7237,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6748,7 +7278,10 @@ export interface operations {
   compute_v1_plans_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -6776,6 +7309,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -6796,6 +7338,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6830,7 +7381,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6897,6 +7448,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -6917,6 +7477,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6951,7 +7520,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7009,6 +7578,15 @@ export interface operations {
         };
         content: {
           "application/pdf": unknown;
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -7074,7 +7652,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7141,6 +7719,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -7204,7 +7791,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7245,7 +7832,10 @@ export interface operations {
   add_v1_plans__plan_id__items_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path: {
         plan_id: string;
       };
@@ -7273,6 +7863,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["JobOut"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -7338,7 +7937,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7409,6 +8008,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -7429,6 +8037,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -7463,7 +8080,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7504,7 +8121,10 @@ export interface operations {
   recompute_plan_v1_plans__plan_id__recompute_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path: {
         plan_id: string;
       };
@@ -7534,6 +8154,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -7554,6 +8183,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -7588,7 +8226,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7659,6 +8297,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -7679,6 +8326,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -7713,7 +8369,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7784,6 +8440,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -7804,6 +8469,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -7838,7 +8512,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7907,6 +8581,15 @@ export interface operations {
           "application/json": components["schemas"]["JobOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -7927,6 +8610,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -7961,7 +8653,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8002,8 +8694,15 @@ export interface operations {
   sites_v1_sites_get: {
     parameters: {
       query?: {
+        /** @description Most records in the page. */
         limit?: number;
-        offset?: number;
+        /** @description Where the page starts: the cursor of the `Link: rel="next"` header of the previous page. */
+        cursor?: string | null;
+        /**
+         * @deprecated
+         * @description Records skipped first. Deprecated: use `cursor`.
+         */
+        offset?: number | null;
       };
       header?: never;
       path?: never;
@@ -8014,10 +8713,23 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Set when the request used the deprecated `offset` (RFC 9745). */
+          Deprecation?: string;
+          /** @description The next page, when there is one: `<url>; rel="next"` (RFC 8288). */
+          Link?: string;
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["SiteOut"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -8040,6 +8752,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8074,7 +8795,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8134,6 +8855,15 @@ export interface operations {
           "application/json": components["schemas"]["Created"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -8154,6 +8884,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8188,7 +8927,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8230,8 +8969,15 @@ export interface operations {
     parameters: {
       query?: {
         include_archived?: boolean;
+        /** @description Most records in the page. */
         limit?: number;
-        offset?: number;
+        /** @description Where the page starts: the cursor of the `Link: rel="next"` header of the previous page. */
+        cursor?: string | null;
+        /**
+         * @deprecated
+         * @description Records skipped first. Deprecated: use `cursor`.
+         */
+        offset?: number | null;
       };
       header?: never;
       path?: never;
@@ -8242,10 +8988,23 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Set when the request used the deprecated `offset` (RFC 9745). */
+          Deprecation?: string;
+          /** @description The next page, when there is one: `<url>; rel="next"` (RFC 8288). */
+          Link?: string;
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["VehicleOut"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -8268,6 +9027,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8302,7 +9070,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8343,7 +9111,10 @@ export interface operations {
   create_vehicle_v1_vehicles_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8360,6 +9131,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Created"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -8382,6 +9162,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8416,7 +9205,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8457,7 +9246,10 @@ export interface operations {
   copy_vehicle_v1_vehicles_from_catalogue_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8474,6 +9266,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Created"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Not signed in, or the session is invalid or has expired */
@@ -8496,6 +9297,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8530,7 +9340,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8588,6 +9398,15 @@ export interface operations {
           "application/json": components["schemas"]["VehicleOut"];
         };
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -8608,6 +9427,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8642,7 +9470,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8702,6 +9530,15 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
         headers: {
@@ -8722,6 +9559,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8756,7 +9602,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8797,7 +9643,10 @@ export interface operations {
   archive_vehicle_v1_vehicles__vehicle_id__archive_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
       path: {
         vehicle_id: string;
       };
@@ -8811,6 +9660,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
       };
       /** @description Not signed in, or the session is invalid or has expired */
       401: {
@@ -8832,6 +9690,15 @@ export interface operations {
       };
       /** @description No such record for this account */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -8866,7 +9733,7 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
-      /** @description Too many attempts; retry after the Retry-After delay */
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
       429: {
         headers: {
           [name: string]: unknown;

@@ -13,7 +13,20 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Final, TypeVar
 
-from sqlalchemy import Integer, Select, column, delete, func, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Integer,
+    Select,
+    Uuid,
+    column,
+    delete,
+    func,
+    literal,
+    or_,
+    select,
+    tuple_,
+    update,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from tlo_domain.article import Article
@@ -29,6 +42,15 @@ from tlo_api.db.models import (
     SiteRow,
     VehicleRow,
 )
+
+#: A sort key of a listing: a name (or reference), then the identifier (cursor pagination).
+SortKey = tuple[str, uuid.UUID]
+
+
+def _after(name: Any, record_id: Any, after: SortKey) -> ColumnElement[bool]:
+    """``(name, id) > after``: a row-value comparison, in the same order as ``ORDER BY``."""
+    return tuple_(name, record_id) > tuple_(literal(after[0]), literal(after[1], Uuid))
+
 
 __all__ = [
     "PLAN_STATUSES",
@@ -55,6 +77,8 @@ class VehicleRecord:
     vehicle: Vehicle
     site_id: uuid.UUID | None
     catalogue_entry: str | None
+    #: The stored ``name`` column the listings are ordered by (the cursor key, ADR-0052).
+    sort_name: str
 
 
 @dataclass(frozen=True)
@@ -92,6 +116,8 @@ class ArticleRecord:
     id: uuid.UUID
     article: Article
     archived: bool
+    #: The stored ``reference`` column the listings are ordered by (the cursor key, ADR-0052).
+    sort_name: str
 
 
 class NotFoundError(LookupError):
@@ -160,7 +186,7 @@ class Repository:
     @staticmethod
     def _vehicle_record(row: VehicleRow) -> VehicleRecord:
         return VehicleRecord(row.id, Vehicle.model_validate(row.data), row.site_id,
-                             row.catalogue_entry)  # fmt: skip
+                             row.catalogue_entry, row.name)  # fmt: skip
 
     def vehicle_record(self, vehicle_id: uuid.UUID) -> VehicleRecord:
         """A stored vehicle with its site and catalogue origin.
@@ -172,16 +198,20 @@ class Repository:
 
     def vehicle_records(self, *, include_archived: bool = False,
                         sites: frozenset[uuid.UUID] | None = None, limit: int = 100,
-                        offset: int = 0) -> list[VehicleRecord]:  # fmt: skip
+                        offset: int = 0, after: SortKey | None = None
+                        ) -> list[VehicleRecord]:  # fmt: skip
         """The tenant's vehicles by name; archived ones only on request (kept for history).
 
         Args:
             include_archived: Also list archived vehicles.
             sites: Only vehicles of these sites and those for every site; ``None`` for all.
             limit: Most records returned.
-            offset: Records skipped first (pagination).
+            offset: Records skipped first (pagination, deprecated).
+            after: Only vehicles after this ``(name, id)`` (cursor pagination).
         """
         query = self._scoped(VehicleRow).order_by(VehicleRow.name, VehicleRow.id)
+        if after is not None:
+            query = query.where(_after(VehicleRow.name, VehicleRow.id, after))
         if not include_archived:
             query = query.where(VehicleRow.archived.is_(False))
         if sites is not None:
@@ -208,9 +238,15 @@ class Repository:
         return self.session.scalars(query).first() is not None
 
     def sites(self, only: frozenset[uuid.UUID] | None = None, *, limit: int = 100,
-              offset: int = 0) -> list[tuple[uuid.UUID, str]]:  # fmt: skip
-        """``(id, name)`` of the tenant's sites by name; ``only`` limits them."""
+              offset: int = 0, after: SortKey | None = None
+              ) -> list[tuple[uuid.UUID, str]]:  # fmt: skip
+        """``(id, name)`` of the tenant's sites by name; ``only`` limits them.
+
+        ``after`` keeps only the sites after that ``(name, id)`` (cursor pagination).
+        """
         query = select(SiteRow.id, SiteRow.name).where(SiteRow.tenant_id == self.tenant_id)
+        if after is not None:
+            query = query.where(_after(SiteRow.name, SiteRow.id, after))
         if only is not None:
             query = query.where(SiteRow.id.in_(only))
         query = query.order_by(SiteRow.name, SiteRow.id).limit(limit).offset(offset)
@@ -223,16 +259,20 @@ class Repository:
         return self._add(ArticleRow(reference=article.reference, data=self._json(article)))
 
     def article_records(self, *, include_archived: bool = False, limit: int = 100,
-                        offset: int = 0) -> list[ArticleRecord]:  # fmt: skip
+                        offset: int = 0, after: SortKey | None = None
+                        ) -> list[ArticleRecord]:  # fmt: skip
         """The tenant's articles by reference; archived ones only on request.
 
-        References may repeat (variants of one product); the identifier is the key.
+        References may repeat (variants of one product); the identifier is the key. ``after``
+        keeps only the articles after that ``(reference, id)`` (cursor pagination).
         """
         query = self._scoped(ArticleRow).order_by(ArticleRow.reference, ArticleRow.id)
+        if after is not None:
+            query = query.where(_after(ArticleRow.reference, ArticleRow.id, after))
         if not include_archived:
             query = query.where(ArticleRow.archived.is_(False))
         query = query.limit(limit).offset(offset)
-        return [ArticleRecord(row.id, Article.model_validate(row.data), row.archived)
+        return [ArticleRecord(row.id, Article.model_validate(row.data), row.archived, row.reference)
                 for row in self.session.scalars(query)]  # fmt: skip
 
     def article_record(self, article_id: uuid.UUID) -> ArticleRecord:
@@ -242,7 +282,7 @@ class Repository:
             NotFoundError: If the tenant has no such article.
         """
         row = self._get(ArticleRow, article_id)
-        return ArticleRecord(row.id, Article.model_validate(row.data), row.archived)
+        return ArticleRecord(row.id, Article.model_validate(row.data), row.archived, row.reference)
 
     def update_article(self, article_id: uuid.UUID, article: Article) -> None:
         """Replace a stored article (audited); the archive flag is kept.
@@ -277,11 +317,13 @@ class Repository:
         """Store a load list and return its identifier."""
         return self._add(LoadListRow(name=load_list.name, data=self._json(load_list)))
 
-    def load_list_summaries(self, *, limit: int = 100,
-                            offset: int = 0) -> list[tuple[uuid.UUID, str, int, int]]:  # fmt: skip
+    def load_list_summaries(self, *, limit: int = 100, offset: int = 0,
+                            after: SortKey | None = None
+                            ) -> list[tuple[uuid.UUID, str, int, int]]:  # fmt: skip
         """``(id, name, lines, units)`` of the tenant's load lists by name, paginated.
 
         Counted in SQL: a listing never loads nor validates the lists themselves (threat T17).
+        ``after`` keeps only the lists after that ``(name, id)`` (cursor pagination).
         """
         lines = LoadListRow.data["lines"]
         element = func.jsonb_array_elements(lines).table_valued(
@@ -293,6 +335,8 @@ class Repository:
                  .where(LoadListRow.tenant_id == self.tenant_id)
                  .order_by(LoadListRow.name, LoadListRow.id)
                  .limit(limit).offset(offset))  # fmt: skip
+        if after is not None:
+            query = query.where(_after(LoadListRow.name, LoadListRow.id, after))
         return [(i, name, int(count), int(total))
                 for i, name, count, total in self.session.execute(query)]  # fmt: skip
 
@@ -360,14 +404,16 @@ class Repository:
                           site_id, row.load_list_id)  # fmt: skip
 
     def plan_summaries(self, *, sites: frozenset[uuid.UUID] | None = None, limit: int = 100,
-                       offset: int = 0) -> list[PlanSummary]:  # fmt: skip
+                       offset: int = 0, after: SortKey | None = None
+                       ) -> list[PlanSummary]:  # fmt: skip
         """The tenant's plans by name, then identifier, paginated.
 
         Args:
             sites: Only plans whose vehicle belongs to these sites or to every site; ``None``
                 for all plans.
             limit: Most records returned.
-            offset: Records skipped first (pagination).
+            offset: Records skipped first (pagination, deprecated).
+            after: Only plans after this ``(name, id)`` (cursor pagination).
         """
         line = func.jsonb_array_elements(
             func.coalesce(PlanRow.data["excluded_lines"], func.jsonb_build_array())
@@ -383,6 +429,8 @@ class Repository:
                  .where(PlanRow.tenant_id == self.tenant_id))  # fmt: skip
         if sites is not None:
             query = query.where(or_(VehicleRow.site_id.is_(None), VehicleRow.site_id.in_(sites)))
+        if after is not None:
+            query = query.where(_after(PlanRow.name, PlanRow.id, after))
         query = query.order_by(PlanRow.name, PlanRow.id).limit(limit).offset(offset)
         return [PlanSummary(i, name, status, vehicle, load_list, int(placed), int(unplaced))
                 for i, name, status, vehicle, load_list, placed, unplaced

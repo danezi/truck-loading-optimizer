@@ -6,55 +6,97 @@ The API is a FastAPI service in `services/api` (`make dev-api`; interactive docu
 `http://127.0.0.1:8000/docs`). The machine-readable schema is
 [`api/openapi.json`](api/openapi.json) (OpenAPI 3.1.0, API version 0.1.0).
 
+## Contract
+
+Public API v1 of the Truck Loading Optimizer (ADR-0052). The web app uses this API and nothing
+else: a contract test fails when a web feature has no route here.
+
+**Authentication.** `Authorization: Bearer <token>`: the token of a signed-in account, or an
+API key (`tlo_key_...`) for machine clients. An operation marked `x-tlo-api-key-scope` accepts
+keys holding that scope; the others are for signed-in people only (ADR-0051).
+
+**Versioning.** Everything lives under `/v1`. Within v1, changes are additive only: new
+routes, new optional parameters, new response fields. A client must ignore response fields it
+does not know. Removing or renaming anything, or making an optional input required, needs
+`/v2`.
+
+**Deprecation.** A deprecated element is marked `deprecated` here and listed in the changelog;
+an answer to a request that uses it carries `Deprecation` (RFC 9745). It keeps working for at
+least 12 months after that date; a removal date is announced with `Sunset` (RFC 8594) at least
+6 months ahead, and happens only in a new major version.
+
+**Pagination.** Lists are ordered by name (or reference), then identifier. When more records
+follow, the answer carries `Link: <...>; rel="next"` (RFC 8288) with an opaque `cursor`: send
+that URL to read the next page. `offset` is deprecated.
+
+**Idempotency.** The POST operations that create or change records take `Idempotency-Key`
+(1 to 255 visible ASCII characters, e.g. a UUID; an invalid value gets 400 on any POST). Within
+24 hours the same caller sending the same key and the same request gets the first successful
+answer again, marked `Idempotent-Replayed: true`. The same key with another request gets 422;
+while the first request runs, 409 `idempotency_key_in_use`. A refused request (4xx, 503) frees
+the key. A request that ended without a known outcome (500, timeout) is never run again for
+its key: 409 `idempotency_outcome_unknown`, check with a GET. A replayed 202 names a plan job
+that may have expired (15 minutes); list the plans to find the result. Other POST operations
+store nothing and are safe to repeat; they ignore the header.
+
+**Rate limits.** Each API key may send `TLO_API_KEY_RATE_PER_MIN` requests a minute (600 by
+default, short bursts allowed); beyond, 429 with `Retry-After`.
+
+**Units.** Lengths in cm, masses in kg, forces in N. Every computed plan is re-checked by an
+independent validator; a plan is decision support and must be validated by a trained person.
+
 ## Endpoints
 
-| Method | Path | Summary |
-| --- | --- | --- |
-| GET | `/health` | Report that the API is up |
-| GET | `/v1/ai/status` | Tell which AI features are available |
-| GET | `/v1/api-keys` | List the API keys (administrators) |
-| POST | `/v1/api-keys` | Create an API key (administrators) |
-| POST | `/v1/api-keys/{key_id}/revoke` | Revoke an API key (administrators) |
-| POST | `/v1/api-keys/{key_id}/rotate` | Rotate an API key (administrators) |
-| GET | `/v1/articles` | List the articles |
-| POST | `/v1/articles` | Create an article |
-| GET | `/v1/articles/{article_id}` | Read an article |
-| PUT | `/v1/articles/{article_id}` | Replace an article |
-| POST | `/v1/articles/{article_id}/archive` | Archive an article |
-| POST | `/v1/assistant/messages` | Ask the assistant |
-| POST | `/v1/auth/login` | Sign in with a local account |
-| POST | `/v1/auth/logout` | End the current session |
-| GET | `/v1/auth/me` | Show the signed-in account and its roles |
-| GET | `/v1/catalogue` | List the vehicle catalogue |
-| GET | `/v1/items` | List the common items |
-| GET | `/v1/load-lists` | List the load lists |
-| POST | `/v1/load-lists` | Save a load list |
-| POST | `/v1/load-lists/check` | Check a load list before a calculation |
-| POST | `/v1/load-lists/complete` | Complete draft lines into a load list |
-| POST | `/v1/load-lists/import` | Import a CSV or Excel file |
-| GET | `/v1/load-lists/{list_id}` | Read a load list |
-| PUT | `/v1/load-lists/{list_id}` | Replace a load list |
-| GET | `/v1/load-lists/{list_id}/export.csv` | Export a load list as CSV |
-| GET | `/v1/plan-jobs/{job_id}` | Read a background computation |
-| GET | `/v1/plans` | List the plans |
-| POST | `/v1/plans` | Compute a plan |
-| GET | `/v1/plans/{plan_id}` | Read a plan |
-| GET | `/v1/plans/{plan_id}/document.pdf` | Print a plan as PDF |
-| GET | `/v1/plans/{plan_id}/free-spaces` | List the free spaces of a plan |
-| POST | `/v1/plans/{plan_id}/items` | Load one more item at a suggested position |
-| POST | `/v1/plans/{plan_id}/minimal-changes` | Propose small changes that make room for an item |
-| POST | `/v1/plans/{plan_id}/recompute` | Recompute a plan after its load list changed |
-| POST | `/v1/plans/{plan_id}/suggestions` | Suggest positions for one more item |
-| POST | `/v1/plans/{plan_id}/what-fits` | Tell which items still fit |
-| POST | `/v1/rental` | Find the smallest vehicle that takes a load list |
-| GET | `/v1/sites` | List the sites |
-| POST | `/v1/users` | Create an account (administrators) |
-| GET | `/v1/vehicles` | List the vehicles |
-| POST | `/v1/vehicles` | Create a vehicle |
-| POST | `/v1/vehicles/from-catalogue` | Create a vehicle from a catalogue model |
-| GET | `/v1/vehicles/{vehicle_id}` | Read a vehicle |
-| PUT | `/v1/vehicles/{vehicle_id}` | Replace a vehicle |
-| POST | `/v1/vehicles/{vehicle_id}/archive` | Archive a vehicle |
+The last column names the scope an API key needs; an empty cell means the route is for
+signed-in people only.
+
+| Method | Path | Summary | API key scope |
+| --- | --- | --- | --- |
+| GET | `/health` | Report that the API is up |  |
+| GET | `/v1/ai/status` | Tell which AI features are available |  |
+| GET | `/v1/api-keys` | List the API keys (administrators) |  |
+| POST | `/v1/api-keys` | Create an API key (administrators) |  |
+| POST | `/v1/api-keys/{key_id}/revoke` | Revoke an API key (administrators) |  |
+| POST | `/v1/api-keys/{key_id}/rotate` | Rotate an API key (administrators) |  |
+| GET | `/v1/articles` | List the articles | `articles:read` |
+| POST | `/v1/articles` | Create an article | `articles:write` |
+| GET | `/v1/articles/{article_id}` | Read an article | `articles:read` |
+| PUT | `/v1/articles/{article_id}` | Replace an article | `articles:write` |
+| POST | `/v1/articles/{article_id}/archive` | Archive an article | `articles:write` |
+| POST | `/v1/assistant/messages` | Ask the assistant |  |
+| POST | `/v1/auth/login` | Sign in with a local account |  |
+| POST | `/v1/auth/logout` | End the current session |  |
+| GET | `/v1/auth/me` | Show the signed-in account and its roles |  |
+| GET | `/v1/catalogue` | List the vehicle catalogue | `fleet:read` |
+| GET | `/v1/items` | List the common items | `load_lists:read` |
+| GET | `/v1/load-lists` | List the load lists | `load_lists:read` |
+| POST | `/v1/load-lists` | Save a load list | `load_lists:write` |
+| POST | `/v1/load-lists/check` | Check a load list before a calculation | `load_lists:write` |
+| POST | `/v1/load-lists/complete` | Complete draft lines into a load list | `load_lists:write` |
+| POST | `/v1/load-lists/import` | Import a CSV or Excel file | `load_lists:write` |
+| GET | `/v1/load-lists/{list_id}` | Read a load list | `load_lists:read` |
+| PUT | `/v1/load-lists/{list_id}` | Replace a load list | `load_lists:write` |
+| GET | `/v1/load-lists/{list_id}/export.csv` | Export a load list as CSV | `load_lists:read` |
+| GET | `/v1/plan-jobs/{job_id}` | Read a background computation | `plans:read` |
+| GET | `/v1/plans` | List the plans | `plans:read` |
+| POST | `/v1/plans` | Compute a plan | `plans:write` |
+| GET | `/v1/plans/{plan_id}` | Read a plan | `plans:read` |
+| GET | `/v1/plans/{plan_id}/document.pdf` | Print a plan as PDF | `plans:read` |
+| GET | `/v1/plans/{plan_id}/free-spaces` | List the free spaces of a plan | `plans:read` |
+| POST | `/v1/plans/{plan_id}/items` | Load one more item at a suggested position | `plans:write` |
+| POST | `/v1/plans/{plan_id}/minimal-changes` | Propose small changes that make room for an item | `plans:write` |
+| POST | `/v1/plans/{plan_id}/recompute` | Recompute a plan after its load list changed | `plans:write` |
+| POST | `/v1/plans/{plan_id}/suggestions` | Suggest positions for one more item | `plans:write` |
+| POST | `/v1/plans/{plan_id}/what-fits` | Tell which items still fit | `plans:write` |
+| POST | `/v1/rental` | Find the smallest vehicle that takes a load list | `plans:write` |
+| GET | `/v1/sites` | List the sites | `fleet:read` |
+| POST | `/v1/users` | Create an account (administrators) |  |
+| GET | `/v1/vehicles` | List the vehicles | `fleet:read` |
+| POST | `/v1/vehicles` | Create a vehicle | `fleet:write` |
+| POST | `/v1/vehicles/from-catalogue` | Create a vehicle from a catalogue model | `fleet:write` |
+| GET | `/v1/vehicles/{vehicle_id}` | Read a vehicle | `fleet:read` |
+| PUT | `/v1/vehicles/{vehicle_id}` | Replace a vehicle | `fleet:write` |
+| POST | `/v1/vehicles/{vehicle_id}/archive` | Archive a vehicle | `fleet:write` |
 
 ## Errors
 
@@ -75,16 +117,19 @@ per problem in `details` with the field `path`:
 
 | Status | Code | When |
 | --- | --- | --- |
-| 400 | `bad_request` | Invalid `Content-Length` header |
+| 400 | `bad_request` | Invalid `Content-Length` or `Idempotency-Key` header |
 | 401 | `unauthorized` | No bearer token, or an invalid or expired one; failed sign-in |
 | 403 | `forbidden` | The signed-in role does not allow this |
 | 404 | `not_found` | Unknown path, or a record that does not exist for this account |
 | 405 | `method_not_allowed` | Known path, other method |
 | 409 | `conflict` | The record exists already (e.g. a taken login) |
+| 409 | `idempotency_key_in_use` | The first request with this key still runs; `Retry-After` |
+| 409 | `idempotency_result_unavailable` | First answer too large to keep; read it with a GET |
 | 413 | `payload_too_large` | Body above `TLO_MAX_BODY_BYTES` (declared or counted while read) |
 | 415 | `unsupported_media_type` | An import body that is neither CSV nor `.xlsx` |
-| 422 | `validation_error` | Body, path or query does not match the model |
-| 429 | `too_many_requests` | Too many sign-in attempts for the tenant; see `Retry-After` |
+| 422 | `validation_error` | Body, path or query does not match the model; invalid `cursor` |
+| 422 | `idempotency_key_reused` | The idempotency key was used with another request |
+| 429 | `too_many_requests` | Too many sign-ins (tenant) or requests (API key); `Retry-After` |
 | 500 | `internal_error` | Unexpected failure (details are logged, never returned) |
 | 503 | `service_unavailable` | More than `TLO_MAX_CONCURRENT_REQUESTS` at once; see `Retry-After` |
 | 504 | `timeout` | Request longer than `TLO_REQUEST_TIMEOUT_S` |

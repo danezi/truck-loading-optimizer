@@ -53,6 +53,7 @@ from tlo_api.db.repository import NotFoundError, Repository
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, ErrorResponse, FieldError
 from tlo_api.imports import COLUMNS, MAX_ROWS, ImportResult, parse_csv, parse_xlsx
+from tlo_api.paging import Cursor, Limit, Offset, page, start
 from tlo_api.planning import DEFAULT_RULE_SETS, rules_for
 
 __all__ = ["READ_ROLES", "WRITE_ROLES", "router"]
@@ -72,8 +73,9 @@ router = APIRouter(prefix="/v1")
 # API keys reach these routes with the scope of their resource (ADR-0051).
 Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.LOAD_LISTS_READ))]
 Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.LOAD_LISTS_WRITE))]
-Limit = Annotated[int, Query(ge=1, le=500)]
-Offset = Annotated[int, Query(ge=0, le=1_000_000)]
+# Routes that create or change records answer a repeated Idempotency-Key once (ADR-0052).
+Creator = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.LOAD_LISTS_WRITE,
+                                                idempotent=True))]  # fmt: skip
 ListName = Annotated[str, Query(min_length=1, max_length=120, pattern=r"\S")]
 
 
@@ -252,7 +254,7 @@ async def import_file(request: Request, _: Writer, name: ListName = "Imported li
 
 
 @router.post("/load-lists", tags=["load lists"], summary="Save a load list", status_code=201)
-def create_list(load_list: LoadList, request: Request, principal: Writer) -> Saved:
+def create_list(load_list: LoadList, request: Request, principal: Creator) -> Saved:
     """Store a load list validated by the domain model, with its findings (LI-01, audited)."""
     with _repository(request, principal) as repo:
         list_id = repo.add_load_list(load_list)
@@ -260,13 +262,15 @@ def create_list(load_list: LoadList, request: Request, principal: Writer) -> Sav
 
 
 @router.get("/load-lists", tags=["load lists"], summary="List the load lists")
-def lists(request: Request, principal: Reader, limit: Limit = 100,
-          offset: Offset = 0) -> list[ListSummary]:  # fmt: skip
-    """The tenant's load lists, paginated."""
+def lists(request: Request, response: Response, principal: Reader, limit: Limit = 100,
+          cursor: Cursor = None, offset: Offset = None) -> list[ListSummary]:  # fmt: skip
+    """The tenant's load lists, paged by name with a cursor (``Link: rel="next"``, ADR-0052)."""
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
-        records = repo.load_list_summaries(limit=limit, offset=offset)
+        records = repo.load_list_summaries(limit=limit + 1, offset=skip, after=after)
+    shown = page(request, response, records, limit, lambda r: (r[1], r[0]), offset=offset)
     return [ListSummary(id=i, name=name, lines=lines, units=units)
-            for i, name, lines, units in records]  # fmt: skip
+            for i, name, lines, units in shown]  # fmt: skip
 
 
 @router.get("/load-lists/{list_id}", tags=["load lists"], summary="Read a load list")

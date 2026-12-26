@@ -1,5 +1,19 @@
 {
   "components": {
+    "parameters": {
+      "IdempotencyKey": {
+        "description": "Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052).",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[\\x21-\\x7e]+$",
+          "type": "string"
+        }
+      }
+    },
     "schemas": {
       "AddRequest": {
         "additionalProperties": false,
@@ -6057,6 +6071,7 @@
     }
   },
   "info": {
+    "description": "Public API v1 of the Truck Loading Optimizer (ADR-0052). The web app uses this API and nothing\nelse: a contract test fails when a web feature has no route here.\n\n**Authentication.** `Authorization: Bearer <token>`: the token of a signed-in account, or an\nAPI key (`tlo_key_...`) for machine clients. An operation marked `x-tlo-api-key-scope` accepts\nkeys holding that scope; the others are for signed-in people only (ADR-0051).\n\n**Versioning.** Everything lives under `/v1`. Within v1, changes are additive only: new\nroutes, new optional parameters, new response fields. A client must ignore response fields it\ndoes not know. Removing or renaming anything, or making an optional input required, needs\n`/v2`.\n\n**Deprecation.** A deprecated element is marked `deprecated` here and listed in the changelog;\nan answer to a request that uses it carries `Deprecation` (RFC 9745). It keeps working for at\nleast 12 months after that date; a removal date is announced with `Sunset` (RFC 8594) at least\n6 months ahead, and happens only in a new major version.\n\n**Pagination.** Lists are ordered by name (or reference), then identifier. When more records\nfollow, the answer carries `Link: <...>; rel=\"next\"` (RFC 8288) with an opaque `cursor`: send\nthat URL to read the next page. `offset` is deprecated.\n\n**Idempotency.** The POST operations that create or change records take `Idempotency-Key`\n(1 to 255 visible ASCII characters, e.g. a UUID; an invalid value gets 400 on any POST). Within\n24 hours the same caller sending the same key and the same request gets the first successful\nanswer again, marked `Idempotent-Replayed: true`. The same key with another request gets 422;\nwhile the first request runs, 409 `idempotency_key_in_use`. A refused request (4xx, 503) frees\nthe key. A request that ended without a known outcome (500, timeout) is never run again for\nits key: 409 `idempotency_outcome_unknown`, check with a GET. A replayed 202 names a plan job\nthat may have expired (15 minutes); list the plans to find the result. Other POST operations\nstore nothing and are safe to repeat; they ignore the header.\n\n**Rate limits.** Each API key may send `TLO_API_KEY_RATE_PER_MIN` requests a minute (600 by\ndefault, short bursts allowed); beyond, 429 with `Retry-After`.\n\n**Units.** Lengths in cm, masses in kg, forces in N. Every computed plan is re-checked by an\nindependent validator; a plan is decision support and must be validated by a trained person.\n",
     "title": "Truck Loading Optimizer API",
     "version": "0.1.0"
   },
@@ -6076,6 +6091,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -6106,6 +6131,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -6145,7 +6180,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -6199,6 +6234,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6228,6 +6273,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -6267,7 +6322,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -6356,6 +6411,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6385,6 +6450,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -6424,7 +6499,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -6491,6 +6566,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6520,6 +6605,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -6559,7 +6654,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -6623,6 +6718,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6652,6 +6757,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -6691,7 +6806,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -6779,6 +6894,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6808,6 +6933,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -6847,7 +6982,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -6893,7 +7028,7 @@
     },
     "/v1/articles": {
       "get": {
-        "description": "The tenant's articles; archived ones only on request (MA-01).",
+        "description": "The tenant's articles; archived ones only on request (MA-01).\n\nPaged by reference with a cursor (``Link: rel=\"next\"``, ADR-0052).",
         "operationId": "articles_v1_articles_get",
         "parameters": [
           {
@@ -6907,11 +7042,13 @@
             }
           },
           {
+            "description": "Most records in the page.",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 100,
+              "description": "Most records in the page.",
               "maximum": 500,
               "minimum": 1,
               "title": "Limit",
@@ -6919,15 +7056,44 @@
             }
           },
           {
+            "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Records skipped first. Deprecated: use `cursor`.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
-              "default": 0,
-              "maximum": 1000000,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Records skipped first. Deprecated: use `cursor`.",
+              "title": "Offset"
             }
           }
         ],
@@ -6944,7 +7110,31 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Deprecation": {
+                "description": "Set when the request used the deprecated `offset` (RFC 9745).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Link": {
+                "description": "The next page, when there is one: `<url>; rel=\"next\"` (RFC 8288).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -6975,6 +7165,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7014,7 +7214,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7055,11 +7255,17 @@
         "summary": "List the articles",
         "tags": [
           "articles"
-        ]
+        ],
+        "x-tlo-api-key-scope": "articles:read"
       },
       "post": {
         "description": "Store an article validated by the domain model (MA-01, MA-03, MA-07; audited).",
         "operationId": "create_article_v1_articles_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7080,6 +7286,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -7110,6 +7326,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7149,7 +7375,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7190,7 +7416,8 @@
         "summary": "Create an article",
         "tags": [
           "articles"
-        ]
+        ],
+        "x-tlo-api-key-scope": "articles:write"
       }
     },
     "/v1/articles/{article_id}": {
@@ -7219,6 +7446,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -7249,6 +7486,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7288,7 +7535,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7329,7 +7576,8 @@
         "summary": "Read an article",
         "tags": [
           "articles"
-        ]
+        ],
+        "x-tlo-api-key-scope": "articles:read"
       },
       "put": {
         "description": "Replace an article (audited; the archive flag stays); articles serve every site.",
@@ -7360,6 +7608,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -7389,6 +7647,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7428,7 +7696,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7469,7 +7737,8 @@
         "summary": "Replace an article",
         "tags": [
           "articles"
-        ]
+        ],
+        "x-tlo-api-key-scope": "articles:write"
       }
     },
     "/v1/articles/{article_id}/archive": {
@@ -7486,11 +7755,24 @@
               "title": "Article Id",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -7521,6 +7803,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7560,7 +7852,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7601,7 +7893,8 @@
         "summary": "Archive an article",
         "tags": [
           "articles"
-        ]
+        ],
+        "x-tlo-api-key-scope": "articles:write"
       }
     },
     "/v1/assistant/messages": {
@@ -7628,6 +7921,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -7658,6 +7961,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7697,7 +8010,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7759,6 +8072,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -7788,6 +8111,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7827,7 +8160,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -7874,6 +8207,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -7903,6 +8246,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -7942,7 +8295,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8001,6 +8354,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -8030,6 +8393,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8069,7 +8442,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8132,6 +8505,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -8161,6 +8544,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8200,7 +8593,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8241,7 +8634,8 @@
         "summary": "List the vehicle catalogue",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:read"
       }
     },
     "/v1/items": {
@@ -8262,6 +8656,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -8292,6 +8696,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8331,7 +8745,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8372,20 +8786,23 @@
         "summary": "List the common items",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:read"
       }
     },
     "/v1/load-lists": {
       "get": {
-        "description": "The tenant's load lists, paginated.",
+        "description": "The tenant's load lists, paged by name with a cursor (``Link: rel=\"next\"``, ADR-0052).",
         "operationId": "lists_v1_load_lists_get",
         "parameters": [
           {
+            "description": "Most records in the page.",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 100,
+              "description": "Most records in the page.",
               "maximum": 500,
               "minimum": 1,
               "title": "Limit",
@@ -8393,15 +8810,44 @@
             }
           },
           {
+            "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Records skipped first. Deprecated: use `cursor`.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
-              "default": 0,
-              "maximum": 1000000,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Records skipped first. Deprecated: use `cursor`.",
+              "title": "Offset"
             }
           }
         ],
@@ -8418,7 +8864,31 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Deprecation": {
+                "description": "Set when the request used the deprecated `offset` (RFC 9745).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Link": {
+                "description": "The next page, when there is one: `<url>; rel=\"next\"` (RFC 8288).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -8449,6 +8919,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8488,7 +8968,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8529,11 +9009,17 @@
         "summary": "List the load lists",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:read"
       },
       "post": {
         "description": "Store a load list validated by the domain model, with its findings (LI-01, audited).",
         "operationId": "create_list_v1_load_lists_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8554,6 +9040,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -8584,6 +9080,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8623,7 +9129,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8664,7 +9170,8 @@
         "summary": "Save a load list",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:write"
       }
     },
     "/v1/load-lists/check": {
@@ -8691,6 +9198,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -8721,6 +9238,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8760,7 +9287,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8801,7 +9328,8 @@
         "summary": "Check a load list before a calculation",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:write"
       }
     },
     "/v1/load-lists/complete": {
@@ -8828,6 +9356,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -8858,6 +9396,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -8897,7 +9445,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -8938,7 +9486,8 @@
         "summary": "Complete draft lines into a load list",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:write"
       }
     },
     "/v1/load-lists/import": {
@@ -8971,6 +9520,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -9000,6 +9559,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -9039,7 +9608,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9080,7 +9649,8 @@
         "summary": "Import a CSV or Excel file",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:write"
       }
     },
     "/v1/load-lists/{list_id}": {
@@ -9109,6 +9679,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -9139,6 +9719,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -9178,7 +9768,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9219,7 +9809,8 @@
         "summary": "Read a load list",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:read"
       },
       "put": {
         "description": "Replace a load list (LI-06: it stays editable at any time; audited).",
@@ -9257,6 +9848,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -9286,6 +9887,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -9325,7 +9936,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9366,7 +9977,8 @@
         "summary": "Replace a load list",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:write"
       }
     },
     "/v1/load-lists/{list_id}/export.csv": {
@@ -9391,6 +10003,16 @@
               "text/csv": {}
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -9470,7 +10092,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9511,7 +10133,8 @@
         "summary": "Export a load list as CSV",
         "tags": [
           "load lists"
-        ]
+        ],
+        "x-tlo-api-key-scope": "load_lists:read"
       }
     },
     "/v1/plan-jobs/{job_id}": {
@@ -9540,6 +10163,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -9570,6 +10203,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -9609,7 +10252,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9650,20 +10293,23 @@
         "summary": "Read a background computation",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:read"
       }
     },
     "/v1/plans": {
       "get": {
-        "description": "The plans of the vehicles of the caller's sites (and of every site), paginated.",
+        "description": "The plans of the vehicles of the caller's sites (and of every site).\n\nPaged by name with a cursor (``Link: rel=\"next\"``, ADR-0052).",
         "operationId": "plans_v1_plans_get",
         "parameters": [
           {
+            "description": "Most records in the page.",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 100,
+              "description": "Most records in the page.",
               "maximum": 500,
               "minimum": 1,
               "title": "Limit",
@@ -9671,15 +10317,44 @@
             }
           },
           {
+            "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Records skipped first. Deprecated: use `cursor`.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
-              "default": 0,
-              "maximum": 1000000,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Records skipped first. Deprecated: use `cursor`.",
+              "title": "Offset"
             }
           }
         ],
@@ -9696,7 +10371,31 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Deprecation": {
+                "description": "Set when the request used the deprecated `offset` (RFC 9745).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Link": {
+                "description": "The next page, when there is one: `<url>; rel=\"next\"` (RFC 8288).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -9727,6 +10426,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -9766,7 +10475,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9807,11 +10516,17 @@
         "summary": "List the plans",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:read"
       },
       "post": {
         "description": "Compute a plan for a stored load list in a fleet vehicle, then validate it (CA-01, OP-07).\n\nThe plan is stored with its status: ``validated`` or ``refused`` (never shown as valid).",
         "operationId": "compute_v1_plans_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9843,6 +10558,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -9872,6 +10597,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -9911,7 +10646,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -9952,7 +10687,8 @@
         "summary": "Compute a plan",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/plans/{plan_id}": {
@@ -9992,6 +10728,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -10021,6 +10767,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -10060,7 +10816,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -10101,7 +10857,8 @@
         "summary": "Read a plan",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:read"
       }
     },
     "/v1/plans/{plan_id}/document.pdf": {
@@ -10135,6 +10892,16 @@
               "application/pdf": {}
             },
             "description": "The load plan document"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -10214,7 +10981,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -10255,7 +11022,8 @@
         "summary": "Print a plan as PDF",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:read"
       }
     },
     "/v1/plans/{plan_id}/free-spaces": {
@@ -10294,6 +11062,16 @@
               }
             },
             "description": "Still computing: poll the job"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -10373,7 +11151,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -10414,7 +11192,8 @@
         "summary": "List the free spaces of a plan",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:read"
       }
     },
     "/v1/plans/{plan_id}/items": {
@@ -10431,6 +11210,9 @@
               "title": "Plan Id",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -10463,6 +11245,16 @@
               }
             },
             "description": "Still computing: poll the job"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -10542,7 +11334,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -10583,7 +11375,8 @@
         "summary": "Load one more item at a suggested position",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/plans/{plan_id}/minimal-changes": {
@@ -10633,6 +11426,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -10662,6 +11465,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -10701,7 +11514,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -10742,7 +11555,8 @@
         "summary": "Propose small changes that make room for an item",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/plans/{plan_id}/recompute": {
@@ -10759,6 +11573,9 @@
               "title": "Plan Id",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -10792,6 +11609,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -10821,6 +11648,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -10860,7 +11697,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -10901,7 +11738,8 @@
         "summary": "Recompute a plan after its load list changed",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/plans/{plan_id}/suggestions": {
@@ -10951,6 +11789,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -10980,6 +11828,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11019,7 +11877,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11060,7 +11918,8 @@
         "summary": "Suggest positions for one more item",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/plans/{plan_id}/what-fits": {
@@ -11114,6 +11973,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -11143,6 +12012,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11182,7 +12061,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11223,7 +12102,8 @@
         "summary": "Tell which items still fit",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/rental": {
@@ -11261,6 +12141,16 @@
             },
             "description": "Still computing: poll the job"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -11290,6 +12180,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11329,7 +12229,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11370,20 +12270,23 @@
         "summary": "Find the smallest vehicle that takes a load list",
         "tags": [
           "plans"
-        ]
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/sites": {
       "get": {
-        "description": "The sites the reader's roles cover, to say where a vehicle belongs (FL-01).",
+        "description": "The sites the reader's roles cover, to say where a vehicle belongs (FL-01).\n\nPaged by name with a cursor (``Link: rel=\"next\"``, ADR-0052).",
         "operationId": "sites_v1_sites_get",
         "parameters": [
           {
+            "description": "Most records in the page.",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 100,
+              "description": "Most records in the page.",
               "maximum": 500,
               "minimum": 1,
               "title": "Limit",
@@ -11391,15 +12294,44 @@
             }
           },
           {
+            "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Records skipped first. Deprecated: use `cursor`.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
-              "default": 0,
-              "maximum": 1000000,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Records skipped first. Deprecated: use `cursor`.",
+              "title": "Offset"
             }
           }
         ],
@@ -11416,7 +12348,31 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Deprecation": {
+                "description": "Set when the request used the deprecated `offset` (RFC 9745).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Link": {
+                "description": "The next page, when there is one: `<url>; rel=\"next\"` (RFC 8288).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -11447,6 +12403,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11486,7 +12452,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11527,7 +12493,8 @@
         "summary": "List the sites",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:read"
       }
     },
     "/v1/users": {
@@ -11554,6 +12521,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -11584,6 +12561,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11623,7 +12610,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11669,7 +12656,7 @@
     },
     "/v1/vehicles": {
       "get": {
-        "description": "The vehicles of the reader's sites; archived ones only on request (FL-01).",
+        "description": "The vehicles of the reader's sites; archived ones only on request (FL-01).\n\nPaged by name with a cursor (``Link: rel=\"next\"``, ADR-0052).",
         "operationId": "vehicles_v1_vehicles_get",
         "parameters": [
           {
@@ -11683,11 +12670,13 @@
             }
           },
           {
+            "description": "Most records in the page.",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 100,
+              "description": "Most records in the page.",
               "maximum": 500,
               "minimum": 1,
               "title": "Limit",
@@ -11695,15 +12684,44 @@
             }
           },
           {
+            "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the page starts: the cursor of the `Link: rel=\"next\"` header of the previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Records skipped first. Deprecated: use `cursor`.",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
-              "default": 0,
-              "maximum": 1000000,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Records skipped first. Deprecated: use `cursor`.",
+              "title": "Offset"
             }
           }
         ],
@@ -11720,7 +12738,31 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Deprecation": {
+                "description": "Set when the request used the deprecated `offset` (RFC 9745).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Link": {
+                "description": "The next page, when there is one: `<url>; rel=\"next\"` (RFC 8288).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -11751,6 +12793,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11790,7 +12842,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11831,11 +12883,17 @@
         "summary": "List the vehicles",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:read"
       },
       "post": {
         "description": "Store a vehicle validated by the domain model (FL-01, audited).",
         "operationId": "create_vehicle_v1_vehicles_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -11856,6 +12914,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -11886,6 +12954,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -11925,7 +13003,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -11966,13 +13044,19 @@
         "summary": "Create a vehicle",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:write"
       }
     },
     "/v1/vehicles/from-catalogue": {
       "post": {
         "description": "Copy a catalogue model, apply the user's values and store the vehicle (FL-08).\n\nA missing value, or an unverified one not accepted, is a 422 naming each field; a completed\nvehicle that breaks a rule of the domain model is a 422 with the vehicle's field paths.",
         "operationId": "copy_vehicle_v1_vehicles_from_catalogue_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -11993,6 +13077,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -12023,6 +13117,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -12062,7 +13166,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -12103,7 +13207,8 @@
         "summary": "Create a vehicle from a catalogue model",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:write"
       }
     },
     "/v1/vehicles/{vehicle_id}": {
@@ -12132,6 +13237,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -12162,6 +13277,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -12201,7 +13326,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -12242,7 +13367,8 @@
         "summary": "Read a vehicle",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:read"
       },
       "put": {
         "description": "Replace a vehicle (audited; the archive flag stays). Moving it needs both sites.",
@@ -12273,6 +13399,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -12302,6 +13438,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -12341,7 +13487,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -12382,7 +13528,8 @@
         "summary": "Replace a vehicle",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:write"
       }
     },
     "/v1/vehicles/{vehicle_id}/archive": {
@@ -12399,11 +13546,24 @@
               "title": "Vehicle Id",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
           },
           "401": {
             "content": {
@@ -12434,6 +13594,16 @@
               }
             },
             "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
           },
           "413": {
             "content": {
@@ -12473,7 +13643,7 @@
                 }
               }
             },
-            "description": "Too many attempts; retry after the Retry-After delay"
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
           },
           "500": {
             "content": {
@@ -12514,7 +13684,8 @@
         "summary": "Archive a vehicle",
         "tags": [
           "fleet"
-        ]
+        ],
+        "x-tlo-api-key-scope": "fleet:write"
       }
     }
   }
