@@ -1320,7 +1320,8 @@ steps:
     pr: 72
 
   # ---------------------------------------------------------------------------------------------
-  # Phase 2 - Integrations and AI (Lot 2), epic level
+  # Phase 2 - Integrations and AI (Lot 2): steps of one pull request each, grouped under their
+  # epic; an epic is closed when its steps are done (detailed on 2026-12-26)
   # ---------------------------------------------------------------------------------------------
   - id: P2.11
     phase: 2
@@ -1343,28 +1344,174 @@ steps:
     completed_on: 2026-12-26
     pr: 73
 
-  - id: P2.01
+  # --- P2.01 Public API and webhooks ---
+
+  - id: P2.12
     phase: 2
-    level: epic
-    title: Public API and webhooks
-    description: Versioned public REST API with API keys and webhooks (plan ready, loading finished).
-    deliverables: [Public API, webhook delivery with retries and signatures]
-    acceptance_criteria: [Every feature reachable through the documented API, webhook signatures verified]
-    requirement_ids: [IN-01]
-    depends_on: [P1.49]
+    title: API keys for machine clients
+    description: >-
+      Tenant-scoped API keys for ERP, WMS and TMS systems: shown once, stored hashed, with scopes
+      per resource (read, write), expiry, rotation and revocation. Every use is audited; a key never
+      sees another tenant's data (SE-05).
+    deliverables:
+      - API key model, migration and routes
+      - Scope checks on every route
+      - ADR on machine authentication
+    acceptance_criteria:
+      - A key reaches only its tenant and its scopes; a revoked or expired key is refused
+      - The key is never stored or logged in clear; property tests on scope checks
+    requirement_ids: [IN-01, SE-02, SE-05]
+    depends_on: [P2.11]
     status: todo
     completed_on: null
     pr: null
 
-  - id: P2.02
+  - id: P2.13
+    phase: 2
+    title: Public API v1 contract
+    description: >-
+      Freeze the public v1 contract: every feature of the web app reachable through the documented
+      OpenAPI, cursor pagination, idempotency keys on POST, rate limits per key and a deprecation
+      policy.
+    deliverables:
+      - OpenAPI v1 review
+      - Idempotency and rate limits
+      - Contract test web routes vs public spec
+    acceptance_criteria:
+      - A contract test fails when a web feature has no public route
+      - A repeated POST with the same idempotency key returns the first result
+    requirement_ids: [IN-01]
+    depends_on: [P2.12]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.14
+    phase: 2
+    title: Signed webhook delivery
+    description: >-
+      Webhook subscriptions per tenant for the events plan.ready and loading.finished. Delivery from
+      an outbox with HMAC-SHA256 signatures and timestamps, retries with backoff, a dead-letter
+      state, and SSRF protection (no private or link-local targets).
+    deliverables:
+      - Subscription routes
+      - Outbox and delivery worker
+      - Signature scheme ADR
+    acceptance_criteria:
+      - Webhook signatures verified by a reference verifier in the tests
+      - Retries and dead letter covered by tests; private addresses refused
+    requirement_ids: [IN-01]
+    depends_on: [P2.12]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.15
+    phase: 2
+    title: Integration settings screen
+    description: >-
+      Admin screen for API keys and webhooks: create, rotate and revoke keys, manage subscriptions,
+      read the delivery log and resend a delivery.
+    deliverables:
+      - Web screens with Storybook stories
+      - e2e test
+    acceptance_criteria:
+      - An admin manages keys and subscriptions without the API
+      - axe without serious issues; ui-designer review
+    requirement_ids: [IN-01]
+    depends_on: [P2.13, P2.14]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.16
+    phase: 2
+    title: Developer guide for the public API
+    description: >-
+      A guide for integrators: authentication, pagination, errors, idempotency, webhooks with
+      signature verification samples (Python, TypeScript) that are executed in CI.
+    deliverables:
+      - docs/integration/ guide
+      - Tested code samples
+    acceptance_criteria:
+      - The samples run against the API in CI
+      - mkdocs strict build passes
+    requirement_ids: [IN-01]
+    depends_on: [P2.15]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.01
     phase: 2
     level: epic
-    title: ERP, WMS, TMS and EDI connectors
-    description: Import orders and articles, return plans and fill rates, align picking with loading order.
-    deliverables: [Connector framework, SAP S/4HANA, WMS, TMS and EDIFACT adapters]
-    acceptance_criteria: [Orders imported without re-entry in an integration test environment]
-    requirement_ids: [SA-01, IN-02, IN-03, IN-04, IN-05, FL-09]
-    depends_on: [P2.01]
+    title: Public API and webhooks
+    description: >-
+      Versioned public REST API with API keys and webhooks (plan ready, loading finished). Closed
+      when its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [IN-01]
+    depends_on: [P2.12, P2.13, P2.14, P2.15, P2.16]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # --- P2.03 Single sign-on ---
+
+  - id: P2.17
+    phase: 2
+    title: OpenID Connect login
+    description: >-
+      Login through a tenant's identity provider (authorization code with PKCE), roles mapped from
+      claims, local accounts kept for small firms and private users (ADR-0028).
+    deliverables:
+      - OIDC configuration per tenant
+      - Role mapping
+      - ADR
+    acceptance_criteria:
+      - Login with an external identity provider (Keycloak container) in an integration test
+      - An unmapped user gets no role; state, nonce and PKCE are verified
+    requirement_ids: [IN-10, SE-02]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.18
+    phase: 2
+    title: SAML 2.0 login
+    description: >-
+      SP-initiated SAML login with signed assertions, metadata exchange and the same role mapping as
+      OIDC.
+    deliverables:
+      - SAML service provider
+      - Metadata routes
+    acceptance_criteria:
+      - SAML login with Keycloak in an integration test
+      - Unsigned, replayed or expired assertions are refused
+    requirement_ids: [IN-10]
+    depends_on: [P2.17]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.19
+    phase: 2
+    title: Rights per site and customer, tamper-evident audit
+    description: >-
+      Roles scoped per site and per customer, and a hash chain over the audit trail so that a
+      changed or deleted entry is detected.
+    deliverables:
+      - Scoped roles
+      - Audit hash chain and check command
+    acceptance_criteria:
+      - A user sees only the sites and customers of their scope (property tests)
+      - Changing an audit row breaks the chain check
+    requirement_ids: [SE-02]
+    depends_on: [P2.17]
     status: todo
     completed_on: null
     pr: null
@@ -1373,40 +1520,72 @@ steps:
     phase: 2
     level: epic
     title: Single sign-on
-    description: OpenID Connect and SAML login mapped to roles.
-    deliverables: [OIDC and SAML integration]
-    acceptance_criteria: [Login with an external identity provider in an integration test]
-    requirement_ids: [IN-10, SE-02]
-    depends_on: [P1.49]
-    status: todo
-    completed_on: null
-    pr: null
-
-  - id: P2.04
-    phase: 2
-    level: epic
-    title: LLM assistant with function calling
     description: >-
-      Tool-using assistant translating natural language into typed function calls (add_items,
-      update_item, set_vehicle, set_constraint, explain_unplaced, what_fits); server-side validation,
-      user confirmation, prompt injection protection, provider abstraction.
-    deliverables: [Assistant adapter, multilingual test corpus, voice input]
-    acceptance_criteria: [">= 95 % of a 300-sentence multilingual corpus understood correctly"]
-    requirement_ids: [AS-01, AS-02, AS-03, AS-04, AS-05, SA-03, LI-03, IA-03]
-    depends_on: [P1.49]
+      OpenID Connect and SAML login mapped to roles. Closed when its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [IN-10, SE-02]
+    depends_on: [P2.17, P2.18, P2.19]
     status: todo
     completed_on: null
     pr: null
 
-  - id: P2.05
+  # --- P2.06 Multi-vehicle planning ---
+
+  - id: P2.20
     phase: 2
-    level: epic
-    title: Vision levels N1 and N2
-    description: Dimension measurement with a reference (homography) and with LiDAR, labels and pictograms.
-    deliverables: [Vision adapter, measurement UI, validation workflow]
-    acceptance_criteria: [Measurement error within level targets on 200 reference parcels]
-    requirement_ids: [VI-01, VI-02, VI-03, VI-04, VI-06, VI-07, SA-04, PD-02]
-    depends_on: [P1.49]
+    title: Split a load over several vehicles
+    description: >-
+      Engine: assign units to vehicles of the fleet minimising their number (or cost), keeping stops
+      and groups together, then build and validate each vehicle's plan. Every vehicle plan passes
+      the independent validator.
+    deliverables:
+      - Multi-vehicle assignment in the engine
+      - Golden multi-vehicle scenarios
+      - ADR
+    acceptance_criteria:
+      - Golden multi-vehicle scenarios pass with zero violations
+      - Same input and seed give byte-identical results
+    requirement_ids: [CA-02, CA-03]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.21
+    phase: 2
+    title: Multi-vehicle plans in the API and the web app
+    description: >-
+      Compute a split through the API and show the vehicles side by side: what fits, what remains,
+      free space.
+    deliverables:
+      - API route
+      - Comparison screen
+      - e2e test
+    acceptance_criteria:
+      - A planner splits a list and opens each vehicle's plan
+      - ui-designer review; axe without serious issues
+    requirement_ids: [CA-03, LO-03]
+    depends_on: [P2.20]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.22
+    phase: 2
+    title: Plan variants
+    description: >-
+      Compute and compare variants of one plan (maximum fill, fastest loading, fewest vehicles) with
+      their indicators.
+    deliverables:
+      - Variant computation
+      - Comparison view
+    acceptance_criteria:
+      - Each variant passes the validator; the comparison shows the same indicators for all
+    requirement_ids: [CA-05, LO-03]
+    depends_on: [P2.21]
     status: todo
     completed_on: null
     pr: null
@@ -1415,11 +1594,311 @@ steps:
     phase: 2
     level: epic
     title: Multi-vehicle planning
-    description: Assign orders to vehicles minimising their number or cost, then load each vehicle.
-    deliverables: [Multi-vehicle assignment, UI comparison]
-    acceptance_criteria: [Golden multi-vehicle scenarios pass with zero violations]
+    description: >-
+      Assign orders to vehicles minimising their number or cost, then load each vehicle. Closed when
+      its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
     requirement_ids: [CA-02, CA-03, CA-05, LO-03]
-    depends_on: [P1.49]
+    depends_on: [P2.20, P2.21, P2.22]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # --- P2.08 Extended physics and rules ---
+
+  - id: P2.23
+    phase: 2
+    title: Indicative strap count (EN 12195-1)
+    description: >-
+      Number of straps for friction and direct lashing per EN 12195-1 with configurable friction
+      coefficients, shown as an indication for a trained person.
+    deliverables:
+      - Engine and validator rules
+      - Domain-expert review
+    acceptance_criteria:
+      - Property tests and a validator counterpart
+      - Worked examples of EN 12195-1 reproduced
+    requirement_ids: [AR-05]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.24
+    phase: 2
+    title: Securing equipment recommendations
+    description: >-
+      Recommend anti-slip mats, edge protectors and locking bars from the plan's gaps, friction and
+      fragile edges.
+    deliverables:
+      - Recommendation rules
+      - Shown in the plan and the PDF
+    acceptance_criteria:
+      - Property tests; the validator flags a plan whose securing relies on missing equipment
+    requirement_ids: [AR-06]
+    depends_on: [P2.23]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.25
+    phase: 2
+    title: ADR table A per UN number
+    description: >-
+      A versioned copy of ADR table A (packing group, special provisions such as CV28, quantity
+      limits of 7.5.5, tunnel codes) used by the engine and the validator instead of the
+      conservative defaults.
+    deliverables:
+      - Versioned dataset with its source
+      - Lookup in engine and validator
+    acceptance_criteria:
+      - Property tests; each lookup cites the table version
+    requirement_ids: [AD-05]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.26
+    phase: 2
+    title: ADR points and the safety adviser's approval
+    description: >-
+      Points per transport category (1.1.3.6), the orange-plate warning, and a mandatory approval of
+      a dangerous-goods plan by the safety adviser or an authorised person.
+    deliverables:
+      - Points calculation
+      - Approval workflow with audit
+    acceptance_criteria:
+      - A dangerous-goods plan cannot be marked ready without the approval
+      - Points match worked examples
+    requirement_ids: [AD-03, AD-05]
+    depends_on: [P2.25]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.27
+    phase: 2
+    title: Floor load and forklift point load
+    description: >-
+      Permissible floor load (kg/m²) and forklift wheel point loads checked per area of the floor.
+    deliverables:
+      - Engine and validator rules
+    acceptance_criteria:
+      - Property tests and a validator counterpart
+    requirement_ids: [ST-02]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.28
+    phase: 2
+    title: Ergonomic placing height
+    description: >-
+      Maximum manual placing height depending on the unit's weight, thresholds set per customer.
+    deliverables:
+      - Rule and settings
+    acceptance_criteria:
+      - Property tests and a validator counterpart
+    requirement_ids: [ST-04]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.29
+    phase: 2
+    title: Side and top loading
+    description: >-
+      Loading through the side (curtain sider) or the top: reachability and loading order follow the
+      opening used.
+    deliverables:
+      - Engine and validator rules
+      - 3D view of the opening
+    acceptance_criteria:
+      - Property tests; golden scenario for a curtain sider
+    requirement_ids: [ST-05]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.30
+    phase: 2
+    title: Multi-temperature compartments and air flow
+    description: >-
+      Movable bulkheads between temperature compartments, and free space kept under the ceiling, in
+      front of the unit and along the walls of refrigerated vehicles.
+    deliverables:
+      - Engine and validator rules
+    acceptance_criteria:
+      - Property tests and a validator counterpart
+    requirement_ids: [TE-02, TE-03]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.31
+    phase: 2
+    title: More than two supports and the real tare
+    description: >-
+      A generalised static model for trucks with trailers and lift axles, computed with the weighed
+      tare of vehicle and tractor, fuel and equipment.
+    deliverables:
+      - Axle model extension
+      - Domain-expert review
+    acceptance_criteria:
+      - Property tests against a reference solver; validator counterpart
+    requirement_ids: [RE-04, RG-03]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.32
+    phase: 2
+    title: Declared value, customer requirements, dismountable objects
+    description: >-
+      Declared value and customer requirements (loading direction, accessibility) per line, and
+      dismountable objects: the plan says when disassembly is needed.
+    deliverables:
+      - Domain, engine and validator changes
+    acceptance_criteria:
+      - Property tests and a validator counterpart
+    requirement_ids: [MA-08, LI-05]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.08
+    phase: 2
+    level: epic
+    title: Extended physics and rules
+    description: >-
+      Strap count estimation (EN 12195-1), anti-slip recommendations, ADR points, ADR table A per UN
+      number, floor loads, ergonomics, side and top loading, multi-temperature, refrigerated air
+      flow, multi-support vehicles, real tare. Every rule with domain-expert review and a validator
+      counterpart. Closed when its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
+    depends_on: [P2.23, P2.24, P2.25, P2.26, P2.27, P2.28, P2.29, P2.30, P2.31, P2.32]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # --- P2.07 Field operations and manual editing ---
+
+  - id: P2.33
+    phase: 2
+    title: Manual editing with immediate checks
+    description: >-
+      Move, rotate or exclude an item in the 3D view; each change is checked by the validator at
+      once and the plan is marked as edited by a person.
+    deliverables:
+      - Edit API with validator check
+      - 3D editing tools
+    acceptance_criteria:
+      - Manual edits never produce an unflagged violation (property tests)
+      - ui-designer review
+    requirement_ids: [SI-06]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.34
+    phase: 2
+    title: Scan validation at the dock
+    description: >-
+      The loader scans an item's GS1/SSCC barcode with the tablet camera and the dock view shows its
+      place.
+    deliverables:
+      - Barcode scanning in dock mode
+      - Article and unit lookup by SSCC
+    acceptance_criteria:
+      - A scanned item opens its step; an unknown code is flagged
+      - Works offline
+    requirement_ids: [SI-07, IN-07]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.35
+    phase: 2
+    title: Field check mode
+    description: >-
+      The user ticks or scans each item actually loaded; deviations from the plan are flagged and
+      stored with the plan.
+    deliverables:
+      - Field check screen
+      - Deviation report
+    acceptance_criteria:
+      - Every deviation is flagged; the report is part of the plan record
+    requirement_ids: [CF-07]
+    depends_on: [P2.34]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.36
+    phase: 2
+    title: End-of-loading photos and signatures
+    description: >-
+      Photos of the finished load and the signatures of driver and dock supervisor attached to the
+      plan, with retention settings; the event loading.finished is emitted.
+    deliverables:
+      - Photo and signature capture
+      - Retention
+      - Webhook event
+    acceptance_criteria:
+      - Photos and signatures stored with retention and audit
+      - loading.finished delivered to subscribers
+    requirement_ids: [CF-08, DO-04]
+    depends_on: [P2.14]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.37
+    phase: 2
+    title: Unloading simulation
+    description: >-
+      Simulate unloading stop by stop in the 3D view, with the remaining load checked after each
+      stop.
+    deliverables:
+      - Unloading mode in the 3D view
+    acceptance_criteria:
+      - The remaining load passes the validator after every stop
+    requirement_ids: [SI-08]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.38
+    phase: 2
+    title: Share by link and rental booking link
+    description: >-
+      A read-only, expiring link to a plan (helpers of a move) and a link to the partner rental
+      company's booking page, without handling payment.
+    deliverables:
+      - Share links
+      - Booking link settings
+    acceptance_criteria:
+      - A share link shows the plan read-only and expires; it can be revoked
+      - security-reviewer review
+    requirement_ids: [LO-07, LO-08]
+    depends_on: [P2.11]
     status: todo
     completed_on: null
     pr: null
@@ -1430,28 +1909,417 @@ steps:
     title: Field operations and manual editing
     description: >-
       Manual move/rotate/exclude with immediate rule checks, scan validation at the dock, field
-      control, photos and signatures, unloading simulation, plan sharing and booking links.
-    deliverables: [Manual editing, scan mode, field control, signatures]
-    acceptance_criteria: [Manual edits never produce an unflagged violation]
+      control, photos and signatures, unloading simulation, plan sharing and booking links. Closed
+      when its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
     requirement_ids: [SI-06, SI-07, SI-08, CF-07, CF-08, DO-04, IN-07, LO-07, LO-08]
-    depends_on: [P1.49]
+    depends_on: [P2.33, P2.34, P2.35, P2.36, P2.37, P2.38]
     status: todo
     completed_on: null
     pr: null
 
-  - id: P2.08
+  # --- P2.02 ERP, WMS, TMS and EDI connectors ---
+
+  - id: P2.39
+    phase: 2
+    title: Connector framework
+    description: >-
+      Inbound and outbound mappings per tenant, idempotent import jobs, file and API channels, and
+      an error report per record.
+    deliverables:
+      - Connector framework
+      - Mapping configuration
+      - ADR
+    acceptance_criteria:
+      - Orders imported without re-entry from a sample file
+      - A repeated import changes nothing (idempotency tests)
+    requirement_ids: [SA-01]
+    depends_on: [P2.13]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.40
+    phase: 2
+    title: EDIFACT despatch advice import
+    description: >-
+      Import shippers' consignments from EDIFACT DESADV messages.
+    deliverables:
+      - DESADV parser and mapping
+    acceptance_criteria:
+      - Reference messages imported into load lists
+    requirement_ids: [IN-05]
+    depends_on: [P2.39]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.41
+    phase: 2
+    title: SAP S/4HANA adapter
+    description: >-
+      Articles and orders from SAP S/4HANA, plans returned. Owner decision: access to an SAP test
+      system (sandbox or customer system).
+    deliverables:
+      - SAP adapter
+      - Recorded fixtures
+    acceptance_criteria:
+      - Orders imported without re-entry in an integration test environment
+    requirement_ids: [IN-02]
+    depends_on: [P2.39]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.42
+    phase: 2
+    title: WMS adapter
+    description: >-
+      Picking waves and dock staging order aligned with the loading order.
+    deliverables:
+      - WMS adapter profile
+    acceptance_criteria:
+      - The staging order matches the loading order in an integration test
+    requirement_ids: [IN-03]
+    depends_on: [P2.39]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.43
+    phase: 2
+    title: TMS adapter
+    description: >-
+      Available vehicles, tours and stop order from the TMS, fill rate returned.
+    deliverables:
+      - TMS adapter profile
+      - Vehicle availability
+    acceptance_criteria:
+      - Tours and vehicles imported, fill rate returned in an integration test
+    requirement_ids: [IN-04, FL-09]
+    depends_on: [P2.39]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.02
     phase: 2
     level: epic
-    title: Extended physics and rules
+    title: ERP, WMS, TMS and EDI connectors
     description: >-
-      Strap count estimation (EN 12195-1), anti-slip recommendations, ADR points, ADR table A per
-      UN number (packing group, special provisions such as CV28, quantity limits of 7.5.5, tunnel
-      codes), floor loads, ergonomics, side and top loading, multi-temperature, refrigerated air
-      flow, multi-support vehicles, real tare.
-    deliverables: [Additional rule modules with domain-expert review]
-    acceptance_criteria: [Each rule has property tests and a validator counterpart]
-    requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
-    depends_on: [P1.49]
+      Import orders and articles, return plans and fill rates, align picking with loading order.
+      Closed when its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [SA-01, IN-02, IN-03, IN-04, IN-05, FL-09]
+    depends_on: [P2.39, P2.40, P2.41, P2.42, P2.43]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # --- P2.04 LLM assistant with function calling ---
+
+  - id: P2.44
+    phase: 2
+    title: Choose the language model provider (owner decision)
+    description: >-
+      ADR comparing providers and self-hosting: EU processing, data use, cost, latency, quality on
+      the corpus. A paid service is only used after the owner's approval.
+    deliverables:
+      - ADR with options and costs
+    acceptance_criteria:
+      - The owner approved the ADR
+    requirement_ids: [AS-02]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.45
+    phase: 2
+    title: Multilingual assistant corpus
+    description: >-
+      300 sentences in French, German, English, Polish, Romanian and Turkish with the expected
+      function calls, and an evaluation harness.
+    deliverables:
+      - Corpus
+      - Evaluation harness in CI with the fake adapter
+    acceptance_criteria:
+      - The harness reports accuracy per language
+    requirement_ids: [AS-01, AS-05]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.46
+    phase: 2
+    title: Assistant adapter with function calling
+    description: >-
+      The provider adapter behind the assistant port: function calls on the strict schema, follow-up
+      questions, prompt injection defences, rate limit and cost cap.
+    deliverables:
+      - Adapter
+      - Prompt injection tests
+      - Rate limit
+    acceptance_criteria:
+      - ">= 95 % of the 300-sentence corpus understood correctly"
+      - No call is applied without the user's confirmation
+    requirement_ids: [AS-01, AS-02, AS-03, IA-03]
+    depends_on: [P2.44, P2.45]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.47
+    phase: 2
+    title: Assistant in the web app
+    description: >-
+      Chat panel that shows proposed changes for confirmation and explains results (why an item is
+      not loaded, what must go to add another).
+    deliverables:
+      - Assistant panel
+      - e2e test with the fake adapter
+    acceptance_criteria:
+      - Every proposal is confirmed by the user; the AI label is visible (IA-03)
+      - ui-designer review
+    requirement_ids: [SA-03, LI-03, AS-04, IA-03]
+    depends_on: [P2.46]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.48
+    phase: 2
+    title: Voice input at the dock
+    description: >-
+      Voice commands in dock mode and voice entry of items, in the supported languages.
+    deliverables:
+      - Speech input
+      - Provider decision if not on-device
+    acceptance_criteria:
+      - Voice entry produces the same list as typed entry on a test set
+    requirement_ids: [AS-05, LI-03]
+    depends_on: [P2.47]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.04
+    phase: 2
+    level: epic
+    title: LLM assistant with function calling
+    description: >-
+      Tool-using assistant translating natural language into typed function calls; server-side
+      validation, user confirmation, prompt injection protection, provider abstraction. Closed when
+      its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [AS-01, AS-02, AS-03, AS-04, AS-05, SA-03, LI-03, IA-03]
+    depends_on: [P2.44, P2.45, P2.46, P2.47, P2.48]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # --- P2.05 Vision levels N1 and N2 ---
+
+  - id: P2.49
+    phase: 2
+    title: Choose the vision approach (owner decision)
+    description: >-
+      ADR on on-device versus provider measurement, the devices supported for LiDAR, and the 200
+      reference parcels the owner provides for the acceptance test.
+    deliverables:
+      - ADR
+      - Reference parcel protocol
+    acceptance_criteria:
+      - The owner approved the ADR
+    requirement_ids: [VI-01]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.50
+    phase: 2
+    title: Measurement with a reference object (N1)
+    description: >-
+      Measure the three dimensions from a photo with a reference object (homography), with a
+      confidence score and human validation when it is low; live camera and image import.
+    deliverables:
+      - Vision adapter N1
+      - Measurement screen
+    acceptance_criteria:
+      - Measurement error within the N1 target on the reference parcels
+      - Low confidence always asks the user
+    requirement_ids: [VI-01, VI-02, SA-04]
+    depends_on: [P2.49]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.51
+    phase: 2
+    title: LiDAR measurement (N2)
+    description: >-
+      Measurement with the depth sensor of supported devices, same confidence and validation rules.
+    deliverables:
+      - Vision adapter N2
+    acceptance_criteria:
+      - Measurement error within the N2 target on the reference parcels
+    requirement_ids: [VI-01, SA-04]
+    depends_on: [P2.50]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.52
+    phase: 2
+    title: Labels, pictograms, barcodes and non-box shapes
+    description: >-
+      Read handling pictograms, ADR labels and barcodes to propose rules and link the photo to the
+      article; estimate the bounding box of cylinders and irregular objects.
+    deliverables:
+      - Label and shape proposals
+    acceptance_criteria:
+      - Proposals stay estimated until the user confirms them
+    requirement_ids: [VI-03, VI-04, VI-06]
+    depends_on: [P2.50]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.53
+    phase: 2
+    title: Measurements to master data, privacy of photos
+    description: >-
+      Validated measurements enrich the article master data; faces and licence plates are blurred
+      before a photo is stored.
+    deliverables:
+      - Master data update
+      - Blurring
+    acceptance_criteria:
+      - A validated measurement serves later shipments
+      - No stored photo shows a face or plate in the test set
+    requirement_ids: [VI-07, PD-02]
+    depends_on: [P2.50]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.05
+    phase: 2
+    level: epic
+    title: Vision levels N1 and N2
+    description: >-
+      Dimension measurement with a reference (homography) and with LiDAR, labels and pictograms.
+      Closed when its steps are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [VI-01, VI-02, VI-03, VI-04, VI-06, VI-07, SA-04, PD-02]
+    depends_on: [P2.49, P2.50, P2.51, P2.52, P2.53]
+    status: todo
+    completed_on: null
+    pr: null
+
+  # --- P2.09 Security hardening and GDPR documentation ---
+
+  - id: P2.54
+    phase: 2
+    title: EU hosting and encryption (owner decision on the provider)
+    description: >-
+      Reference deployment in the EU with TLS 1.2+ and encryption at rest; the hosting provider is a
+      paid service chosen by the owner.
+    deliverables:
+      - Deployment ADR
+      - Infrastructure as code
+      - TLS and encryption settings
+    acceptance_criteria:
+      - The owner approved the provider
+      - TLS and encryption at rest verified by checks
+    requirement_ids: [SE-01]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.55
+    phase: 2
+    title: Availability, scaling, backup and recovery
+    description: >-
+      Monitoring and alerting for availability, horizontal scaling under a load test, and a backup
+      and restore drill.
+    deliverables:
+      - Monitoring
+      - Load test
+      - Backup and restore runbook
+    acceptance_criteria:
+      - Restore drill within RPO 1 h and RTO 4 h
+      - Load test with thousands of plans per day
+    requirement_ids: [NF-01, NF-05, NF-06]
+    depends_on: [P2.54]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.56
+    phase: 2
+    title: Vulnerability management and ISO 27001 path
+    description: >-
+      Secure development and vulnerability management policies, and a gap analysis toward ISO/IEC
+      27001 and NIS2.
+    deliverables:
+      - Policies
+      - Gap analysis
+    acceptance_criteria:
+      - Policies published in the docs; gap analysis with owners and dates
+    requirement_ids: [SE-03, SE-04]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.57
+    phase: 2
+    title: GDPR and AI Act documentation
+    description: >-
+      Record of processing, data processing agreement template, configurable retention, AI Act
+      documentation and AI literacy material; indicators per dock or site only.
+    deliverables:
+      - Documents
+      - Retention settings
+      - Training material
+    acceptance_criteria:
+      - Retention settings enforced by tests
+      - No individual worker indicator exists (test)
+    requirement_ids: [PD-01, PD-03, IA-01, IA-02, IA-04]
+    depends_on: [P2.11]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.58
+    phase: 2
+    title: Penetration test (owner decision on the provider)
+    description: >-
+      External penetration test of the deployed product and the fixes of its findings; the provider
+      is a paid service chosen by the owner.
+    deliverables:
+      - Pentest report
+      - Fixes
+    acceptance_criteria:
+      - Penetration test passed with no open critical or high finding
+    requirement_ids: [SE-03]
+    depends_on: [P2.54, P2.55]
     status: todo
     completed_on: null
     pr: null
@@ -1462,22 +2330,28 @@ steps:
     title: Security hardening and GDPR documentation
     description: >-
       Encryption at rest, EU hosting, penetration test, vulnerability management, ISO 27001 path,
-      records of processing, DPA, retention settings, AI Act documentation.
-    deliverables: [Hardening, pentest report, GDPR and AI Act documentation]
-    acceptance_criteria: [Penetration test passed with no open critical or high finding]
-    requirement_ids: [SE-01, SE-03, SE-04, SE-05, PD-01, PD-03, IA-01, IA-02, IA-04, NF-01, NF-05, NF-06]
-    depends_on: [P1.49]
+      records of processing, DPA, retention settings, AI Act documentation. Closed when its steps
+      are done.
+    deliverables:
+      - Its steps
+    acceptance_criteria:
+      - All its steps are done
+    requirement_ids: [SE-01, SE-03, SE-04, PD-01, PD-03, IA-01, IA-02, IA-04, NF-01, NF-05, NF-06]
+    depends_on: [P2.54, P2.55, P2.56, P2.57, P2.58]
     status: todo
     completed_on: null
     pr: null
 
   - id: P2.10
     phase: 2
-    level: epic
-    title: Phase 2 gate
-    description: Gate report, customer IT acceptance and penetration test results.
-    deliverables: [docs/reports/phase-2-gate.md]
-    acceptance_criteria: [The owner approved the gate]
+    title: Prepare the Phase 2 gate
+    description: >-
+      Gate report with the results of every epic, customer IT acceptance and the penetration test
+      results; then wait for the owner's approval.
+    deliverables:
+      - docs/reports/phase-2-gate.md
+    acceptance_criteria:
+      - The owner approved the gate
     requirement_ids: []
     depends_on: [P2.01, P2.02, P2.03, P2.04, P2.05, P2.06, P2.07, P2.08, P2.09]
     status: todo
