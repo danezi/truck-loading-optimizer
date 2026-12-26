@@ -61,7 +61,10 @@ scopes.
   - `fleet`: sites, catalogue, vehicles;
   - `articles`;
   - `load_lists`: also items, completion, import, export and the check route;
-  - `plans`: also plan jobs, documents, fill routes and rental.
+  - `plans`: also plan jobs, documents, fill routes and rental. A plan contains its load list
+    and vehicle, so `plans:read` returns their data inside the plan, and `plans:write` can
+    compute from a stored list and vehicle given by id. The `load_lists` and `fleet` scopes
+    are needed to list or change those records themselves.
 - `Requires` gets an optional `scope`. The action follows the route's role group: a `Reader`
   route gets `<resource>:read`, a `Writer` route gets `<resource>:write`. When in doubt, a route
   gets the write scope (the conservative choice).
@@ -84,11 +87,15 @@ scopes.
   - `scopes` is empty for accounts.
 - `actor` is `user:<id>` or `key:<id>`. Changes made with a key are recorded in the audit trail
   under the key, never under the person who created it.
-- The roles of a key are a constant: `KEY_ROLES`, every role except `ADMIN`, on every site.
+- The roles of a key are a constant: `KEY_ROLES`, planner and data manager, on every site.
+  These office functions cover every route a scope opens.
   - The checks inside handlers (site filters, `has(..., site_id)`) then treat a key as
     tenant-wide. The scope is what limits it.
   - Without `ADMIN`, a key fails every administrator-only check even if a scope were added
     there by mistake (a test forbids that too).
+  - Without the people's functions at the dock (loader, driver, dock manager, QHSE), a key can
+    never sign or approve in their place (threat T09). The route walk requires every scoped
+    route to accept a planner or a data manager.
   - Keys are tenant-wide until P2.25 adds site and customer scopes.
 - Background jobs are keyed by `subject_id`. A key's job is readable only by that key. Account
   and key ids are random UUIDs from different tables.
@@ -129,7 +136,7 @@ tenant-wide.
 | --- | --- |
 | `POST /v1/api-keys` (201) | Body: `name`, `scopes` (1 to 8, no duplicates) and `expires_in_days` (1 to 365, default 90). The answer holds the token once, and it is never shown again. At most 50 active keys per tenant (409 beyond). |
 | `GET /v1/api-keys` | Paginated. Gives id, name, scopes, created, expires, revoked, last used and rotated from. Never the token or its hash. |
-| `POST /v1/api-keys/{id}/rotate` (201) | Creates a new key with the same name and scopes. The answer holds the new token once, and `rotated_from` points to the old key. The old key now expires after `overlap_hours` (0 to 168, default 24); 0 revokes it at once. A revoked or expired key cannot be rotated (409). |
+| `POST /v1/api-keys/{id}/rotate` (201) | Creates a new key with the same name, scopes and lifetime (at most 365 days). The answer holds the new token once, and `rotated_from` points to the old key. The old key now expires after `overlap_hours` (0 to 168, default 24); 0 revokes it at once. A revoked, expired or already rotated key cannot be rotated (409). The key being replaced does not count against the limit of 50. |
 | `POST /v1/api-keys/{id}/revoke` (204) | Sets `revoked_at`. Repeating it changes nothing. |
 
 - Keys are never deleted. A revoked or expired row stays, so that `key:<id>` in the audit
@@ -137,6 +144,10 @@ tenant-wide.
 - `name` is a system label (`[A-Za-z0-9 ._-]{1,60}`, e.g. "SAP ERP production"). It is
   audited, so the form and the docs say it must not name a person.
 - Every key expires. There is no key without an end date.
+- All times of a key (creation, expiry, revocation, last use) come from one clock, the API's,
+  so that the database checks compare like with like.
+- Key changes of a tenant are serialised by an advisory lock, so that parallel requests cannot
+  pass the limit of 50 together.
 
 ### Last use and auditing
 
@@ -177,9 +188,11 @@ tenant-wide.
 - Grants to `tlo_app`:
   - `SELECT, INSERT` and column-level `UPDATE (expires_at, revoked_at)` on `api_keys`. The API
     cannot change a key's hash, scopes or tenant, and cannot delete a key.
-  - `SELECT, INSERT, UPDATE` on `api_key_usage`.
+  - `SELECT, INSERT` and column-level `UPDATE (last_used_at)` on `api_key_usage`.
 - The `audit_changes` trigger is added on `api_keys` only. The audit function is not changed:
   `token_hash` is already stripped.
+- A `BEFORE UPDATE` trigger (`tlo_api_key_guard`) refuses to undo a revocation or to push an
+  expiry later, whoever runs the update. A revoked or expired key can never come back.
 - The models add `ApiKeyRow` and `ApiKeyUsageRow`. Both tables join `TENANT_TABLES`; only
   `api_keys` joins `AUDITED_TABLES`.
 
@@ -200,8 +213,12 @@ tenant-wide.
   tamper-evident like the audit trail.
 - Bad, because a key outlives the administrator who created it, which is on purpose for
   machines. Administrators must review the key list. The list shows last use to help.
-- Bad, because every request with a key costs one indexed query, like a session, plus one
-  write per hour.
+- Bad, because every request with a key costs one short transaction (privilege check, tenant
+  settings, one lookup by primary key) plus one write per hour. A well-formed but wrong key
+  costs the same and writes one log line. Until rate limits per client arrive (P2.19, or the
+  reverse proxy), a flood of forged keys loads the database pool and the logs.
+- Bad, because a leaked key works from any network until it expires or is revoked: there is no
+  address allow-list.
 - Rate limits per key and idempotency come with P2.19, the admin screen with P2.22.
 
 ### Confirmation

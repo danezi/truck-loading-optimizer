@@ -8,7 +8,8 @@ Revises: 0003
   audit function of 0002 already drops ``token_hash`` from the row images. The API role may
   insert keys and change only ``expires_at`` and ``revoked_at``: it can neither change a key's
   hash, scopes or tenant nor delete a key, so ``key:<id>`` in the audit trail always names a
-  record.
+  record. A trigger also refuses to undo a revocation or to push an expiry later, whoever
+  runs the update: a revoked or expired key can never come back.
 - ``api_key_usage``: when a key was last used, written at most once an hour; not audited (use
   is no change; every request made with a key is in the request log).
 
@@ -83,7 +84,7 @@ def upgrade() -> None:
     )  # fmt: skip
     op.execute("GRANT SELECT, INSERT, UPDATE (expires_at, revoked_at) "
                "ON api_keys TO tlo_app")  # fmt: skip
-    op.execute("GRANT SELECT, INSERT, UPDATE ON api_key_usage TO tlo_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE (last_used_at) ON api_key_usage TO tlo_app")
     tenant = "NULLIF(current_setting('app.tenant_id', true), '')::uuid"
     for table in ("api_keys", "api_key_usage"):
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
@@ -94,9 +95,24 @@ def upgrade() -> None:
                    "FOR EACH ROW EXECUTE FUNCTION tlo_touch()")  # fmt: skip
     op.execute("CREATE TRIGGER audit_changes AFTER INSERT OR UPDATE OR DELETE ON api_keys "
                "FOR EACH ROW EXECUTE FUNCTION tlo_audit()")  # fmt: skip
+    op.execute("""
+        CREATE FUNCTION tlo_api_key_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS DISTINCT FROM OLD.revoked_at THEN
+            RAISE EXCEPTION 'a revoked API key stays revoked';
+          END IF;
+          IF NEW.expires_at > OLD.expires_at THEN
+            RAISE EXCEPTION 'the expiry of an API key can only move earlier';
+          END IF;
+          RETURN NEW;
+        END $$
+    """)
+    op.execute("CREATE TRIGGER api_key_guard BEFORE UPDATE ON api_keys "
+               "FOR EACH ROW EXECUTE FUNCTION tlo_api_key_guard()")  # fmt: skip
 
 
 def downgrade() -> None:
     """Drop the key tables."""
     op.drop_table("api_key_usage")
     op.drop_table("api_keys")
+    op.execute("DROP FUNCTION tlo_api_key_guard()")

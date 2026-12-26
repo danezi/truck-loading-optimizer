@@ -40,7 +40,7 @@ from sqlalchemy.orm import Session
 from tlo_api.auth.api_keys import ApiKeyService, is_api_key
 from tlo_api.auth.errors import AuthError
 from tlo_api.auth.passwords import hash_password, verify_password
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, PrincipalKind, Role
 from tlo_api.db.models import LoginAttemptRow, RoleAssignmentRow, SessionRow, SiteRow, UserRow
 from tlo_api.db.session import tenant_session
 
@@ -230,7 +230,9 @@ class AuthService:
                 RoleAssignmentRow.tenant_id == tenant_id,
                 RoleAssignmentRow.user_id == user.id)).all()  # fmt: skip
             roles = frozenset((Role(a.role), a.site_id) for a in assignments)
-            return Principal(subject_id=user.id, tenant_id=tenant_id, roles=roles)
+            return Principal(
+                subject_id=user.id, tenant_id=tenant_id, roles=roles, kind=PrincipalKind.USER
+            )
 
     def logout(self, principal: Principal, token: str) -> None:
         """End the session of ``token``."""

@@ -52,9 +52,11 @@ class PrincipalKind(StrEnum):
     KEY = "key"
 
 
-#: The roles of every API key: all but ``ADMIN``, on every site of the tenant. The scope is
-#: what limits a key; without ``ADMIN`` it fails every administrator check (ADR-0051).
-KEY_ROLES: Final = frozenset((role, None) for role in Role if role is not Role.ADMIN)
+#: The roles of every API key: the office functions that prepare data and plans, on every site
+#: of the tenant. The scope is what limits a key. A key holds no administrator role (it never
+#: manages keys or accounts) and none of the people's functions at the dock (loader, driver,
+#: dock manager, QHSE), so it can never sign or approve in their place (ADR-0051).
+KEY_ROLES: Final = frozenset({(Role.PLANNER, None), (Role.DATA_MANAGER, None)})
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,7 @@ class Principal:
     subject_id: uuid.UUID
     tenant_id: uuid.UUID
     roles: frozenset[tuple[Role, uuid.UUID | None]]
-    kind: PrincipalKind = PrincipalKind.USER
+    kind: PrincipalKind  # required: every authenticator must say what it produced
     scopes: frozenset[Scope] = field(default_factory=frozenset)
 
     @property

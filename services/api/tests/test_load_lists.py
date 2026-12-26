@@ -19,7 +19,7 @@ from hypothesis import strategies as st
 from sqlalchemy import Engine
 from tlo_api.auth.admin import create_tenant
 from tlo_api.auth.deps import current_principal
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, PrincipalKind, Role
 from tlo_api.load_lists import _cell
 from tlo_api.main import create_app
 from tlo_api.settings import Environment, Settings
@@ -36,7 +36,9 @@ CSV = (b"designation;quantity;length_cm;width_cm;height_cm;gross_mass_kg;categor
 def planner_client() -> TestClient:
     """An app without a database, signed in as a planner (no storage needed)."""
     app = create_app(TEST)
-    planner = Principal(uuid.uuid4(), uuid.uuid4(), frozenset({(Role.PLANNER, None)}))
+    planner = Principal(
+        uuid.uuid4(), uuid.uuid4(), frozenset({(Role.PLANNER, None)}), PrincipalKind.USER
+    )
     app.dependency_overrides[current_principal] = lambda: planner
     return TestClient(app, raise_server_exceptions=False)
 

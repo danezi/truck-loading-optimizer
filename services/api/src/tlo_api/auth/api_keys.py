@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import Engine, func, or_, select, update
+from sqlalchemy import Engine, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from tlo_api.auth.errors import AuthError
@@ -131,17 +131,26 @@ class ApiKeyService:
                 scopes: Iterable[Scope], expires_at: datetime,
                 rotated_from: uuid.UUID | None) -> NewKey:  # fmt: skip
         now = self.clock()
-        active = session.scalar(select(func.count()).select_from(ApiKeyRow).where(
+        # One key change per tenant at a time, so that parallel requests cannot pass the limit
+        # together (count, then insert; threat T17).
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtext('tlo_api_keys:' || :t))"),
+                        {"t": str(tenant_id)})  # fmt: skip
+        counted = select(func.count()).select_from(ApiKeyRow).where(
             ApiKeyRow.tenant_id == tenant_id, ApiKeyRow.revoked_at.is_(None),
-            ApiKeyRow.expires_at > now))  # fmt: skip
-        if (active or 0) >= MAX_ACTIVE:
+            ApiKeyRow.expires_at > now)  # fmt: skip
+        if rotated_from is not None:  # the key being replaced does not count against the limit
+            counted = counted.where(ApiKeyRow.id != rotated_from)
+        if (session.scalar(counted) or 0) >= MAX_ACTIVE:
             raise KeyLimitError(f"a tenant may have at most {MAX_ACTIVE} active keys")
         key_id = uuid.uuid4()
         token = f"{KEY_PREFIX}{tenant_id.hex}_{key_id.hex}_{secrets.token_urlsafe(32)}"
         ordered = sorted({Scope(s) for s in scopes})
+        # ``created_at`` comes from the same clock as every other time of the key, so that the
+        # database checks (expiry after creation, at most 366 days) compare like with like.
         row = ApiKeyRow(id=key_id, tenant_id=tenant_id, name=name,
                         scopes=[s.value for s in ordered], token_hash=_digest(token),
-                        expires_at=expires_at, rotated_from=rotated_from)  # fmt: skip
+                        created_at=now, expires_at=expires_at,
+                        rotated_from=rotated_from)  # fmt: skip
         session.add(row)
         session.flush()
         session.add(ApiKeyUsageRow(id=uuid.uuid4(), tenant_id=tenant_id, key_id=key_id))
@@ -193,13 +202,14 @@ class ApiKeyService:
         """Replace a key: a new one with the same name, scopes and lifetime (audited).
 
         The old key stays valid for ``overlap_hours`` (never longer than it had left), so that
-        the client can switch without downtime; ``0`` revokes it at once.
+        the client can switch without downtime; ``0`` revokes it at once. A key is replaced
+        once: rotating a key that already has a successor is refused.
 
         Raises:
             ValueError: If ``overlap_hours`` is out of range.
             UnknownKeyError: If the tenant has no such key.
-            KeyNotActiveError: If the key is revoked or expired.
-            KeyLimitError: If the tenant has :data:`MAX_ACTIVE` active keys.
+            KeyNotActiveError: If the key is revoked, expired or already rotated.
+            KeyLimitError: If the tenant has :data:`MAX_ACTIVE` other active keys.
         """
         if not 0 <= overlap_hours <= MAX_OVERLAP_HOURS:
             raise ValueError("the overlap is 0 to 168 hours")
@@ -208,12 +218,15 @@ class ApiKeyService:
             old = self._get(session, principal.tenant_id, key_id)
             if old.revoked_at is not None or old.expires_at <= now:
                 raise KeyNotActiveError("only an active key can be rotated")
+            successor = select(ApiKeyRow.id).where(ApiKeyRow.tenant_id == principal.tenant_id,
+                                                   ApiKeyRow.rotated_from == old.id)  # fmt: skip
+            if session.scalars(successor).first() is not None:
+                raise KeyNotActiveError("this key was rotated already; rotate its successor")
             lifetime = old.expires_at - old.created_at
-            until = now + timedelta(hours=overlap_hours)
-            if overlap_hours == 0 or until <= old.created_at:
-                old.revoked_at = max(now, old.created_at)
+            if overlap_hours == 0:
+                old.revoked_at = now
             else:
-                old.expires_at = min(old.expires_at, until)
+                old.expires_at = min(old.expires_at, now + timedelta(hours=overlap_hours))
             session.flush()
             return self._insert(session, principal.tenant_id, old.name,
                                 (Scope(s) for s in old.scopes),
@@ -228,7 +241,7 @@ class ApiKeyService:
         with tenant_session(self.engine, principal.tenant_id, principal.actor) as session:
             row = self._get(session, principal.tenant_id, key_id)
             if row.revoked_at is None:
-                row.revoked_at = max(self.clock(), row.created_at)
+                row.revoked_at = self.clock()
 
     def authenticate(self, token: str) -> Principal:
         """The principal of a valid, active key.
@@ -244,7 +257,7 @@ class ApiKeyService:
                      and hmac.compare_digest(row.token_hash, _digest(token))
                      and row.revoked_at is None and row.expires_at > now)  # fmt: skip
             if not valid or row is None:
-                _LOG.info("api key refused", extra={"user": f"key:{key_id}"})
+                _LOG.info("api key refused", extra={"actor": f"key:{key_id}"})
                 raise AuthError("invalid token")
             session.execute(update(ApiKeyUsageRow).where(
                 ApiKeyUsageRow.tenant_id == tenant_id, ApiKeyUsageRow.key_id == key_id,

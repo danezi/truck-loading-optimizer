@@ -85,6 +85,7 @@ with `POST /v1/api-keys` (a label, its scopes and a lifetime of 1 to 365 days, 9
 and the answer shows the key once. Send it as `Authorization: Bearer tlo_key_...`. A key reaches
 only the routes that declare one of its scopes (`fleet`, `articles`, `load_lists`, `plans`, each
 `read` or `write`); account and key management, sign-in and the AI routes are closed to keys.
+A plan contains its load list and vehicle: `plans:read` returns them inside the plan.
 Rotate a key with `POST /v1/api-keys/{key_id}/rotate` (the old key stays valid for
 `overlap_hours`, 24 by default) and revoke it with `POST /v1/api-keys/{key_id}/revoke`. Every key
 expires; every change made with a key is audited under `key:<id>`, and every request made with
