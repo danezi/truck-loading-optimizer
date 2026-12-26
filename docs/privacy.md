@@ -33,6 +33,12 @@ updated by every step that adds personal data.
 | Vehicle registration | Registration number of a vehicle; personal data where it belongs to a person, e.g. a sole trader | Telling vehicles apart on the screen | Until somebody empties the field; an archived vehicle keeps it for the plans that used it | P1.38 |
 | Free text in load lists | Names of stops, groups and lists (also from a file's name), remarks; may name a customer | Planning the tour and loading in the right order | As long as the list exists: the app cannot delete a list yet, configurable periods come with P2.09; the forms ask for no private names or addresses | P1.38 |
 | Technical logs | Request metadata without request bodies | Operation and security | Short, configurable | P1.25 |
+| Assistant sentences | What a user types to the assistant and the model's answers in the same conversation; may hold what a user types | Turning a request into proposed actions (AS-01 to AS-03) | None on our side beyond the conversation; provider: zero retention under the DPA (ADR-0051) | P2.56 |
+| Voice clips and transcripts | A spoken command at the dock (at most 15 s); may capture other voices | Voice input (AS-05) | Audio kept in memory only and dropped after transcription; provider: zero retention under the DPA (ADR-0051) | P2.58 |
+
+Processors for AI (proposed in ADR-0051, used only after the owner's approval): Mistral, on its EU
+endpoint, for the assistant and for speech. It is a sub-processor of our customers and is named in
+their data processing agreements before AI is turned on for a tenant (PD-03).
 
 Not collected: individual loading times or performance per worker (IA-01), location of people. No
 field asks for private contact data, but the free texts above can hold what a user types or imports:
