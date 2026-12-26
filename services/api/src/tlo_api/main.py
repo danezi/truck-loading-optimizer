@@ -29,7 +29,6 @@ import tlo_validator
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
-from sqlalchemy.exc import SQLAlchemyError
 from tlo_domain.data_quality import Finding, check_load_list
 from tlo_domain.load_list import LoadList
 
@@ -84,16 +83,18 @@ _logger = logging.getLogger("tlo_api.idempotency")
 async def purge_idempotency(store: IdempotencyStore, every_s: float = PURGE_EVERY_S) -> None:
     """Delete expired idempotent answers now and then every ``every_s`` seconds, until cancelled.
 
-    A failed purge is logged and tried again at the next turn: the answers then stay a little
-    longer, which never changes a request's result (an expired record is taken over).
+    A failed purge is logged (its error type only: no message reaches the logs, threat T13)
+    and tried again at the next turn: the answers then stay a little longer, which never
+    changes a request's result (an expired record is taken over). The loop only ends when
+    cancelled at shutdown.
     """
     while True:
         try:
             gone = await anyio.to_thread.run_sync(store.purge)
             if gone:
                 _logger.info("idempotency purge deleted %d records", gone)
-        except SQLAlchemyError:
-            _logger.exception("idempotency purge failed")
+        except Exception as error:  # noqa: BLE001 - logged; retention must not stop silently
+            _logger.error("idempotency purge failed", extra={"error_type": type(error).__name__})
         await anyio.sleep(every_s)
 
 

@@ -117,7 +117,8 @@ breaking change and without a new service.
   a timeout cannot skip it:
   - a 2xx answer is stored for 24 hours;
   - a refusal (4xx, or 503 when the plan queue is full) deletes the claim, because the
-    request had no effect;
+    request had no effect: the idempotent routes raise every refusal before their change is
+    committed, and the tenant session rolls back on any error;
   - anything else (500, a timeout, an exception) marks the outcome unknown. The route may
     have committed its change before it failed; a synchronous route cannot even be
     interrupted. Running the request again could act twice, so it never runs again for that
@@ -132,7 +133,9 @@ breaking change and without a new service.
 - **Retention.** An expired row is taken over by the next request with its key. The API also
   runs `tlo_purge_idempotency()` every 10 minutes and at start-up, whatever the traffic. It is
   a `SECURITY DEFINER` function of the migration role, with a policy for that role that reaches
-  only expired rows. The API role runs it without ever seeing another tenant's rows.
+  only expired rows. The API role runs it without ever seeing another tenant's rows. This
+  assumes migrations run as the owner of the tables (or a superuser); a change of the
+  migration role must recreate the policy, or the purge stops deleting.
 - **Bounds.** At most 1 MB of body per answer and 10,000 live keys per caller. Plans, the
   largest answers, come from a bounded worker pool.
 

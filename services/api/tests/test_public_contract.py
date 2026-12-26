@@ -311,6 +311,30 @@ def test_the_schema_states_the_contract() -> None:
     assert "Idempotency" in schema["info"]["description"]
 
 
+def test_the_purge_keeps_running_after_a_failure(caplog: pytest.LogCaptureFixture) -> None:
+    from tlo_api.main import purge_idempotency
+
+    calls: list[int] = []
+
+    class Flaky:
+        def purge(self) -> int:
+            calls.append(1)
+            if len(calls) == 1:
+                raise RuntimeError("secret detail")
+            return 2
+
+    async def main() -> None:
+        with anyio.move_on_after(0.3):
+            await purge_idempotency(Flaky(), every_s=0.05)  # type: ignore[arg-type]
+
+    anyio.run(main)
+    assert len(calls) >= 3
+    failed = [r for r in caplog.records if r.getMessage() == "idempotency purge failed"]
+    assert len(failed) == 1
+    assert getattr(failed[0], "error_type", None) == "RuntimeError"
+    assert "secret detail" not in caplog.text
+
+
 # --- with a database ---------------------------------------------------------------------------
 
 
