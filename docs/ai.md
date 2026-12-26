@@ -65,7 +65,7 @@ A port receives only the user's sentence and language, or the photo. It never ge
 the user, the site or stored records (threat T14). The sentence is still user text: the
 interface asks users not to type personal data. Providers are chosen in Phase 2 with processing
 in the EU, under a data processing agreement without retention or training on the data.
-[ADR-0051](adr/0051-language-model-and-speech-providers.md) proposes Mistral on its EU endpoint for
+[ADR-0052](adr/0052-language-model-and-speech-providers.md) proposes Mistral on its EU endpoint for
 the assistant and for speech, pending the owner's approval; it also limits what is sent (a capped
 conversation history, voice clips of at most 15 s kept in memory only).
 

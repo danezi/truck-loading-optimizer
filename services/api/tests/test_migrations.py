@@ -41,8 +41,8 @@ def test_migrations_upgrade_and_downgrade_cleanly() -> None:
     upgrade(URL)
     tables, functions, policies = leftovers()
     assert {"tenants", "vehicles", "plans", "placements", "audit_entries"} <= tables
-    assert functions == 3
-    assert policies == 14  # 12 tenant-scoped tables, plus 2 on tenants
+    assert functions == 4  # audit, audit immutable, touch, API key guard
+    assert policies == 16  # 14 tenant-scoped tables, plus 2 on tenants
     downgrade(URL)
     upgrade(URL)
 

@@ -190,10 +190,12 @@ def poll(client: TestClient, headers: dict[str, str], job_id: str,
 
 def test_plan_routes_answer_503_without_a_database() -> None:
     from tlo_api.auth.deps import current_principal
-    from tlo_api.auth.principal import Principal, Role
+    from tlo_api.auth.principal import Principal, PrincipalKind, Role
 
     app = create_app(Settings(env=Environment.TEST))
-    planner = Principal(uuid.uuid4(), uuid.uuid4(), frozenset({(Role.PLANNER, None)}))
+    planner = Principal(
+        uuid.uuid4(), uuid.uuid4(), frozenset({(Role.PLANNER, None)}), PrincipalKind.USER
+    )
     app.dependency_overrides[current_principal] = lambda: planner
     assert TestClient(app).get("/v1/plans").status_code == 503
 

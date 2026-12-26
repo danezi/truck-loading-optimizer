@@ -103,6 +103,11 @@ its first administrator as the schema owner (`ADMIN_DATABASE_URL`; the password 
 (`POST /v1/auth/login`). Administrators create further accounts with `POST /v1/users`. Every
 route requires a role (ADR-0028).
 
+Machine clients use API keys (`/v1/api-keys`, ADR-0051). A new route is closed to keys unless
+its `Requires(...)` declares a `scope`; give it one only when machine clients need it, then
+update `SCOPE_MAP` in `services/api/tests/test_api_keys.py`, which pins the routes open to keys.
+Copying a module's `Reader` or `Writer` alias opens the route to keys of that resource.
+
 Fleet and articles (`/v1/vehicles`, `/v1/articles`, `/v1/catalogue`): planners, dock
 managers, QHSE, data managers and administrators read; data managers and administrators write.
 A role on one site reaches that site's vehicles; vehicles for every site and articles need the

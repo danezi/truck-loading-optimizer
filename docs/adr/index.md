@@ -57,4 +57,5 @@ a safety rule needs a new ADR.
 | [0048](0048-benchmark-gate-after-phase-1.md) | Benchmark gate after Phase 1: block on validator errors and OP-03, report OP-01 and OP-02 until a performance step meets them | accepted |
 | [0049](0049-phone-gate-and-signed-in-measure.md) | Phone performance gate at 90, languages loaded on demand, the signed-in plan screen measured inside the page | accepted |
 | [0050](0050-engine-speed-load-path-graph.md) | Engine speed: a load path graph and reused refusals in pure Python, no native kernel yet | accepted |
-| [0051](0051-language-model-and-speech-providers.md) | Mistral on its EU endpoint for the assistant and Voxtral for speech, with zero retention, separate budgets and audio kept in memory only (pending the owner's approval) | proposed |
+| [0051](0051-api-keys-for-machine-clients.md) | API keys for machine clients: route scopes per resource, a `tlo_key_` prefix with the tenant inside, SHA-256 only, mandatory expiry, rotation with overlap | accepted |
+| [0052](0052-language-model-and-speech-providers.md) | Mistral on its EU endpoint for the assistant and Voxtral for speech, with zero retention, separate budgets and audio kept in memory only (pending the owner's approval) | proposed |

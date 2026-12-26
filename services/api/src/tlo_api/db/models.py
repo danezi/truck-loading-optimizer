@@ -29,13 +29,16 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 __all__ = [
     "AUDITED_TABLES",
     "ROLES",
+    "SCOPES",
     "TENANT_TABLES",
+    "ApiKeyRow",
+    "ApiKeyUsageRow",
     "ArticleRow",
     "AuditEntry",
     "Base",
@@ -246,6 +249,60 @@ class SessionRow(_TenantOwned, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+#: Scopes of API keys (P2.18, ADR-0051); the database checks them too.
+SCOPES: Final = (
+    "fleet:read",
+    "fleet:write",
+    "articles:read",
+    "articles:write",
+    "load_lists:read",
+    "load_lists:write",
+    "plans:read",
+    "plans:write",
+)
+
+
+class ApiKeyRow(_TenantOwned, Base):
+    """An API key of a machine client, stored as the SHA-256 of the whole key only.
+
+    Keys are never deleted: a revoked or expired row stays, so that ``key:<id>`` in the audit
+    trail always names a record. The API may change only ``expires_at`` and ``revoked_at``.
+    """
+
+    __tablename__ = "api_keys"
+    __table_args__ = (
+        *_owned("api_keys", ("rotated_from", "api_keys", False)),
+        UniqueConstraint("token_hash", name="uq_api_keys_token_hash"),
+        CheckConstraint(f"cardinality(scopes) BETWEEN 1 AND 8 AND scopes <@ "
+                        f"ARRAY[{', '.join(repr(scope) for scope in SCOPES)}]::varchar[]",
+                        name="ck_api_keys_scopes"),
+        CheckConstraint("expires_at > created_at AND expires_at <= created_at + interval "
+                        "'366 days'", name="ck_api_keys_expires_at"),
+        CheckConstraint("revoked_at IS NULL OR revoked_at >= created_at",
+                        name="ck_api_keys_revoked_at"),
+    )  # fmt: skip
+
+    name: Mapped[str] = mapped_column(String(60))
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(String(20)))
+    token_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rotated_from: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class ApiKeyUsageRow(_TenantOwned, Base):
+    """When a key was last used, written at most once an hour (not audited: use is no change)."""
+
+    __tablename__ = "api_key_usage"
+    __table_args__ = (
+        *_owned("api_key_usage", ("key_id", "api_keys", True)),
+        UniqueConstraint("key_id", name="uq_api_key_usage_key_id"),
+    )
+
+    key_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AuditEntry(Base):
     """One change of a business row, written by a trigger, never updated or deleted (SE-02).
 
@@ -271,7 +328,10 @@ class AuditEntry(Base):
 #: Tables whose rows belong to a tenant (row-level security applies to all of them).
 TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_sets", "plans",
                         "placements", "users", "role_assignments", "sessions",
-                        "login_attempts")  # fmt: skip
+                        "login_attempts", "api_keys", "api_key_usage")  # fmt: skip
 
-#: Tables whose changes are audited (sessions and login attempts are not: logins are logged).
-AUDITED_TABLES: Final = tuple(t for t in TENANT_TABLES if t not in ("sessions", "login_attempts"))
+#: Tables whose changes are audited (sessions, login attempts and key use are not: logins and
+#: key requests are logged instead).
+AUDITED_TABLES: Final = tuple(
+    t for t in TENANT_TABLES if t not in ("sessions", "login_attempts", "api_key_usage")
+)

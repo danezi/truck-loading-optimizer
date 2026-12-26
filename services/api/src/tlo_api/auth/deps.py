@@ -1,8 +1,9 @@
-"""FastAPI dependencies: the bearer principal and role requirements (SE-02; ADR-0028).
+"""FastAPI dependencies: the bearer principal and role requirements (SE-02; ADR-0028, ADR-0051).
 
 Every route declares :class:`Requires` with the roles it accepts, or is listed in
 :data:`PUBLIC_ROUTES`; a test walks every route of the application and fails otherwise
-(deny by default, threat T21).
+(deny by default, threat T21). A route opened to API keys also declares a :class:`Scope`;
+a test pins which routes do.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from typing import Annotated, Final
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, PrincipalKind, Role, Scope, allows
 from tlo_api.auth.service import AuthError, AuthService
 from tlo_api.errors import ApiError
 
@@ -53,16 +54,20 @@ def bearer_token(credentials: Annotated[HTTPAuthorizationCredentials | None, Dep
 
 
 def current_principal(
+    request: Request,
     token: Annotated[str, Depends(bearer_token)],
     service: Annotated[AuthService, Depends(auth_service)],
 ) -> Principal:
-    """The signed-in principal.
+    """The signed-in account, or the machine client of an API key.
+
+    For an API key, the request log names the key (``key:<id>``): every use of a key is
+    recorded (ADR-0051). Requests of people are logged without an actor (CLAUDE.md 2.7).
 
     Raises:
-        ApiError: 401 for an invalid or expired token.
+        ApiError: 401 for an invalid, expired or revoked token or key.
     """
     try:
-        return service.authenticate(token)
+        principal = service.authenticate(token)
     except AuthError:
         raise ApiError(
             401,
@@ -70,19 +75,24 @@ def current_principal(
             "the session is invalid or has expired",
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
+    if principal.kind is PrincipalKind.KEY:
+        request.state.actor = principal.actor
+    return principal
 
 
 class Requires:
     """A route dependency: the principal must hold one of ``roles`` (else 403).
 
-    With ``tenant_wide=True`` the role must be held on every site of the tenant.
+    With ``tenant_wide=True`` the role must be held on every site of the tenant. With a
+    ``scope``, API keys holding that scope may use the route too; without one, no key may.
     """
 
-    def __init__(self, *roles: Role, tenant_wide: bool = False) -> None:
-        """Accept any of ``roles``, tenant-wide only when asked."""
+    def __init__(self, *roles: Role, tenant_wide: bool = False,
+                 scope: Scope | None = None) -> None:  # fmt: skip
+        """Accept any of ``roles``, tenant-wide only when asked, keys only with ``scope``."""
         if not roles:
             raise ValueError("name at least one role")
-        self.roles, self.tenant_wide = frozenset(roles), tenant_wide
+        self.roles, self.tenant_wide, self.scope = frozenset(roles), tenant_wide, scope
 
     def __call__(self, principal: Annotated[Principal, Depends(current_principal)]) -> Principal:
         """Return the principal when it holds an accepted role.
@@ -90,6 +100,8 @@ class Requires:
         Raises:
             ApiError: 403 when it does not.
         """
-        if not principal.has(self.roles, tenant_wide=self.tenant_wide):
+        if not allows(principal, self.roles, tenant_wide=self.tenant_wide, scope=self.scope):
+            if principal.kind is PrincipalKind.KEY:
+                raise ApiError(403, "forbidden", "this API key does not allow this")
             raise ApiError(403, "forbidden", "your role does not allow this")
         return principal

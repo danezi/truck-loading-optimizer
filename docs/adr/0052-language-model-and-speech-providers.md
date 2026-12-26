@@ -3,7 +3,7 @@ status: proposed
 date: 2026-12-26
 ---
 
-# 0051 Mistral on its EU endpoint for the assistant and Voxtral for speech
+# 0052 Mistral on its EU endpoint for the assistant and Voxtral for speech
 
 ## Context and Problem Statement
 

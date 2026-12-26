@@ -14,6 +14,8 @@
   session (row-level security), the whole token is the secret and only its SHA-256 is stored;
   a session expires after ``ttl_s`` seconds, is deleted at logout, and the account's expired
   sessions are purged at each login (PD-03).
+- **API keys.** A token that starts with ``tlo_key_`` is checked by
+  :class:`~tlo_api.auth.api_keys.ApiKeyService` (ADR-0051); every other token is a session.
 - **Logs.** Login outcomes are logged with the account identifier (a UUID) only: never the
   login name, the password or a token.
 """
@@ -35,8 +37,10 @@ from sqlalchemy import Engine, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from tlo_api.auth.api_keys import ApiKeyService, is_api_key
+from tlo_api.auth.errors import AuthError
 from tlo_api.auth.passwords import hash_password, verify_password
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, PrincipalKind, Role
 from tlo_api.db.models import LoginAttemptRow, RoleAssignmentRow, SessionRow, SiteRow, UserRow
 from tlo_api.db.session import tenant_session
 
@@ -44,10 +48,6 @@ __all__ = ["AuthError", "AuthService", "LoginBusyError", "LoginResult", "LoginTa
            "TooManyAttemptsError", "UnknownSiteError", "create_user"]  # fmt: skip
 
 _LOG: Final = logging.getLogger("tlo_api.auth")
-
-
-class AuthError(Exception):
-    """Raised for any failed login or invalid token; the message never says why."""
 
 
 class LoginBusyError(Exception):
@@ -136,6 +136,7 @@ class AuthService:
         self._attempts_lock = threading.Lock()
         # Computed now, so that the first unknown account does not pay two hashes.
         self._dummy_hash = hash_password(secrets.token_urlsafe(24))
+        self.keys = ApiKeyService(engine)
 
     def _throttle(self, tenant_id: uuid.UUID) -> None:
         now = time.monotonic()
@@ -202,11 +203,13 @@ class AuthService:
             return None, user.id
 
     def authenticate(self, token: str) -> Principal:
-        """The principal of a valid, unexpired token.
+        """The principal of a valid, unexpired session token or API key.
 
         Raises:
-            AuthError: If the token is malformed, unknown or expired.
+            AuthError: If the token or key is malformed, unknown, revoked or expired.
         """
+        if is_api_key(token):
+            return self.keys.authenticate(token)
         tenant_part, _, secret = token.partition(".")
         try:
             tenant_id = uuid.UUID(tenant_part)
@@ -227,7 +230,9 @@ class AuthService:
                 RoleAssignmentRow.tenant_id == tenant_id,
                 RoleAssignmentRow.user_id == user.id)).all()  # fmt: skip
             roles = frozenset((Role(a.role), a.site_id) for a in assignments)
-            return Principal(user_id=user.id, tenant_id=tenant_id, roles=roles)
+            return Principal(
+                subject_id=user.id, tenant_id=tenant_id, roles=roles, kind=PrincipalKind.USER
+            )
 
     def logout(self, principal: Principal, token: str) -> None:
         """End the session of ``token``."""

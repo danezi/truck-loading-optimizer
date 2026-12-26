@@ -117,7 +117,7 @@ def logout(principal: Annotated[Principal, Depends(Requires(*ALL_ROLES))],
 def me(principal: Annotated[Principal, Depends(Requires(*ALL_ROLES))]) -> Me:
     """Identifiers and roles of the signed-in account."""
     grants = sorted(principal.roles, key=lambda g: (g[0].value, str(g[1])))
-    return Me(user_id=principal.user_id, tenant_id=principal.tenant_id,
+    return Me(user_id=principal.subject_id, tenant_id=principal.tenant_id,
               roles=[RoleGrant(role=r, site_id=s) for r, s in grants])  # fmt: skip
 
 
