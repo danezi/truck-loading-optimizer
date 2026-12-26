@@ -836,3 +836,27 @@ def test_a_busy_lookup_pool_costs_no_attempt(engines: tuple[Engine, Engine]) -> 
     hooks.deliverer.run_once()
     (row,) = hooks.deliveries(created["id"])
     assert (row["status"], row["attempts"]) == ("delivered", 1)
+
+
+def test_webhooks_never_speak_tls_below_1_2(monkeypatch: pytest.MonkeyPatch) -> None:
+    import ssl
+
+    from tlo_api.webhooks import delivery
+
+    seen: list[ssl.SSLContext] = []
+    original = ssl.create_default_context
+
+    def spy(*args: Any, **kwargs: Any) -> ssl.SSLContext:
+        context = original(*args, **kwargs)
+        seen.append(context)
+        return context
+
+    monkeypatch.setattr(delivery.ssl, "create_default_context", spy)
+    listener = socket.create_server(("127.0.0.1", 0))
+    try:
+        target = Target("https", "hooks.example.com", listener.getsockname()[1], "/")
+        with pytest.raises((OSError, TimeoutError)):
+            post_pinned(target, "127.0.0.1", {}, b"{}", 0.5)
+    finally:
+        listener.close()
+    assert seen[0].minimum_version >= ssl.TLSVersion.TLSv1_2

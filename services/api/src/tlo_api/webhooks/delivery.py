@@ -161,6 +161,7 @@ class _PinnedHTTPSConnection(_PinnedHTTPConnection):
 
     def connect(self) -> None:
         context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2  # TLS 1.2+ everywhere (T07, SE-01)
         # wrap_socket detaches the plain socket: the TLS socket is the one to shut down, and
         # it must be known before the handshake, which a slow server can stretch too.
         tls = context.wrap_socket(self._open(), server_hostname=self.host,
