@@ -27,7 +27,8 @@ The body of every request:
 
 ## Setting up a webhook
 
-An administrator of your company subscribes your address in TLO (`POST /v1/webhooks`): a label
+An administrator of all sites of your company subscribes your address in TLO, under
+**Settings → Manage API keys and webhooks → Webhooks** (or with `POST /v1/webhooks`): a label
 for your system, the address and the events. The answer shows the webhook's **secret**
 (`whsec_...`) once. Store it in your secret store.
 
@@ -80,16 +81,18 @@ changed body, another secret or an old timestamp are refused.
   a restart of TLO). Store the `TLO-Event-Id` of the events you handled and ignore repeats.
 - Events can arrive out of order. Read the current state with the API when order matters.
 
-An administrator can read the delivery log of a webhook
-(`GET /v1/webhooks/{subscription_id}/deliveries`, the last 30 days) and send a delivered or dead
-event again (`POST /v1/webhooks/deliveries/{delivery_id}/resend`, same event identifier).
+An administrator can read the delivery log of a webhook (in TLO: open the webhook; or
+`GET /v1/webhooks/{subscription_id}/deliveries`, the last 30 days) and send a delivered or dead
+event again (**Send again**, or `POST /v1/webhooks/deliveries/{delivery_id}/resend`, same event
+identifier).
 
 ## Rotating the secret
 
-`POST /v1/webhooks/{subscription_id}/rotate-secret` returns a new secret. The old one stops at
+**New secret** in TLO (`POST /v1/webhooks/{subscription_id}/rotate-secret`) returns a new
+secret. The old one stops at
 once, so deploy the new secret to your receiver promptly: deliveries that fail meanwhile are
-retried for about 21 hours. A webhook that is no longer needed is disabled
-(`POST /v1/webhooks/{subscription_id}/disable`); pending events are then not sent.
+retried for about 21 hours. A webhook that is no longer needed is disabled (**Disable**, or
+`POST /v1/webhooks/{subscription_id}/disable`); pending events are then not sent.
 
 The design and its security measures are recorded in
 [ADR-0053](../adr/0053-signed-webhooks.md).

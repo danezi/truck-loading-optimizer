@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page } from "@playwright/test";
 
+import {
+  integrationsAnswer,
+  integrationsState,
+  type IntegrationsState,
+} from "../src/test/integrations.ts";
 import { masterDataAnswer, type MasterData } from "../src/test/master-data.ts";
 
 const read = (name: string): unknown =>
@@ -113,16 +118,25 @@ export interface ServeOptions {
   ended?: boolean;
   plan?: unknown;
   rental?: boolean;
+  /** API keys and webhooks (IN-01); a fresh copy of the fixture by default. */
+  integrations?: IntegrationsState;
 }
 
 /**
  * Answer the app's API calls without a server; with `offline` no call gets an answer, with `ended`
  * the server no longer knows the session; `plan` replaces the plan of the fixture; `rental`
- * answers the rental flow with its own fixture. Returns the requests as they come in.
+ * answers the rental flow with its own fixture; `integrations` holds the API keys and webhooks,
+ * which the screens change. Returns the requests as they come in.
  */
 export async function serve(
   page: Page,
-  { offline = false, ended = false, plan = PLAN, rental = false }: ServeOptions = {},
+  {
+    offline = false,
+    ended = false,
+    plan = PLAN,
+    rental = false,
+    integrations = integrationsState(),
+  }: ServeOptions = {},
 ): Promise<Asked[]> {
   const asked: Asked[] = [];
   const plans: Record<string, unknown> = {
@@ -160,6 +174,7 @@ export async function serve(
           : (session(method, path, body) ??
             fills[`${method} ${path}`] ??
             (path in plans ? { status: 200, body: plans[path] } : undefined) ??
+            integrationsAnswer(integrations, { method, path, body }) ??
             masterDataAnswer(DATA, { method, path, body }) ??
             error(404, "not_found"));
     await (answer.status === 204

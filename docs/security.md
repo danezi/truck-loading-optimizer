@@ -55,6 +55,11 @@ as valid.
   redirects), and each attempt has one deadline, TLS handshake included. Only tenant-wide
   administrators manage webhooks. A webhook's URL is kept in the audit trail for good: it must
   carry no credentials (receivers check the signature instead).
+- The web app's integration screen (P2.22) is shown only to tenant-wide administrators; the API
+  decides all the same. A new key or webhook secret is shown once, in a dialog: it is held in that
+  dialog's memory only (never in the query cache, the browser's storage or the service worker's
+  cache) and forgotten when the dialog closes. Server refusals are shown as plain text, never as
+  HTML (T29).
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.

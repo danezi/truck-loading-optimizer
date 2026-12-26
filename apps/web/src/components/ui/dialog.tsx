@@ -28,6 +28,11 @@ export interface DialogProps {
   children?: ReactNode;
   /** The buttons; wrap the cancelling one in {@link DialogClose}. */
   actions?: ReactNode;
+  /**
+   * `false`: neither Escape, a click beside it nor a close cross closes it, only its own buttons;
+   * for content that is lost for good once closed, e.g. a secret shown once.
+   */
+  dismissible?: boolean;
 }
 
 /** Closes the dialog around it when its child button is pressed (use with `asChild`). */
@@ -44,7 +49,17 @@ export const DialogClose = Primitive.Close;
  */
 export function Dialog(props: DialogProps) {
   const { trigger, open, onOpenChange, title, description, closeLabel, children, actions } = props;
-  const { size = "md", initialFocus, returnFocus } = props;
+  const { size = "md", initialFocus, returnFocus, dismissible = true } = props;
+  const keepOpen = dismissible
+    ? {}
+    : {
+        onEscapeKeyDown: (event: Event) => {
+          event.preventDefault();
+        },
+        onInteractOutside: (event: Event) => {
+          event.preventDefault();
+        },
+      };
   const content = useRef<HTMLDivElement>(null);
   const focusedBefore = useRef<Element | null>(null);
   return (
@@ -57,6 +72,7 @@ export function Dialog(props: DialogProps) {
         <Primitive.Overlay className="fixed inset-0 z-(--layer-overlay) animate-fade-in bg-overlay" />
         <Primitive.Content
           ref={content}
+          {...keepOpen}
           onOpenAutoFocus={(event) => {
             focusedBefore.current = document.activeElement;
             const first = initialFocus && content.current?.querySelector(initialFocus);
@@ -85,7 +101,13 @@ export function Dialog(props: DialogProps) {
               : "max-w-lg",
           )}
         >
-          <div className={cn("space-y-2 p-6 pr-16", children ? "pb-4" : actions && "pb-0")}>
+          <div
+            className={cn(
+              "space-y-2 p-6",
+              dismissible && "pr-16",
+              children ? "pb-4" : actions && "pb-0",
+            )}
+          >
             <Primitive.Title className="text-lg font-semibold">{title}</Primitive.Title>
             <Primitive.Description className="text-sm text-muted-foreground">
               {description}
@@ -106,12 +128,14 @@ export function Dialog(props: DialogProps) {
               {actions}
             </div>
           )}
-          <Primitive.Close
-            aria-label={closeLabel}
-            className="focus-ring absolute top-3 right-3 grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </Primitive.Close>
+          {dismissible && (
+            <Primitive.Close
+              aria-label={closeLabel}
+              className="focus-ring absolute top-3 right-3 grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </Primitive.Close>
+          )}
         </Primitive.Content>
       </Primitive.Portal>
     </Primitive.Root>

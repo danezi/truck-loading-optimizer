@@ -13,18 +13,22 @@ export class ApiProblem extends Error {
   readonly status: number;
   /** What exactly is wrong, when the server says so. */
   readonly details: readonly FieldError[];
+  /** The server's own sentence, in English, e.g. "at most 20 active webhooks"; `""` if none. */
+  readonly reason: string;
 
   /**
    * Keep the status and the details of an error answer.
    *
    * @param status - HTTP status.
    * @param details - What exactly is wrong.
+   * @param reason - The server's message, in English.
    */
-  constructor(status: number, details: readonly FieldError[] = []) {
+  constructor(status: number, details: readonly FieldError[] = [], reason = "") {
     super(`the API answered ${String(status)}`);
     this.name = "ApiProblem";
     this.status = status;
     this.details = details;
+    this.reason = reason;
   }
 }
 
@@ -39,12 +43,24 @@ function isFieldError(value: unknown): value is FieldError {
   );
 }
 
-// The error body, as far as it has the documented shape (a proxy may answer anything).
-function detailsOf(body: unknown): FieldError[] {
+// The error object of the body, as far as it has the documented shape (a proxy may answer
+// anything).
+function errorOf(body: unknown): object | null {
   const error = typeof body === "object" && body !== null && "error" in body ? body.error : null;
-  const details =
-    typeof error === "object" && error !== null && "details" in error ? error.details : null;
+  return typeof error === "object" && error !== null ? error : null;
+}
+
+function detailsOf(body: unknown): FieldError[] {
+  const error = errorOf(body);
+  const details = error !== null && "details" in error ? error.details : null;
   return Array.isArray(details) ? details.filter(isFieldError) : [];
+}
+
+// At most one short line: a proxy's error page is no reason. It is only ever shown as text.
+function reasonOf(body: unknown): string {
+  const error = errorOf(body);
+  const message = error !== null && "message" in error ? error.message : null;
+  return typeof message === "string" && message.length <= 200 ? message : "";
 }
 
 /**
@@ -63,7 +79,7 @@ export function answered<T>(answer: {
   response: Response;
 }): T {
   if (!answer.response.ok) {
-    throw new ApiProblem(answer.response.status, detailsOf(answer.error));
+    throw new ApiProblem(answer.response.status, detailsOf(answer.error), reasonOf(answer.error));
   }
   return answer.data as T;
 }

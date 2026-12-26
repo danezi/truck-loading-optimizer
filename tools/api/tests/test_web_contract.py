@@ -23,6 +23,15 @@ SPEC = {
         "/v1/plans": {"get": {"x-tlo-api-key-scope": "plans:read"},
                       "post": {"x-tlo-api-key-scope": "plans:write"}},
         "/v1/assistant/messages": {"post": {}},
+        # Closed to keys and listed in NOT_FOR_KEYS: managed by administrators only (P2.22).
+        "/v1/api-keys": {"get": {}, "post": {}},
+        "/v1/api-keys/{key_id}/rotate": {"post": {}},
+        "/v1/api-keys/{key_id}/revoke": {"post": {}},
+        "/v1/webhooks": {"get": {}, "post": {}},
+        "/v1/webhooks/{subscription_id}/rotate-secret": {"post": {}},
+        "/v1/webhooks/{subscription_id}/disable": {"post": {}},
+        "/v1/webhooks/{subscription_id}/deliveries": {"get": {}},
+        "/v1/webhooks/deliveries/{delivery_id}/resend": {"post": {}},
     }
 }  # fmt: skip
 
