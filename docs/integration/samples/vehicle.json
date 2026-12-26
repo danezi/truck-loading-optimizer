@@ -1,0 +1,43 @@
+{
+  "name": "7.5 t box truck",
+  "kind": "rigid_truck",
+  "body_type": "box",
+  "interior": {
+    "length_cm": 610,
+    "width_cm": 245,
+    "height_cm": 240
+  },
+  "openings": [
+    {
+      "wall": "rear",
+      "width_cm": 245,
+      "height_cm": 240
+    }
+  ],
+  "weights": {
+    "gross_vehicle_weight_kg": 7490,
+    "tare_kg": 4800,
+    "payload_kg": 2690
+  },
+  "supports": [
+    {
+      "label": "front",
+      "kind": "axle_group",
+      "x_cm": -120,
+      "max_load_kg": 3300,
+      "tare_load_kg": 2900,
+      "steering": true
+    },
+    {
+      "label": "rear",
+      "kind": "axle_group",
+      "x_cm": 360,
+      "max_load_kg": 5500,
+      "tare_load_kg": 1900,
+      "driven": true
+    }
+  ],
+  "equipment": {
+    "body_certification": "EN12642_XL"
+  }
+}

@@ -26,6 +26,8 @@ belongings fit into.
 - **Understand the system:** [architecture](architecture.md), [domain model](domain-model.md),
   [algorithms](algorithms.md).
 - **Work on the code:** [development guide](development.md), [testing](testing.md).
+- **Connect another system:** the [integration guide](integration/index.md) (API keys,
+  requests, webhooks, tested samples) and the [API reference](api.md).
 - **Trust and compliance:** [security](security.md), [privacy](privacy.md).
 - **Use the product:** user guide in [English](user-guide/en.md),
   [français](user-guide/fr.md) or [Deutsch](user-guide/de.md).

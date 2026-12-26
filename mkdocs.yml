@@ -85,6 +85,10 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
+  # Includes the integration samples from their files, so the guide shows the code CI runs.
+  - pymdownx.snippets:
+      base_path: [docs]
+      check_paths: true
 
 nav:
   - Home: index.md
@@ -94,6 +98,10 @@ nav:
       - algorithms.md
       - api.md
       - ai.md
+  - Integration:
+      - integration/index.md
+      - integration/requests.md
+      - integration/webhooks.md
   - Decisions:
       - adr/index.md
       - adr/0001-record-architecture-decisions.md

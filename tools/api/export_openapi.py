@@ -121,7 +121,8 @@ A failed delivery (no 2xx within `TLO_WEBHOOK_TIMEOUT_S`) is retried after 1 min
 resolve to private, loopback or link-local networks are refused, as are names without a dot
 and ports below 1024 other than 443. Rotate the secret with
 `POST /v1/webhooks/{subscription_id}/rotate-secret` (the old one stops at once) and stop a
-webhook with `POST /v1/webhooks/{subscription_id}/disable` (ADR-0053).
+webhook with `POST /v1/webhooks/{subscription_id}/disable` (ADR-0053). Verification samples in
+Python and TypeScript: [integration guide](integration/webhooks.md).
 
 ## Conventions
 

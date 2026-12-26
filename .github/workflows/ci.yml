@@ -44,6 +44,8 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql+psycopg://tlo@localhost:5432/tlo_test
       REQUIRE_DB_TESTS: "1"
+      # The TypeScript samples of the integration guide run with Node.js (P2.21).
+      REQUIRE_SAMPLE_RUNTIMES: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,6 +57,9 @@ jobs:
           cache-dependency-glob: uv.lock
       - name: Install locked dependencies
         run: uv sync --locked
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       - name: Lint, contracts, types, tests with coverage gates
         run: make check-py
       # QL-01: a must-have requirement that is due (delivered by a finished step or from a finished
