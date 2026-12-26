@@ -6,7 +6,7 @@ machine client needs:
 
 - ``x-tlo-api-key-scope`` on every operation an API key may call, with the scope it needs
   (ADR-0051); an operation without it is for signed-in people only;
-- the ``Idempotency-Key`` header on every POST that needs an account or a key;
+- the ``Idempotency-Key`` header on every POST that creates or changes records;
 - the ``Link`` (next page) and ``Deprecation`` headers of the paged lists;
 - the versioning, pagination, idempotency, rate-limit and deprecation rules in the API
   description.
@@ -19,6 +19,7 @@ Example:
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Iterable, Iterator
 from typing import Any, Final
 
@@ -54,11 +55,15 @@ least 12 months after that date; a removal date is announced with `Sunset` (RFC 
 follow, the answer carries `Link: <...>; rel="next"` (RFC 8288) with an opaque `cursor`: send
 that URL to read the next page. `offset` is deprecated.
 
-**Idempotency.** Send `Idempotency-Key` (1 to 255 visible ASCII characters, e.g. a UUID) with
-a POST to make it safe to retry: within 24 hours the same caller sending the same key and the
-same request gets the first successful answer again, marked `Idempotent-Replayed: true`. The
-same key with another request is refused (422); while the first request runs, 409. Failed
-requests are not kept: retrying them runs them again.
+**Idempotency.** The POST operations that create or change records take `Idempotency-Key`
+(1 to 255 visible ASCII characters, e.g. a UUID; an invalid value gets 400 on any POST). Within
+24 hours the same caller sending the same key and the same request gets the first successful
+answer again, marked `Idempotent-Replayed: true`. The same key with another request gets 422;
+while the first request runs, 409 `idempotency_key_in_use`. A refused request (4xx, 503) frees
+the key. A request that ended without a known outcome (500, timeout) is never run again for
+its key: 409 `idempotency_outcome_unknown`, check with a GET. A replayed 202 names a plan job
+that may have expired (15 minutes); list the plans to find the result. Other POST operations
+store nothing and are safe to repeat; they ignore the header.
 
 **Rate limits.** Each API key may send `TLO_API_KEY_RATE_PER_MIN` requests a minute (600 by
 default, short bursts allowed); beyond, 429 with `Retry-After`.
@@ -132,11 +137,11 @@ def annotate(schema: dict[str, Any], routes: Iterable[BaseRoute]) -> dict[str, A
                 continue
             if guard is not None and guard.scope is not None:
                 operation[SCOPE_FIELD] = guard.scope.value
-            if guard is not None and method == "POST":
+            if guard is not None and guard.idempotent and method == "POST":
                 operation.setdefault("parameters", []).append(
                     {"$ref": "#/components/parameters/IdempotencyKey"}
                 )
             names = {p.get("name") for p in operation.get("parameters", [])}
             if "cursor" in names:
-                operation["responses"]["200"]["headers"] = _PAGE_HEADERS
+                operation["responses"]["200"]["headers"] = copy.deepcopy(_PAGE_HEADERS)
     return schema

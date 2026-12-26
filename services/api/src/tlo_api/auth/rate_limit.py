@@ -40,6 +40,7 @@ class KeyRateLimiter:
         self.clock = clock or time.monotonic
         self._buckets: dict[str, tuple[float, float]] = {}  # key -> (tokens, time)
         self._lock = threading.Lock()
+        self._swept = float("-inf")
 
     def take(self, key: str) -> float:
         """Count one request of ``key``.
@@ -56,7 +57,10 @@ class KeyRateLimiter:
                 self._buckets[key] = (tokens, now)
                 return (1.0 - tokens) / self.refill_per_s
             self._buckets[key] = (tokens - 1.0, now)
-            if len(self._buckets) > MAX_TRACKED:
+            # Bounded in practice (at most 50 keys per tenant); the sweep is O(n), so it runs at
+            # most once a second even if every bucket stays busy.
+            if len(self._buckets) > MAX_TRACKED and now - self._swept >= 1.0:
+                self._swept = now
                 self._forget_full(now)
             return 0.0
 

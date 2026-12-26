@@ -4104,10 +4104,7 @@ export interface operations {
   create_key_v1_api_keys_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -4239,10 +4236,7 @@ export interface operations {
   revoke_key_v1_api_keys__key_id__revoke_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path: {
         key_id: string;
       };
@@ -4370,10 +4364,7 @@ export interface operations {
   rotate_key_v1_api_keys__key_id__rotate_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path: {
         key_id: string;
       };
@@ -5178,10 +5169,7 @@ export interface operations {
   ask_v1_assistant_messages_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -5443,10 +5431,7 @@ export interface operations {
   logout_v1_auth_logout_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -6233,10 +6218,7 @@ export interface operations {
   check_v1_load_lists_check_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -6368,10 +6350,7 @@ export interface operations {
   complete_v1_load_lists_complete_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -6505,10 +6484,7 @@ export interface operations {
       query?: {
         name?: string;
       };
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -8002,10 +7978,7 @@ export interface operations {
   changes_v1_plans__plan_id__minimal_changes_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path: {
         plan_id: string;
       };
@@ -8294,10 +8267,7 @@ export interface operations {
   suggestions_v1_plans__plan_id__suggestions_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path: {
         plan_id: string;
       };
@@ -8440,10 +8410,7 @@ export interface operations {
   fits_v1_plans__plan_id__what_fits_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path: {
         plan_id: string;
       };
@@ -8586,10 +8553,7 @@ export interface operations {
   rental_v1_rental_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -8872,10 +8836,7 @@ export interface operations {
   create_user_v1_users_post: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
-        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-      };
+      header?: never;
       path?: never;
       cookie?: never;
     };

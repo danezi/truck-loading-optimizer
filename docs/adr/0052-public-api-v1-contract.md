@@ -70,37 +70,71 @@ breaking change and without a new service.
   `offset` gets 422.
 - The key list (`/v1/api-keys`, at most 50 active keys) and the small reference lists
   (`/v1/catalogue`, `/v1/items`) are not paged.
+- The cursor is at most 1,024 characters: a 120-character name at 4 UTF-8 bytes per
+  character fits with room to spare (tested with three- and four-byte characters).
 
 ### Idempotency (`tlo_api.idempotency`, migration 0005)
 
-- Any POST that needs an account or a key accepts `Idempotency-Key`: 1 to 255 visible ASCII
-  characters. Any other value, or the header sent twice, gets 400. The login route ignores it.
-- A pure ASGI middleware reads the body and puts a fingerprint in the request state. The
-  fingerprint is the SHA-256 of the method, path, query, body type and body, each part
+- **Routes.** Only the POST routes that create or change records are idempotent: they declare
+  `Requires(..., idempotent=True)` and a test pins the list. These are the vehicle and
+  article routes (create, copy, archive), saving a load list, computing, recomputing and
+  extending a plan.
+  - The account and key routes are never idempotent: their answers hold secrets (a new API
+    key) and their bodies credentials (a password). Storing either would break "the key is
+    stored only as a hash" (ADR-0051).
+  - Computations that store nothing (check, complete, import, rental, suggestions, minimal
+    changes, the assistant) are safe to repeat and keep no copies. They ignore the header.
+- **The header.** `Idempotency-Key` holds 1 to 255 visible ASCII characters. Any other value,
+  or the header sent twice, gets 400 on any POST.
+- **The claim.** A pure ASGI middleware reads the body and puts a fingerprint in the request
+  state: the SHA-256 of the method, path, query, body type and body, each part
   length-prefixed. The claim happens in `Requires`, after the role and scope check, so a
-  replay never bypasses an authorisation that was withdrawn in the meantime.
-- Table `idempotency_records`: one row per tenant, caller (`user:<id>` or `key:<id>`) and key.
-  It holds the SHA-256 of the key (the key itself is never stored), the fingerprint, the
-  status, the `Content-Type`, `Location` and `Content-Disposition` headers, and the body. The
-  table is under tenant row-level security like the other tenant tables. It is not audited:
-  the rows are short-lived copies of answers, not business changes.
-- Outcomes:
+  replay never bypasses a role or scope that was withdrawn in the meantime. Record-level
+  rights (the site of one vehicle) are checked by the route; a replay within the 24 hours
+  does not repeat them, but it only returns the caller's own earlier answer.
+- **Storage.** Table `idempotency_records` holds one row per tenant, caller (`user:<id>` or
+  `key:<id>`) and key. A row keeps:
+  - the SHA-256 of the key (the key itself is never stored) and the fingerprint;
+  - a claim token, new at every claim, so a late request never settles a newer claim;
+  - the status, the `Content-Type`, `Location` and `Content-Disposition` headers, and the
+    body of a successful answer.
+
+  The table is under tenant row-level security like the other tenant tables. It is not
+  audited: the rows are short-lived copies of answers, not business changes.
+- **Outcomes:**
 
   | Case | Answer |
   | --- | --- |
-  | New key | The route runs |
+  | New or expired key | The route runs |
   | Same key, same request, answered | The first answer again, `Idempotent-Replayed: true` |
   | Same key, other request | 422 `idempotency_key_reused` |
   | First request still running | 409 `idempotency_key_in_use`, `Retry-After: 1` |
-  | First answer larger than 5 MB | 409 `idempotency_result_unavailable` |
+  | First request ended without a known outcome | 409 `idempotency_outcome_unknown` |
+  | First answer larger than 1 MB | 409 `idempotency_result_unavailable` |
+  | Caller holds 10,000 live keys | 429, `Retry-After: 3600` |
 
-- Only successful (2xx) answers are kept, for 24 hours. A failure deletes the claim, so the
-  client can retry. Error answers are not results, and a refused request is refused again.
-- A claim with no answer after the request timeout plus 30 s belongs to a process that
-  stopped: the next request with the key takes it over. Expired rows of the tenant are
-  deleted at each claim.
-- The middleware settles the claim in a shielded scope, so a timeout that cancels the route
-  still deletes or completes the claim.
+- **Settling.** When the route ends, the middleware settles the claim in a shielded scope, so
+  a timeout cannot skip it:
+  - a 2xx answer is stored for 24 hours;
+  - a refusal (4xx, or 503 when the plan queue is full) deletes the claim, because the
+    request had no effect;
+  - anything else (500, a timeout, an exception) marks the outcome unknown. The route may
+    have committed its change before it failed; a synchronous route cannot even be
+    interrupted. Running the request again could act twice, so it never runs again for that
+    key: the client checks with a GET and uses a new key (the conservative choice,
+    CLAUDE.md 2.1).
+
+  A claim still without an answer after the request timeout plus 30 s belongs to a process
+  that stopped. Its outcome is unknown too.
+- **Replayed 202 answers.** A plan computation may answer 202 with a job that lives in memory
+  for 15 minutes (ADR-0030). A replay after that names a job that is gone: the client lists
+  the plans to find the result.
+- **Retention.** An expired row is taken over by the next request with its key. The API also
+  runs `tlo_purge_idempotency()` every 10 minutes and at start-up, whatever the traffic. It is
+  a `SECURITY DEFINER` function of the migration role, with a policy for that role that reaches
+  only expired rows. The API role runs it without ever seeing another tenant's rows.
+- **Bounds.** At most 1 MB of body per answer and 10,000 live keys per caller. Plans, the
+  largest answers, come from a bounded worker pool.
 
 ### Rate limits per key (`tlo_api.auth.rate_limit`)
 
@@ -146,9 +180,19 @@ breaking change and without a new service.
 - Neutral: an idempotent POST costs two short transactions (claim and answer). POSTs without
   the header cost nothing more.
 - Bad: answers are stored for 24 hours. They may hold personal data (names in load lists,
-  signatures in plans), always of the same tenant and caller (`docs/privacy.md`).
-- Bad: the rate limit is per process (see above). Behind several processes or replicas, the
-  reverse proxy must add a global limit until a shared store exists.
+  signatures in plans), always of the same tenant and caller (`docs/privacy.md`). The
+  fingerprint is a SHA-256 of the body; the idempotent routes carry no credentials, so it
+  cannot be used to guess a password.
+- Bad: a request whose outcome is unknown cannot be retried with its key; the client must
+  check with a GET. This is the price of never acting twice.
+- Bad: the cursor holds the name of the last record. Names of plans or load lists may be
+  personal, so reverse proxies must not log query strings (the API's own logs never do,
+  ADR-0026).
+- Bad: the rate limit is per process and per key (see above). A tenant's 50 keys together
+  may send 50 times the rate; behind several processes or replicas, the reverse proxy must add
+  a global limit until a shared store exists.
+- Neutral: the keyset queries use the existing indexes; a composite index on
+  `(tenant_id, name, id)` can follow when large tenants need it.
 - Bad: names are mutable. A record renamed between two pages can appear twice or not at all.
   This is the usual keyset trade-off, and it stays better than an offset.
 

@@ -31,8 +31,8 @@ from fastapi import Query, Request, Response
 
 from tlo_api.errors import ApiError, FieldError
 
-__all__ = ["DEPRECATED_SINCE", "Cursor", "Limit", "Offset", "SortKey", "decode", "encode",
-           "page", "start"]  # fmt: skip
+__all__ = ["DEPRECATED_SINCE", "MAX_CURSOR", "Cursor", "Limit", "Offset", "SortKey", "decode",
+           "encode", "page", "start"]  # fmt: skip
 
 #: A sort key: the name (or reference) of a record, then its identifier.
 SortKey = tuple[str, uuid.UUID]
@@ -40,14 +40,16 @@ SortKey = tuple[str, uuid.UUID]
 #: When ``offset`` was deprecated: 2026-12-26 00:00 UTC (RFC 9745 ``@`` + Unix time).
 DEPRECATED_SINCE: Final = "@1798243200"
 
-_MAX_CURSOR: Final = 400
+#: Longest cursor: a 120-character name at 4 UTF-8 bytes each, plus the identifier and the
+#: JSON frame (about 526 bytes), in base64 (4 characters per 3 bytes): about 702; 1,024 leaves room.
+MAX_CURSOR: Final = 1024
 
 Limit = Annotated[int, Query(ge=1, le=500, description="Most records in the page.")]
 Offset = Annotated[int | None, Query(
     ge=0, le=1_000_000, deprecated=True,
     description="Records skipped first. Deprecated: use `cursor`.")]  # fmt: skip
 Cursor = Annotated[str | None, Query(
-    max_length=_MAX_CURSOR,
+    max_length=MAX_CURSOR,
     description="Where the page starts: the cursor of the `Link: rel=\"next\"` header of the "
                 "previous page.")]  # fmt: skip
 

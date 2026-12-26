@@ -6,8 +6,10 @@ Every route declares :class:`Requires` with the roles it accepts, or is listed i
 a test pins which routes do.
 
 Two parts of the public contract (ADR-0052) hang on these dependencies: each API key gets a
-request rate limit (429 beyond it), and a POST carrying an ``Idempotency-Key`` is claimed
-once the caller is authorised, so that a replay never bypasses a role check.
+request rate limit (429 beyond it), and on a route declared ``idempotent`` (it creates or
+changes records) a POST carrying an ``Idempotency-Key`` is claimed once the caller's role and
+scope are checked. Routes whose answers hold secrets (API keys) or whose bodies hold
+credentials (accounts) are never idempotent: their answers must not be stored.
 """
 
 from __future__ import annotations
@@ -102,14 +104,17 @@ class Requires:
 
     With ``tenant_wide=True`` the role must be held on every site of the tenant. With a
     ``scope``, API keys holding that scope may use the route too; without one, no key may.
+    With ``idempotent=True`` (POST routes that create or change records), a request with an
+    ``Idempotency-Key`` is answered at most once (ADR-0052); other routes ignore the header.
     """
 
-    def __init__(self, *roles: Role, tenant_wide: bool = False,
-                 scope: Scope | None = None) -> None:  # fmt: skip
+    def __init__(self, *roles: Role, tenant_wide: bool = False, scope: Scope | None = None,
+                 idempotent: bool = False) -> None:  # fmt: skip
         """Accept any of ``roles``, tenant-wide only when asked, keys only with ``scope``."""
         if not roles:
             raise ValueError("name at least one role")
         self.roles, self.tenant_wide, self.scope = frozenset(roles), tenant_wide, scope
+        self.idempotent = idempotent
 
     def __call__(
         self, request: Request, principal: Annotated[Principal, Depends(current_principal)]
@@ -127,7 +132,8 @@ class Requires:
                 raise ApiError(403, "forbidden", "this API key does not allow this")
             raise ApiError(403, "forbidden", "your role does not allow this")
         pending = getattr(request.state, PENDING, None)
-        if isinstance(pending, Pending) and getattr(request.state, CLAIM, None) is None:
+        if (self.idempotent and isinstance(pending, Pending)
+                and getattr(request.state, CLAIM, None) is None):  # fmt: skip
             store: IdempotencyStore = request.app.state.idempotency
             setattr(request.state, CLAIM, store.claim(principal, pending))
         return principal

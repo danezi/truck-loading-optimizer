@@ -76,6 +76,16 @@ def test_an_untyped_request_fails(tmp_path: Path) -> None:
     assert "untyped API call '/v1/plans/${id}/document.pdf (lib/raw.ts)'" in found[0]
 
 
+@pytest.mark.req("IN-01")
+@pytest.mark.parametrize("text", ["api.GET(path, {})", "api.POST(`/v1/plans`)",
+                                  'const base = "/v1"; fetch(base + "/plans")'])  # fmt: skip
+def test_a_path_the_tool_cannot_read_fails(tmp_path: Path, text: str) -> None:
+    root, spec = web_app(tmp_path, {"lib/dynamic.ts": text})
+    found = contract.check(root, spec)
+    assert found
+    assert all(f.startswith("untyped API call") for f in found)
+
+
 def test_tests_stories_and_generated_types_are_not_the_app(tmp_path: Path) -> None:
     root, spec = web_app(tmp_path, {
         "api/schema.d.ts": '"/v1/unknown": {}',
@@ -88,7 +98,7 @@ def test_tests_stories_and_generated_types_are_not_the_app(tmp_path: Path) -> No
 
 
 def test_a_stale_exemption_is_reported() -> None:
-    spec = {"paths": {"/health": {"get": {}}}}
+    spec = {"paths": {"/health": {"get": {}}, "/v1/auth/login": {"get": {}}}}
     found = contract.problems([], [], spec)
     assert "POST /v1/auth/login: listed in NOT_FOR_KEYS but not in the spec" in found
 

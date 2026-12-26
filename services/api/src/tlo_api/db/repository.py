@@ -77,6 +77,8 @@ class VehicleRecord:
     vehicle: Vehicle
     site_id: uuid.UUID | None
     catalogue_entry: str | None
+    #: The stored ``name`` column the listings are ordered by (the cursor key, ADR-0052).
+    sort_name: str
 
 
 @dataclass(frozen=True)
@@ -114,6 +116,8 @@ class ArticleRecord:
     id: uuid.UUID
     article: Article
     archived: bool
+    #: The stored ``reference`` column the listings are ordered by (the cursor key, ADR-0052).
+    sort_name: str
 
 
 class NotFoundError(LookupError):
@@ -182,7 +186,7 @@ class Repository:
     @staticmethod
     def _vehicle_record(row: VehicleRow) -> VehicleRecord:
         return VehicleRecord(row.id, Vehicle.model_validate(row.data), row.site_id,
-                             row.catalogue_entry)  # fmt: skip
+                             row.catalogue_entry, row.name)  # fmt: skip
 
     def vehicle_record(self, vehicle_id: uuid.UUID) -> VehicleRecord:
         """A stored vehicle with its site and catalogue origin.
@@ -268,7 +272,7 @@ class Repository:
         if not include_archived:
             query = query.where(ArticleRow.archived.is_(False))
         query = query.limit(limit).offset(offset)
-        return [ArticleRecord(row.id, Article.model_validate(row.data), row.archived)
+        return [ArticleRecord(row.id, Article.model_validate(row.data), row.archived, row.reference)
                 for row in self.session.scalars(query)]  # fmt: skip
 
     def article_record(self, article_id: uuid.UUID) -> ArticleRecord:
@@ -278,7 +282,7 @@ class Repository:
             NotFoundError: If the tenant has no such article.
         """
         row = self._get(ArticleRow, article_id)
-        return ArticleRecord(row.id, Article.model_validate(row.data), row.archived)
+        return ArticleRecord(row.id, Article.model_validate(row.data), row.archived, row.reference)
 
     def update_article(self, article_id: uuid.UUID, article: Article) -> None:
         """Replace a stored article (audited); the archive flag is kept.

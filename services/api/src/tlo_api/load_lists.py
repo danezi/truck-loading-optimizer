@@ -73,6 +73,9 @@ router = APIRouter(prefix="/v1")
 # API keys reach these routes with the scope of their resource (ADR-0051).
 Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.LOAD_LISTS_READ))]
 Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.LOAD_LISTS_WRITE))]
+# Routes that create or change records answer a repeated Idempotency-Key once (ADR-0052).
+Creator = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.LOAD_LISTS_WRITE,
+                                                idempotent=True))]  # fmt: skip
 ListName = Annotated[str, Query(min_length=1, max_length=120, pattern=r"\S")]
 
 
@@ -251,7 +254,7 @@ async def import_file(request: Request, _: Writer, name: ListName = "Imported li
 
 
 @router.post("/load-lists", tags=["load lists"], summary="Save a load list", status_code=201)
-def create_list(load_list: LoadList, request: Request, principal: Writer) -> Saved:
+def create_list(load_list: LoadList, request: Request, principal: Creator) -> Saved:
     """Store a load list validated by the domain model, with its findings (LI-01, audited)."""
     with _repository(request, principal) as repo:
         list_id = repo.add_load_list(load_list)

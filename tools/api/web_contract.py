@@ -42,7 +42,8 @@ NOT_FOR_KEYS: Final[Mapping[tuple[str, str], str]] = {
 
 _SCOPE: Final = "x-tlo-api-key-scope"
 _CALL: Final = re.compile(r"\bapi\.(GET|POST|PUT|PATCH|DELETE)\(\s*\"([^\"]+)\"")
-_LITERAL: Final = re.compile(r"[\"'`](/v1/[^\"'`]*)")
+_ANY_CALL: Final = re.compile(r"\bapi\.(GET|POST|PUT|PATCH|DELETE)\(\s*([^\s)])")
+_LITERAL: Final = re.compile(r"[\"'`](/v1(?:/[^\"'`]*)?)[\"'`/]")
 
 
 def sources(root: Path) -> list[Path]:
@@ -67,6 +68,9 @@ def web_calls(text: str) -> tuple[set[tuple[str, str]], list[str]]:
         calls.add((match.group(1), match.group(2)))
         covered.add(match.start(2) - 1)  # the opening quote of the path
     raw = [m.group(1) for m in _LITERAL.finditer(text) if m.start() not in covered]
+    # A typed call whose path is not a plain string literal cannot be checked either.
+    raw += [f"api.{m.group(1)}(<not a string literal>)" for m in _ANY_CALL.finditer(text)
+            if m.group(2) != '"']  # fmt: skip
     return calls, raw
 
 
@@ -83,7 +87,7 @@ def problems(calls: Iterable[tuple[str, str]], raw: Iterable[str],
             found.append(f"{method} {path}: API keys cannot use it (no {_SCOPE}); open it to "
                          "a scope or explain why in NOT_FOR_KEYS")  # fmt: skip
     for method, path in sorted(NOT_FOR_KEYS):
-        if path not in spec.get("paths", {}):
+        if method.lower() not in spec.get("paths", {}).get(path, {}):
             found.append(f"{method} {path}: listed in NOT_FOR_KEYS but not in the spec")
     return found
 

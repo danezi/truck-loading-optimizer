@@ -15,16 +15,21 @@ The OpenAPI schema is exported to ``docs/api/openapi.json`` and ``docs/api.md`` 
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Final, Literal
 
+import anyio
+import anyio.to_thread
 import tlo_engine
 import tlo_validator
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
 from tlo_domain.data_quality import Finding, check_load_list
 from tlo_domain.load_list import LoadList
 
@@ -68,6 +73,28 @@ _ERRORS: dict[int | str, dict[str, object]] = {
         (504, "The request took too long"),
     )
 }
+
+
+#: How often the expired idempotent answers of every tenant are deleted (s, ADR-0052).
+PURGE_EVERY_S: Final = 600.0
+
+_logger = logging.getLogger("tlo_api.idempotency")
+
+
+async def purge_idempotency(store: IdempotencyStore, every_s: float = PURGE_EVERY_S) -> None:
+    """Delete expired idempotent answers now and then every ``every_s`` seconds, until cancelled.
+
+    A failed purge is logged and tried again at the next turn: the answers then stay a little
+    longer, which never changes a request's result (an expired record is taken over).
+    """
+    while True:
+        try:
+            gone = await anyio.to_thread.run_sync(store.purge)
+            if gone:
+                _logger.info("idempotency purge deleted %d records", gone)
+        except SQLAlchemyError:
+            _logger.exception("idempotency purge failed")
+        await anyio.sleep(every_s)
 
 
 #: Roles that may check load lists: those who prepare loads and their data.
@@ -125,11 +152,16 @@ def create_app(
     ai_guard = AiGuard(settings.ai_max_concurrent)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(started: FastAPI) -> AsyncIterator[None]:
         # Queued computations are dropped at shutdown; running ones finish (ADR-0030).
+        # Stored idempotent answers are purged on a timer, whatever the traffic (ADR-0052).
+        store: IdempotencyStore | None = started.state.idempotency
+        purging = asyncio.create_task(purge_idempotency(store)) if store is not None else None
         try:
             yield
         finally:
+            if purging is not None:
+                purging.cancel()
             jobs.shutdown()
             ai_guard.shutdown()
 

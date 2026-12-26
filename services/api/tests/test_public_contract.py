@@ -8,12 +8,14 @@ contract written into the OpenAPI schema.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import uuid
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 from hypothesis import given
@@ -37,7 +39,7 @@ from tlo_api.idempotency import (
     fingerprint,
 )
 from tlo_api.main import create_app
-from tlo_api.paging import DEPRECATED_SINCE, decode, encode, start
+from tlo_api.paging import DEPRECATED_SINCE, MAX_CURSOR, decode, encode, start
 from tlo_api.settings import Environment, Settings
 
 # --- without a database ------------------------------------------------------------------------
@@ -50,7 +52,12 @@ names = st.text(max_size=120)
 def test_a_cursor_gives_back_its_sort_key(name: str, record_id: uuid.UUID) -> None:
     cursor = encode(name, record_id)
     assert decode(cursor) == (name, record_id)
-    assert len(cursor) <= 400 or len(name.encode()) > 200
+    assert len(cursor) <= MAX_CURSOR  # every name of 120 characters fits (ADR-0052)
+
+
+def test_the_longest_name_fits_the_cursor_limit() -> None:
+    for character in ("€", "\U0001f69a", '"', "\\"):
+        assert len(encode(character * 120, uuid.uuid4())) <= MAX_CURSOR
 
 
 @pytest.mark.parametrize("cursor", ["", "x", "bm90IGpzb24", encode("a", uuid.UUID(int=1))[:-3],
@@ -141,6 +148,7 @@ class FakeStore:
     def __init__(self) -> None:
         self.completed: list[tuple[int, list[tuple[str, str]], bytes | None]] = []
         self.released: list[Claim] = []
+        self.unknowns: list[Claim] = []
 
     def complete(self, claim: Claim, status: int, headers: list[tuple[str, str]],
                  body: bytes | None) -> None:  # fmt: skip
@@ -149,24 +157,31 @@ class FakeStore:
     def release(self, claim: Claim) -> None:
         self.released.append(claim)
 
+    def unknown(self, claim: Claim) -> None:
+        self.unknowns.append(claim)
+
 
 def run(store: FakeStore, status: int, body: bytes, headers: list[tuple[bytes, bytes]],
-        *, claim: bool = True, fail: bool = False) -> tuple[list[Message], Scope]:  # fmt: skip
+        *, claim: bool = True, fail: bool = False, hang: bool = False,
+        leave: bool = False) -> tuple[list[Message], Scope]:  # fmt: skip
     """Send one request through the middleware to an app that answers ``status``."""
     seen: dict[str, Any] = {}
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         seen["request"] = await receive()
         if claim:
-            scope["state"][CLAIM] = Claim(uuid.uuid4(), "user:x", uuid.uuid4())
+            scope["state"][CLAIM] = Claim(uuid.uuid4(), "user:x", uuid.uuid4(), uuid.uuid4())
         if fail:
             raise RuntimeError("route failed")
+        if hang:
+            await anyio.sleep(10)  # past the timeout below
         await send({"type": "http.response.start", "status": status,
                     "headers": [(b"content-type", b"application/json")]})  # fmt: skip
         await send({"type": "http.response.body", "body": body})
 
     messages: list[Message] = []
     request = [{"type": "http.request", "body": b'{"a"', "more_body": True},
+               {"type": "http.disconnect"} if leave else
                {"type": "http.request", "body": b": 1}", "more_body": False}]  # fmt: skip
 
     async def receive() -> Message:
@@ -178,10 +193,13 @@ def run(store: FakeStore, status: int, body: bytes, headers: list[tuple[bytes, b
     scope: Scope = {"type": "http", "method": "POST", "path": "/v1/x", "query_string": b"",
                     "headers": headers, "state": {"request_id": "r1"}}  # fmt: skip
     middleware = IdempotencyMiddleware(app, store)  # type: ignore[arg-type]
-    import anyio
+
+    async def serve() -> None:
+        with anyio.move_on_after(0.2):  # what the request guard's timeout does
+            await middleware(scope, receive, send)
 
     try:
-        anyio.run(middleware, scope, receive, send)
+        anyio.run(serve)
     except RuntimeError:
         assert fail
     if "request" in seen and PENDING in scope["state"]:
@@ -190,6 +208,17 @@ def run(store: FakeStore, status: int, body: bytes, headers: list[tuple[bytes, b
 
 
 KEY = [(b"idempotency-key", b"k-1")]
+
+#: The POST routes that answer a repeated Idempotency-Key once: those that create or change
+#: records. Never the account and key routes (their answers hold secrets, their bodies
+#: credentials), never the computations that store nothing (ADR-0052).
+IDEMPOTENT = frozenset({
+    ("POST", "/v1/vehicles"), ("POST", "/v1/vehicles/from-catalogue"),
+    ("POST", "/v1/vehicles/{vehicle_id}/archive"), ("POST", "/v1/articles"),
+    ("POST", "/v1/articles/{article_id}/archive"), ("POST", "/v1/load-lists"),
+    ("POST", "/v1/plans"), ("POST", "/v1/plans/{plan_id}/recompute"),
+    ("POST", "/v1/plans/{plan_id}/items"),
+})  # fmt: skip
 
 
 @pytest.mark.req("IN-01")
@@ -202,14 +231,38 @@ def test_the_middleware_keeps_a_successful_answer() -> None:
     assert pending.fingerprint == fingerprint("POST", "/v1/x", b"", "", b'{"a": 1}')
 
 
-def test_the_middleware_drops_failures_and_marks_large_answers() -> None:
+def test_a_refusal_frees_the_key() -> None:
     store = FakeStore()
     run(store, 422, b"{}", KEY)
-    run(store, 201, b"x", KEY, fail=True)
+    run(store, 503, b"{}", KEY)  # the plan queue was full: nothing ran
     assert len(store.released) == 2
     assert not store.completed
+    assert not store.unknowns
+
+
+@pytest.mark.req("IN-01")
+def test_an_unknown_outcome_is_never_run_again() -> None:
+    # The route may have committed before it failed or timed out: never released (ADR-0052).
+    store = FakeStore()
+    run(store, 500, b"{}", KEY)
+    run(store, 201, b"x", KEY, fail=True)
+    run(store, 201, b"x", KEY, hang=True)  # cancelled by the timeout, settled while shielded
+    assert len(store.unknowns) == 3
+    assert not store.released
+    assert not store.completed
+
+
+def test_a_large_answer_is_kept_without_its_body() -> None:
+    store = FakeStore()
     run(store, 200, b"0123456789-too-long", KEY)
     assert store.completed[-1][2] is None
+
+
+def test_a_client_gone_before_its_body_ends_reaches_no_route() -> None:
+    store = FakeStore()
+    messages, scope = run(store, 201, b"{}", KEY, leave=True)
+    assert messages == []
+    assert PENDING not in scope["state"]
 
 
 def test_the_middleware_ignores_requests_without_a_key_or_claim() -> None:
@@ -219,6 +272,7 @@ def test_the_middleware_ignores_requests_without_a_key_or_claim() -> None:
     run(store, 201, b"{}", KEY, claim=False)  # a public route: nothing to settle
     assert not store.completed
     assert not store.released
+    assert not store.unknowns
 
 
 @pytest.mark.parametrize("headers", [[(b"idempotency-key", b"bad key")],
@@ -241,8 +295,7 @@ def test_the_schema_states_the_contract() -> None:
     for path, operations in schema["paths"].items():
         for method, operation in operations.items():
             refs = [p.get("$ref") for p in operation.get("parameters", [])]
-            guarded = (method.upper(), path) in SCOPE_MAP
-            expected = method == "post" and guarded
+            expected = (method.upper(), path) in IDEMPOTENT
             assert ("#/components/parameters/IdempotencyKey" in refs) == expected, path
     paged = {
         p
@@ -345,10 +398,9 @@ def test_keys_belong_to_one_caller_and_expire(setup: Setup) -> None:
         stored = session.execute(text(
             "SELECT caller, key_hash FROM idempotency_records WHERE tenant_id = :t"),
             {"t": tenant}).all()  # fmt: skip
-    # The expired records were purged; no key is stored in clear.
-    assert len(stored) == 1
-    assert stored[0][1] != "k"
-    assert len(stored[0][1]) == 64
+    # The expired record was taken over; no key is stored in clear.
+    assert len(stored) == 2
+    assert {len(k) for _, k in stored} == {64}
 
 
 @pytest.mark.req("IN-01")
@@ -362,25 +414,107 @@ def test_a_failed_request_frees_its_key(setup: Setup) -> None:
     assert articles(owner, tenant) == 1
 
 
-def test_a_running_or_abandoned_claim(setup: Setup) -> None:
-    owner, client, tenant, admin, clock = setup
+def held(client: TestClient, admin: dict[str, str], key: str, body: bytes) -> Any:
+    """Claim ``key`` for the admin directly, as a request still running would."""
     app: Any = client.app
     principal = app.state.auth.authenticate(admin["Authorization"].removeprefix("Bearer "))
-    body = json.dumps(article("D-1")).encode()
     pending = Pending(
-        __import__("hashlib").sha256(b"busy").hexdigest(),
+        hashlib.sha256(key.encode()).hexdigest(),
         fingerprint("POST", "/v1/articles", b"", "application/json", body),
     )
-    app.state.idempotency.claim(principal, pending)  # another request holds the key
+    return app.state.idempotency.claim(principal, pending)
+
+
+def test_a_running_or_abandoned_claim_never_runs_twice(setup: Setup) -> None:
+    owner, client, tenant, admin, clock = setup
+    body = json.dumps(article("D-1")).encode()
+    held(client, admin, "busy", body)
     headers = {**admin, "Idempotency-Key": "busy", "Content-Type": "application/json"}
     busy = client.post("/v1/articles", headers=headers, content=body)
     assert busy.status_code == 409
     assert busy.headers["retry-after"] == "1"
     assert busy.json()["error"]["code"] == "idempotency_key_in_use"
     clock.now += timedelta(seconds=TEST.request_timeout_s + 31)  # its process stopped
-    taken = client.post("/v1/articles", headers=headers, content=body)
-    assert taken.status_code == 201
-    assert articles(owner, tenant) == 1
+    stopped = client.post("/v1/articles", headers=headers, content=body)
+    assert stopped.status_code == 409
+    assert stopped.json()["error"]["code"] == "idempotency_outcome_unknown"
+    assert articles(owner, tenant) == 0
+
+
+@pytest.mark.req("IN-01")
+def test_an_unknown_outcome_is_answered_409(setup: Setup) -> None:
+    owner, client, tenant, admin, _ = setup
+    app: Any = client.app
+    body = json.dumps(article("U-1")).encode()
+    app.state.idempotency.unknown(held(client, admin, "lost", body))
+    headers = {**admin, "Idempotency-Key": "lost", "Content-Type": "application/json"}
+    answer = client.post("/v1/articles", headers=headers, content=body)
+    assert answer.status_code == 409
+    assert answer.json()["error"]["code"] == "idempotency_outcome_unknown"
+    assert articles(owner, tenant) == 0
+
+
+def test_a_late_request_cannot_settle_a_newer_claim(setup: Setup) -> None:
+    _owner, client, _tenant, admin, clock = setup
+    app: Any = client.app
+    store = app.state.idempotency
+    body = json.dumps(article("L-1")).encode()
+    old = held(client, admin, "late", body)
+    clock.now += timedelta(hours=25)  # expired: the next request takes the record over
+    new = held(client, admin, "late", body)
+    assert new.record_id == old.record_id
+    assert new.token != old.token
+    store.release(old)
+    store.unknown(old)
+    store.complete(old, 201, [], b"old")
+    store.complete(new, 201, [("content-type", "application/json")], b'{"id": "new"}')
+    headers = {**admin, "Idempotency-Key": "late", "Content-Type": "application/json"}
+    replay = client.post("/v1/articles", headers=headers, content=body)
+    assert replay.status_code == 201
+    assert replay.json() == {"id": "new"}
+
+
+def test_expired_answers_are_purged_for_every_tenant(setup: Setup) -> None:
+    owner, client, tenant, admin, clock = setup
+    app: Any = client.app
+    clock.now -= timedelta(hours=25)  # stored a day ago: expired by the database clock
+    client.post("/v1/articles", headers={**admin, "Idempotency-Key": "old"}, json=article("G-1"))
+    clock.now += timedelta(hours=25)
+    client.post("/v1/articles", headers={**admin, "Idempotency-Key": "new"}, json=article("G-2"))
+    assert app.state.idempotency.purge() >= 1
+    with Session(owner) as session:
+        left = session.execute(text("SELECT count(*) FROM idempotency_records WHERE "
+                                    "expires_at <= now()")).scalar()  # fmt: skip
+        kept = session.execute(text("SELECT count(*) FROM idempotency_records WHERE "
+                                    "tenant_id = :t"), {"t": tenant}).scalar()  # fmt: skip
+    assert left == 0
+    assert kept == 1
+
+
+def test_live_keys_per_caller_are_bounded(setup: Setup) -> None:
+    _, client, _, admin, _ = setup
+    app: Any = client.app
+    app.state.idempotency.max_live = 2
+    answers = [client.post("/v1/articles", headers={**admin, "Idempotency-Key": f"q{i}"},
+                           json=article(f"Q-{i}")) for i in range(3)]  # fmt: skip
+    assert [a.status_code for a in answers] == [201, 201, 429]
+    assert client.post("/v1/articles", headers=admin, json=article("Q-9")).status_code == 201
+
+
+@pytest.mark.req("IN-01")
+def test_secrets_and_computations_are_never_stored(setup: Setup) -> None:
+    owner, client, tenant, admin, _ = setup
+    headers = {**admin, "Idempotency-Key": "same"}
+    first = client.post("/v1/api-keys", headers=headers,
+                        json={"name": "ERP", "scopes": ["articles:read"]})  # fmt: skip
+    second = client.post("/v1/api-keys", headers=headers,
+                         json={"name": "ERP", "scopes": ["articles:read"]})  # fmt: skip
+    assert first.status_code == second.status_code == 201
+    assert first.json()["token"] != second.json()["token"]
+    with Session(owner) as session:
+        stored = session.execute(text("SELECT count(*) FROM idempotency_records WHERE "
+                                      "tenant_id = :t"), {"t": tenant}).scalar()  # fmt: skip
+    assert stored == 0
 
 
 def test_an_answer_too_large_to_keep_is_not_replayed(setup: Setup) -> None:
@@ -429,8 +563,44 @@ def test_cursor_pages_list_every_record_once(setup: Setup) -> None:
     assert [a["article"]["reference"] for a in old.json()] == ["P-2", "P-3"]
     both = client.get(f"/v1/articles?offset=0&cursor={encode('a', uuid.uuid4())}", headers=admin)
     assert both.status_code == 422
-    for path in ("/v1/sites", "/v1/vehicles", "/v1/load-lists", "/v1/plans"):
+    for path in ("/v1/sites", "/v1/plans"):
         assert client.get(f"{path}?limit=1", headers=admin).status_code == 200, path
+
+
+def follow(client: TestClient, headers: dict[str, str], url: str) -> list[Any]:
+    """Every record of a list, page after page through ``Link: rel="next"``."""
+    found: list[Any] = []
+    while url:
+        answer = client.get(url, headers=headers)
+        assert answer.status_code == 200, answer.text
+        found += answer.json()
+        link = answer.headers.get("link")
+        url = link[1 : link.index(">")] if link else ""
+    return found
+
+
+@pytest.mark.req("IN-01")
+def test_vehicles_and_load_lists_page_with_long_names(setup: Setup) -> None:
+    from test_fleet import CONTAINER
+    from test_load_lists import CSV
+
+    _, client, _, admin, _ = setup
+    names = ["€" * 120, "\U0001f69a" * 120, "Van A", "Van B"]
+    for name in names:
+        made = client.post(
+            "/v1/vehicles", headers=admin, json={"vehicle": {**CONTAINER, "name": name}}
+        )
+        assert made.status_code == 201, made.text
+    load_list = client.post("/v1/load-lists/import", content=CSV, headers={
+        **admin, "content-type": "text/csv"}).json()["load_list"]  # fmt: skip
+    for name in names:
+        saved = client.post("/v1/load-lists", headers=admin, json={**load_list, "name": name})
+        assert saved.status_code == 201, saved.text
+    vehicles = follow(client, admin, "/v1/vehicles?limit=1")
+    lists = follow(client, admin, "/v1/load-lists?limit=1")
+    assert sorted(v["vehicle"]["name"] for v in vehicles) == sorted(names)
+    assert len({v["id"] for v in vehicles}) == len(names)
+    assert sorted(entry["name"] for entry in lists) == sorted(names)
 
 
 @pytest.mark.req("IN-01")

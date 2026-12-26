@@ -114,7 +114,10 @@ The public v1 contract (ADR-0052) adds four rules for new routes:
 - **Lists** take `limit`, `cursor` and the deprecated `offset` from `tlo_api.paging`, ask the
   repository for `limit + 1` records after the cursor's `(name, id)`, and return
   `page(...)`, which sets the `Link` and `Deprecation` headers.
-- **POST routes** get `Idempotency-Key` handling for free through `Requires`; nothing to do.
+- **POST routes that create or change records** declare `Requires(..., idempotent=True)`
+  (the module's `Creator` alias) and are added to `IDEMPOTENT` in
+  `services/api/tests/test_public_contract.py`. Never for routes whose answers hold secrets
+  or whose bodies hold credentials; computations that store nothing stay without it.
 - **The web app** calls the API only through the typed client (`api.GET("/v1/...")`).
   `tools/api/web_contract.py` (run by the tools tests) fails when it calls a route the
   committed schema lacks, or one API keys cannot reach without a reason in `NOT_FOR_KEYS`.

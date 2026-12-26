@@ -6071,7 +6071,7 @@
     }
   },
   "info": {
-    "description": "Public API v1 of the Truck Loading Optimizer (ADR-0052). The web app uses this API and nothing\nelse: a contract test fails when a web feature has no route here.\n\n**Authentication.** `Authorization: Bearer <token>`: the token of a signed-in account, or an\nAPI key (`tlo_key_...`) for machine clients. An operation marked `x-tlo-api-key-scope` accepts\nkeys holding that scope; the others are for signed-in people only (ADR-0051).\n\n**Versioning.** Everything lives under `/v1`. Within v1, changes are additive only: new\nroutes, new optional parameters, new response fields. A client must ignore response fields it\ndoes not know. Removing or renaming anything, or making an optional input required, needs\n`/v2`.\n\n**Deprecation.** A deprecated element is marked `deprecated` here and listed in the changelog;\nan answer to a request that uses it carries `Deprecation` (RFC 9745). It keeps working for at\nleast 12 months after that date; a removal date is announced with `Sunset` (RFC 8594) at least\n6 months ahead, and happens only in a new major version.\n\n**Pagination.** Lists are ordered by name (or reference), then identifier. When more records\nfollow, the answer carries `Link: <...>; rel=\"next\"` (RFC 8288) with an opaque `cursor`: send\nthat URL to read the next page. `offset` is deprecated.\n\n**Idempotency.** Send `Idempotency-Key` (1 to 255 visible ASCII characters, e.g. a UUID) with\na POST to make it safe to retry: within 24 hours the same caller sending the same key and the\nsame request gets the first successful answer again, marked `Idempotent-Replayed: true`. The\nsame key with another request is refused (422); while the first request runs, 409. Failed\nrequests are not kept: retrying them runs them again.\n\n**Rate limits.** Each API key may send `TLO_API_KEY_RATE_PER_MIN` requests a minute (600 by\ndefault, short bursts allowed); beyond, 429 with `Retry-After`.\n\n**Units.** Lengths in cm, masses in kg, forces in N. Every computed plan is re-checked by an\nindependent validator; a plan is decision support and must be validated by a trained person.\n",
+    "description": "Public API v1 of the Truck Loading Optimizer (ADR-0052). The web app uses this API and nothing\nelse: a contract test fails when a web feature has no route here.\n\n**Authentication.** `Authorization: Bearer <token>`: the token of a signed-in account, or an\nAPI key (`tlo_key_...`) for machine clients. An operation marked `x-tlo-api-key-scope` accepts\nkeys holding that scope; the others are for signed-in people only (ADR-0051).\n\n**Versioning.** Everything lives under `/v1`. Within v1, changes are additive only: new\nroutes, new optional parameters, new response fields. A client must ignore response fields it\ndoes not know. Removing or renaming anything, or making an optional input required, needs\n`/v2`.\n\n**Deprecation.** A deprecated element is marked `deprecated` here and listed in the changelog;\nan answer to a request that uses it carries `Deprecation` (RFC 9745). It keeps working for at\nleast 12 months after that date; a removal date is announced with `Sunset` (RFC 8594) at least\n6 months ahead, and happens only in a new major version.\n\n**Pagination.** Lists are ordered by name (or reference), then identifier. When more records\nfollow, the answer carries `Link: <...>; rel=\"next\"` (RFC 8288) with an opaque `cursor`: send\nthat URL to read the next page. `offset` is deprecated.\n\n**Idempotency.** The POST operations that create or change records take `Idempotency-Key`\n(1 to 255 visible ASCII characters, e.g. a UUID; an invalid value gets 400 on any POST). Within\n24 hours the same caller sending the same key and the same request gets the first successful\nanswer again, marked `Idempotent-Replayed: true`. The same key with another request gets 422;\nwhile the first request runs, 409 `idempotency_key_in_use`. A refused request (4xx, 503) frees\nthe key. A request that ended without a known outcome (500, timeout) is never run again for\nits key: 409 `idempotency_outcome_unknown`, check with a GET. A replayed 202 names a plan job\nthat may have expired (15 minutes); list the plans to find the result. Other POST operations\nstore nothing and are safe to repeat; they ignore the header.\n\n**Rate limits.** Each API key may send `TLO_API_KEY_RATE_PER_MIN` requests a minute (600 by\ndefault, short bursts allowed); beyond, 429 with `Retry-After`.\n\n**Units.** Lengths in cm, masses in kg, forces in N. Every computed plan is re-checked by an\nindependent validator; a plan is decision support and must be validated by a trained person.\n",
     "title": "Truck Loading Optimizer API",
     "version": "0.1.0"
   },
@@ -6545,11 +6545,6 @@
       "post": {
         "description": "Create a key for a machine client (audited). The answer is the only time the key is shown.",
         "operationId": "create_key_v1_api_keys_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -6717,9 +6712,6 @@
               "title": "Key Id",
               "type": "string"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "responses": {
@@ -6872,9 +6864,6 @@
               "title": "Key Id",
               "type": "string"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -7074,7 +7063,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 400,
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -7912,11 +7901,6 @@
       "post": {
         "description": "Proposed actions for one sentence, validated and waiting for confirmation (AS-02).\n\nOnly the sentence and the language go to the assistant (threat T14).",
         "operationId": "ask_v1_assistant_messages_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8219,11 +8203,6 @@
       "post": {
         "description": "Delete the session of the bearer token.",
         "operationId": "logout_v1_auth_logout_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -8838,7 +8817,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 400,
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -9199,11 +9178,6 @@
       "post": {
         "description": "Validate a load list and report suspicious or estimated data (SA-05, DM-02).\n\nThe list is validated against the domain model: an invalid list gets a 422 with the\nfield path of every problem. A valid list returns its unit count and the data-quality\nfindings, which are warnings: the list can still be computed.",
         "operationId": "check_v1_load_lists_check_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9362,11 +9336,6 @@
       "post": {
         "description": "Estimate missing weights, exclude lines without dimensions, report findings (SA-05).",
         "operationId": "complete_v1_load_lists_complete_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9538,9 +9507,6 @@
               "title": "Name",
               "type": "string"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "responses": {
@@ -10358,7 +10324,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 400,
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -11427,9 +11393,6 @@
               "title": "Plan Id",
               "type": "string"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -11793,9 +11756,6 @@
               "title": "Plan Id",
               "type": "string"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -11976,9 +11936,6 @@
               "title": "Plan Id",
               "type": "string"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -12153,11 +12110,6 @@
       "post": {
         "description": "The smallest vehicle, a drivable one and two trips in a smaller one (LO-02, LO-05).\n\nEvery plan of the answer is validated; a vehicle whose plan the validator refuses is\nleft out, reported in ``refused``, and the question asked again without it.",
         "operationId": "rental_v1_rental_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12349,7 +12301,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 400,
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -12549,11 +12501,6 @@
       "post": {
         "description": "Create an account with its roles in the administrator's tenant (audited).\n\nOnly an administrator of every site may create accounts, so that a site administrator\ncannot grant itself or anyone wider rights (threat T21).",
         "operationId": "create_user_v1_users_post",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12744,7 +12691,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 400,
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {

@@ -309,9 +309,10 @@ class IdempotencyRow(_TenantOwned, Base):
     """The first answer to a POST sent with an ``Idempotency-Key`` (P2.19, ADR-0052).
 
     One row per tenant, caller (``user:<id>`` or ``key:<id>``) and key; the key itself is kept
-    only as its SHA-256. While the first request runs, ``status_code`` is empty (a claim);
-    once it succeeded, the row keeps its status, a few headers and the body for 24 hours. Not
-    audited: it is a short-lived copy of an answer, not a business change.
+    only as its SHA-256. While the first request runs, ``status_code`` is empty (a claim, named
+    by ``claim_token``); once it succeeded, the row keeps its status, a few headers and the
+    body for 24 hours; ``outcome_unknown`` marks a request that ended without a known result.
+    Not audited: it is a short-lived copy of an answer, not a business change.
     """
 
     __tablename__ = "idempotency_records"
@@ -330,6 +331,8 @@ class IdempotencyRow(_TenantOwned, Base):
     caller: Mapped[str] = mapped_column(String(60))
     key_hash: Mapped[str] = mapped_column(String(64))
     fingerprint: Mapped[str] = mapped_column(String(64))
+    claim_token: Mapped[uuid.UUID] = mapped_column(Uuid)
+    outcome_unknown: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     status_code: Mapped[int | None] = mapped_column(Integer)
     headers: Mapped[list[list[str]] | None] = mapped_column(JSONB)
