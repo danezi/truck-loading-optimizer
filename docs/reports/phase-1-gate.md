@@ -101,7 +101,7 @@ a limit named in the evidence, ☐ not started.
 | P1.47 Frontend quality gates | #68 | Lighthouse desktop ≥ 90/95/95; axe on key screens | Lighthouse CI in the `web` job; e2e axe | ✅ |
 | P1.51 Compute a plan in the web app | #69 | Planner computes and lands on it; recompute; roles | e2e `compute.spec.ts`; `new-plan.test.tsx` | ✅ |
 | P1.48 User guides | #70 | Usability test script; strict docs build | `docs/user-guide/usability-test.md`; `test_user_guide.py`; the sessions with five users have not been run (D3) | ⚠️ |
-| P1.50 Lighten the first screen for phones | – | Phone performance ≥ 90 | Not started: split from P1.47, see D4 | ☐ |
+| P1.50 Lighten the first screen for phones | #72 | Phone performance ≥ 90 | Done after the gate (D4): phone median 99 on `/`, 97 on `/settings`; e2e `perf.spec.ts` | ✅ |
 
 ## Quality
 

@@ -13,7 +13,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 
 | | Value |
 | --- | ---: |
-| Current phase | 1 |
+| Current phase | 2 |
 | Requirements with at least one test | 110 of 172 |
 | Must-have requirements with a test | 92 of 109 |
 | Must-have requirements due now | 88 |
