@@ -10,11 +10,19 @@ Run one plan step from start to finish, following `CLAUDE.md` sections 5 and 6.
 ## 1. Choose
 
 1. Read `docs/plan/plan.yaml`. The next step is the first step in file order with
-   `status: todo` whose `depends_on` steps are all `done`. If a step is `in_progress`, finish it
-   first.
+   `status: todo` whose `depends_on` steps are all `done`, skipping entries with `level: epic`.
+   If a step is `in_progress`, finish it first, except an owner decision that waits for the
+   owner (rule 3).
 2. If the next step is a phase gate (title starts with "Prepare the Phase"), use the
    `phase-gate` skill instead.
-3. Read the step's description, deliverables, acceptance criteria and requirement IDs, and the
+3. **Owner decision** (title ends with "(owner decision)"): write the ADR with the options, their
+   costs and a recommendation (status `proposed`), open its pull request, set the step
+   `in_progress` and ask the owner one precise question. While the owner decides, continue with
+   the next step that does not depend on it. After the approval: ADR `accepted`, step `done`,
+   merge. Never use or subscribe to a paid service before that approval.
+4. **Epics** (`level: epic`) are closing markers. When the last open step of an epic is
+   finished, mark the epic `done` in the same pull request, with that pull request's number.
+5. Read the step's description, deliverables, acceptance criteria and requirement IDs, and the
    requirements in `docs/requirements.md`. If anything is ambiguous, ask the owner one precise
    question before writing code.
 
@@ -50,8 +58,9 @@ git commit -m "docs: start plan step <step-id>" -m "Mark <title> as in progress.
 
 1. Push the branch and open the pull request with the template (`gh pr create`): title in
    Conventional Commit form, body with context, changes, tests, requirement IDs and plan step.
-2. `make step STEP=<step-id> STATUS=done PR=<number>`, `make traceability`, commit
-   `docs: mark plan step <step-id> done`, push.
+2. `make step STEP=<step-id> STATUS=done PR=<number>` (and the same for its epic if this was the
+   epic's last open step), `make traceability`, commit `docs: mark plan step <step-id> done`,
+   push.
 3. Wait for CI: `gh pr checks <number> --watch`. Never merge with a failing or pending check.
 4. `gh pr merge <number> --squash`, switch to `main`, pull, delete the branch.
 
