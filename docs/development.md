@@ -62,6 +62,10 @@ The API reads `TLO_*` environment variables at start-up and refuses unknown or i
 `TLO_MAX_CONCURRENT_REQUESTS` (default 32), `TLO_DATABASE_URL` (a secret), `TLO_SESSION_TTL_S`
 (default 8 h), `TLO_LOGIN_MAX_FAILURES` (default 5) and `TLO_LOGIN_LOCK_S` (default 15 min);
 `TLO_API_KEY_RATE_PER_MIN` (default 600 requests per API key and minute, ADR-0052);
+for webhooks (ADR-0053) `TLO_WEBHOOK_SIGNING_KEY` (a secret of at least 32 characters; unset:
+webhooks are off and their routes answer 503), `TLO_WEBHOOK_TIMEOUT_S` (default 10) and
+`TLO_WEBHOOK_ALLOW_HTTP` (default false; for a local receiver in development, refused in
+production);
 for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
 `TLO_PLAN_WAIT_S` (default 10, below the web app's 15 s request timeout, or two thirds of a shorter request timeout; a set value must be
 below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S` (default 30); for AI `TLO_AI_ENABLED`
@@ -121,6 +125,11 @@ The public v1 contract (ADR-0052) adds four rules for new routes:
 - **The web app** calls the API only through the typed client (`api.GET("/v1/...")`).
   `tools/api/web_contract.py` (run by the tools tests) fails when it calls a route the
   committed schema lacks, or one API keys cannot reach without a reason in `NOT_FOR_KEYS`.
+- **Events for webhooks** are written with `tlo_api.webhooks.events.emit(session, ...)` inside
+  the session of the change (transactional outbox, ADR-0053). A new event type is added to
+  `EventType`, to `WEBHOOK_EVENTS`, to the check constraint (`cardinality(events) BETWEEN 1
+  AND n`) in a migration and to `NewSubscription.events` (`max_length`); its `data` holds
+  identifiers and states only, never a person or a per-worker time (IA-01).
 - **Changes inside v1 are additive only**; anything else needs `/v2` and a deprecation
   (`deprecated=True` on the parameter or route, then the `Deprecation` header).
 

@@ -69,6 +69,7 @@ from tlo_api.planning import (
     rules_of,
     with_rule_sets,
 )
+from tlo_api.webhooks.events import EventType, emit
 
 __all__ = ["READ_ROLES", "WRITE_ROLES", "router"]
 
@@ -403,10 +404,18 @@ def _rule_names(names: list[str]) -> tuple[str, ...]:
 
 def _store(engine: Engine, principal: Principal, checked: Checked,
            vehicle_id: uuid.UUID | None, load_list_id: uuid.UUID | None) -> PlanOut:  # fmt: skip
-    """Store a validated or refused plan with its status (audited) and answer it."""
+    """Store a validated or refused plan with its status (audited) and answer it.
+
+    The ``plan.ready`` webhook event is written in the same transaction (ADR-0053): it is
+    sent if and only if the plan is stored. It names the plan and its verdict, nothing more.
+    """
     with _repository(engine, principal) as repo:
         plan_id = repo.add_plan(checked.plan, vehicle_id=vehicle_id, load_list_id=load_list_id)
         repo.set_plan_status(plan_id, checked.status.value)
+        emit(repo.session, principal.tenant_id, EventType.PLAN_READY, {
+            "plan_id": str(plan_id), "status": checked.status.value,
+            "vehicle_id": str(vehicle_id) if vehicle_id else None,
+            "load_list_id": str(load_list_id) if load_list_id else None})  # fmt: skip
     return PlanOut(id=plan_id, status=checked.status, plan=checked.plan,
                    figures=plan_figures(checked), validation=list(checked.findings),
                    instructions=loading_instructions(checked),

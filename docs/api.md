@@ -97,6 +97,12 @@ signed-in people only.
 | GET | `/v1/vehicles/{vehicle_id}` | Read a vehicle | `fleet:read` |
 | PUT | `/v1/vehicles/{vehicle_id}` | Replace a vehicle | `fleet:write` |
 | POST | `/v1/vehicles/{vehicle_id}/archive` | Archive a vehicle | `fleet:write` |
+| GET | `/v1/webhooks` | List the webhooks (administrators) |  |
+| POST | `/v1/webhooks` | Create a webhook (administrators) |  |
+| POST | `/v1/webhooks/deliveries/{delivery_id}/resend` | Send an event again (administrators) |  |
+| GET | `/v1/webhooks/{subscription_id}/deliveries` | Read the delivery log of a webhook (administrators) |  |
+| POST | `/v1/webhooks/{subscription_id}/disable` | Disable a webhook (administrators) |  |
+| POST | `/v1/webhooks/{subscription_id}/rotate-secret` | Give a webhook a new secret (administrators) |  |
 
 ## Errors
 
@@ -150,6 +156,29 @@ Rotate a key with `POST /v1/api-keys/{key_id}/rotate` (the old key stays valid f
 `overlap_hours`, 24 by default) and revoke it with `POST /v1/api-keys/{key_id}/revoke`. Every key
 expires; every change made with a key is audited under `key:<id>`, and every request made with
 it is logged (ADR-0051).
+
+## Webhooks
+
+A tenant-wide administrator subscribes an `https://` address with `POST /v1/webhooks` (a label,
+the events `plan.ready` and later `loading.finished`); the answer shows its secret once
+(`whsec_...`). Put no credentials in the address: it is kept in the audit trail (answers show
+its query string as `?...`). Each event is a POST with a JSON body
+`{"id", "type", "created_at", "data"}`; `data` holds identifiers and states only, read the rest
+with an API key. Verify every request:
+
+1. Read `TLO-Signature: t=<unix seconds>,v1=<hex>` and the raw body (before any JSON parsing).
+2. Compute HMAC-SHA256 with the secret over `<t>.` followed by the raw body, as lowercase hex.
+3. Compare it with `v1` in constant time; refuse a `t` more than 5 minutes from your clock.
+4. Answer 2xx quickly. The same event may come twice: deduplicate by `TLO-Event-Id`.
+
+A failed delivery (no 2xx within `TLO_WEBHOOK_TIMEOUT_S`) is retried after 1 min, 5 min,
+30 min, 2 h, 6 h and 12 h, then marked dead; read the log with
+`GET /v1/webhooks/{subscription_id}/deliveries` and send a delivered or dead one again with
+`POST /v1/webhooks/deliveries/{delivery_id}/resend`. Redirects are not followed. Addresses that
+resolve to private, loopback or link-local networks are refused, as are names without a dot
+and ports below 1024 other than 443. Rotate the secret with
+`POST /v1/webhooks/{subscription_id}/rotate-secret` (the old one stops at once) and stop a
+webhook with `POST /v1/webhooks/{subscription_id}/disable` (ADR-0053).
 
 ## Conventions
 

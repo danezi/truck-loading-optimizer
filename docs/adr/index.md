@@ -59,3 +59,4 @@ a safety rule needs a new ADR.
 | [0050](0050-engine-speed-load-path-graph.md) | Engine speed: a load path graph and reused refusals in pure Python, no native kernel yet | accepted |
 | [0051](0051-api-keys-for-machine-clients.md) | API keys for machine clients: route scopes per resource, a `tlo_key_` prefix with the tenant inside, SHA-256 only, mandatory expiry, rotation with overlap | accepted |
 | [0052](0052-public-api-v1-contract.md) | Public API v1 contract: cursor pages in `Link`, stored idempotency keys per caller, a rate limit per key, additive changes only, a web-vs-spec contract test | accepted |
+| [0053](0053-signed-webhooks.md) | Signed webhooks: a transactional outbox, derived secrets, HMAC with timestamp, pinned public addresses, retries then dead letter | accepted |

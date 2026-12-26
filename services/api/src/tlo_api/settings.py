@@ -26,6 +26,9 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_AI_ENABLED`` | ``false`` | Offer the AI assistant and photo measurement (ADR-0031) |
 | ``TLO_AI_TIMEOUT_S`` | ``15`` | Longest wait for an AI answer (s), 1 to 60, below the timeout |
 | ``TLO_AI_MAX_CONCURRENT`` | ``4`` | AI calls at once (503 ``ai_unavailable`` beyond), 1 to 64 |
+| ``TLO_WEBHOOK_SIGNING_KEY`` | none | Key the webhook secrets derive from (a secret, >= 32 chars) |
+| ``TLO_WEBHOOK_TIMEOUT_S`` | ``10`` | Longest wait for a webhook receiver (s), 1 to 30 |
+| ``TLO_WEBHOOK_ALLOW_HTTP`` | ``false`` | Allow ``http://`` targets (never in production) |
 """
 
 from __future__ import annotations
@@ -86,6 +89,9 @@ class Settings(BaseModel):
     ai_enabled: bool = False
     ai_timeout_s: Annotated[float, Field(ge=1, le=60)] | None = None
     ai_max_concurrent: Annotated[int, Field(ge=1, le=64)] = 4
+    webhook_signing_key: SecretStr | None = None
+    webhook_timeout_s: Annotated[float, Field(ge=1, le=30)] = 10.0
+    webhook_allow_http: bool = False
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:
@@ -93,6 +99,11 @@ class Settings(BaseModel):
             raise ValueError("plan_wait_s must be below request_timeout_s")
         if self.ai_timeout_s is not None and self.ai_timeout_s >= self.request_timeout_s:
             raise ValueError("ai_timeout_s must be below request_timeout_s")
+        key = self.webhook_signing_key
+        if key is not None and len(key.get_secret_value()) < 32:
+            raise ValueError("webhook_signing_key must have at least 32 characters")
+        if self.webhook_allow_http and self.env is Environment.PRODUCTION:
+            raise ValueError("webhook_allow_http is for development only")
         return self
 
     @property

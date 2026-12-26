@@ -43,6 +43,12 @@ SCOPE_MAP: dict[tuple[str, str], str | None] = {
     ("GET", "/v1/api-keys"): None,
     ("POST", "/v1/api-keys/{key_id}/rotate"): None,
     ("POST", "/v1/api-keys/{key_id}/revoke"): None,
+    ("POST", "/v1/webhooks"): None,
+    ("GET", "/v1/webhooks"): None,
+    ("POST", "/v1/webhooks/{subscription_id}/rotate-secret"): None,
+    ("POST", "/v1/webhooks/{subscription_id}/disable"): None,
+    ("GET", "/v1/webhooks/{subscription_id}/deliveries"): None,
+    ("POST", "/v1/webhooks/deliveries/{delivery_id}/resend"): None,
     ("GET", "/v1/catalogue"): "fleet:read",
     ("GET", "/v1/sites"): "fleet:read",
     ("GET", "/v1/vehicles"): "fleet:read",
@@ -181,7 +187,8 @@ def test_the_routes_open_to_keys_are_pinned() -> None:
     for (method, path), guard in found.items():
         if method == "GET" and guard.scope is not None:
             assert guard.scope.value.endswith(":read"), path
-        if path.startswith(("/v1/users", "/v1/api-keys", "/v1/auth/", "/v1/ai/", "/v1/assistant")):
+        if path.startswith(("/v1/users", "/v1/api-keys", "/v1/auth/", "/v1/ai/", "/v1/assistant",
+                            "/v1/webhooks")):  # fmt: skip
             assert guard.scope is None, path
         if guard.scope is not None:
             assert guard.roles - {Role.ADMIN}, f"{path} opens an administrator route to keys"
