@@ -159,9 +159,11 @@ api-docs:
 api-client-check:
 	pnpm --filter @tlo/web api:check
 
-## api-check: fail if docs/api.md or docs/api/openapi.json is out of date with the API
+## api-check: fail if docs/api.md or docs/api/openapi.json is out of date with the API, or if the
+## web app calls a route outside the public contract (ADR-0052)
 api-check:
 	uv run python tools/api/export_openapi.py --check
+	uv run python tools/api/web_contract.py
 
 ## trace-check: fail if a due must-have requirement has no test or docs/traceability.md is outdated
 trace-check:

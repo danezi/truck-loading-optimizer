@@ -4,21 +4,27 @@ Every route declares :class:`Requires` with the roles it accepts, or is listed i
 :data:`PUBLIC_ROUTES`; a test walks every route of the application and fails otherwise
 (deny by default, threat T21). A route opened to API keys also declares a :class:`Scope`;
 a test pins which routes do.
+
+Two parts of the public contract (ADR-0052) hang on these dependencies: each API key gets a
+request rate limit (429 beyond it), and a POST carrying an ``Idempotency-Key`` is claimed
+once the caller is authorised, so that a replay never bypasses a role check.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Final
+from typing import Annotated, Any, Final
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from tlo_api.auth.principal import Principal, PrincipalKind, Role, Scope, allows
+from tlo_api.auth.rate_limit import KeyRateLimiter
 from tlo_api.auth.service import AuthError, AuthService
 from tlo_api.errors import ApiError
+from tlo_api.idempotency import CLAIM, PENDING, IdempotencyStore, Pending
 
 __all__ = ["ALL_ROLES", "PUBLIC_ROUTES", "Requires", "auth_service", "bearer_token",
-           "current_principal"]  # fmt: skip
+           "current_principal", "route_guard"]  # fmt: skip
 
 #: Routes reachable without an account: the health check and the login itself.
 PUBLIC_ROUTES: Final = frozenset({("GET", "/health"), ("POST", "/v1/auth/login")})
@@ -62,9 +68,11 @@ def current_principal(
 
     For an API key, the request log names the key (``key:<id>``): every use of a key is
     recorded (ADR-0051). Requests of people are logged without an actor (CLAUDE.md 2.7).
+    Each key is held to its request rate (ADR-0052).
 
     Raises:
-        ApiError: 401 for an invalid, expired or revoked token or key.
+        ApiError: 401 for an invalid, expired or revoked token or key; 429 for a key above
+            its rate, with ``Retry-After``.
     """
     try:
         principal = service.authenticate(token)
@@ -77,6 +85,15 @@ def current_principal(
         ) from None
     if principal.kind is PrincipalKind.KEY:
         request.state.actor = principal.actor
+        limiter: KeyRateLimiter | None = getattr(request.app.state, "key_limiter", None)
+        wait_s = limiter.take(str(principal.subject_id)) if limiter is not None else 0.0
+        if wait_s > 0:
+            raise ApiError(
+                429,
+                "too_many_requests",
+                "this API key sent too many requests",
+                headers={"Retry-After": KeyRateLimiter.retry_after(wait_s)},
+            )
     return principal
 
 
@@ -94,14 +111,47 @@ class Requires:
             raise ValueError("name at least one role")
         self.roles, self.tenant_wide, self.scope = frozenset(roles), tenant_wide, scope
 
-    def __call__(self, principal: Annotated[Principal, Depends(current_principal)]) -> Principal:
+    def __call__(
+        self, request: Request, principal: Annotated[Principal, Depends(current_principal)]
+    ) -> Principal:
         """Return the principal when it holds an accepted role.
 
+        A POST with an idempotency key is claimed here, after the role check (ADR-0052).
+
         Raises:
-            ApiError: 403 when it does not.
+            ApiError: 403 when it does not hold one; the idempotency errors (409, 422).
+            Replay: The same request was answered already.
         """
         if not allows(principal, self.roles, tenant_wide=self.tenant_wide, scope=self.scope):
             if principal.kind is PrincipalKind.KEY:
                 raise ApiError(403, "forbidden", "this API key does not allow this")
             raise ApiError(403, "forbidden", "your role does not allow this")
+        pending = getattr(request.state, PENDING, None)
+        if isinstance(pending, Pending) and getattr(request.state, CLAIM, None) is None:
+            store: IdempotencyStore = request.app.state.idempotency
+            setattr(request.state, CLAIM, store.claim(principal, pending))
         return principal
+
+
+def route_guard(dependant: Any) -> Requires | None:
+    """The :class:`Requires` a route depends on, also through nested dependencies.
+
+    Args:
+        dependant: ``route.dependant`` of a FastAPI route.
+
+    Returns:
+        The guard, or ``None`` for a public route.
+
+    Raises:
+        ValueError: If the route has more than one guard.
+    """
+    found: list[Requires] = []
+    stack = [dependant]
+    while stack:
+        for sub in stack.pop().dependencies:
+            if isinstance(sub.call, Requires):
+                found.append(sub.call)
+            stack.append(sub)
+    if len(found) > 1:
+        raise ValueError("a route must have at most one guard")
+    return found[0] if found else None

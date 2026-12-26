@@ -48,6 +48,7 @@ from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.db.repository import NotFoundError, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, FieldError
+from tlo_api.paging import Cursor, Limit, Offset, page, start
 
 __all__ = ["READ_ROLES", "WRITE_ROLES", "router"]
 
@@ -64,8 +65,6 @@ Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.FLEET_RE
 Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.FLEET_WRITE))]
 ArticleReader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.ARTICLES_READ))]
 ArticleWriter = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.ARTICLES_WRITE))]
-Limit = Annotated[int, Query(ge=1, le=500)]
-Offset = Annotated[int, Query(ge=0, le=1_000_000)]
 Archived = Annotated[bool, Query()]
 
 
@@ -191,26 +190,39 @@ def catalogue(_: Reader) -> list[CatalogEntry]:
 
 
 @router.get("/sites", tags=["fleet"], summary="List the sites")
-def sites(request: Request, principal: Reader, limit: Limit = 100,
-          offset: Offset = 0) -> list[SiteOut]:  # fmt: skip
-    """The sites the reader's roles cover, to say where a vehicle belongs (FL-01)."""
+def sites(request: Request, response: Response, principal: Reader, limit: Limit = 100,
+          cursor: Cursor = None, offset: Offset = None) -> list[SiteOut]:  # fmt: skip
+    """The sites the reader's roles cover, to say where a vehicle belongs (FL-01).
+
+    Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
-        found = repo.sites(_sites(principal, READ_ROLES), limit=limit, offset=offset)
-    return [SiteOut(id=i, name=n) for i, n in found]
+        found = repo.sites(_sites(principal, READ_ROLES), limit=limit + 1, offset=skip,
+                           after=after)  # fmt: skip
+    shown = page(request, response, found, limit, lambda s: (s[1], s[0]), offset=offset)
+    return [SiteOut(id=i, name=n) for i, n in shown]
 
 
 # --- vehicles ----------------------------------------------------------------------------------
 
 
 @router.get("/vehicles", tags=["fleet"], summary="List the vehicles")
-def vehicles(request: Request, principal: Reader, include_archived: Archived = False,
-             limit: Limit = 100, offset: Offset = 0) -> list[VehicleOut]:  # fmt: skip
-    """The vehicles of the reader's sites; archived ones only on request (FL-01)."""
+def vehicles(request: Request, response: Response, principal: Reader,
+             include_archived: Archived = False, limit: Limit = 100, cursor: Cursor = None,
+             offset: Offset = None) -> list[VehicleOut]:  # fmt: skip
+    """The vehicles of the reader's sites; archived ones only on request (FL-01).
+
+    Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
         records = repo.vehicle_records(include_archived=include_archived,
-                                       sites=_sites(principal, READ_ROLES), limit=limit,
-                                       offset=offset)  # fmt: skip
-    return [_out(r) for r in records]
+                                       sites=_sites(principal, READ_ROLES), limit=limit + 1,
+                                       offset=skip, after=after)  # fmt: skip
+    shown = page(request, response, records, limit, lambda r: (r.vehicle.name, r.id),
+                 offset=offset)  # fmt: skip
+    return [_out(r) for r in shown]
 
 
 def _check_new(repo: Repository, vehicle: Vehicle, site_id: uuid.UUID | None) -> None:
@@ -329,13 +341,20 @@ def archive_vehicle(vehicle_id: uuid.UUID, request: Request, principal: Writer) 
 
 
 @router.get("/articles", tags=["articles"], summary="List the articles")
-def articles(request: Request, principal: ArticleReader, include_archived: Archived = False,
-             limit: Limit = 100, offset: Offset = 0) -> list[ArticleOut]:  # fmt: skip
-    """The tenant's articles; archived ones only on request (MA-01)."""
+def articles(request: Request, response: Response, principal: ArticleReader,
+             include_archived: Archived = False, limit: Limit = 100, cursor: Cursor = None,
+             offset: Offset = None) -> list[ArticleOut]:  # fmt: skip
+    """The tenant's articles; archived ones only on request (MA-01).
+
+    Paged by reference with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     with _repository(request, principal) as repo:
-        records = repo.article_records(include_archived=include_archived, limit=limit,
-                                       offset=offset)  # fmt: skip
-    return [ArticleOut(id=r.id, archived=r.archived, article=r.article) for r in records]
+        records = repo.article_records(include_archived=include_archived, limit=limit + 1,
+                                       offset=skip, after=after)  # fmt: skip
+    shown = page(request, response, records, limit, lambda r: (r.article.reference, r.id),
+                 offset=offset)  # fmt: skip
+    return [ArticleOut(id=r.id, archived=r.archived, article=r.article) for r in shown]
 
 
 @router.post("/articles", tags=["articles"], summary="Create an article", status_code=201)

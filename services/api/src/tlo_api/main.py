@@ -5,6 +5,8 @@ Run locally with ``make dev-api``. The structure (ADR-0002, IN-01):
 - :mod:`tlo_api.settings`: ``TLO_*`` environment variables, validated at start-up;
 - :mod:`tlo_api.errors`: one typed error shape with field details for every failure;
 - :mod:`tlo_api.observability`: JSON logs, request identifiers, body limit and timeout;
+- :mod:`tlo_api.idempotency`, :mod:`tlo_api.paging`, :mod:`tlo_api.auth.rate_limit` and
+  :mod:`tlo_api.contract`: the public v1 contract (ADR-0052);
 - this module: the application and its routes, versioned under ``/v1``.
 
 The OpenAPI schema is exported to ``docs/api/openapi.json`` and ``docs/api.md`` by
@@ -16,11 +18,11 @@ from __future__ import annotations
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated, Final, Literal
+from typing import Annotated, Any, Final, Literal
 
 import tlo_engine
 import tlo_validator
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
 from tlo_domain.data_quality import Finding, check_load_list
@@ -32,11 +34,14 @@ from tlo_api.ai.routes import router as ai_router
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.keys_routes import router as keys_router
 from tlo_api.auth.principal import Principal, Role, Scope
+from tlo_api.auth.rate_limit import KeyRateLimiter
 from tlo_api.auth.routes import router as auth_router
 from tlo_api.auth.service import AuthService
+from tlo_api.contract import annotate
 from tlo_api.db.session import make_engine
 from tlo_api.errors import ErrorResponse, install_error_handlers
 from tlo_api.fleet import router as fleet_router
+from tlo_api.idempotency import REPLAYED, IdempotencyMiddleware, IdempotencyStore, Replay
 from tlo_api.load_lists import router as lists_router
 from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.planning import Jobs, Planner
@@ -49,12 +54,14 @@ __all__ = ["Health", "LoadListCheck", "create_app"]
 _ERRORS: dict[int | str, dict[str, object]] = {
     status: {"model": ErrorResponse, "description": description}
     for status, description in (
+        (400, "An invalid header (Content-Length, Idempotency-Key)"),
         (401, "Not signed in, or the session is invalid or has expired"),
         (403, "The signed-in role does not allow this"),
         (404, "No such record for this account"),
+        (409, "A conflict: the record exists, or a request with this idempotency key runs"),
         (413, "The request body is too large"),
         (415, "The body type is not supported"),
-        (429, "Too many attempts; retry after the Retry-After delay"),
+        (429, "Too many attempts or requests; retry after the Retry-After delay"),
         (503, "Too many requests at once; retry after the Retry-After delay"),
         (422, "The request is invalid; details give the field paths"),
         (500, "An unexpected error occurred"),
@@ -131,10 +138,26 @@ def create_app(
                   openapi_url=None if hidden else "/openapi.json",
                   lifespan=lifespan)  # fmt: skip
     install_error_handlers(app)
-    app.add_middleware(RequestGuard, settings=settings)
     if engine is None and settings.database_url is not None:
         engine = make_engine(settings.database_url.get_secret_value())
+    # A claim older than the request timeout belongs to a process that stopped (ADR-0052).
+    idempotency = (IdempotencyStore(engine, stale_after_s=settings.request_timeout_s + 30)
+                   if engine is not None else None)  # fmt: skip
+    # The last middleware added runs first: the guard (limits, timeout, log) wraps the rest.
+    app.add_middleware(IdempotencyMiddleware, store=idempotency)
+    app.add_middleware(RequestGuard, settings=settings)
     app.state.engine = engine
+    app.state.idempotency = idempotency
+    app.state.key_limiter = KeyRateLimiter(settings.api_key_rate_per_min)
+
+    @app.exception_handler(Replay)
+    async def replay(_: Request, answer: Replay) -> Response:
+        headers = [(name, value) for name, value in answer.headers if name != "content-length"]
+        response = Response(answer.body, status_code=answer.status)
+        for name, value in [*headers, (REPLAYED, "true")]:
+            response.headers.append(name, value)
+        return response
+
     app.state.planner = planner or Planner()
     app.state.jobs = jobs
     app.state.plan_wait_s = settings.plan_wait
@@ -183,4 +206,12 @@ def create_app(
     app.include_router(lists_router)
     app.include_router(plans_router)
     app.include_router(ai_router)
+
+    def openapi() -> dict[str, Any]:
+        # The schema FastAPI builds, plus the parts of the contract routes cannot declare.
+        if app.openapi_schema is None:
+            app.openapi_schema = annotate(FastAPI.openapi(app), app.routes)
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
     return app

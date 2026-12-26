@@ -22,6 +22,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Identity,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     UniqueConstraint,
@@ -42,6 +43,7 @@ __all__ = [
     "ArticleRow",
     "AuditEntry",
     "Base",
+    "IdempotencyRow",
     "LoadListRow",
     "LoginAttemptRow",
     "PlacementRow",
@@ -303,6 +305,37 @@ class ApiKeyUsageRow(_TenantOwned, Base):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class IdempotencyRow(_TenantOwned, Base):
+    """The first answer to a POST sent with an ``Idempotency-Key`` (P2.19, ADR-0052).
+
+    One row per tenant, caller (``user:<id>`` or ``key:<id>``) and key; the key itself is kept
+    only as its SHA-256. While the first request runs, ``status_code`` is empty (a claim);
+    once it succeeded, the row keeps its status, a few headers and the body for 24 hours. Not
+    audited: it is a short-lived copy of an answer, not a business change.
+    """
+
+    __tablename__ = "idempotency_records"
+    __table_args__ = (
+        *_owned("idempotency_records"),
+        UniqueConstraint("tenant_id", "caller", "key_hash", name="uq_idempotency_records_key"),
+        CheckConstraint(
+            "status_code IS NULL OR status_code BETWEEN 200 AND 299",
+            name="ck_idempotency_records_status_code",
+        ),
+        CheckConstraint(
+            "expires_at <= created_at + interval '2 days'", name="ck_idempotency_records_expires_at"
+        ),
+    )
+
+    caller: Mapped[str] = mapped_column(String(60))
+    key_hash: Mapped[str] = mapped_column(String(64))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    status_code: Mapped[int | None] = mapped_column(Integer)
+    headers: Mapped[list[list[str]] | None] = mapped_column(JSONB)
+    body: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+
 class AuditEntry(Base):
     """One change of a business row, written by a trigger, never updated or deleted (SE-02).
 
@@ -328,10 +361,13 @@ class AuditEntry(Base):
 #: Tables whose rows belong to a tenant (row-level security applies to all of them).
 TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_sets", "plans",
                         "placements", "users", "role_assignments", "sessions",
-                        "login_attempts", "api_keys", "api_key_usage")  # fmt: skip
+                        "login_attempts", "api_keys", "api_key_usage",
+                        "idempotency_records")  # fmt: skip
 
 #: Tables whose changes are audited (sessions, login attempts and key use are not: logins and
-#: key requests are logged instead).
+#: key requests are logged instead; stored idempotent answers are copies, not changes).
 AUDITED_TABLES: Final = tuple(
-    t for t in TENANT_TABLES if t not in ("sessions", "login_attempts", "api_key_usage")
+    t
+    for t in TENANT_TABLES
+    if t not in ("sessions", "login_attempts", "api_key_usage", "idempotency_records")
 )

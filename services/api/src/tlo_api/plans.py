@@ -29,7 +29,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any, Final, Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -55,6 +55,7 @@ from tlo_api.documents.texts import Language
 from tlo_api.errors import ApiError, ErrorBody
 from tlo_api.figures import PlanFigures, plan_figures
 from tlo_api.instructions import InstructionsOut, loading_instructions
+from tlo_api.paging import Cursor, Limit, Offset, page, start
 from tlo_api.planning import (
     DEFAULT_RULE_SETS,
     Checked,
@@ -81,8 +82,6 @@ router = APIRouter(prefix="/v1")
 # API keys reach these routes with the scope of their resource (ADR-0051).
 Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.PLANS_READ))]
 Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.PLANS_WRITE))]
-Limit = Annotated[int, Query(ge=1, le=500)]
-Offset = Annotated[int, Query(ge=0, le=1_000_000)]
 RuleSetName = Annotated[str, Field(min_length=1, max_length=64)]
 
 _JOB: Final = {"description": "Still computing: poll the job"}
@@ -495,19 +494,24 @@ async def compute(body: PlanRequest, request: Request, principal: Writer) -> Any
 
 
 @router.get("/plans", tags=["plans"], summary="List the plans")
-def plans(request: Request, principal: Reader, limit: Limit = 100,
-          offset: Offset = 0) -> list[PlanSummaryOut]:  # fmt: skip
-    """The plans of the vehicles of the caller's sites (and of every site), paginated."""
+def plans(request: Request, response: Response, principal: Reader, limit: Limit = 100,
+          cursor: Cursor = None, offset: Offset = None) -> list[PlanSummaryOut]:  # fmt: skip
+    """The plans of the vehicles of the caller's sites (and of every site).
+
+    Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
+    """
+    after, skip = start(cursor, offset)
     sites = (
         None
         if principal.has(READ_ROLES, tenant_wide=True)
         else frozenset(s for r, s in principal.roles if r in READ_ROLES and s is not None)
     )
     with _repository(_engine(request), principal) as repo:
-        found = repo.plan_summaries(sites=sites, limit=limit, offset=offset)
+        found = repo.plan_summaries(sites=sites, limit=limit + 1, offset=skip, after=after)
+    shown = page(request, response, found, limit, lambda s: (s.name, s.id), offset=offset)
     return [PlanSummaryOut(id=s.id, name=s.name, status=s.status, vehicle_id=s.vehicle_id,
                            load_list_id=s.load_list_id, placed=s.placed, unplaced=s.unplaced)
-            for s in found]  # fmt: skip
+            for s in shown]  # fmt: skip
 
 
 @router.get("/plans/{plan_id}", tags=["plans"], summary="Read a plan", response_model=PlanOut,

@@ -43,6 +43,10 @@ as valid.
   [ADR-0051](adr/0051-api-keys-for-machine-clients.md)): tenant-bound, limited to scopes, stored
   as a SHA-256 only, expiring after at most 365 days, revocable, and found by the secret scanner
   through their `tlo_key_` prefix. A key never manages accounts or keys.
+- The public v1 contract (P2.19, [ADR-0052](adr/0052-public-api-v1-contract.md)) holds each
+  API key to a request rate (429 with `Retry-After`) and makes POSTs safe to retry with an
+  `Idempotency-Key`: answers are kept 24 hours per tenant and caller, claimed only after the
+  role and scope check.
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.
