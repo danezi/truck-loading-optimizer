@@ -450,8 +450,8 @@ def _legend_and_summary(doc: Any, plan: Plan) -> None:
         _write_cell(cell, text, bold=True, size=10)
     note = doc.add_paragraph()
     note.add_run(
-        "Phases 0 and 1 are detailed into steps of one pull request each. Phases 2 and 3 are at "
-        "epic level and will be detailed when they start."
+        "Phases 0 to 2 are detailed into steps of one pull request each; a Phase 2 epic is closed "
+        "when its steps are done. Phase 3 is at epic level and will be detailed when it starts."
     ).font.size = Pt(9)
 
 
