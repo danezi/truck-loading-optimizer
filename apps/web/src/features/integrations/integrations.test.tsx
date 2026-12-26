@@ -264,7 +264,7 @@ describe("[IN-01] one webhook and its delivery log", () => {
     // A pending delivery is still being tried: no second copy of it.
     const [pendingRow] = rows;
     expect(pendingRow && within(pendingRow).queryByRole("button")).toBeNull();
-    click("Send again: Loading finished, Dec 20, 2026, 10:42 AM", rows[1]);
+    click(/^Send again: Loading finished, Dec 20, 2026/, rows[1]);
     expect(await screen.findByText(/Queued again/)).toBeDefined();
     expect(posted(sent, `/v1/webhooks/deliveries/${IDS.dead}/resend`)).toHaveLength(1);
     await waitFor(() => {

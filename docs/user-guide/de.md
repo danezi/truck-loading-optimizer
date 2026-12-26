@@ -286,22 +286,22 @@ Ist die KI nicht verfügbar, funktionieren die Formulare wie gewohnt.
 ## Andere Systeme anbinden
 
 Ein ERP, WMS oder TMS kann selbst Ladelisten senden und Pläne lesen. Die Administration aller
-Standorte richtet das unter **Einstellungen → API-Keys und Webhooks verwalten** ein; die
+Standorte richtet das unter **Einstellungen**, Punkt **API-Keys und Webhooks verwalten**, ein; die
 Administration eines einzelnen Standorts sieht diesen Punkt nicht, weil ein Key oder ein Webhook
 für alle Standorte gilt.
 
 - Reiter **API-Keys**: **Key erstellen** fragt nach dem Namen des Systems (z. B. *SAP ERP
   production*, nie der Name einer Person), seinen Rechten und seiner Gültigkeit. Der Key wird
-  **nur einmal** angezeigt: Kopieren Sie ihn in das andere System und schließen Sie dann das
+  nur einmal angezeigt: Kopieren Sie ihn in das andere System und schließen Sie dann das
   Fenster mit **Ich habe ihn gespeichert** und leeren Sie die Zwischenablage, deren Verlauf ihn
   sonst behalten kann. TLO kann ihn nicht erneut anzeigen. **Rotieren** erzeugt einen neuen Key,
   während der alte für die gewählte Zeit weiter funktioniert; **Widerrufen** sperrt einen Key
   sofort.
 - Reiter **Webhooks**: **Webhook hinzufügen** sendet Ereignisse (*Plan fertig*, *Beladung
   abgeschlossen*) an die HTTPS-Adresse des anderen Systems. Sein Signatur-Secret wird ebenfalls
-  nur einmal angezeigt. Öffnen Sie einen Webhook, um sein **Zustellprotokoll** zu lesen, ein nicht
-  zugestelltes Ereignis **erneut zu senden**, ihm ein **neues Secret** zu geben oder ihn zu
-  **deaktivieren**.
+  nur einmal angezeigt. Öffnen Sie einen Webhook: Dort lesen Sie sein **Zustellprotokoll**,
+  senden ein nicht zugestelltes Ereignis mit **Erneut senden** noch einmal, geben ihm mit
+  **Neues Secret** ein neues Secret oder schalten ihn mit **Deaktivieren** ab.
 
 Die Entwickler des anderen Systems finden alles Nötige im
 [Integrationsleitfaden](../integration/index.md) (auf Englisch).

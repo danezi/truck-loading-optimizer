@@ -38,6 +38,17 @@ NOT_FOR_KEYS: Final[Mapping[tuple[str, str], str]] = {
     ("POST", "/v1/auth/login"): "people sign in; machine clients use API keys (ADR-0051)",
     ("POST", "/v1/auth/logout"): "ends a session of a person; keys are revoked instead",
     ("GET", "/v1/auth/me"): "the signed-in person's profile; a key has no profile",
+    # The integration screen (P2.22): a key never manages keys or webhooks (ADR-0051, ADR-0053).
+    ("GET", "/v1/api-keys"): "key management is for tenant-wide administrators only (ADR-0051)",
+    ("POST", "/v1/api-keys"): "a key never creates keys (ADR-0051)",
+    ("POST", "/v1/api-keys/{key_id}/rotate"): "a key never rotates keys (ADR-0051)",
+    ("POST", "/v1/api-keys/{key_id}/revoke"): "a key never revokes keys (ADR-0051)",
+    ("GET", "/v1/webhooks"): "webhooks are managed by tenant-wide administrators (ADR-0053)",
+    ("POST", "/v1/webhooks"): "a webhook sends every site's events: an administrator decides",
+    ("POST", "/v1/webhooks/{subscription_id}/rotate-secret"): "secrets are an administrator's",
+    ("POST", "/v1/webhooks/{subscription_id}/disable"): "webhooks are an administrator's",
+    ("GET", "/v1/webhooks/{subscription_id}/deliveries"): "the delivery log is an administrator's",
+    ("POST", "/v1/webhooks/deliveries/{delivery_id}/resend"): "resending is an administrator's",
 }
 
 _SCOPE: Final = "x-tlo-api-key-scope"
