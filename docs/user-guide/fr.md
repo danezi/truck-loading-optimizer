@@ -301,7 +301,8 @@ vaut pour tous les sites.
 
 - Onglet **Clés d’API** : **Créer une clé** demande le nom du système (p. ex. *SAP ERP
   production*, jamais le nom d’une personne), ses droits et sa durée de validité. La clé n’est
-  affichée **qu’une seule fois** : copiez-la dans l’autre système, puis fermez la fenêtre. TLO ne
+  affichée **qu’une seule fois** : copiez-la dans l’autre système, puis fermez la fenêtre avec
+  **Je l’ai enregistré** et videz le presse-papiers, dont l’historique peut la conserver. TLO ne
   peut plus l’afficher. **Renouveler** crée une nouvelle clé pendant que l’ancienne fonctionne
   encore le temps choisi ; **Révoquer** arrête une clé immédiatement.
 - Onglet **Webhooks** : **Ajouter un webhook** envoie des événements (*Plan prêt*, *Chargement

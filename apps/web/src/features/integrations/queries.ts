@@ -6,7 +6,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { answered, ASK_AGAIN } from "../../api/problem";
+import { ApiProblem, answered, ASK_AGAIN, retryOnce } from "../../api/problem";
 import type { components } from "../../api/schema";
 import { useLoaded } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
@@ -55,8 +55,32 @@ export const KEYS_KEY = ["api-keys"] as const;
 /** Key of everything about webhooks in the query cache. */
 export const WEBHOOKS_KEY = ["webhooks"] as const;
 
+/**
+ * Whether the server has no webhook signing key. Told apart from other 503 answers (overload, no
+ * authentication) by the server's message: only this one is lasting and needs an operator.
+ *
+ * @param error - What a request threw.
+ * @returns Whether webhooks are not set up on this server.
+ */
+export function webhooksOff(error: unknown): boolean {
+  return (
+    error instanceof ApiProblem &&
+    error.status === 503 &&
+    error.reason === "webhooks are not configured"
+  );
+}
+
+// Asking again changes nothing while the server has no signing key.
+const WEBHOOK_QUERY = {
+  ...ASK_AGAIN,
+  retry: (failures: number, error: unknown) => !webhooksOff(error) && retryOnce(failures, error),
+} as const;
+
 /** Keys asked for at once: the API keeps at most 50 active ones, revoked ones come on top. */
 export const KEYS_SHOWN = 500;
+
+/** How often a log with deliveries still being tried is asked again (ms). */
+const PENDING_REFRESH_MS = 15_000;
 
 /** Deliveries shown in a log, the most the API gives. */
 export const DELIVERIES_SHOWN = 100;
@@ -91,7 +115,7 @@ export function useWebhooks() {
     useQuery({
       queryKey: [...WEBHOOKS_KEY, "list"],
       queryFn: async ({ signal }) => answered(await api.GET("/v1/webhooks", { signal })),
-      ...ASK_AGAIN,
+      ...WEBHOOK_QUERY,
     }),
   );
 }
@@ -113,7 +137,13 @@ export function useDeliveries(id: string) {
           await api.GET("/v1/webhooks/{subscription_id}/deliveries", { params, signal }),
         );
       },
-      ...ASK_AGAIN,
+      ...WEBHOOK_QUERY,
+      // While an event is still being tried the log changes by itself: it is asked again.
+      refetchInterval: (query) =>
+        WEBHOOK_QUERY.refetchInterval(query) ||
+        (query.state.data?.some(({ status }) => status === "pending") === true
+          ? PENDING_REFRESH_MS
+          : false),
     }),
   );
 }

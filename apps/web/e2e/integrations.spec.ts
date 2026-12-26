@@ -53,7 +53,10 @@ test("[IN-01] an administrator manages API keys from the settings", async ({ pag
   await page.getByRole("dialog").getByRole("button", { name: "Rotate" }).click();
   await page.getByRole("button", { name: "I have stored it" }).click();
   await expect(keys.getByText("Replacement")).toBeVisible();
-  await expect(keys.getByText("Ends soon")).toHaveCount(2);
+  // The old key works for one more day, may be revoked, but never rotated again.
+  const old = keys.getByRole("listitem").filter({ hasText: /Replaced, stops in/ });
+  await expect(old.getByRole("button", { name: "Rotate" })).toHaveCount(0);
+  await expect(old.getByRole("button", { name: "Revoke" })).toBeVisible();
   const wms = keys.getByRole("listitem").filter({ hasText: "WMS warehouse 3" });
   await wms.getByRole("button", { name: "Revoke" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revoke" }).click();

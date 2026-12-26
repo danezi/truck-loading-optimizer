@@ -293,8 +293,10 @@ für alle Standorte gilt.
 - Reiter **API-Keys**: **Key erstellen** fragt nach dem Namen des Systems (z. B. *SAP ERP
   production*, nie der Name einer Person), seinen Rechten und seiner Gültigkeit. Der Key wird
   **nur einmal** angezeigt: Kopieren Sie ihn in das andere System und schließen Sie dann das
-  Fenster. TLO kann ihn nicht erneut anzeigen. **Rotieren** erzeugt einen neuen Key, während der
-  alte für die gewählte Zeit weiter funktioniert; **Widerrufen** sperrt einen Key sofort.
+  Fenster mit **Ich habe ihn gespeichert** und leeren Sie die Zwischenablage, deren Verlauf ihn
+  sonst behalten kann. TLO kann ihn nicht erneut anzeigen. **Rotieren** erzeugt einen neuen Key,
+  während der alte für die gewählte Zeit weiter funktioniert; **Widerrufen** sperrt einen Key
+  sofort.
 - Reiter **Webhooks**: **Webhook hinzufügen** sendet Ereignisse (*Plan fertig*, *Beladung
   abgeschlossen*) an die HTTPS-Adresse des anderen Systems. Sein Signatur-Secret wird ebenfalls
   nur einmal angezeigt. Öffnen Sie einen Webhook, um sein **Zustellprotokoll** zu lesen, ein nicht

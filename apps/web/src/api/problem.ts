@@ -56,13 +56,11 @@ function detailsOf(body: unknown): FieldError[] {
   return Array.isArray(details) ? details.filter(isFieldError) : [];
 }
 
-// At most one short line: a proxy's HTML page is no reason.
+// At most one short line: a proxy's error page is no reason. It is only ever shown as text.
 function reasonOf(body: unknown): string {
   const error = errorOf(body);
   const message = error !== null && "message" in error ? error.message : null;
-  return typeof message === "string" && message.length <= 200 && !message.includes("<")
-    ? message
-    : "";
+  return typeof message === "string" && message.length <= 200 ? message : "";
 }
 
 /**

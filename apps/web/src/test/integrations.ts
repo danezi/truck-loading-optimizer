@@ -131,11 +131,16 @@ function deliveries(): Schemas["DeliveryOut"][] {
 
 /** What the stub holds; the screens change it through the routes. */
 export interface IntegrationsState {
+  /** The company's API keys, newest first. */
   keys: Schemas["KeyOut"][];
+  /** Its webhooks, newest first. */
   webhooks: Schemas["SubscriptionOut"][];
+  /** The deliveries of the webhook "TMS production", newest first. */
   deliveries: Schemas["DeliveryOut"][];
   /** Without a signing key the webhook routes answer 503, as the API does. */
   webhooksOff: boolean;
+  /** Records created so far, for their ids. */
+  created: number;
 }
 
 /**
@@ -155,24 +160,78 @@ export function integrationsState(
     webhooks: empty ? [] : webhooks(),
     deliveries: empty ? [] : deliveries(),
     webhooksOff: options.webhooksOff === true,
+    created: 0,
   };
 }
 
-const NEW_ID = "00000000-0000-4000-8000-000000000101";
+// A new id for each record the stub creates, as the API gives.
+function newId(state: IntegrationsState): string {
+  state.created += 1;
+  return `00000000-0000-4000-8000-${String(0x100 + state.created).padStart(12, "0")}`;
+}
+
+const HOUR_MS = 3_600_000;
 const ok = (body: unknown, status = 200): Answer => ({ status, body });
+const CODES: Readonly<Record<number, string>> = {
+  404: "not_found",
+  409: "conflict",
+  422: "validation_error",
+};
 const refused = (status: number, message: string): Answer => ({
   status,
-  body: { error: { code: status === 404 ? "not_found" : "conflict", message, details: [] } },
+  body: { error: { code: CODES[status] ?? "error", message, details: [] } },
 });
+
+// Rotation as `ApiKeyService.rotate` does it: once per key, the old one shortened or revoked.
+function rotate(state: IntegrationsState, key: Schemas["KeyOut"], body: string): Answer {
+  const now = Date.now();
+  if (key.revoked_at !== null || Date.parse(key.expires_at) <= now) {
+    return refused(409, "only an active key can be rotated");
+  }
+  if (state.keys.some(({ rotated_from }) => rotated_from === key.id)) {
+    return refused(409, "this key was rotated already; rotate its successor");
+  }
+  const { overlap_hours: overlap = 24 } = JSON.parse(body || "{}") as { overlap_hours?: number };
+  const lifetime = Date.parse(key.expires_at) - Date.parse(key.created_at);
+  const replacement = {
+    ...key,
+    id: newId(state),
+    rotated_from: key.id,
+    last_used_at: null,
+    created_at: new Date(now).toISOString(),
+    expires_at: new Date(now + lifetime).toISOString(),
+  };
+  if (overlap === 0) {
+    key.revoked_at = new Date(now).toISOString();
+  } else {
+    const ends = Math.min(Date.parse(key.expires_at), now + overlap * HOUR_MS);
+    key.expires_at = new Date(ends).toISOString();
+  }
+  state.keys = [replacement, ...state.keys];
+  return ok({ ...replacement, token: SECRETS.key }, 201);
+}
 
 function keyAnswer(state: IntegrationsState, { method, path, body }: Request): Answer | undefined {
   if (path === "/v1/api-keys") {
     if (method === "GET") {
       return ok(state.keys);
     }
-    const asked = JSON.parse(body) as { name: string; scopes: Schemas["Scope"][] };
-    const created = { ...keys()[0], ...asked, id: NEW_ID, expires_at: at(90), last_used_at: null };
-    state.keys = [created as Schemas["KeyOut"], ...state.keys];
+    const asked = JSON.parse(body) as {
+      name: string;
+      scopes: Schemas["Scope"][];
+      expires_in_days?: number;
+    };
+    const created: Schemas["KeyOut"] = {
+      id: newId(state),
+      name: asked.name,
+      scopes: asked.scopes,
+      created_at: new Date().toISOString(),
+      expires_at: at(asked.expires_in_days ?? 90),
+      revoked_at: null,
+      last_used_at: null,
+      rotated_from: null,
+    };
+    state.keys = [created, ...state.keys];
     return ok({ ...created, token: SECRETS.key }, 201);
   }
   const match = /^\/v1\/api-keys\/([\w-]+)\/(rotate|revoke)$/.exec(path);
@@ -180,19 +239,63 @@ function keyAnswer(state: IntegrationsState, { method, path, body }: Request): A
   if (method !== "POST" || match === null || key === undefined) {
     return match === null ? undefined : refused(404, "no such API key");
   }
-  if (match[2] === "revoke") {
-    key.revoked_at = new Date().toISOString();
-    return ok(undefined, 204);
+  if (match[2] === "rotate") {
+    return rotate(state, key, body);
   }
-  const { overlap_hours: overlap } = JSON.parse(body || "{}") as { overlap_hours?: number };
-  const replacement = { ...key, id: NEW_ID, rotated_from: key.id, last_used_at: null };
-  if (overlap === 0) {
-    key.revoked_at = new Date().toISOString();
-  } else {
-    key.expires_at = at((overlap ?? 24) / 24);
+  // Revoking again changes nothing.
+  key.revoked_at ??= new Date().toISOString();
+  return ok(undefined, 204);
+}
+
+const WEBHOOKS_OFF: Answer = {
+  status: 503,
+  body: {
+    error: { code: "service_unavailable", message: "webhooks are not configured", details: [] },
+  },
+};
+
+function newWebhook(state: IntegrationsState, body: string): Answer {
+  const asked = JSON.parse(body) as Pick<Schemas["SubscriptionOut"], "label" | "url" | "events">;
+  if (!asked.url.startsWith("https://")) {
+    return refused(422, "the address must use https");
   }
-  state.keys = [replacement, ...state.keys];
-  return ok({ ...replacement, token: SECRETS.key }, 201);
+  if (asked.url.includes("localhost")) {
+    return refused(422, "the host must be a public name");
+  }
+  const created = {
+    ...asked,
+    id: newId(state),
+    active: true,
+    secret_version: 1,
+    created_at: new Date().toISOString(),
+  };
+  state.webhooks = [created, ...state.webhooks];
+  return ok({ ...created, secret: SECRETS.webhook }, 201);
+}
+
+function resend(state: IntegrationsState, deliveryId: string): Answer {
+  const old = state.deliveries.find(({ id }) => id === deliveryId);
+  if (old === undefined) {
+    return refused(404, "no such delivery");
+  }
+  if (state.webhooks.find(({ id }) => id === IDS.tms)?.active !== true) {
+    return refused(409, "the webhook is disabled");
+  }
+  if (old.status === "pending") {
+    return refused(409, "the delivery is still being tried");
+  }
+  const again = {
+    ...old,
+    id: newId(state),
+    status: "pending",
+    attempts: 0,
+    last_status: null,
+    last_error: null,
+    delivered_at: null,
+    created_at: new Date().toISOString(),
+  };
+  state.deliveries = [again, ...state.deliveries];
+  return ok({ id: again.id }, 202);
 }
 
 function webhookAnswer(state: IntegrationsState, request: Request): Answer | undefined {
@@ -201,52 +304,14 @@ function webhookAnswer(state: IntegrationsState, request: Request): Answer | und
     return undefined;
   }
   if (state.webhooksOff) {
-    return {
-      status: 503,
-      body: {
-        error: { code: "service_unavailable", message: "webhooks are not configured", details: [] },
-      },
-    };
+    return WEBHOOKS_OFF;
   }
   if (path === "/v1/webhooks") {
-    if (method === "GET") {
-      return ok(state.webhooks);
-    }
-    const asked = JSON.parse(body) as Pick<Schemas["SubscriptionOut"], "label" | "url" | "events">;
-    if (!asked.url.startsWith("https://") || asked.url.includes("localhost")) {
-      return refused(422, "the host must be a public name");
-    }
-    const created = {
-      ...asked,
-      id: NEW_ID,
-      active: true,
-      secret_version: 1,
-      created_at: new Date().toISOString(),
-    };
-    state.webhooks = [created, ...state.webhooks];
-    return ok({ ...created, secret: SECRETS.webhook }, 201);
+    return method === "GET" ? ok(state.webhooks) : newWebhook(state, body);
   }
-  const resend = /^\/v1\/webhooks\/deliveries\/([\w-]+)\/resend$/.exec(path);
-  if (resend !== null) {
-    const old = state.deliveries.find(({ id }) => id === resend[1]);
-    if (old === undefined) {
-      return refused(404, "no such delivery");
-    }
-    if (old.status === "pending") {
-      return refused(409, "the delivery is still being tried");
-    }
-    const again = {
-      ...old,
-      id: "00000000-0000-4000-8000-000000000102",
-      status: "pending",
-      attempts: 0,
-      last_status: null,
-      last_error: null,
-      delivered_at: null,
-      created_at: new Date().toISOString(),
-    };
-    state.deliveries = [again, ...state.deliveries];
-    return ok({ id: again.id }, 202);
+  const again = /^\/v1\/webhooks\/deliveries\/([\w-]+)\/resend$/.exec(path);
+  if (again !== null) {
+    return resend(state, again[1] ?? "");
   }
   const match = /^\/v1\/webhooks\/([\w-]+)\/(deliveries|rotate-secret|disable)$/.exec(path);
   const hook = state.webhooks.find(({ id }) => id === match?.[1]);
@@ -257,10 +322,20 @@ function webhookAnswer(state: IntegrationsState, request: Request): Answer | und
     case "GET deliveries":
       return ok(hook.id === IDS.tms ? state.deliveries : []);
     case "POST rotate-secret":
+      if (!hook.active) {
+        return refused(409, "the webhook is disabled");
+      }
       hook.secret_version += 1;
       return ok({ id: hook.id, secret_version: hook.secret_version, secret: SECRETS.webhook });
     case "POST disable":
+      // As the API does: pending deliveries are given up with the webhook.
       hook.active = false;
+      if (hook.id === IDS.tms) {
+        for (const delivery of state.deliveries.filter(({ status }) => status === "pending")) {
+          delivery.status = "dead";
+          delivery.last_error = "subscription_disabled";
+        }
+      }
       return ok(undefined, 204);
     default:
       return undefined;

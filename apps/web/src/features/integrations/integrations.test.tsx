@@ -66,7 +66,7 @@ describe("[IN-01] API keys", () => {
     expect(rows[0]?.textContent).toContain(
       "Read load plans · Compute and change load plans · Create and change load lists",
     );
-    expect(rows[1]?.textContent).toMatch(/WMS warehouse 3.*Ends soon.*Never used/);
+    expect(rows[1]?.textContent).toMatch(/WMS warehouse 3.*Ends in 5 days.*Never used/);
     fireEvent.click(screen.getByRole("switch", { name: "Show revoked and expired keys (2)" }));
     expect(within(list).getAllByRole("listitem")).toHaveLength(4);
     expect(within(list).getByText("Revoked")).toBeDefined();
@@ -113,7 +113,7 @@ describe("[IN-01] API keys", () => {
     click("Rotate", row ?? undefined);
     const ask = dialog();
     expect(
-      within(ask).getByRole("radio", { name: "1 more day" }).getAttribute("aria-checked"),
+      within(ask).getByRole("radio", { name: "Up to 1 more day" }).getAttribute("aria-checked"),
     ).toBe("true");
     fireEvent.click(within(ask).getByRole("radio", { name: "Not at all: it stops now" }));
     click("Rotate", ask);
@@ -125,6 +125,24 @@ describe("[IN-01] API keys", () => {
       expect(within(list).getAllByText("SAP ERP production")).toHaveLength(1);
     });
     expect(within(list).getByText("Replacement")).toBeDefined();
+  });
+
+  it("rotates a key with overlap: the old one is replaced, revocable but never rotated again", async () => {
+    const { sent } = open();
+    const list = await screen.findByRole("list", { name: "API keys" });
+    click("Rotate", within(list).getByText("SAP ERP production").closest("li") ?? undefined);
+    click("Rotate", dialog());
+    const shown = await screen.findByRole("dialog", { name: "New key for SAP ERP production" });
+    expect(posted(sent, `/v1/api-keys/${IDS.erp}/rotate`)[0]?.body).toEqual({ overlap_hours: 24 });
+    // Only its own button closes it: Escape would lose the only copy of the key.
+    fireEvent.keyDown(shown, { key: "Escape" });
+    expect(screen.getByRole("dialog", { name: "New key for SAP ERP production" })).toBeDefined();
+    expect(within(shown).queryByRole("button", { name: "Close" })).toBeNull();
+    click("I have stored it", shown);
+    const old = await within(list).findByText(/^Replaced, stops in 2[34] hours$/);
+    const row = old.closest("li");
+    expect(row && within(row).queryByRole("button", { name: "Rotate" })).toBeNull();
+    expect(row && within(row).getByRole("button", { name: "Revoke" })).toBeDefined();
   });
 
   it("revokes a key after a question", async () => {
@@ -165,19 +183,26 @@ describe("[IN-01] webhooks", () => {
     const form = dialog();
     fireEvent.change(within(form).getByLabelText("System"), { target: { value: "Yard TMS" } });
     fireEvent.change(within(form).getByLabelText("Address"), {
-      target: { value: "http://yard.example.com" },
+      target: { value: "yard.example.com" },
     });
     fireEvent.click(within(form).getByRole("checkbox", { name: "Loading finished" }));
     click("Add webhook", form);
     expect(
       await within(form).findByText("Enter an address that starts with https://"),
     ).toBeDefined();
+    // The server's rules decide the rest, and its reason is shown as it gave it.
+    fireEvent.change(within(form).getByLabelText("Address"), {
+      target: { value: "http://yard.example.com" },
+    });
+    click("Add webhook", form);
+    expect(await within(form).findByText("the address must use https")).toBeDefined();
     fireEvent.change(within(form).getByLabelText("Address"), {
       target: { value: "https://localhost/hook" },
     });
     click("Add webhook", form);
     expect(await within(form).findByText("the host must be a public name")).toBeDefined();
     expect(within(form).getByText("Not done: the server refused it")).toBeDefined();
+    expect(within(form).getByText("The server says:")).toBeDefined();
     fireEvent.change(within(form).getByLabelText("Address"), {
       target: { value: "https://yard.example.com/hook" },
     });
@@ -191,6 +216,26 @@ describe("[IN-01] webhooks", () => {
       url: "https://yard.example.com/hook",
       events: ["loading.finished"],
     });
+  });
+
+  it("tells a busy server from one without a signing key", async () => {
+    const busy = integrationsServer();
+    renderApp({
+      path: "/settings/integrations?tab=webhooks",
+      fetch: async (input) => {
+        const request = input instanceof Request ? input : new Request(String(input));
+        return new URL(request.url).pathname === "/v1/webhooks"
+          ? new Response(
+              JSON.stringify({
+                error: { code: "service_unavailable", message: "too many requests at once" },
+              }),
+              { status: 503, headers: { "Content-Type": "application/json" } },
+            )
+          : busy(request);
+      },
+    });
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeDefined();
+    expect(screen.queryByText("Webhooks are not set up on this server")).toBeNull();
   });
 
   it("says when the server has no signing key", async () => {
@@ -208,12 +253,13 @@ describe("[IN-01] one webhook and its delivery log", () => {
     const log = await screen.findByRole("table");
     const rows = within(log).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual([
-      "Being sent",
+      "Retrying",
       "Given up",
       "Delivered",
     ]);
     expect(rows[0]?.textContent).toContain("No answer in time");
-    expect(rows[1]?.textContent).toContain("All attempts failed");
+    // The receiver's own status stays beside the reason.
+    expect(rows[1]?.textContent).toContain("HTTP 500 · Attempts used up");
     expect(rows[2]?.textContent).toContain("HTTP 204");
     // A pending delivery is still being tried: no second copy of it.
     const [pendingRow] = rows;
@@ -251,7 +297,8 @@ describe("[IN-01] one webhook and its delivery log", () => {
 
   it("says that an unknown webhook does not exist", async () => {
     open("/settings/integrations/webhooks/00000000-0000-4000-8000-000000000000");
-    expect(await screen.findByText("There is nothing here")).toBeDefined();
+    expect(await screen.findByText("No such webhook")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Back to the webhooks" })).toBeDefined();
   });
 });
 
@@ -275,6 +322,9 @@ describe("[IN-01] states of a key", () => {
     expect(keyState(key({ expires_at: soon }), NOW)).toBe("endingSoon");
     expect(keyState(key({ expires_at: "2026-12-26T12:00:00Z" }), NOW)).toBe("expired");
     expect(keyState(key({ revoked_at: "2026-12-01T00:00:00Z" }), NOW)).toBe("revoked");
+    expect(keyState(key({}), NOW, true)).toBe("replaced");
+    // An unreadable expiry is never shown as valid.
+    expect(keyState(key({ expires_at: "soon" }), NOW)).toBe("expired");
     // The server's clock decides: a key it revoked a moment "later" than this device's clock is
     // revoked all the same.
     expect(keyState(key({ revoked_at: "2026-12-26T12:00:01Z" }), NOW)).toBe("revoked");

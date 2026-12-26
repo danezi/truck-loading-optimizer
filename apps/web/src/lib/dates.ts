@@ -30,3 +30,22 @@ export function formatDate(iso: string, language: string, timeZone?: string): st
     ...(timeZone === undefined ? {} : { timeZone }),
   }).format(new Date(iso));
 }
+
+const HOUR_MS = 3_600_000;
+
+/**
+ * How far a point in time is from now, e.g. "in 23 hours" or "in 5 days": hours below two days,
+ * days above.
+ *
+ * @param iso - ISO 8601 time from the API.
+ * @param now - The moment it is measured from (ms since 1970).
+ * @param language - Language of the display.
+ * @returns The formatted text.
+ */
+export function formatRelative(iso: string, now: number, language: string): string {
+  const hours = (Date.parse(iso) - now) / HOUR_MS;
+  const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  return Math.abs(hours) < 48
+    ? format.format(Math.round(hours), "hour")
+    : format.format(Math.round(hours / 24), "day");
+}

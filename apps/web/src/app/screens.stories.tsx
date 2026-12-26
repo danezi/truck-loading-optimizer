@@ -201,7 +201,8 @@ export const ListImportOpen: Story = {
   play: press("Import a file"),
 };
 
-// API keys and webhooks (IN-01, P2.22): a fresh stub per story, since the screens change it.
+// API keys and webhooks (IN-01, P2.22): a stub of its own per story, since the screens change
+// it. It lives as long as the Storybook page: reload the page to start a story afresh.
 const INTEGRATIONS = "/settings/integrations";
 const integrations = (options: Parameters<typeof integrationsState>[0] = {}) =>
   integrationsServer(integrationsState(options));

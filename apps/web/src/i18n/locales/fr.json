@@ -1196,7 +1196,7 @@
   },
   "integrations": {
     "title": "Intégrations",
-    "intro": "Reliez d’autres systèmes aux plans de chargement. Les clés et les webhooks valent pour tous les sites de l’entreprise : seuls les administrateurs de tous les sites les gèrent.",
+    "intro": "Reliez votre ERP, WMS ou TMS aux plans de chargement. Les clés et les webhooks valent pour tous les sites de l’entreprise.",
     "adminsOnlyTitle": "Réservé aux administrateurs de tous les sites",
     "adminsOnlyBody": "Les clés d’API et les webhooks valent pour tous les sites de l’entreprise. Adressez-vous à un administrateur de tous les sites.",
     "labelHint": "Le système qui l’utilise, p. ex. SAP ERP production. Lettres, chiffres, espaces et . _ - seulement.",
@@ -1212,7 +1212,9 @@
       "notConfigured": "Non effectué : les webhooks ne sont pas configurés sur ce serveur",
       "refused": "Non effectué : le serveur l’a refusé",
       "offline": "Non effectué : pas de connexion au serveur. Réessayez.",
-      "failed": "Non effectué : le serveur n’a pas pu répondre. Réessayez."
+      "failed": "Non effectué : le serveur n’a pas pu répondre. Réessayez.",
+      "serverSays": "Le serveur indique :",
+      "unsure": "Le serveur l’a peut-être fait quand même. Une fois connecté, vérifiez la liste et révoquez ou désactivez ce que vous ne reconnaissez pas."
     },
     "keys": {
       "title": "Clés d’API",
@@ -1244,10 +1246,10 @@
       "days": "{{count}} jours",
       "rotate": "Renouveler",
       "rotateTitle": "Renouveler la clé de {{name}} ?",
-      "rotateBody": "Vous recevez une nouvelle clé avec les mêmes droits et la même durée. Saisissez-la dans le système, puis l’ancienne peut prendre fin.",
+      "rotateBody": "Vous recevez une nouvelle clé avec les mêmes droits. Saisissez-la dans le système ; l’ancienne fonctionne encore le temps choisi ci-dessous, jamais au-delà de sa propre fin.",
       "overlap": "L’ancienne clé reste valide",
       "rotatedTitle": "Nouvelle clé pour {{name}}",
-      "rotatedBody": "Saisissez-la maintenant dans le système. L’ancienne clé prend fin au moment choisi.",
+      "rotatedBody": "Saisissez-la maintenant dans le système. L’ancienne clé s’arrête après le temps choisi, ou à sa propre fin si elle arrive avant.",
       "rotatedBodyNow": "Saisissez-la maintenant dans le système. L’ancienne clé ne fonctionne plus.",
       "revoke": "Révoquer",
       "revokeTitle": "Révoquer la clé de {{name}} ?",
@@ -1255,9 +1257,10 @@
     },
     "keyState": {
       "active": "Valide",
-      "endingSoon": "Expire bientôt",
+      "endingSoon": "Expire {{when}}",
       "expired": "Expirée",
-      "revoked": "Révoquée"
+      "revoked": "Révoquée",
+      "replaced": "Remplacée, s’arrête {{when}}"
     },
     "scope": {
       "plans_read": "Lire les plans de chargement",
@@ -1271,8 +1274,8 @@
     },
     "overlap": {
       "h0": "Pas du tout : elle s’arrête maintenant",
-      "h24": "Encore 1 jour",
-      "h168": "Encore 7 jours"
+      "h24": "Jusqu’à 1 jour de plus",
+      "h168": "Jusqu’à 7 jours de plus"
     },
     "event": {
       "planReady": "Plan prêt",
@@ -1313,7 +1316,11 @@
       "state": "État",
       "secretVersion": "Version du secret",
       "createdAt": "Ajouté le",
-      "disabledNote": "Ce webhook est désactivé : il ne reçoit aucun événement. Son journal est conservé 30 jours."
+      "disabledNote": "Ce webhook est désactivé : il ne reçoit aucun événement. Son journal est conservé 30 jours.",
+      "one": "Webhook",
+      "unknownTitle": "Ce webhook n’existe pas",
+      "unknownBody": "Ce webhook n’existe pas dans votre entreprise. Il a peut-être été ouvert depuis un ancien lien.",
+      "backToList": "Retour aux webhooks"
     },
     "log": {
       "title": "Journal des envois",
@@ -1332,10 +1339,12 @@
       "resend": "Renvoyer",
       "resendOne": "Renvoyer : {{event}}, {{date}}",
       "noAnswer": "Aucune pour l’instant",
-      "http": "HTTP {{status}}"
+      "http": "HTTP {{status}}",
+      "attemptsCount": "Tentatives : {{count}}"
     },
     "deliveryState": {
-      "pending": "En cours d’envoi",
+      "queued": "En attente",
+      "retrying": "Nouvel essai",
       "delivered": "Livré",
       "dead": "Abandonné"
     },
@@ -1346,8 +1355,11 @@
       "address_refused": "Adresse non publique",
       "request_invalid": "Requête impossible",
       "send_failed": "Échec de l’envoi",
-      "attempts_exhausted": "Toutes les tentatives ont échoué",
+      "attempts_exhausted": "Tentatives épuisées",
       "subscription_disabled": "Webhook désactivé"
-    }
+    },
+    "backToSettings": "Retour aux paramètres",
+    "copiedShort": "Copié",
+    "clipboardNote": "Après l’avoir collée, videz le presse-papiers : son historique peut conserver la clé."
   }
 }

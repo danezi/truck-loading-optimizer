@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Plus, Webhook as WebhookIcon } from "lucide-react";
+import { Ban, ChevronRight, Plus, RotateCw, Webhook as WebhookIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { ApiProblem, answered } from "../../api/problem";
+import { answered } from "../../api/problem";
 import { usePreferences, useServices } from "../../app/context";
 import { MAIN_ID } from "../../app/shell-context";
 import { useDiscardGuard } from "../../components/form";
@@ -21,7 +21,14 @@ import { useForm } from "../../lib/useForm";
 import { z } from "../../lib/zod";
 import { ActionProblem } from "./ActionProblem";
 import { CheckGroup, LABEL_MAX, SYSTEM_LABEL } from "./CheckGroup";
-import { EVENTS, useWebhooks, WEBHOOKS_KEY, type EventType, type Webhook } from "./queries";
+import {
+  EVENTS,
+  useWebhooks,
+  WEBHOOKS_KEY,
+  webhooksOff,
+  type EventType,
+  type Webhook,
+} from "./queries";
 import { SecretDialog, type ShownSecret } from "./SecretDialog";
 
 /** Longest address the API accepts. */
@@ -40,7 +47,7 @@ export function Webhooks() {
   const [all, setAll] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   // Without a signing key the server cannot sign anything: an operator must set it up first.
-  if (loaded.error instanceof ApiProblem && loaded.error.status === 503) {
+  if (webhooksOff(loaded.error)) {
     return <NotConfigured />;
   }
   const add = (
@@ -94,7 +101,7 @@ export function Webhooks() {
                 <ul className={rowListClass} aria-label={t("integrations.hooks.list")}>
                   {shown.map((hook) => (
                     <li key={hook.id}>
-                      <WebhookRow hook={hook} />
+                      <WebhookRow hook={hook} showState={all} />
                     </li>
                   ))}
                 </ul>
@@ -146,7 +153,8 @@ export function NotConfigured() {
   );
 }
 
-function WebhookRow({ hook }: { hook: Webhook }) {
+// The state is only worth a badge when disabled webhooks are shown too.
+function WebhookRow({ hook, showState }: { hook: Webhook; showState: boolean }) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   return (
@@ -155,9 +163,11 @@ function WebhookRow({ hook }: { hook: Webhook }) {
         <span className="min-w-0 flex-1 basis-64 space-y-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-base font-medium break-words">{hook.label}</span>
-            <Badge tone={hook.active ? "success" : "neutral"}>
-              {t(hook.active ? "integrations.hooks.active" : "integrations.hooks.disabled")}
-            </Badge>
+            {showState && (
+              <Badge tone={hook.active ? "success" : "neutral"}>
+                {t(hook.active ? "integrations.hooks.active" : "integrations.hooks.disabled")}
+              </Badge>
+            )}
           </span>
           <span className="block font-mono text-xs break-all text-muted-foreground">
             {hook.url}
@@ -198,13 +208,14 @@ const NEW_WEBHOOK = z.object({
     .min(1, "required")
     .max(LABEL_MAX, "tooLong")
     .regex(SYSTEM_LABEL, "systemLabel"),
-  // The server checks the rest (public address, port, no user name): its rules decide.
+  // Only the shape is checked here. The server decides the rest (https, or http where an operator
+  // allows it for development; a public address, its port, no user name): its rules apply.
   url: z
     .string()
     .trim()
     .min(1, "required")
     .max(URL_MAX, "tooLong")
-    .regex(/^https:\/\/[^\s]+$/i, "https"),
+    .regex(/^https?:\/\/[^\s]+$/i, "https"),
   events: z.array(z.enum(EVENTS)).min(1, "chooseOne"),
 });
 
@@ -313,7 +324,7 @@ function NewWebhookDialog({ onClose, onCreated }: NewWebhookDialogProps) {
           error={error("events")}
         />
       </form>
-      <ActionProblem error={form.problem?.error ?? null} />
+      <ActionProblem error={form.problem?.error ?? null} creates />
       {question}
     </Dialog>
   );
@@ -361,6 +372,7 @@ export function RotateSecret({ hook }: { hook: Webhook }) {
         }}
         trigger={
           <Button ref={button} variant="secondary">
+            <RotateCw aria-hidden="true" />
             {t("integrations.hooks.rotate")}
           </Button>
         }
@@ -383,7 +395,7 @@ export function RotateSecret({ hook }: { hook: Webhook }) {
           </>
         }
       >
-        {rotate.error !== null && <ActionProblem error={rotate.error} />}
+        {rotate.error !== null && <ActionProblem error={rotate.error} creates />}
       </Dialog>
       <SecretDialog
         secret={secret}
@@ -426,6 +438,7 @@ export function DisableWebhook({ hook }: { hook: Webhook }) {
           setOpen(true);
         }}
       >
+        <Ban aria-hidden="true" />
         {t("integrations.hooks.disable")}
       </Button>
       <Dialog

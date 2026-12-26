@@ -1196,7 +1196,7 @@
   },
   "integrations": {
     "title": "Integrationen",
-    "intro": "Verbinden Sie andere Systeme mit den Ladeplänen. Keys und Webhooks gelten für alle Standorte des Unternehmens; deshalb verwalten nur Administratoren aller Standorte sie.",
+    "intro": "Verbinden Sie Ihr ERP, WMS oder TMS mit den Ladeplänen. Keys und Webhooks gelten für alle Standorte des Unternehmens.",
     "adminsOnlyTitle": "Nur für Administratoren aller Standorte",
     "adminsOnlyBody": "API-Keys und Webhooks gelten für alle Standorte des Unternehmens. Wenden Sie sich an einen Administrator aller Standorte.",
     "labelHint": "Das System, das ihn nutzt, z. B. SAP ERP production. Nur Buchstaben, Ziffern, Leerzeichen und . _ -.",
@@ -1212,7 +1212,9 @@
       "notConfigured": "Nicht ausgeführt: Webhooks sind auf diesem Server nicht eingerichtet",
       "refused": "Nicht ausgeführt: Der Server hat es abgelehnt",
       "offline": "Nicht ausgeführt: keine Verbindung zum Server. Versuchen Sie es erneut.",
-      "failed": "Nicht ausgeführt: Der Server konnte nicht antworten. Versuchen Sie es erneut."
+      "failed": "Nicht ausgeführt: Der Server konnte nicht antworten. Versuchen Sie es erneut.",
+      "serverSays": "Der Server meldet:",
+      "unsure": "Der Server hat es möglicherweise trotzdem ausgeführt. Prüfen Sie die Liste, sobald die Verbindung steht, und widerrufen oder deaktivieren Sie, was Sie nicht kennen."
     },
     "keys": {
       "title": "API-Keys",
@@ -1244,10 +1246,10 @@
       "days": "{{count}} Tage",
       "rotate": "Rotieren",
       "rotateTitle": "Key von {{name}} rotieren?",
-      "rotateBody": "Sie erhalten einen neuen Key mit denselben Rechten und derselben Laufzeit. Tragen Sie ihn im System ein, dann kann der alte enden.",
+      "rotateBody": "Sie erhalten einen neuen Key mit denselben Rechten. Tragen Sie ihn im System ein; der alte funktioniert noch für die unten gewählte Zeit, nie über sein eigenes Ende hinaus.",
       "overlap": "Der alte Key bleibt gültig",
       "rotatedTitle": "Neuer Key für {{name}}",
-      "rotatedBody": "Tragen Sie ihn jetzt im System ein. Der alte Key endet zum gewählten Zeitpunkt.",
+      "rotatedBody": "Tragen Sie ihn jetzt im System ein. Der alte Key endet nach der gewählten Zeit oder an seinem eigenen Ende, wenn das früher ist.",
       "rotatedBodyNow": "Tragen Sie ihn jetzt im System ein. Der alte Key funktioniert nicht mehr.",
       "revoke": "Widerrufen",
       "revokeTitle": "Key von {{name}} widerrufen?",
@@ -1255,9 +1257,10 @@
     },
     "keyState": {
       "active": "Gültig",
-      "endingSoon": "Endet bald",
+      "endingSoon": "Endet {{when}}",
       "expired": "Abgelaufen",
-      "revoked": "Widerrufen"
+      "revoked": "Widerrufen",
+      "replaced": "Ersetzt, endet {{when}}"
     },
     "scope": {
       "plans_read": "Ladepläne lesen",
@@ -1271,8 +1274,8 @@
     },
     "overlap": {
       "h0": "Gar nicht: Er endet jetzt",
-      "h24": "Noch 1 Tag",
-      "h168": "Noch 7 Tage"
+      "h24": "Bis zu 1 weiteren Tag",
+      "h168": "Bis zu 7 weitere Tage"
     },
     "event": {
       "planReady": "Plan fertig",
@@ -1313,7 +1316,11 @@
       "state": "Status",
       "secretVersion": "Secret-Version",
       "createdAt": "Hinzugefügt",
-      "disabledNote": "Dieser Webhook ist deaktiviert: Er erhält keine Ereignisse. Sein Protokoll bleibt 30 Tage erhalten."
+      "disabledNote": "Dieser Webhook ist deaktiviert: Er erhält keine Ereignisse. Sein Protokoll bleibt 30 Tage erhalten.",
+      "one": "Webhook",
+      "unknownTitle": "Diesen Webhook gibt es nicht",
+      "unknownBody": "Dieser Webhook existiert in Ihrem Unternehmen nicht. Vielleicht wurde er über einen alten Link geöffnet.",
+      "backToList": "Zurück zu den Webhooks"
     },
     "log": {
       "title": "Zustellprotokoll",
@@ -1332,10 +1339,12 @@
       "resend": "Erneut senden",
       "resendOne": "Erneut senden: {{event}}, {{date}}",
       "noAnswer": "Noch keine",
-      "http": "HTTP {{status}}"
+      "http": "HTTP {{status}}",
+      "attemptsCount": "Versuche: {{count}}"
     },
     "deliveryState": {
-      "pending": "Wird gesendet",
+      "queued": "Wartet",
+      "retrying": "Neuer Versuch",
       "delivered": "Zugestellt",
       "dead": "Aufgegeben"
     },
@@ -1346,8 +1355,11 @@
       "address_refused": "Adresse nicht öffentlich",
       "request_invalid": "Anfrage nicht möglich",
       "send_failed": "Senden fehlgeschlagen",
-      "attempts_exhausted": "Alle Versuche fehlgeschlagen",
+      "attempts_exhausted": "Versuche aufgebraucht",
       "subscription_disabled": "Webhook deaktiviert"
-    }
+    },
+    "backToSettings": "Zurück zu den Einstellungen",
+    "copiedShort": "Kopiert",
+    "clipboardNote": "Leeren Sie nach dem Einfügen die Zwischenablage: Ihr Verlauf kann den Key behalten."
   }
 }

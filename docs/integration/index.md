@@ -46,10 +46,10 @@ API you call.
 - A key belongs to your company (tenant), never to a person. It reaches only the operations
   whose scope it holds (the API page lists the scope of each operation). Account management,
   sign-in, API keys and webhooks are never open to keys.
-- A key expires. Ask your administrator to **rotate** it before then (in the same screen, which
-  marks a key that ends within 14 days as *Ends soon*): the old key stays valid
-  for an overlap (24 hours by default), so you can switch without downtime. A **revoked** key
-  stops at once.
+- A key expires. Ask your administrator to **rotate** it before then (the same screen shows how
+  long a key has left once it ends within 14 days): the old key stays valid for an overlap
+  (24 hours by default, never past its own expiry), so you can switch without downtime. A key
+  is rotated once; later, rotate its successor. A **revoked** key stops at once.
 - Answers `401` (missing, invalid, expired or revoked key) and `403` (the key lacks the scope)
   are not retried: fix the key or its scopes.
 - Every change made with a key is recorded in the audit trail under the key, not under a

@@ -1196,7 +1196,7 @@
   },
   "integrations": {
     "title": "Integrations",
-    "intro": "Connect other systems to the load plans. Keys and webhooks reach every site of the company, so only administrators of all sites manage them.",
+    "intro": "Connect your ERP, WMS or TMS to the load plans. Keys and webhooks apply to every site of the company.",
     "adminsOnlyTitle": "Only for administrators of all sites",
     "adminsOnlyBody": "API keys and webhooks reach every site of the company. Ask an administrator of all sites.",
     "labelHint": "The system that uses it, e.g. SAP ERP production. Letters, digits, spaces and . _ - only.",
@@ -1212,7 +1212,9 @@
       "notConfigured": "Not done: webhooks are not set up on this server",
       "refused": "Not done: the server refused it",
       "offline": "Not done: no connection to the server. Try again.",
-      "failed": "Not done: the server could not answer. Try again."
+      "failed": "Not done: the server could not answer. Try again.",
+      "serverSays": "The server says:",
+      "unsure": "The server may have done it all the same. Once connected, check the list and revoke or disable anything you do not recognise."
     },
     "keys": {
       "title": "API keys",
@@ -1244,10 +1246,10 @@
       "days": "{{count}} days",
       "rotate": "Rotate",
       "rotateTitle": "Rotate the key of {{name}}?",
-      "rotateBody": "You get a new key with the same rights and lifetime. Put it into the system, then the old one can end.",
+      "rotateBody": "You get a new key with the same rights. Put it into the system; the old key keeps working for the time you choose below, never past its own end.",
       "overlap": "The old key stays valid",
       "rotatedTitle": "New key for {{name}}",
-      "rotatedBody": "Put it into the system now. The old key ends at the time you chose.",
+      "rotatedBody": "Put it into the system now. The old key stops after the time you chose, or at its own end if that comes first.",
       "rotatedBodyNow": "Put it into the system now. The old key no longer works.",
       "revoke": "Revoke",
       "revokeTitle": "Revoke the key of {{name}}?",
@@ -1255,9 +1257,10 @@
     },
     "keyState": {
       "active": "Valid",
-      "endingSoon": "Ends soon",
+      "endingSoon": "Ends {{when}}",
       "expired": "Expired",
-      "revoked": "Revoked"
+      "revoked": "Revoked",
+      "replaced": "Replaced, stops {{when}}"
     },
     "scope": {
       "plans_read": "Read load plans",
@@ -1271,8 +1274,8 @@
     },
     "overlap": {
       "h0": "Not at all: it stops now",
-      "h24": "1 more day",
-      "h168": "7 more days"
+      "h24": "Up to 1 more day",
+      "h168": "Up to 7 more days"
     },
     "event": {
       "planReady": "Plan ready",
@@ -1313,7 +1316,11 @@
       "state": "State",
       "secretVersion": "Secret version",
       "createdAt": "Added",
-      "disabledNote": "This webhook is disabled: it receives no events. Its log is kept for 30 days."
+      "disabledNote": "This webhook is disabled: it receives no events. Its log is kept for 30 days.",
+      "one": "Webhook",
+      "unknownTitle": "No such webhook",
+      "unknownBody": "This webhook does not exist in your company. It may have been opened from an old link.",
+      "backToList": "Back to the webhooks"
     },
     "log": {
       "title": "Delivery log",
@@ -1332,10 +1339,12 @@
       "resend": "Send again",
       "resendOne": "Send again: {{event}}, {{date}}",
       "noAnswer": "None yet",
-      "http": "HTTP {{status}}"
+      "http": "HTTP {{status}}",
+      "attemptsCount": "Attempts: {{count}}"
     },
     "deliveryState": {
-      "pending": "Being sent",
+      "queued": "Queued",
+      "retrying": "Retrying",
       "delivered": "Delivered",
       "dead": "Given up"
     },
@@ -1346,8 +1355,11 @@
       "address_refused": "Address not public",
       "request_invalid": "Request not possible",
       "send_failed": "Sending failed",
-      "attempts_exhausted": "All attempts failed",
+      "attempts_exhausted": "Attempts used up",
       "subscription_disabled": "Webhook disabled"
-    }
+    },
+    "backToSettings": "Back to the settings",
+    "copiedShort": "Copied",
+    "clipboardNote": "After pasting it, clear the clipboard: its history may keep the key."
   }
 }

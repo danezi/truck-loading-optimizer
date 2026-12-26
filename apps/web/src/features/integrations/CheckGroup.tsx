@@ -35,7 +35,8 @@ export function CheckGroup<T extends string>(props: CheckGroupProps<T>) {
       className="space-y-2"
     >
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-x-4">
+      {/* Two columns at most: a resource's reading and writing stay side by side. */}
+      <div className="grid gap-x-6 sm:grid-cols-2">
         {options.map((option) => (
           <Checkbox
             key={option.value}

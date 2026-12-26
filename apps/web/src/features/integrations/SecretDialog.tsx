@@ -1,5 +1,5 @@
 import { Check, Copy } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert } from "../../components/ui/alert";
@@ -28,12 +28,17 @@ export interface SecretDialogProps {
   returnFocus?: () => HTMLElement | null;
 }
 
+/** How long the copy button says "Copied" (ms). */
+const COPIED_MS = 2000;
+
 /**
  * Shows a secret once, with a way to copy it (IN-01, SE-05).
  *
  * The secret is not stored anywhere: closing the dialog forgets it, and the server cannot show it
- * again. The field is read-only and selected on focus, so it can be copied by hand where the
- * clipboard is not available (an insecure origin, a refused permission).
+ * again. So only its own button closes it, never Escape or a click beside it: after a rotation the
+ * old secret may already have stopped. The text is read-only, wraps in full and is selected on
+ * focus, so it can be checked and copied by hand where the clipboard is not available (an insecure
+ * origin, a refused permission). Password managers are asked not to offer to keep it.
  *
  * @param props - The secret and how to close.
  * @returns The dialog.
@@ -41,8 +46,19 @@ export interface SecretDialogProps {
 export function SecretDialog({ secret, onClose, returnFocus }: SecretDialogProps) {
   const { t } = useTranslation();
   const id = useId();
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  useEffect(() => {
+    if (copied !== "yes") {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCopied(null);
+    }, COPIED_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [copied]);
   const copy = async () => {
     if (secret === null) {
       return;
@@ -59,6 +75,7 @@ export function SecretDialog({ secret, onClose, returnFocus }: SecretDialogProps
   return (
     <Dialog
       open={secret !== null}
+      dismissible={false}
       onOpenChange={(open) => {
         if (!open) {
           setCopied(null);
@@ -76,32 +93,38 @@ export function SecretDialog({ secret, onClose, returnFocus }: SecretDialogProps
         </DialogClose>
       }
     >
-      <Alert tone="warning" title={t("integrations.secretOnce")} />
+      <Alert tone="warning" title={t("integrations.secretOnce")}>
+        {t("integrations.clipboardNote")}
+      </Alert>
       <div className="space-y-2">
         <label htmlFor={id} className="block text-sm font-medium">
           {secret?.label}
         </label>
-        <div className="flex gap-2">
-          <input
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          <textarea
             ref={field}
             id={id}
             readOnly
+            rows={2}
             value={secret?.value ?? ""}
             spellCheck={false}
             autoComplete="off"
+            data-1p-ignore="true"
+            data-lpignore="true"
             onFocus={(event) => {
               event.currentTarget.select();
             }}
-            className="form-control min-w-0 flex-1 font-mono text-sm"
+            className="form-control h-auto min-w-0 flex-1 resize-none py-2 font-mono text-sm break-all"
           />
           <Button
             variant="secondary"
+            className="max-sm:w-full"
             onClick={() => {
               void copy();
             }}
           >
             {copied === "yes" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {t("integrations.copy")}
+            {copied === "yes" ? t("integrations.copiedShort") : t("integrations.copy")}
           </Button>
         </div>
         <p role="status" className="text-sm text-muted-foreground">

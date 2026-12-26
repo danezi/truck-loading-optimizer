@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Send } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { RefreshCw, SearchX, Send } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
-import { ApiProblem, answered } from "../../api/problem";
+import { answered } from "../../api/problem";
 import { usePreferences, useServices, useSession } from "../../app/context";
-import { LoadedContent, Page } from "../../components/page";
-import { Problem } from "../../components/problem";
+import { LoadedContent, Page, rowListClass } from "../../components/page";
 import { Alert } from "../../components/ui/alert";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
+import { EmptyState } from "../../components/ui/empty-state";
 import { formatDateTime } from "../../lib/dates";
 import { mayManageIntegrations } from "../../lib/permissions";
 import { ActionProblem } from "./ActionProblem";
@@ -21,6 +21,7 @@ import {
   useDeliveries,
   useWebhooks,
   WEBHOOKS_KEY,
+  webhooksOff,
   type Delivery,
   type Webhook,
 } from "./queries";
@@ -52,20 +53,30 @@ function AllowedWebhookPage({ id, back }: { id: string; back: { to: string; labe
   const { t } = useTranslation();
   const loaded = useWebhooks();
   const hook = loaded.data?.find((candidate) => candidate.id === id);
-  if (loaded.error instanceof ApiProblem && loaded.error.status === 503) {
+  if (webhooksOff(loaded.error)) {
     return (
-      <Page title={t("integrations.hooks.title")} back={back}>
+      <Page title={t("integrations.hooks.one")} back={back}>
         <NotConfigured />
       </Page>
     );
   }
   if (hook === undefined) {
     return (
-      <Page title={t("integrations.hooks.title")} back={back}>
+      <Page title={t("integrations.hooks.one")} back={back}>
         {loaded.data === undefined ? (
           <LoadedContent loaded={loaded}>{() => null}</LoadedContent>
         ) : (
-          <Problem error={new ApiProblem(404)} onRetry={loaded.retry} retrying={loaded.retrying} />
+          // Asking again cannot help: the webhook is not the company's, or never was.
+          <EmptyState
+            icon={SearchX}
+            title={t("integrations.hooks.unknownTitle")}
+            body={t("integrations.hooks.unknownBody")}
+            action={
+              <Button asChild variant="secondary">
+                <Link to={back.to}>{t("integrations.hooks.backToList")}</Link>
+              </Button>
+            }
+          />
         )}
       </Page>
     );
@@ -101,7 +112,7 @@ function WebhookDetails({ hook }: { hook: Webhook }) {
     ],
     [
       t("integrations.hooks.url"),
-      <span key="url" className="font-mono text-xs break-all">
+      <span key="url" className="font-mono break-all">
         {hook.url}
       </span>,
     ],
@@ -131,12 +142,26 @@ function WebhookDetails({ hook }: { hook: Webhook }) {
   );
 }
 
+/** How long the note "queued again" stays (ms). */
+const RESENT_NOTE_MS = 6000;
+
 function DeliveryLog({ hook }: { hook: Webhook }) {
   const { t } = useTranslation();
   const { api } = useServices();
   const queryClient = useQueryClient();
   const loaded = useDeliveries(hook.id);
   const [resent, setResent] = useState(false);
+  useEffect(() => {
+    if (!resent) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setResent(false);
+    }, RESENT_NOTE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [resent]);
   const resend = useMutation({
     mutationFn: async (delivery: Delivery) => {
       const params = { path: { delivery_id: delivery.id } };
@@ -150,6 +175,13 @@ function DeliveryLog({ hook }: { hook: Webhook }) {
       setResent(true);
     },
   });
+  const rowProps = {
+    canResend: hook.active,
+    resending: resend.isPending ? resend.variables.id : null,
+    onResend: (delivery: Delivery) => {
+      resend.mutate(delivery);
+    },
+  };
   return (
     <section aria-labelledby="delivery-log" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -175,14 +207,17 @@ function DeliveryLog({ hook }: { hook: Webhook }) {
           deliveries.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("integrations.log.empty")}</p>
           ) : (
-            <DeliveryTable
-              deliveries={deliveries}
-              canResend={hook.active}
-              resending={resend.isPending ? resend.variables.id : null}
-              onResend={(delivery) => {
-                resend.mutate(delivery);
-              }}
-            />
+            <>
+              {/* A phone has no room for six columns: one card per delivery instead. */}
+              <ul className={`${rowListClass} sm:hidden`} aria-labelledby="delivery-log">
+                {deliveries.map((delivery) => (
+                  <li key={delivery.id}>
+                    <DeliveryCard delivery={delivery} {...rowProps} />
+                  </li>
+                ))}
+              </ul>
+              <DeliveryTable deliveries={deliveries} {...rowProps} />
+            </>
           )
         }
       </LoadedContent>
@@ -190,26 +225,118 @@ function DeliveryLog({ hook }: { hook: Webhook }) {
   );
 }
 
-interface DeliveryTableProps {
-  deliveries: readonly Delivery[];
+interface DeliveryActionProps {
   canResend: boolean;
   resending: string | null;
   onResend: (delivery: Delivery) => void;
 }
 
-function DeliveryTable({ deliveries, canResend, resending, onResend }: DeliveryTableProps) {
+function ResendButton(props: DeliveryActionProps & { delivery: Delivery; wide?: boolean }) {
+  const { delivery, canResend, resending, onResend, wide = false } = props;
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
+  if (!canResend || delivery.status === "pending") {
+    return null;
+  }
+  return (
+    <Button
+      variant="secondary"
+      className={wide ? "w-full" : undefined}
+      // Which event: every row has the same visible label (WCAG 2.5.3 keeps it first).
+      aria-label={t("integrations.log.resendOne", {
+        event: t(`integrations.event.${eventKey(delivery.event_type)}`),
+        date: formatDateTime(delivery.created_at, language),
+      })}
+      loading={resending === delivery.id}
+      disabled={resending !== null && resending !== delivery.id}
+      onClick={() => {
+        onResend(delivery);
+      }}
+    >
+      <Send aria-hidden="true" />
+      {t("integrations.log.resend")}
+    </Button>
+  );
+}
+
+// The event's identifier matters only to match the receiver's TLO-Event-Id: its start is shown,
+// the whole of it on hover and to screen readers.
+function EventId({ id }: { id: string }) {
+  return (
+    <span title={id} className="block font-mono text-xs text-muted-foreground">
+      <span aria-hidden="true">{id.slice(0, 8)}…</span>
+      <span className="sr-only">{id}</span>
+    </span>
+  );
+}
+
+function DeliveryTime({ delivery }: { delivery: Delivery }) {
+  const { t } = useTranslation();
+  const language = usePreferences((p) => p.language);
+  const state = deliveryState(delivery);
+  const after =
+    state === "delivered" && delivery.delivered_at !== null
+      ? t("integrations.log.deliveredAt", {
+          date: formatDateTime(delivery.delivered_at, language),
+        })
+      : state === "queued" || state === "retrying"
+        ? t("integrations.log.nextAt", {
+            date: formatDateTime(delivery.next_attempt_at, language),
+          })
+        : "";
+  return (
+    <>
+      <span className="block">{formatDateTime(delivery.created_at, language)}</span>
+      {after !== "" && <span className="block text-muted-foreground">{after}</span>}
+    </>
+  );
+}
+
+function StateBadge({ delivery }: { delivery: Delivery }) {
+  const { t } = useTranslation();
+  const state = deliveryState(delivery);
+  return <Badge tone={DELIVERY_TONES[state]}>{t(`integrations.deliveryState.${state}`)}</Badge>;
+}
+
+function DeliveryCard({ delivery, ...actions }: DeliveryActionProps & { delivery: Delivery }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-2 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">
+          {t(`integrations.event.${eventKey(delivery.event_type)}`)}
+        </span>
+        <StateBadge delivery={delivery} />
+      </div>
+      <EventId id={delivery.event_id} />
+      <p>
+        <LastAnswer delivery={delivery} />
+        {" · "}
+        {t("integrations.log.attemptsCount", { count: delivery.attempts })}
+      </p>
+      <p className="tabular-nums">
+        <DeliveryTime delivery={delivery} />
+      </p>
+      <ResendButton delivery={delivery} {...actions} wide />
+    </div>
+  );
+}
+
+function DeliveryTable({
+  deliveries,
+  ...actions
+}: DeliveryActionProps & { deliveries: readonly Delivery[] }) {
+  const { t } = useTranslation();
   const cell = "px-4 py-3 align-top";
   return (
-    // Scrolls sideways on a phone; focusable so that the keyboard can scroll it too.
+    // Scrolls sideways where it is still too narrow; focusable so that the keyboard can too.
     <div
       role="region"
       aria-labelledby="delivery-log"
       tabIndex={0}
-      className="focus-ring overflow-x-auto rounded-lg bg-surface text-surface-foreground shadow-panel"
+      className="focus-ring overflow-x-auto rounded-lg bg-surface text-surface-foreground shadow-panel max-sm:hidden"
     >
-      <table className="w-full min-w-[44rem] text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="border-b border-border text-muted-foreground">
           <tr>
             <th scope="col" className={cell}>
@@ -233,64 +360,29 @@ function DeliveryTable({ deliveries, canResend, resending, onResend }: DeliveryT
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {deliveries.map((delivery) => {
-            const state = deliveryState(delivery);
-            return (
-              <tr key={delivery.id}>
-                <td className={cell}>
-                  <span className="block">
-                    {t(`integrations.event.${eventKey(delivery.event_type)}`)}
-                  </span>
-                  <span className="block font-mono text-xs text-muted-foreground">
-                    {delivery.event_id}
-                  </span>
-                </td>
-                <td className={cell}>
-                  <Badge tone={DELIVERY_TONES[state]}>
-                    {t(`integrations.deliveryState.${state}`)}
-                  </Badge>
-                </td>
-                <td className={`${cell} tabular-nums`}>{delivery.attempts}</td>
-                <td className={cell}>
-                  <LastAnswer delivery={delivery} />
-                </td>
-                <td className={`${cell} tabular-nums`}>
-                  <span className="block">{formatDateTime(delivery.created_at, language)}</span>
-                  <span className="block text-muted-foreground">
-                    {state === "delivered" && delivery.delivered_at !== null
-                      ? t("integrations.log.deliveredAt", {
-                          date: formatDateTime(delivery.delivered_at, language),
-                        })
-                      : state === "pending"
-                        ? t("integrations.log.nextAt", {
-                            date: formatDateTime(delivery.next_attempt_at, language),
-                          })
-                        : ""}
-                  </span>
-                </td>
-                <td className={`${cell} text-right`}>
-                  {canResend && state !== "pending" && (
-                    <Button
-                      variant="secondary"
-                      // Which event: every row has the same visible label (WCAG 2.5.3 keeps it first).
-                      aria-label={t("integrations.log.resendOne", {
-                        event: t(`integrations.event.${eventKey(delivery.event_type)}`),
-                        date: formatDateTime(delivery.created_at, language),
-                      })}
-                      loading={resending === delivery.id}
-                      disabled={resending !== null && resending !== delivery.id}
-                      onClick={() => {
-                        onResend(delivery);
-                      }}
-                    >
-                      <Send aria-hidden="true" />
-                      {t("integrations.log.resend")}
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
+          {deliveries.map((delivery) => (
+            <tr key={delivery.id}>
+              <td className={cell}>
+                <span className="block">
+                  {t(`integrations.event.${eventKey(delivery.event_type)}`)}
+                </span>
+                <EventId id={delivery.event_id} />
+              </td>
+              <td className={cell}>
+                <StateBadge delivery={delivery} />
+              </td>
+              <td className={`${cell} tabular-nums`}>{delivery.attempts}</td>
+              <td className={cell}>
+                <LastAnswer delivery={delivery} />
+              </td>
+              <td className={`${cell} tabular-nums`}>
+                <DeliveryTime delivery={delivery} />
+              </td>
+              <td className={`${cell} text-right`}>
+                <ResendButton delivery={delivery} {...actions} />
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -300,18 +392,28 @@ function DeliveryTable({ deliveries, canResend, resending, onResend }: DeliveryT
 function LastAnswer({ delivery }: { delivery: Delivery }) {
   const { t } = useTranslation();
   const { last_status: status, last_error: error } = delivery;
-  if (error !== null) {
-    return isKnownError(error) ? (
-      <span>{t(`integrations.deliveryError.${error}`)}</span>
-    ) : (
-      <span lang="en" className="font-mono text-xs">
-        {error}
-      </span>
+  const parts: ReactNode[] = [];
+  // The receiver's status is the clue its team needs: shown beside the reason, never instead.
+  if (status !== null) {
+    parts.push(
+      <span key="status" className="tabular-nums">
+        {t("integrations.log.http", { status })}
+      </span>,
     );
   }
-  return status === null ? (
-    <span className="text-muted-foreground">{t("integrations.log.noAnswer")}</span>
-  ) : (
-    <span className="tabular-nums">{t("integrations.log.http", { status })}</span>
-  );
+  if (error !== null) {
+    parts.push(
+      isKnownError(error) ? (
+        <span key="error">{t(`integrations.deliveryError.${error}`)}</span>
+      ) : (
+        <span key="error" lang="en" className="font-mono text-xs">
+          {error}
+        </span>
+      ),
+    );
+  }
+  if (parts.length === 0) {
+    return <span className="text-muted-foreground">{t("integrations.log.noAnswer")}</span>;
+  }
+  return <>{parts.flatMap((part, index) => (index === 0 ? [part] : [" · ", part]))}</>;
 }

@@ -1,9 +1,10 @@
 import { ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useSession } from "../../app/context";
 import { Page } from "../../components/page";
+import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Tabs } from "../../components/ui/tabs";
 import { mayManageIntegrations } from "../../lib/permissions";
@@ -66,6 +67,11 @@ export function AdminsOnly() {
       icon={ShieldAlert}
       title={t("integrations.adminsOnlyTitle")}
       body={t("integrations.adminsOnlyBody")}
+      action={
+        <Button asChild variant="secondary">
+          <Link to="/settings">{t("integrations.backToSettings")}</Link>
+        </Button>
+      }
     />
   );
 }

@@ -270,8 +270,9 @@ not see it, because a key or a webhook reaches every site.
 
 - **API keys** tab: **Create key** asks for the system's name (e.g. *SAP ERP production*, never a
   person's name), its rights and how long it stays valid. The key is shown **once**: copy it into
-  the other system, then close the window. TLO cannot show it again. **Rotate** gives a new key
-  while the old one keeps working for the time you choose; **Revoke** stops a key at once.
+  the other system, then close the window with **I have stored it**, and clear the clipboard,
+  whose history may keep it. TLO cannot show it again. **Rotate** gives a new key while the old
+  one keeps working for the time you choose; **Revoke** stops a key at once.
 - **Webhooks** tab: **Add webhook** sends events (*Plan ready*, *Loading finished*) to the other
   system's HTTPS address. Its signing secret is also shown once. Open a webhook to read its
   **delivery log**, to **Send again** an event that was not delivered, to give it a **New

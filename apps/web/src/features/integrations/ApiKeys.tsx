@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { answered } from "../../api/problem";
 import { usePreferences, useServices } from "../../app/context";
 import { useDiscardGuard } from "../../components/form";
-import { LoadedContent, rowListClass } from "../../components/page";
+import { LoadedContent, MoreNote, rowListClass } from "../../components/page";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogClose } from "../../components/ui/dialog";
@@ -16,14 +16,23 @@ import { Input } from "../../components/ui/input";
 import { RadioGroup } from "../../components/ui/radio-group";
 import { Select } from "../../components/ui/select";
 import { Switch } from "../../components/ui/switch";
-import { formatDate, formatDateTime } from "../../lib/dates";
+import { formatDate, formatRelative } from "../../lib/dates";
 import { useForm } from "../../lib/useForm";
+import { useNow } from "../../lib/useNow";
 import { z } from "../../lib/zod";
 import { ActionProblem } from "./ActionProblem";
 import { CheckGroup, LABEL_MAX, SYSTEM_LABEL } from "./CheckGroup";
-import { KEYS_KEY, SCOPES, scopeKey, useApiKeys, type Scope, type StoredKey } from "./queries";
+import {
+  KEYS_KEY,
+  KEYS_SHOWN,
+  SCOPES,
+  scopeKey,
+  useApiKeys,
+  type Scope,
+  type StoredKey,
+} from "./queries";
 import { SecretDialog, type ShownSecret } from "./SecretDialog";
-import { isUsable, KEY_TONES, keyState } from "./status";
+import { isUsable, KEY_TONES, keyState, replacedKeys, type KeyState } from "./status";
 
 /** Lifetimes offered for a new key, in days; the API allows 1 to 365 and proposes 90. */
 const LIFETIMES = ["30", "90", "180", "365"] as const;
@@ -44,7 +53,7 @@ export function ApiKeys() {
   const [creating, setCreating] = useState(false);
   const [secret, setSecret] = useState<ShownSecret | null>(null);
   const [all, setAll] = useState(false);
-  const [now] = useState(Date.now);
+  const now = useNow();
   const addButton = useRef<HTMLButtonElement>(null);
   const add = (
     <Button
@@ -75,7 +84,9 @@ export function ApiKeys() {
               />
             );
           }
-          const usable = keys.filter((key) => isUsable(keyState(key, now)));
+          const replaced = replacedKeys(keys);
+          const stateOf = (key: StoredKey) => keyState(key, now, replaced.has(key.id));
+          const usable = keys.filter((key) => isUsable(stateOf(key)));
           const shown = all ? keys : usable;
           const ended = keys.length - usable.length;
           return (
@@ -97,6 +108,7 @@ export function ApiKeys() {
                     <li key={key.id}>
                       <KeyRow
                         stored={key}
+                        state={stateOf(key)}
                         now={now}
                         onSecret={setSecret}
                         returnFocus={() => addButton.current}
@@ -105,6 +117,7 @@ export function ApiKeys() {
                   ))}
                 </ul>
               )}
+              <MoreNote shown={keys.length} limit={KEYS_SHOWN} />
             </>
           );
         }}
@@ -138,32 +151,34 @@ export function ApiKeys() {
 
 interface KeyRowProps {
   stored: StoredKey;
+  state: KeyState;
   now: number;
   onSecret: (secret: ShownSecret) => void;
   returnFocus: () => HTMLElement | null;
 }
 
-function KeyRow({ stored, now, onSecret, returnFocus }: KeyRowProps) {
+function KeyRow({ stored, state, now, onSecret, returnFocus }: KeyRowProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
-  const state = keyState(stored, now);
   const about = [
     t("integrations.keys.created", { date: formatDate(stored.created_at, language) }),
     state === "revoked" && stored.revoked_at !== null
       ? t("integrations.keys.revokedOn", { date: formatDate(stored.revoked_at, language) })
       : t(state === "expired" ? "integrations.keys.expiredOn" : "integrations.keys.expires", {
-          date: formatDateTime(stored.expires_at, language),
+          date: formatDate(stored.expires_at, language),
         }),
     stored.last_used_at === null
       ? t("integrations.keys.neverUsed")
-      : t("integrations.keys.lastUsed", { date: formatDateTime(stored.last_used_at, language) }),
+      : t("integrations.keys.lastUsed", { date: formatDate(stored.last_used_at, language) }),
   ];
+  // How long is left is what matters about a key that ends soon or was replaced.
+  const when = formatRelative(stored.expires_at, now, language);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 text-sm">
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-medium break-words">{stored.name}</span>
-          <Badge tone={KEY_TONES[state]}>{t(`integrations.keyState.${state}`)}</Badge>
+          <Badge tone={KEY_TONES[state]}>{t(`integrations.keyState.${state}`, { when })}</Badge>
           {stored.rotated_from !== null && <Badge>{t("integrations.keys.replacement")}</Badge>}
         </div>
         <p className="text-muted-foreground">
@@ -173,7 +188,10 @@ function KeyRow({ stored, now, onSecret, returnFocus }: KeyRowProps) {
       </div>
       {isUsable(state) && (
         <div className="flex flex-wrap gap-2">
-          <RotateKey stored={stored} onSecret={onSecret} returnFocus={returnFocus} />
+          {/* The API rotates a key once: a replaced one is only revoked, its successor rotated. */}
+          {state !== "replaced" && (
+            <RotateKey stored={stored} onSecret={onSecret} returnFocus={returnFocus} />
+          )}
           <RevokeKey stored={stored} returnFocus={returnFocus} />
         </div>
       )}
@@ -286,6 +304,7 @@ function NewKeyDialog({ onClose, onCreated }: NewKeyDialogProps) {
           {(control) => (
             <Select
               {...control}
+              className="max-w-xs"
               name="lifetime"
               value={values.lifetime}
               onChange={(event) => {
@@ -304,7 +323,7 @@ function NewKeyDialog({ onClose, onCreated }: NewKeyDialogProps) {
           )}
         </Field>
       </form>
-      <ActionProblem error={form.problem?.error ?? null} />
+      <ActionProblem error={form.problem?.error ?? null} creates />
       {question}
     </Dialog>
   );
@@ -391,7 +410,7 @@ function RotateKey({
           value={overlap}
           onValueChange={setOverlap}
         />
-        <ActionProblem error={rotate.error} />
+        <ActionProblem error={rotate.error} creates />
       </Dialog>
     </>
   );
