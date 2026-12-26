@@ -1468,7 +1468,7 @@ steps:
       - The key is never stored or logged in clear; property tests on scope checks
     requirement_ids: [IN-01, SE-02, SE-05]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
