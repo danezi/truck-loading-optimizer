@@ -1509,9 +1509,9 @@ steps:
       - Retries and dead letter covered by tests; private addresses and rebinding refused
     requirement_ids: [IN-01]
     depends_on: [P2.18]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-26
+    pr: 78
 
   - id: P2.21
     phase: 2

@@ -51,6 +51,8 @@ from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.planning import Jobs, Planner
 from tlo_api.plans import router as plans_router
 from tlo_api.settings import Environment, Settings, load_settings
+from tlo_api.webhooks.delivery import Deliverer
+from tlo_api.webhooks.routes import router as webhooks_router
 
 __all__ = ["Health", "LoadListCheck", "create_app"]
 
@@ -95,6 +97,34 @@ async def purge_idempotency(store: IdempotencyStore, every_s: float = PURGE_EVER
                 _logger.info("idempotency purge deleted %d records", gone)
         except Exception as error:  # noqa: BLE001 - logged; retention must not stop silently
             _logger.error("idempotency purge failed", extra={"error_type": type(error).__name__})
+        await anyio.sleep(every_s)
+
+
+#: How often due webhook deliveries are looked for (s, ADR-0053).
+DELIVER_EVERY_S: Final = 5.0
+
+
+async def deliver_webhooks(deliverer: Deliverer, every_s: float = DELIVER_EVERY_S,
+                           purge_every: int = 720) -> None:  # fmt: skip
+    """Send due webhook deliveries every ``every_s`` seconds, until cancelled.
+
+    Old finished deliveries are purged every ``purge_every`` turns (once an hour), on the
+    first turn too. A failed delivery or purge is logged (its error type only) and the loop
+    goes on.
+    """
+    # A thread of its own: the worker never takes a thread the synchronous routes need.
+    limiter = anyio.CapacityLimiter(1)
+    turns = 0
+    while True:
+        for job, name in ((deliverer.run_once, "delivery"), (deliverer.purge, "purge")):
+            if job == deliverer.purge and turns % purge_every != 0:
+                continue
+            try:
+                await anyio.to_thread.run_sync(job, limiter=limiter)
+            except Exception as error:  # noqa: BLE001 - logged; delivery must not stop silently
+                _logger.error("webhook %s turn failed", name,
+                              extra={"error_type": type(error).__name__})  # fmt: skip
+        turns += 1
         await anyio.sleep(every_s)
 
 
@@ -157,12 +187,15 @@ def create_app(
         # Queued computations are dropped at shutdown; running ones finish (ADR-0030).
         # Stored idempotent answers are purged on a timer, whatever the traffic (ADR-0052).
         store: IdempotencyStore | None = started.state.idempotency
-        purging = asyncio.create_task(purge_idempotency(store)) if store is not None else None
+        deliverer: Deliverer | None = started.state.deliverer
+        tasks = [asyncio.create_task(purge_idempotency(store))] if store is not None else []
+        if deliverer is not None:  # webhooks: sent every few seconds (ADR-0053)
+            tasks.append(asyncio.create_task(deliver_webhooks(deliverer)))
         try:
             yield
         finally:
-            if purging is not None:
-                purging.cancel()
+            for task in tasks:
+                task.cancel()
             jobs.shutdown()
             ai_guard.shutdown()
 
@@ -182,6 +215,13 @@ def create_app(
     app.state.engine = engine
     app.state.idempotency = idempotency
     app.state.key_limiter = KeyRateLimiter(settings.api_key_rate_per_min)
+    signing = settings.webhook_signing_key
+    app.state.webhook_key = signing.get_secret_value().encode() if signing else None
+    app.state.webhook_allow_http = settings.webhook_allow_http
+    app.state.deliverer = (Deliverer(engine, app.state.webhook_key,
+                                     timeout_s=settings.webhook_timeout_s,
+                                     allow_http=settings.webhook_allow_http)
+                           if engine is not None and app.state.webhook_key else None)  # fmt: skip
 
     @app.exception_handler(Replay)
     async def replay(_: Request, answer: Replay) -> Response:
@@ -239,6 +279,7 @@ def create_app(
     app.include_router(lists_router)
     app.include_router(plans_router)
     app.include_router(ai_router)
+    app.include_router(webhooks_router)
 
     def openapi() -> dict[str, Any]:
         # The schema FastAPI builds, plus the parts of the contract routes cannot declare.

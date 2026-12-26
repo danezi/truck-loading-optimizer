@@ -48,6 +48,13 @@ as valid.
   records safe to retry with an `Idempotency-Key`: answers are kept 24 hours per tenant and
   caller, claimed only after the role and scope check, never for account or key routes; a
   request with an unknown outcome is never run twice.
+- Webhooks (P2.20, [ADR-0053](adr/0053-signed-webhooks.md)) are signed with HMAC-SHA256 over a
+  timestamp and the body; their secrets are derived from `TLO_WEBHOOK_SIGNING_KEY` and never
+  stored. Targets must be public `https://` addresses: the name is resolved once per delivery,
+  every address must be public, and the connection is pinned to it (no DNS rebinding, no
+  redirects), and each attempt has one deadline, TLS handshake included. Only tenant-wide
+  administrators manage webhooks. A webhook's URL is kept in the audit trail for good: it must
+  carry no credentials (receivers check the signature instead).
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.

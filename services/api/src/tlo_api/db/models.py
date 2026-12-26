@@ -21,6 +21,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Identity,
+    Index,
     Integer,
     LargeBinary,
     MetaData,
@@ -35,9 +36,11 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 __all__ = [
     "AUDITED_TABLES",
+    "DELIVERY_STATES",
     "ROLES",
     "SCOPES",
     "TENANT_TABLES",
+    "WEBHOOK_EVENTS",
     "ApiKeyRow",
     "ApiKeyUsageRow",
     "ArticleRow",
@@ -55,6 +58,8 @@ __all__ = [
     "Tenant",
     "UserRow",
     "VehicleRow",
+    "WebhookDeliveryRow",
+    "WebhookSubscriptionRow",
 ]
 
 #: Constraint names follow one pattern, so that migrations stay reviewable.
@@ -339,6 +344,66 @@ class IdempotencyRow(_TenantOwned, Base):
     body: Mapped[bytes | None] = mapped_column(LargeBinary)
 
 
+#: Event types a webhook can subscribe to (P2.20, ADR-0053).
+WEBHOOK_EVENTS: Final = ("plan.ready", "loading.finished")
+
+#: States of a webhook delivery: waiting or retrying, received (2xx), or given up.
+DELIVERY_STATES: Final = ("pending", "delivered", "dead")
+
+
+class WebhookSubscriptionRow(_TenantOwned, Base):
+    """A tenant's webhook target: an HTTPS address, its events and its secret version.
+
+    The signing secret is never stored: it is derived from the server's signing key, the
+    subscription and ``secret_version`` (ADR-0053). Audited (a change of target is a security
+    event).
+    """
+
+    __tablename__ = "webhook_subscriptions"
+    __table_args__ = (
+        *_owned("webhook_subscriptions"),
+        CheckConstraint("cardinality(events) BETWEEN 1 AND 2 AND events <@ "
+                        "ARRAY['plan.ready', 'loading.finished']::varchar[]",
+                        name="ck_webhook_subscriptions_events"),
+        CheckConstraint("secret_version >= 1", name="ck_webhook_subscriptions_secret_version"),
+    )  # fmt: skip
+
+    label: Mapped[str] = mapped_column(String(60))
+    url: Mapped[str] = mapped_column(String(2048))
+    events: Mapped[list[str]] = mapped_column(ARRAY(String(40)))
+    secret_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class WebhookDeliveryRow(_TenantOwned, Base):
+    """One event for one subscription: the outbox row and its delivery log (not audited).
+
+    Written in the same transaction as the change it reports (transactional outbox), then
+    sent by the delivery worker with retries until it is delivered or dead.
+    """
+
+    __tablename__ = "webhook_deliveries"
+    __table_args__ = (
+        *_owned("webhook_deliveries", ("subscription_id", "webhook_subscriptions", True)),
+        CheckConstraint("status IN ('pending', 'delivered', 'dead')",
+                        name="ck_webhook_deliveries_status"),
+        CheckConstraint("attempts >= 0", name="ck_webhook_deliveries_attempts"),
+        Index("ix_webhook_deliveries_due", "next_attempt_at", "id",
+              postgresql_where=text("status = 'pending'")),
+    )  # fmt: skip
+
+    subscription_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    event_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    event_type: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(12), server_default=text("'pending'"))
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_status: Mapped[int | None] = mapped_column(Integer)
+    last_error: Mapped[str | None] = mapped_column(String(40))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AuditEntry(Base):
     """One change of a business row, written by a trigger, never updated or deleted (SE-02).
 
@@ -365,12 +430,21 @@ class AuditEntry(Base):
 TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_sets", "plans",
                         "placements", "users", "role_assignments", "sessions",
                         "login_attempts", "api_keys", "api_key_usage",
-                        "idempotency_records")  # fmt: skip
+                        "idempotency_records", "webhook_subscriptions",
+                        "webhook_deliveries")  # fmt: skip
 
 #: Tables whose changes are audited (sessions, login attempts and key use are not: logins and
-#: key requests are logged instead; stored idempotent answers are copies, not changes).
+#: key requests are logged instead; stored idempotent answers are copies, not changes; webhook
+#: deliveries are a log of their own).
 AUDITED_TABLES: Final = tuple(
     t
     for t in TENANT_TABLES
-    if t not in ("sessions", "login_attempts", "api_key_usage", "idempotency_records")
+    if t
+    not in (
+        "sessions",
+        "login_attempts",
+        "api_key_usage",
+        "idempotency_records",
+        "webhook_deliveries",
+    )
 )

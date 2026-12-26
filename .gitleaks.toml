@@ -11,3 +11,9 @@ id = "tlo-api-key"
 description = "Truck Loading Optimizer API key of a machine client"
 regex = '''tlo_key_[0-9a-f]{32}_[0-9a-f]{32}_[A-Za-z0-9_-]{43}'''
 keywords = ["tlo_key_"]
+
+[[rules]]
+id = "tlo-webhook-secret"
+description = "Truck Loading Optimizer webhook signing secret"
+regex = '''whsec_[A-Za-z0-9_-]{43}'''
+keywords = ["whsec_"]
