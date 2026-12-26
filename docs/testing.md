@@ -97,8 +97,9 @@ The load lists come from a fixed recipe (five crate sizes with declared stacking
 result shows the fill rate and the validator errors next to the time, so that a faster but worse
 engine shows. The CI job `benchmark` writes the table to the job summary and uploads
 `bench.json`. Since the Phase 1 gate the job blocks the merge on a validator error in a
-benchmark plan and on a missed OP-03 (`make bench` passes `--require OP-03`); OP-01 and OP-02 are
-reported until the engine meets them ([ADR-0048](adr/0048-benchmark-gate-after-phase-1.md)).
+benchmark plan and on any missed target (`make bench` passes `--require` for OP-01, OP-02 and
+OP-03; [ADR-0048](adr/0048-benchmark-gate-after-phase-1.md),
+[ADR-0050](adr/0050-engine-speed-load-path-graph.md)).
 The engine tests also run the same 1,000 random instances (up to 48 units each) on every build
 and expect zero validator errors. A minor change times the
 incremental recalculation (ADR-0030) and the validator's re-check together, from the plan of

@@ -10,8 +10,8 @@ Three cases, each built from a fixed recipe so that every run measures the same 
 
 Every plan is re-checked by the validator, and its fill rate and unit counts are reported next
 to the time, so that a faster but worse engine shows. A validator error always fails.
-``--require OP-03`` (repeatable) makes a missed target of that requirement fail, and
-``--strict`` every missed target. CI requires OP-03 since the Phase 1 gate (ADR-0048).
+``--require OP-01`` (repeatable) makes a missed target of that requirement fail, and
+``--strict`` every missed target. CI requires OP-01, OP-02 and OP-03 (ADR-0048, ADR-0050).
 
 Usage::
 

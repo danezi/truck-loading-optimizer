@@ -124,8 +124,10 @@ def recompute(
         if hold.placed and axles.check(hold.placed) is not None:
             hold.restore([])
             kept = _keep(previous, by_id, hold, keep, check_axles=True)
-        return hold.placed, _place([u for u in units if u.id not in kept], hold,
-                                   compatibility, min_usable_cm)  # fmt: skip
+        # The units placed below join the hold: the kept set is read after them.
+        unplaced = _place([u for u in units if u.id not in kept], hold, compatibility,
+                          min_usable_cm)  # fmt: skip
+        return list(hold.placed), unplaced
 
     placed, unplaced = run(lambda _: True)
     missing = _missing(unplaced, by_id)

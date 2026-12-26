@@ -223,7 +223,7 @@ function PlanForm({
         }
         if (!compute.isPending) {
           setStoppedByUser(false);
-          compute.mutate({ name: trimmed, listId, vehicleId, objective });
+          compute.mutate({ name: trimmed, listId, vehicleId, objective, units: list.units });
         }
       }}
     >

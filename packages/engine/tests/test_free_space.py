@@ -316,7 +316,7 @@ def test_every_engine_plan_gets_a_report_the_validator_accepts(
 
 
 @pytest.mark.req("CF-04", "EM-03")
-@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates"])
+@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates", "overloaded"])
 def test_stacked_plans_get_a_report_the_validator_accepts(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
 ) -> None:
@@ -382,7 +382,7 @@ def test_the_rear_axle_can_limit_the_load_of_a_space() -> None:
 
 
 @pytest.mark.req("CF-04", "EM-03")
-@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates"])
+@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates", "overloaded"])
 def test_the_engine_accepts_the_admissible_load_on_stacked_plans(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
 ) -> None:

@@ -86,3 +86,6 @@ engine meets today and keeps OP-01 and OP-02 visible in every job summary.
 - Supersedes the "become blocking at the Phase 1 gate" sentence of
   [ADR-0006](0006-pure-python-engine.md), which stays accepted for the choice of language.
 - Requirements: OP-01, OP-02, OP-03, QL-02. Plan step P1.49.
+
+**Update (P2.11, 2026-12-26):** the engine meets OP-01 and OP-02, and `make bench` now requires
+all three targets ([ADR-0050](0050-engine-speed-load-path-graph.md)).

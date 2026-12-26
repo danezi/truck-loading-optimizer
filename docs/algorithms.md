@@ -160,10 +160,24 @@ carrier, the full point filter) and requires byte-identical plans.
 - **Extreme points.** The points kept lie inside no unit placed before, so after a placement
   only the new unit is checked against them; the new corners are checked against every unit.
 
-The 300-unit benchmark still misses OP-01 by about an order of magnitude. ADR-0006 records the
-miss; the decision on the next steps (more algorithmic work such as fewer candidate positions,
-or the native kernel the ADR describes) will be taken in a new ADR before the Phase 1 gate
-(P1.49).
+### Load path graph and reused refusals (P2.11, ADR-0050)
+
+After P1.20 the 300-unit benchmark still missed OP-01 by a factor of six. Profiling showed 85 %
+of the time in the stacking check: for every candidate it searched again which units the
+candidate rests on and what each of them carries. Two changes met OP-01 and OP-02 with
+byte-identical plans:
+
+- **Load path graph.** The hold keeps, for each unit on board, the units it stands above and
+  rests on, and the reverse. Each placement adds its links; `Hold.restore` rebuilds them. The
+  candidate's own links come from one scan of its neighbours. The possible carriers and the
+  load paths are then walks in the graph.
+- **Reused refusals.** The answer of the checks depends on the article, the stop and the load
+  on board, not on the unit's id. When a unit is refused and nothing has been loaded since, the
+  next identical unit (same article, stop, class and preferred rotation) gets the same refusal
+  without a new search. A long list that does not fit
+  spent most of its time there.
+
+`test_speed.py` compares both with brute-force references: the plans must be byte-identical.
 
 ### Free spaces and final indicators (P1.21, ADR-0022)
 

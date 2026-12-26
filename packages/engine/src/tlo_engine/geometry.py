@@ -7,7 +7,7 @@ words ("inside", "overlap", "above") follow ``docs/algorithms.md`` with the tole
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Final
@@ -28,6 +28,7 @@ __all__ = [
     "intersection",
     "is_above",
     "overlaps",
+    "overlaps_any",
     "placed_from_plan",
     "placed_size",
 ]
@@ -186,6 +187,26 @@ def overlaps(a: Placed, low: tuple[float, float, float], high: tuple[float, floa
     """True if a placed unit shares more than the tolerance with a box on every axis."""
     a_high = a.high
     return all(min(a_high[i], high[i]) - max(a.low[i], low[i]) > TOLERANCE_CM for i in range(3))
+
+
+def overlaps_any(units: Iterable[Placed], low: tuple[float, float, float],
+                 high: tuple[float, float, float]) -> bool:  # fmt: skip
+    """True if any unit :func:`overlaps` the box from ``low`` to ``high``.
+
+    The same test written out without generators: it runs for every candidate position against
+    the units near it, the hottest loop of the engine (OP-01, OP-02, ADR-0050).
+    """
+    lx, ly, lz = low
+    hx, hy, hz = high
+    for unit in units:
+        ul, uh = unit.low, unit.high
+        if (
+            (uh[0] if uh[0] < hx else hx) - (ul[0] if ul[0] > lx else lx) > TOLERANCE_CM
+            and (uh[1] if uh[1] < hy else hy) - (ul[1] if ul[1] > ly else ly) > TOLERANCE_CM
+            and (uh[2] if uh[2] < hz else hz) - (ul[2] if ul[2] > lz else lz) > TOLERANCE_CM
+        ):
+            return True
+    return False
 
 
 def footprints_overlap(a: Rect, b: Rect) -> bool:
