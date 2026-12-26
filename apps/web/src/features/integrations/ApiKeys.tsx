@@ -172,7 +172,11 @@ function KeyRow({ stored, state, now, onSecret, returnFocus }: KeyRowProps) {
       : t("integrations.keys.lastUsed", { date: formatDate(stored.last_used_at, language) }),
   ];
   // How long is left is what matters about a key that ends soon or was replaced.
-  const when = formatRelative(stored.expires_at, now, language);
+  // Only for the states that show it: an unreadable expiry counts as expired and has none.
+  const when =
+    state === "endingSoon" || state === "replaced"
+      ? formatRelative(stored.expires_at, now, language)
+      : "";
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 text-sm">
       <div className="min-w-0 flex-1 basis-64 space-y-1">

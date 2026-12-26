@@ -1360,6 +1360,6 @@
     },
     "backToSettings": "Back to the settings",
     "copiedShort": "Copied",
-    "clipboardNote": "After pasting it, clear the clipboard: its history may keep the key."
+    "clipboardNote": "After pasting it, clear the clipboard: its history may keep the secret."
   }
 }

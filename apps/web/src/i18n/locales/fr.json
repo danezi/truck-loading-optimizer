@@ -1360,6 +1360,6 @@
     },
     "backToSettings": "Retour aux paramètres",
     "copiedShort": "Copié",
-    "clipboardNote": "Après l’avoir collée, videz le presse-papiers : son historique peut conserver la clé."
+    "clipboardNote": "Après l’avoir collé, videz le presse-papiers : son historique peut conserver le secret."
   }
 }

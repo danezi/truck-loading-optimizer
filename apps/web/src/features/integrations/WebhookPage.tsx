@@ -235,7 +235,8 @@ function ResendButton(props: DeliveryActionProps & { delivery: Delivery; wide?: 
   const { delivery, canResend, resending, onResend, wide = false } = props;
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
-  if (!canResend || delivery.status === "pending") {
+  const state = deliveryState(delivery);
+  if (!canResend || (state !== "delivered" && state !== "dead")) {
     return null;
   }
   return (
