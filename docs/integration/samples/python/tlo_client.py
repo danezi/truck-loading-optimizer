@@ -10,7 +10,7 @@ It shows the rules every integration needs (docs/integration):
 - errors read from the body ``{"error": {"code", "message", "request_id"}}``.
 
 Run it with ``TLO_API_URL`` (e.g. ``https://tlo.example.com``) and ``TLO_API_KEY`` (scopes
-``fleet:read`` and ``fleet:write``): it creates three vehicles from ``vehicle.json``, lists
+``fleet:read`` and ``fleet:write``): it creates three vehicles (:data:`VEHICLE`), lists
 them two per page and prints a JSON summary. The project runs it against the API in CI.
 """
 
@@ -25,11 +25,39 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 #: Retries of a transient failure (429, 503, a running twin, the network) before giving up.
 MAX_RETRIES = 3
+#: A 7.5 t box truck (cm, kg); your integration sends its own fleet data.
+VEHICLE: dict[str, Any] = {
+    "name": "7.5 t box truck",
+    "kind": "rigid_truck",
+    "body_type": "box",
+    "interior": {"length_cm": 610, "width_cm": 245, "height_cm": 240},
+    "openings": [{"wall": "rear", "width_cm": 245, "height_cm": 240}],
+    "weights": {"gross_vehicle_weight_kg": 7490, "tare_kg": 4800, "payload_kg": 2690},
+    "supports": [
+        {
+            "label": "front",
+            "kind": "axle_group",
+            "x_cm": -120,
+            "max_load_kg": 3300,
+            "tare_load_kg": 2900,
+            "steering": True,
+        },
+        {
+            "label": "rear",
+            "kind": "axle_group",
+            "x_cm": 360,
+            "max_load_kg": 5500,
+            "tare_load_kg": 1900,
+            "driven": True,
+        },
+    ],
+    "equipment": {"body_certification": "EN12642_XL"},
+}
+
 _NEXT = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 
 
@@ -154,7 +182,7 @@ def _api_error(error: urllib.error.HTTPError) -> ApiError:
 def main() -> None:
     """Create, retry, list and read an unknown vehicle; print what happened as JSON."""
     client = Client(os.environ["TLO_API_URL"], os.environ["TLO_API_KEY"])
-    vehicle = json.loads((Path(__file__).parent.parent / "vehicle.json").read_text("utf-8"))
+    vehicle = VEHICLE
     run = uuid.uuid4().hex[:8]
 
     # A retry with the same key returns the first answer: no second vehicle is created.

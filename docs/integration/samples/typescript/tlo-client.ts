@@ -7,15 +7,59 @@
  * errors read from `{"error": {"code", "message", "request_id"}}`.
  *
  * Run it with Node.js 24 (`node tlo-client.ts`), `TLO_API_URL` and `TLO_API_KEY` (scopes
- * `fleet:read`, `fleet:write`): it creates three vehicles from `vehicle.json`, lists them two
+ * `fleet:read`, `fleet:write`): it creates three vehicles (`VEHICLE`), lists them two
  * per page and prints a JSON summary. The project runs it against the API in CI.
  */
 
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 
 /** Retries of a transient failure (429, 503, a running twin, the network) before giving up. */
 const MAX_RETRIES = 3;
+
+/** A 7.5 t box truck (cm, kg); your integration sends its own fleet data. */
+const VEHICLE = {
+  name: "7.5 t box truck",
+  kind: "rigid_truck",
+  body_type: "box",
+  interior: {
+    length_cm: 610,
+    width_cm: 245,
+    height_cm: 240,
+  },
+  openings: [
+    {
+      wall: "rear",
+      width_cm: 245,
+      height_cm: 240,
+    },
+  ],
+  weights: {
+    gross_vehicle_weight_kg: 7490,
+    tare_kg: 4800,
+    payload_kg: 2690,
+  },
+  supports: [
+    {
+      label: "front",
+      kind: "axle_group",
+      x_cm: -120,
+      max_load_kg: 3300,
+      tare_load_kg: 2900,
+      steering: true,
+    },
+    {
+      label: "rear",
+      kind: "axle_group",
+      x_cm: 360,
+      max_load_kg: 5500,
+      tare_load_kg: 1900,
+      driven: true,
+    },
+  ],
+  equipment: {
+    body_certification: "EN12642_XL",
+  },
+};
 
 /** An error answer of the API; quote `requestId` when asking for support. */
 export class ApiError extends Error {
@@ -134,9 +178,7 @@ async function apiError(answer: Response): Promise<ApiError> {
 /** Create, retry, list and read an unknown vehicle; print what happened as JSON. */
 async function main(): Promise<void> {
   const client = new Client(process.env.TLO_API_URL ?? "", process.env.TLO_API_KEY ?? "");
-  const vehicle = JSON.parse(
-    readFileSync(new URL("../vehicle.json", import.meta.url), "utf-8"),
-  ) as Record<string, unknown>;
+  const vehicle = VEHICLE;
   const run = randomUUID().slice(0, 8);
 
   // A retry with the same key returns the first answer: no second vehicle is created.

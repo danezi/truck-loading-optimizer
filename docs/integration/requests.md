@@ -91,8 +91,8 @@ The [API page](../api.md#errors) lists every code.
 
 Both samples create three vehicles (the first one twice with the same idempotency key), list
 them across pages of two, read an unknown vehicle to show the error format, and print a
-summary. Run them with `TLO_API_URL` and `TLO_API_KEY` (scopes `fleet:read`, `fleet:write`)
-next to `samples/vehicle.json`.
+summary. Run them with `TLO_API_URL` and `TLO_API_KEY` (scopes `fleet:read`, `fleet:write`);
+the example vehicle is part of each sample.
 
 === "Python"
 
