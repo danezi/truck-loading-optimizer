@@ -1339,9 +1339,9 @@ steps:
       - make bench requires OP-01, OP-02 and OP-03 (blocking)
     requirement_ids: [OP-01, OP-02]
     depends_on: [P1.49]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-26
+    pr: 73
 
   - id: P2.01
     phase: 2
