@@ -247,10 +247,12 @@ def test_the_unknown_ids_and_missing_records_answer_404(world: World) -> None:
 
 def test_without_a_database_the_fleet_answers_503() -> None:
     from tlo_api.auth.deps import current_principal
-    from tlo_api.auth.principal import Principal, Role
+    from tlo_api.auth.principal import Principal, PrincipalKind, Role
 
     app = create_app(Settings(env=Environment.TEST))
-    admin = Principal(uuid.uuid4(), uuid.uuid4(), frozenset({(Role.ADMIN, None)}))
+    admin = Principal(
+        uuid.uuid4(), uuid.uuid4(), frozenset({(Role.ADMIN, None)}), PrincipalKind.USER
+    )
     app.dependency_overrides[current_principal] = lambda: admin
     client = TestClient(app, raise_server_exceptions=False)
     assert client.get("/v1/vehicles").status_code == 503

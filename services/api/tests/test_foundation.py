@@ -15,7 +15,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from tlo_api.auth.deps import current_principal
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, PrincipalKind, Role
 from tlo_api.main import create_app
 from tlo_api.observability import JsonFormatter
 from tlo_api.settings import Environment, LogLevel, Settings, SettingsError, load_settings
@@ -28,8 +28,8 @@ BOX = {"reference": "B", "designation": "Box", "gross_mass_kg": 20,
 
 
 #: A signed-in planner, for the routes that need a role (authentication: test_auth.py).
-PLANNER = Principal(user_id=uuid.uuid4(), tenant_id=uuid.uuid4(),
-                    roles=frozenset({(Role.PLANNER, None)}))  # fmt: skip
+PLANNER = Principal(subject_id=uuid.uuid4(), tenant_id=uuid.uuid4(),
+                    roles=frozenset({(Role.PLANNER, None)}), kind=PrincipalKind.USER)  # fmt: skip
 
 
 def client(settings: Settings = TEST, app: FastAPI | None = None) -> TestClient:

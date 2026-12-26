@@ -33,6 +33,7 @@ updated by every step that adds personal data.
 | Vehicle registration | Registration number of a vehicle; personal data where it belongs to a person, e.g. a sole trader | Telling vehicles apart on the screen | Until somebody empties the field; an archived vehicle keeps it for the plans that used it | P1.38 |
 | Free text in load lists | Names of stops, groups and lists (also from a file's name), remarks; may name a customer | Planning the tour and loading in the right order | As long as the list exists: the app cannot delete a list yet, configurable periods come with P2.09; the forms ask for no private names or addresses | P1.38 |
 | Technical logs | Request metadata without request bodies | Operation and security | Short, configurable | P1.25 |
+| API keys | A key's label (a system name such as "SAP ERP production", never a person's), scopes, expiry and last use; the key itself only as a hash | Authenticating machine clients (IN-01); keys belong to systems, never to a person or a hand-held device of one worker (IA-01: the request log and last use would track that person) | Kept after revocation or expiry, so that audit entries keep naming a record; deleted with the tenant | P2.18 |
 
 Not collected: individual loading times or performance per worker (IA-01), location of people. No
 field asks for private contact data, but the free texts above can hold what a user types or imports:

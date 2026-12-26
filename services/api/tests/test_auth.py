@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from tlo_api.auth.admin import create_tenant, main
 from tlo_api.auth.deps import PUBLIC_ROUTES, Requires
 from tlo_api.auth.passwords import hash_password, verify_password
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, PrincipalKind, Role
 from tlo_api.main import create_app
 from tlo_api.settings import Environment, Settings
 
@@ -106,13 +106,14 @@ def test_passwords_are_hashed_with_scrypt_and_a_random_salt() -> None:
 def test_roles_count_per_site_or_for_every_site() -> None:
     site, other = uuid.uuid4(), uuid.uuid4()
     principal = Principal(uuid.uuid4(), uuid.uuid4(),
-                          frozenset({(Role.PLANNER, site), (Role.QHSE, None)}))  # fmt: skip
+                          frozenset({(Role.PLANNER, site), (Role.QHSE, None)}),
+                          PrincipalKind.USER)  # fmt: skip
     assert principal.has(frozenset({Role.PLANNER}))
     assert principal.has(frozenset({Role.PLANNER}), site)
     assert not principal.has(frozenset({Role.PLANNER}), other)
     assert principal.has(frozenset({Role.QHSE}), other)
     assert not principal.has(frozenset({Role.ADMIN}))
-    assert principal.actor == f"user:{principal.user_id}"
+    assert principal.actor == f"user:{principal.subject_id}"
     with pytest.raises(ValueError, match="role"):
         Requires()
 

@@ -1,0 +1,13 @@
+# gitleaks configuration: the default rules plus TLO's own API keys (P2.18, ADR-0051).
+# gitleaks reads this file from the repository root, in the pre-commit hook and in CI.
+
+title = "TLO gitleaks rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "tlo-api-key"
+description = "Truck Loading Optimizer API key of a machine client"
+regex = '''tlo_key_[0-9a-f]{32}_[0-9a-f]{32}_[A-Za-z0-9_-]{43}'''
+keywords = ["tlo_key_"]

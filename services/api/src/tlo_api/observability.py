@@ -49,7 +49,7 @@ _SAFE_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 #: Sends an error response: status, code, message and extra headers.
 _Reply = Callable[..., Awaitable[None]]
 _FIELDS: Final = ("request_id", "method", "path", "status", "duration_ms", "error_type", "trace",
-                  "user")  # fmt: skip
+                  "user", "actor")  # fmt: skip
 
 
 class BodyTooLargeError(StarletteHTTPException):
@@ -145,11 +145,17 @@ class RequestGuard:
             await fail(500, "internal_error", "an unexpected error occurred")
         finally:
             path = scope.get("path", "")
-            _REQUESTS.info("request", extra={
+            line = {
                 "request_id": request_id, "method": scope.get("method"), "path": path,
                 "status": status[0],
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-            })  # fmt: skip
+            }  # fmt: skip
+            # Only API keys put an actor here (ADR-0051): the use of a machine key is recorded,
+            # while requests of people stay without one (no record of a person's work).
+            actor = scope["state"].get("actor")
+            if isinstance(actor, str):
+                line["actor"] = actor
+            _REQUESTS.info("request", extra=line)
 
     async def _serve(self, scope: Scope, receive: Receive, send: Send, headers: dict[str, str],
                      reply: _Reply) -> None:  # fmt: skip

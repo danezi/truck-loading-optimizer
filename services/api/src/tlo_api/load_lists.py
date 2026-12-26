@@ -48,7 +48,7 @@ from tlo_domain.plan import ExcludedLine
 from tlo_domain.rules import RuleSet
 
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.db.repository import NotFoundError, Repository
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, ErrorResponse, FieldError
@@ -69,8 +69,9 @@ _FORMULA: Final = re.compile(r"(?:^|(?<=[,;\t\r\n]))(?=[ ]*[=+\-@\t\r])")
 _AMBIGUOUS: Final = re.compile(r"[1-9]\d{0,2}([.,]\d{3})+")
 
 router = APIRouter(prefix="/v1")
-Reader = Annotated[Principal, Depends(Requires(*READ_ROLES))]
-Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES))]
+# API keys reach these routes with the scope of their resource (ADR-0051).
+Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.LOAD_LISTS_READ))]
+Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.LOAD_LISTS_WRITE))]
 Limit = Annotated[int, Query(ge=1, le=500)]
 Offset = Annotated[int, Query(ge=0, le=1_000_000)]
 ListName = Annotated[str, Query(min_length=1, max_length=120, pattern=r"\S")]

@@ -146,6 +146,7 @@ nav:
       - adr/0048-benchmark-gate-after-phase-1.md
       - adr/0049-phone-gate-and-signed-in-measure.md
       - adr/0050-engine-speed-load-path-graph.md
+      - adr/0051-api-keys-for-machine-clients.md
   - Design:
       - design/index.md
   - Development:

@@ -45,7 +45,7 @@ from tlo_engine.fill import Suggestion
 from tlo_engine.rental import Candidate, RentalOption
 
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.control import FinalIndicatorsOut, FreeSpacesOut, final_indicators, free_spaces
 from tlo_api.db.repository import NotFoundError, PlanRecord, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
@@ -78,8 +78,9 @@ READ_ROLES: Final = frozenset({Role.PLANNER, Role.DOCK_MANAGER, Role.LOADER, Rol
 WRITE_ROLES: Final = frozenset({Role.PLANNER, Role.ADMIN})
 
 router = APIRouter(prefix="/v1")
-Reader = Annotated[Principal, Depends(Requires(*READ_ROLES))]
-Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES))]
+# API keys reach these routes with the scope of their resource (ADR-0051).
+Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.PLANS_READ))]
+Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.PLANS_WRITE))]
 Limit = Annotated[int, Query(ge=1, le=500)]
 Offset = Annotated[int, Query(ge=0, le=1_000_000)]
 RuleSetName = Annotated[str, Field(min_length=1, max_length=64)]
@@ -441,7 +442,7 @@ async def _answer(request: Request, principal: Principal,
             return [r.model_dump(mode="json") for r in result]
         return result.model_dump(mode="json")
 
-    job_id, result = await jobs.run(principal.tenant_id, principal.user_id, run, wait_s)
+    job_id, result = await jobs.run(principal.tenant_id, principal.subject_id, run, wait_s)
     if result is None:
         return JSONResponse(status_code=202, content=JobOut(id=job_id, state=JobState.RUNNING)
                             .model_dump(mode="json"))  # fmt: skip
@@ -600,7 +601,7 @@ async def plan_pdf(plan_id: uuid.UUID, request: Request, principal: Reader,
 
     jobs: Jobs = request.app.state.jobs
     wait_s: float = request.app.state.plan_wait_s
-    _, pdf = await jobs.run(principal.tenant_id, principal.user_id, work, wait_s, keep=False)
+    _, pdf = await jobs.run(principal.tenant_id, principal.subject_id, work, wait_s, keep=False)
     if pdf is None:
         raise ApiError(503, "service_unavailable", "the document is not ready yet; retry later",
                        headers={"Retry-After": "5"})  # fmt: skip
@@ -963,7 +964,7 @@ async def rental(body: RentalRequest, request: Request, principal: Writer) -> An
 def job(job_id: uuid.UUID, request: Request, principal: Reader) -> JobOut:
     """The state of a computation the caller started, with its result once done."""
     jobs: Jobs = request.app.state.jobs
-    found = jobs.state(principal.tenant_id, principal.user_id, job_id)
+    found = jobs.state(principal.tenant_id, principal.subject_id, job_id)
     if found is None:
         raise _not_found("job")
     state, result, error = found
