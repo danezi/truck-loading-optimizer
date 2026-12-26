@@ -80,6 +80,16 @@ Sign in with `POST /v1/auth/login` (tenant identifier, login, password) and send
 token as `Authorization: Bearer <token>`. Every other route requires a role; `/health` and the
 login are public (ADR-0028).
 
+Machine clients (ERP, WMS, TMS) use an API key instead: a tenant-wide administrator creates it
+with `POST /v1/api-keys` (a label, its scopes and a lifetime of 1 to 365 days, 90 by default)
+and the answer shows the key once. Send it as `Authorization: Bearer tlo_key_...`. A key reaches
+only the routes that declare one of its scopes (`fleet`, `articles`, `load_lists`, `plans`, each
+`read` or `write`); account and key management, sign-in and the AI routes are closed to keys.
+Rotate a key with `POST /v1/api-keys/{key_id}/rotate` (the old key stays valid for
+`overlap_hours`, 24 by default) and revoke it with `POST /v1/api-keys/{key_id}/revoke`. Every key
+expires; every change made with a key is audited under `key:<id>`, and every request made with
+it is logged (ADR-0051).
+
 ## Conventions
 
 - Every request body is validated with Pydantic at the boundary; invalid input is rejected with

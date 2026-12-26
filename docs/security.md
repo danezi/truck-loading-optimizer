@@ -39,6 +39,10 @@ as valid.
 
 - Input validated at the boundary (Pydantic, Zod); explicit error types, no silent fallback.
 - The API container runs as a non-root user.
+- Machine clients authenticate with API keys (P2.18,
+  [ADR-0051](adr/0051-api-keys-for-machine-clients.md)): tenant-bound, limited to scopes, stored
+  as a SHA-256 only, expiring after at most 365 days, revocable, and found by the secret scanner
+  through their `tlo_key_` prefix. A key never manages accounts or keys.
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.

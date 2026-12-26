@@ -112,7 +112,7 @@ def test_roles_count_per_site_or_for_every_site() -> None:
     assert not principal.has(frozenset({Role.PLANNER}), other)
     assert principal.has(frozenset({Role.QHSE}), other)
     assert not principal.has(frozenset({Role.ADMIN}))
-    assert principal.actor == f"user:{principal.user_id}"
+    assert principal.actor == f"user:{principal.subject_id}"
     with pytest.raises(ValueError, match="role"):
         Requires()
 

@@ -44,7 +44,7 @@ from tlo_domain.catalog import (
 from tlo_domain.vehicle import Support, Vehicle
 
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.db.repository import NotFoundError, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, FieldError
@@ -57,12 +57,13 @@ READ_ROLES: Final = frozenset({Role.PLANNER, Role.DOCK_MANAGER, Role.QHSE, Role.
 #: Roles that create, change and archive master data.
 WRITE_ROLES: Final = frozenset({Role.DATA_MANAGER, Role.ADMIN})
 
-_READ = Requires(*READ_ROLES)
-_WRITE = Requires(*WRITE_ROLES)
 
 router = APIRouter(prefix="/v1")
-Reader = Annotated[Principal, Depends(_READ)]
-Writer = Annotated[Principal, Depends(_WRITE)]
+# API keys reach these routes with the scope of their resource (ADR-0051).
+Reader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.FLEET_READ))]
+Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.FLEET_WRITE))]
+ArticleReader = Annotated[Principal, Depends(Requires(*READ_ROLES, scope=Scope.ARTICLES_READ))]
+ArticleWriter = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.ARTICLES_WRITE))]
 Limit = Annotated[int, Query(ge=1, le=500)]
 Offset = Annotated[int, Query(ge=0, le=1_000_000)]
 Archived = Annotated[bool, Query()]
@@ -328,7 +329,7 @@ def archive_vehicle(vehicle_id: uuid.UUID, request: Request, principal: Writer) 
 
 
 @router.get("/articles", tags=["articles"], summary="List the articles")
-def articles(request: Request, principal: Reader, include_archived: Archived = False,
+def articles(request: Request, principal: ArticleReader, include_archived: Archived = False,
              limit: Limit = 100, offset: Offset = 0) -> list[ArticleOut]:  # fmt: skip
     """The tenant's articles; archived ones only on request (MA-01)."""
     with _repository(request, principal) as repo:
@@ -338,7 +339,7 @@ def articles(request: Request, principal: Reader, include_archived: Archived = F
 
 
 @router.post("/articles", tags=["articles"], summary="Create an article", status_code=201)
-def create_article(article: Article, request: Request, principal: Writer) -> Created:
+def create_article(article: Article, request: Request, principal: ArticleWriter) -> Created:
     """Store an article validated by the domain model (MA-01, MA-03, MA-07; audited)."""
     if not _may(principal, WRITE_ROLES, None):
         raise _forbidden()
@@ -347,7 +348,7 @@ def create_article(article: Article, request: Request, principal: Writer) -> Cre
 
 
 @router.get("/articles/{article_id}", tags=["articles"], summary="Read an article")
-def read_article(article_id: uuid.UUID, request: Request, principal: Reader) -> ArticleOut:
+def read_article(article_id: uuid.UUID, request: Request, principal: ArticleReader) -> ArticleOut:
     """An article, archived or not (history)."""
     with _repository(request, principal) as repo:
         try:
@@ -360,7 +361,7 @@ def read_article(article_id: uuid.UUID, request: Request, principal: Reader) -> 
 @router.put("/articles/{article_id}", tags=["articles"], summary="Replace an article",
             status_code=204)  # fmt: skip
 def replace_article(article_id: uuid.UUID, article: Article, request: Request,
-                    principal: Writer) -> Response:  # fmt: skip
+                    principal: ArticleWriter) -> Response:  # fmt: skip
     """Replace an article (audited; the archive flag stays); articles serve every site."""
     if not _may(principal, WRITE_ROLES, None):
         raise _forbidden()
@@ -374,7 +375,7 @@ def replace_article(article_id: uuid.UUID, article: Article, request: Request,
 
 @router.post("/articles/{article_id}/archive", tags=["articles"], summary="Archive an article",
              status_code=204)  # fmt: skip
-def archive_article(article_id: uuid.UUID, request: Request, principal: Writer) -> Response:
+def archive_article(article_id: uuid.UUID, request: Request, principal: ArticleWriter) -> Response:
     """Hide an article from planning; it stays for the lists and plans that used it."""
     if not _may(principal, WRITE_ROLES, None):
         raise _forbidden()

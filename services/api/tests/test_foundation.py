@@ -28,7 +28,7 @@ BOX = {"reference": "B", "designation": "Box", "gross_mass_kg": 20,
 
 
 #: A signed-in planner, for the routes that need a role (authentication: test_auth.py).
-PLANNER = Principal(user_id=uuid.uuid4(), tenant_id=uuid.uuid4(),
+PLANNER = Principal(subject_id=uuid.uuid4(), tenant_id=uuid.uuid4(),
                     roles=frozenset({(Role.PLANNER, None)}))  # fmt: skip
 
 

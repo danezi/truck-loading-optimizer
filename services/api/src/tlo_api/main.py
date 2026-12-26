@@ -30,7 +30,8 @@ from tlo_api import __version__
 from tlo_api.ai.ports import AiGuard, AssistantPort, Disabled, VisionPort
 from tlo_api.ai.routes import router as ai_router
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.keys_routes import router as keys_router
+from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.auth.routes import router as auth_router
 from tlo_api.auth.service import AuthService
 from tlo_api.db.session import make_engine
@@ -163,7 +164,8 @@ def create_app(
         "/load-lists/check", tags=["load lists"], summary="Check a load list before a calculation"
     )
     def check(
-        load_list: LoadList, _: Annotated[Principal, Depends(Requires(*LIST_ROLES))]
+        load_list: LoadList,
+        _: Annotated[Principal, Depends(Requires(*LIST_ROLES, scope=Scope.LOAD_LISTS_WRITE))],
     ) -> LoadListCheck:
         """Validate a load list and report suspicious or estimated data (SA-05, DM-02).
 
@@ -176,6 +178,7 @@ def create_app(
 
     app.include_router(v1)
     app.include_router(auth_router)
+    app.include_router(keys_router)
     app.include_router(fleet_router)
     app.include_router(lists_router)
     app.include_router(plans_router)
