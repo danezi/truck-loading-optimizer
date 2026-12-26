@@ -25,6 +25,17 @@ export const PLAN_WRITERS: readonly Role[] = ["planner", "admin"];
 export const LIST_WRITERS: readonly Role[] = ["planner", "data_manager", "admin"];
 
 /**
+ * May manage API keys and webhooks: an administrator of every site, since a key or a webhook
+ * reaches the whole company (the API's `Requires(Role.ADMIN, tenant_wide=True)`, ADR-0051).
+ *
+ * @param account - The signed-in user, or `null`.
+ * @returns Whether the user may.
+ */
+export function mayManageIntegrations(account: Account | null): boolean {
+  return may(account, ["admin"], null);
+}
+
+/**
  * Whether the user has one of the roles.
  *
  * @param account - The signed-in user, or `null`.

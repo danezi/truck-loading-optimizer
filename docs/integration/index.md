@@ -20,8 +20,8 @@ every request follows, and webhooks. The reference of every operation is the
 
 ## Quick start
 
-1. **Get an API key.** An administrator of your company creates it in TLO
-   (`POST /v1/api-keys`). They choose a name for your system, the scopes it needs and a
+1. **Get an API key.** An administrator of all sites of your company creates it in TLO under
+   **Settings → Manage API keys and webhooks** (or with `POST /v1/api-keys`). They choose a name for your system, the scopes it needs and a
    lifetime of up to 365 days. The key (`tlo_key_...`) is shown once: store it in your
    secret store, never in code or in a repository.
 2. **Call the API** with the key as a bearer token:
@@ -46,7 +46,8 @@ API you call.
 - A key belongs to your company (tenant), never to a person. It reaches only the operations
   whose scope it holds (the API page lists the scope of each operation). Account management,
   sign-in, API keys and webhooks are never open to keys.
-- A key expires. Ask your administrator to **rotate** it before then: the old key stays valid
+- A key expires. Ask your administrator to **rotate** it before then (in the same screen, which
+  marks a key that ends within 14 days as *Ends soon*): the old key stays valid
   for an overlap (24 hours by default), so you can switch without downtime. A **revoked** key
   stops at once.
 - Answers `401` (missing, invalid, expired or revoked key) and `403` (the key lacks the scope)

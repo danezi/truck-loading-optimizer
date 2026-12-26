@@ -23,6 +23,7 @@ courts comme **Plans** et **Listes**, et dans un plan seulement des icônes.
 | Ajouter ou modifier des véhicules | Gestion des données ou administration |
 | Établir des listes de chargement | Planification, gestion des données ou administration |
 | Calculer des plans | Planification ou administration |
+| Relier d’autres systèmes (clés d’API, webhooks) | Administration de tous les sites |
 
 Les boutons que votre rôle ne peut pas utiliser ne sont pas affichés. Demandez un autre rôle à
 votre administration.
@@ -290,6 +291,26 @@ installation TLO pourra activer un assistant IA ou la mesure des objets par phot
   IA.
 
 Quand l'IA n'est pas disponible, les formulaires fonctionnent comme d'habitude.
+
+## Relier d’autres systèmes
+
+Un ERP, un WMS ou un TMS peut envoyer lui-même des listes de chargement et lire les plans.
+L’administration de tous les sites le configure dans **Paramètres → Gérer les clés d’API et les
+webhooks** ; l’administration d’un seul site ne voit pas cette entrée, car une clé ou un webhook
+vaut pour tous les sites.
+
+- Onglet **Clés d’API** : **Créer une clé** demande le nom du système (p. ex. *SAP ERP
+  production*, jamais le nom d’une personne), ses droits et sa durée de validité. La clé n’est
+  affichée **qu’une seule fois** : copiez-la dans l’autre système, puis fermez la fenêtre. TLO ne
+  peut plus l’afficher. **Renouveler** crée une nouvelle clé pendant que l’ancienne fonctionne
+  encore le temps choisi ; **Révoquer** arrête une clé immédiatement.
+- Onglet **Webhooks** : **Ajouter un webhook** envoie des événements (*Plan prêt*, *Chargement
+  terminé*) à l’adresse HTTPS de l’autre système. Son secret de signature n’est lui aussi affiché
+  qu’une seule fois. Ouvrez un webhook pour lire son **journal des envois**, **renvoyer** un
+  événement non livré, lui donner un **nouveau secret** ou le **désactiver**.
+
+Les développeurs de l’autre système trouvent tout ce qu’il leur faut dans le
+[guide d’intégration](../integration/index.md) (en anglais).
 
 ## Protéger les données personnelles
 

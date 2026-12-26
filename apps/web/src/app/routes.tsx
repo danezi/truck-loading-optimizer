@@ -13,6 +13,7 @@ import { Shell } from "./Shell";
 const articlePages = () => import("../features/articles/ArticlePage");
 const listPages = () => import("../features/lists/ListPage");
 const dockPage = () => import("../features/plan/DockPage");
+const integrationPages = () => import("../features/integrations/IntegrationsPage");
 
 /** The routes of the app; the browser router and the tests use the same table. */
 export const ROUTES: RouteObject[] = [
@@ -109,6 +110,17 @@ export const ROUTES: RouteObject[] = [
                   {
                     path: "articles/:articleId",
                     lazy: async () => ({ Component: (await articlePages()).ArticlePage }),
+                  },
+                  // API keys and webhooks, for administrators of all sites (IN-01, P2.22).
+                  {
+                    path: "settings/integrations",
+                    lazy: async () => ({ Component: (await integrationPages()).IntegrationsPage }),
+                  },
+                  {
+                    path: "settings/integrations/webhooks/:webhookId",
+                    lazy: async () => ({
+                      Component: (await import("../features/integrations/WebhookPage")).WebhookPage,
+                    }),
                   },
                 ],
               },

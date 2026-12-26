@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import { within } from "storybook/test";
 
 import { createApiClient } from "../api/client";
 import { createI18n } from "../i18n";
@@ -9,8 +10,10 @@ import { RESOURCES } from "../i18n/resources";
 import { createPreferences } from "../stores/preferences";
 import { createSession, type Account } from "../stores/session";
 import { createWorkspace } from "../stores/workspace";
-import { ADMIN, DOCK } from "../test/account";
+import { ADMIN, DOCK, PLANNER } from "../test/account";
 import { DATA, dataServer } from "../test/data-server";
+import { IDS, integrationsState } from "../test/integrations";
+import { integrationsServer } from "../test/integrations-server";
 import {
   EMPTY,
   INCOMPLETE,
@@ -196,4 +199,46 @@ export const ListItemsOpen: Story = {
 export const ListImportOpen: Story = {
   args: { path: "/lists/new", fetch: data },
   play: press("Import a file"),
+};
+
+// API keys and webhooks (IN-01, P2.22): a fresh stub per story, since the screens change it.
+const INTEGRATIONS = "/settings/integrations";
+const integrations = (options: Parameters<typeof integrationsState>[0] = {}) =>
+  integrationsServer(integrationsState(options));
+export const Integrations: Story = { args: { path: INTEGRATIONS, fetch: integrations() } };
+export const IntegrationsEmpty: Story = {
+  args: { path: INTEGRATIONS, fetch: integrations({ empty: true }) },
+};
+export const IntegrationsNewKey: Story = {
+  args: { path: INTEGRATIONS, fetch: integrations() },
+  play: press("Create key"),
+};
+export const IntegrationsKeyShown: Story = {
+  args: { path: INTEGRATIONS, fetch: integrations() },
+  // Rotating the first key: the new one is shown once. Dialogs open outside the canvas.
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate" });
+    if (rotate) {
+      await userEvent.click(rotate);
+    }
+    const page = within(canvasElement.ownerDocument.body);
+    const ask = await page.findByRole("dialog", { name: /Rotate the key/ });
+    await userEvent.click(within(ask).getByRole("button", { name: "Rotate" }));
+    await page.findByRole("dialog", { name: /New key for/ });
+  },
+};
+export const IntegrationsWebhooks: Story = {
+  args: { path: `${INTEGRATIONS}?tab=webhooks`, fetch: integrations() },
+};
+export const IntegrationsWebhooksOff: Story = {
+  args: { path: `${INTEGRATIONS}?tab=webhooks`, fetch: integrations({ webhooksOff: true }) },
+};
+export const IntegrationsAdminsOnly: Story = {
+  args: { path: INTEGRATIONS, fetch: integrations(), account: PLANNER },
+};
+export const Webhook: Story = {
+  args: { path: `${INTEGRATIONS}/webhooks/${IDS.tms}`, fetch: integrations() },
+};
+export const WebhookDisabled: Story = {
+  args: { path: `${INTEGRATIONS}/webhooks/${IDS.oldErp}`, fetch: integrations() },
 };

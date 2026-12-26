@@ -23,6 +23,7 @@ Kurznamen wie **Pläne** und **Listen**, in einem Plan nur Symbole.
 | Fahrzeuge anlegen oder ändern | Stammdatenverwaltung oder Administration |
 | Ladelisten erstellen | Disposition, Stammdatenverwaltung oder Administration |
 | Pläne berechnen | Disposition oder Administration |
+| Andere Systeme anbinden (API-Keys, Webhooks) | Administration aller Standorte |
 
 Schaltflächen, die Ihre Rolle nicht nutzen darf, werden nicht angezeigt. Fragen Sie Ihre
 Administration nach einer anderen Rolle.
@@ -281,6 +282,27 @@ KI-Assistenten oder die Vermessung von Gegenständen per Foto einschalten. Dann 
   berechnet und von der unabhängigen Prüfung kontrolliert, egal was eine KI vorgeschlagen hat.
 
 Ist die KI nicht verfügbar, funktionieren die Formulare wie gewohnt.
+
+## Andere Systeme anbinden
+
+Ein ERP, WMS oder TMS kann selbst Ladelisten senden und Pläne lesen. Die Administration aller
+Standorte richtet das unter **Einstellungen → API-Keys und Webhooks verwalten** ein; die
+Administration eines einzelnen Standorts sieht diesen Punkt nicht, weil ein Key oder ein Webhook
+für alle Standorte gilt.
+
+- Reiter **API-Keys**: **Key erstellen** fragt nach dem Namen des Systems (z. B. *SAP ERP
+  production*, nie der Name einer Person), seinen Rechten und seiner Gültigkeit. Der Key wird
+  **nur einmal** angezeigt: Kopieren Sie ihn in das andere System und schließen Sie dann das
+  Fenster. TLO kann ihn nicht erneut anzeigen. **Rotieren** erzeugt einen neuen Key, während der
+  alte für die gewählte Zeit weiter funktioniert; **Widerrufen** sperrt einen Key sofort.
+- Reiter **Webhooks**: **Webhook hinzufügen** sendet Ereignisse (*Plan fertig*, *Beladung
+  abgeschlossen*) an die HTTPS-Adresse des anderen Systems. Sein Signatur-Secret wird ebenfalls
+  nur einmal angezeigt. Öffnen Sie einen Webhook, um sein **Zustellprotokoll** zu lesen, ein nicht
+  zugestelltes Ereignis **erneut zu senden**, ihm ein **neues Secret** zu geben oder ihn zu
+  **deaktivieren**.
+
+Die Entwickler des anderen Systems finden alles Nötige im
+[Integrationsleitfaden](../integration/index.md) (auf Englisch).
 
 ## Personenbezogene Daten schützen
 

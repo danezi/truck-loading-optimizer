@@ -23,6 +23,7 @@ dark and **Same as the device**. On small screens the menu shows short names, su
 | Add or change vehicles | Data manager or administrator |
 | Make load lists | Planner, data manager or administrator |
 | Compute plans | Planner or administrator |
+| Connect other systems (API keys, webhooks) | Administrator of all sites |
 
 Buttons your role may not use are not shown. Ask your administrator for another role.
 
@@ -260,6 +261,24 @@ measurement of items. TLO then keeps these commitments:
   and verified by the independent check, whatever an AI proposed.
 
 When the AI is unavailable, the forms keep working as usual.
+
+## Connect other systems
+
+An ERP, WMS or TMS can send load lists and read plans by itself. An administrator of all sites
+sets this up in **Settings → Manage API keys and webhooks**; an administrator of one site does
+not see it, because a key or a webhook reaches every site.
+
+- **API keys** tab: **Create key** asks for the system's name (e.g. *SAP ERP production*, never a
+  person's name), its rights and how long it stays valid. The key is shown **once**: copy it into
+  the other system, then close the window. TLO cannot show it again. **Rotate** gives a new key
+  while the old one keeps working for the time you choose; **Revoke** stops a key at once.
+- **Webhooks** tab: **Add webhook** sends events (*Plan ready*, *Loading finished*) to the other
+  system's HTTPS address. Its signing secret is also shown once. Open a webhook to read its
+  **delivery log**, to **Send again** an event that was not delivered, to give it a **New
+  secret** or to **Disable** it.
+
+The developers of the other system find everything they need in the
+[integration guide](../integration/index.md).
 
 ## Protect personal data
 
