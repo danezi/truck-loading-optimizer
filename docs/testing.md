@@ -14,7 +14,7 @@ gate locally exactly as CI does.
 | End-to-end | Playwright | The production build of the web app in Chromium |
 | Visual | Playwright screenshots | Main screens and the views of the 3D scene in both themes, compared on Linux |
 | Accessibility | Playwright with axe | Every Storybook story and every key screen of the app (`e2e/a11y.spec.ts`): WCAG 2.2 A and AA in both themes, no serious finding; touch targets of at least 44 px |
-| Performance and good practice | Lighthouse CI | The production build through `scripts/serve-dist.ts`: desktop performance ≥ 90, accessibility and best practices ≥ 95 (ADR-0047) |
+| Performance and good practice | Lighthouse CI, `e2e/perf.spec.ts` | The production build through `scripts/serve-dist.ts`: desktop and phone performance ≥ 90, accessibility and best practices ≥ 95 (ADR-0047, ADR-0049); the signed-in plan screen measured inside the page |
 | Repository | pytest | Workflows pinned and least-privilege, hygiene files, plan generator, authorship checks |
 
 ## Coverage gates
@@ -281,8 +281,15 @@ must send, and runs Lighthouse CI on `/` and `/settings` (ADR-0047):
 
 - desktop profile (`lighthouserc.json`), median of five runs: performance ≥ 90, accessibility
   ≥ 95, best practices ≥ 95, else the build fails;
-- phone profile (`lighthouserc.mobile.json`), one run: accessibility and best practices as above,
-  performance at least 60 (today 73 to 79; the target of 90 is plan step P1.50).
+- phone profile (`lighthouserc.mobile.json`), median of three runs: the same 90 / 95 / 95
+  (ADR-0049).
+
+Lighthouse cannot load a signed-in screen, because the session lives in memory (ADR-0038).
+`e2e/perf.spec.ts` therefore measures the plan screen inside one page, from the click on "Sign in"
+until the plan shows, with WebGL off. It fails above 150 ms of total blocking time, 0.1 of layout
+shift or 1.2 s until the plan's heading shows (ADR-0049). It is the Playwright project `perf`,
+which runs after all other tests so that nothing else competes for the processor. To run it
+alone: `pnpm exec playwright test perf --no-deps`.
 
 The reports (HTML and JSON) stay in `apps/web/.lighthouseci/` and are the `lighthouse` artifact
 of each CI run; nothing is uploaded elsewhere. Scores depend on the machine: a busy laptop can

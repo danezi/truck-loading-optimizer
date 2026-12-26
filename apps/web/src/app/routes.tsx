@@ -2,7 +2,6 @@ import type { RouteObject } from "react-router";
 
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlansPage } from "../pages/PlansPage";
-import { SettingsPage } from "../pages/SettingsPage";
 import { Layout } from "./Layout";
 import { ScreenLoading, ScreenProblem } from "./ScreenStatus";
 import { SessionGate, SignOut } from "./SessionGate";
@@ -118,7 +117,13 @@ export const ROUTES: RouteObject[] = [
           {
             element: <Layout />,
             children: [
-              { path: "settings", element: <SettingsPage /> },
+              // Language, units and theme: its form controls stay out of the start file (P1.50).
+              {
+                path: "settings",
+                lazy: async () => ({
+                  Component: (await import("../pages/SettingsPage")).SettingsPage,
+                }),
+              },
               { path: "sign-out", element: <SignOut /> },
               { path: "*", element: <NotFoundPage /> },
             ],

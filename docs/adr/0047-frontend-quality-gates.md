@@ -89,7 +89,7 @@ twice with the Chromium that Playwright installed:
 | Config | Profile | Performance | Accessibility | Best practices |
 | --- | --- | --- | --- | --- |
 | `lighthouserc.json` | desktop, median of 5 runs | ≥ 90, error | ≥ 95, error | ≥ 95, error |
-| `lighthouserc.mobile.json` | phone, 1 run | ≥ 60, error (target 90: P1.50) | ≥ 95, error | ≥ 95, error |
+| `lighthouserc.mobile.json` | phone, 1 run | ≥ 60, error (target 90: P1.50; raised to 90 with three runs by [ADR-0049](0049-phone-gate-and-signed-in-measure.md)) | ≥ 95, error | ≥ 95, error |
 
 - It measures `/` and `/settings`: without a session every address of the app shows the sign-in
   page (ADR-0038), and settings is the one page that needs none.

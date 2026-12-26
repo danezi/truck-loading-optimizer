@@ -44,7 +44,8 @@ Chosen option: "React Router, i18next and an openapi-fetch client generated from
   by the tests (memory router). TanStack Router types its routes more strictly, but its
   file-based setup brings a code generator for a handful of pages. The choice can be revisited
   when the plan and loading screens arrive.
-- **i18next** with one JSON file per language (`src/i18n/locales/`):
+- **i18next** with one JSON file per language (`src/i18n/locales/`; German and French are loaded
+  on demand since [ADR-0049](0049-phone-gate-and-signed-in-measure.md)):
   - English is the reference. `i18next.d.ts` types every `t()` key against it, so an unknown key
     fails `tsc`.
   - `i18n.test.ts` fails when:

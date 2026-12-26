@@ -36,10 +36,12 @@ describe("routes", () => {
       "articles",
       "articles/new",
       "articles/:articleId",
+      // Language, units and theme: not needed for the first screen (P1.50, ADR-0049).
+      "settings",
     ]) {
       expect(table[path], path).toBe(true);
     }
-    for (const path of ["settings", "sign-out", "*"]) {
+    for (const path of ["sign-out", "*"]) {
       expect(table[path], path).toBe(false);
     }
   });

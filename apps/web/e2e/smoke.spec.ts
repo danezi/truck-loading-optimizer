@@ -24,4 +24,27 @@ test.describe("smoke", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres");
     await expect(page.getByText(/47,2\s*po/)).toBeVisible();
   });
+
+  test.describe("when the German file cannot be fetched", () => {
+    test.use({ locale: "de-DE" });
+
+    test("[ER-03] the app starts in English and keeps the browser language unchosen", async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "error") {
+          errors.push(message.text());
+        }
+      });
+      await page.route("**/api/**", (route) => route.abort());
+      await page.route(/\/assets\/de-[^/]*\.js$/, (route) => route.abort());
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
+      // One bad connection must not store English as the user's choice (ADR-0049).
+      const stored = await page.evaluate(() => localStorage.getItem("tlo.preferences"));
+      expect(stored ?? "").not.toContain('"language":"en"');
+      expect(errors.length).toBeGreaterThan(0);
+    });
+  });
 });

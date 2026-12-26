@@ -36,11 +36,14 @@ describe("[NF-02] Lighthouse CI gate", () => {
     expect(assertions["categories:best-practices"]?.[1].minScore).toBeGreaterThanOrEqual(0.95);
   });
 
-  it("keeps a floor on the phone profile until P1.50 raises it to 90", () => {
+  it("fails the build below 90 / 95 / 95 on the phone profile too (P1.50, ADR-0049)", () => {
     expect(phone.collect.settings.preset).toBeUndefined();
+    expect(phone.collect.numberOfRuns).toBeGreaterThanOrEqual(3);
     const { assertions } = phone.assert;
-    expect(assertions["categories:performance"]?.[0]).toBe("error");
-    expect(assertions["categories:performance"]?.[1].minScore).toBeGreaterThanOrEqual(0.6);
+    expect(assertions["categories:performance"]).toEqual([
+      "error",
+      { minScore: 0.9, aggregationMethod: "median-run" },
+    ]);
     expect(assertions["categories:accessibility"]?.[1].minScore).toBeGreaterThanOrEqual(0.95);
     expect(assertions["categories:best-practices"]?.[1].minScore).toBeGreaterThanOrEqual(0.95);
   });

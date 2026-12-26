@@ -63,7 +63,31 @@ export default tseslint.config(
   },
   {
     // Zod compiles schemas with `new Function` unless told not to; lib/zod.ts does (CSP, T29).
+    // German and French are loaded on demand (ADR-0049): a static import from app code would put
+    // them back into the start file, so only tests, stories and test helpers may do it.
     files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "zod", message: "Import z from src/lib/zod.ts." }],
+          patterns: [
+            {
+              group: ["**/i18n/resources", "**/locales/de.json", "**/locales/fr.json"],
+              message: "German and French load on demand (ADR-0049): use loadTranslations.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/i18n/resources.ts",
+      "src/**/*.test.{ts,tsx}",
+      "src/**/*.stories.tsx",
+      "src/test/**/*.{ts,tsx}",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",

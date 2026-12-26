@@ -144,6 +144,7 @@ nav:
       - adr/0046-pwa-offline-basics.md
       - adr/0047-frontend-quality-gates.md
       - adr/0048-benchmark-gate-after-phase-1.md
+      - adr/0049-phone-gate-and-signed-in-measure.md
   - Design:
       - design/index.md
   - Development:
