@@ -1509,7 +1509,7 @@ steps:
       - Retries and dead letter covered by tests; private addresses and rebinding refused
     requirement_ids: [IN-01]
     depends_on: [P2.18]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
