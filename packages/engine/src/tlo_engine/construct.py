@@ -393,6 +393,8 @@ def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, h
     runs = _runs(ordered) if walls else {}
     layout: WallLayout | None = None
     cursor = 0
+    # The last refusal by the extreme points, while nothing has been loaded since (ADR-0050).
+    refused: tuple[ExpandedUnit, Rotation | None, UnplacedUnit] | None = None
     for unit in ordered:
         if unit.id in runs:
             count = runs[unit.id]
@@ -420,13 +422,29 @@ def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, h
                 outcome = _record(unit, layout.rotation, point, layout.size, hold, points)
                 break
         if outcome is None:
-            outcome = _place(unit, hold, points, compatibility, scoring, preferred.get(unit.id))
+            wish = preferred.get(unit.id)
+            if refused is not None and _same_checks(refused[0], unit) and refused[1] is wish:
+                # The checks read the article, the stop and the load on board, never the unit's
+                # id: an identical unit facing the same load gets the same answer, so it is not
+                # searched again (the refused units of a long list cost most of the time).
+                outcome = refused[2].model_copy(update={"unit_id": unit.id})
+            else:
+                outcome = _place(unit, hold, points, compatibility, scoring, wish)
+            if isinstance(outcome, UnplacedUnit):
+                refused = (unit, wish, outcome)
         if isinstance(outcome, UnplacedUnit):
             unplaced.append(outcome)
         else:
+            refused = None
             placements.append(outcome)
             left_kg -= mass
     return _Outcome(placements, unplaced, list(hold.placed), set(points.points))
+
+
+def _same_checks(a: ExpandedUnit, b: ExpandedUnit) -> bool:
+    """True if :meth:`Hold.reason` treats two units alike: same article object, stop, class."""
+    return (a.article is b.article and a.stop_sequence == b.stop_sequence
+            and a.priority is b.priority)  # fmt: skip
 
 
 def _score(outcome: _Outcome, priority: Priority, objective: Objective,

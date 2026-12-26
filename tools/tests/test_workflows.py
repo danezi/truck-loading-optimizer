@@ -54,14 +54,17 @@ def test_ci_has_the_required_jobs() -> None:
 
 
 @pytest.mark.req("OP-01", "OP-02", "OP-03")
-def test_ci_benchmarks_block_on_validator_errors_and_op_03() -> None:
-    # ADR-0048: since the Phase 1 gate a validator error or a missed OP-03 turns the job red and
-    # blocks; OP-01 and OP-02 are reported until the engine meets them.
+def test_ci_benchmarks_block_on_validator_errors_and_every_time_target() -> None:
+    # ADR-0048, ADR-0050: a validator error or a missed OP-01, OP-02 or OP-03 turns the job red
+    # and blocks the merge.
     job = _load(WORKFLOWS[0].parent / "ci.yml")["jobs"]["benchmark"]
     assert "continue-on-error" not in job
     assert any(step.get("run") == "make bench" for step in job["steps"])
     makefile = (WORKFLOWS[0].parents[2] / "Makefile").read_text(encoding="utf-8")
-    assert "benchmark.py --json bench.json --require OP-03\n" in makefile
+    assert (
+        "benchmark.py --json bench.json --require OP-01 --require OP-02 --require OP-03\n"
+        in makefile
+    )
 
 
 def test_no_bot_opens_dependency_update_pull_requests() -> None:

@@ -72,10 +72,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Engine benchmarks (P1.20, ADR-0006, ADR-0048): times for 300 and 1000 units and a minor change
-  # against OP-01, OP-02 and OP-03, in the job summary. Blocking since the Phase 1 gate for a
-  # validator error in a benchmark plan and for OP-03 (`make bench` passes `--require OP-03`);
-  # OP-01 and OP-02 stay informative until the engine meets them (ADR-0048).
+  # Engine benchmarks (P1.20, ADR-0006, ADR-0048, ADR-0050): times for 300 and 1000 units and a
+  # minor change against OP-01, OP-02 and OP-03, in the job summary. Blocking for a validator
+  # error in a benchmark plan and for any missed target (`make bench` passes `--require` for all
+  # three, ADR-0050).
   benchmark:
     name: benchmark
     runs-on: ubuntu-24.04

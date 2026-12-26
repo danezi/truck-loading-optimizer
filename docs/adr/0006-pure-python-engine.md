@@ -84,6 +84,10 @@ factor of about 6 and 11. The follow-up decision is
 OP-03, and a Phase 2 performance step follows the path above. It replaces the plan to make the
 whole job blocking at the gate.
 
+**P2.11 (2026-12-26):** the algorithmic step of this ADR met OP-01 and OP-02 in pure Python
+([ADR-0050](0050-engine-speed-load-path-graph.md)): a load path graph and reused refusals, with
+byte-identical plans. The native kernel stays the next step if a target is missed again.
+
 ## More Information
 
 Specification §6.3 (algorithms), §6.4 (OP-01 to OP-03) and §10.1 (technology recommendations).

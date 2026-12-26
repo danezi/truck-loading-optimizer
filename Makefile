@@ -174,9 +174,9 @@ golden:
 	uv run python tools/scenarios/golden.py --update
 
 ## bench: time the engine on 300 and 1000 units and a minor change (OP-01, OP-02, OP-03)
-# Fails on a validator error or a missed OP-03; OP-01 and OP-02 are reported only (ADR-0048).
+# Fails on a validator error or any missed time target (ADR-0048, ADR-0050).
 bench:
-	uv run python tools/bench/benchmark.py --json bench.json --require OP-03
+	uv run python tools/bench/benchmark.py --json bench.json --require OP-01 --require OP-02 --require OP-03
 
 ## docker-build: build the API container image
 docker-build:

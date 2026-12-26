@@ -1,8 +1,8 @@
-"""Tests for the engine's speed-ups (plan step P1.20, ADR-0006): same answers, less work.
+"""Tests for the engine's speed-ups (plan steps P1.20 and P2.11, ADR-0006, ADR-0050).
 
-The fast paths (slab index, possible carriers, load paths through the index, incremental
-extreme points) are compared with brute-force references kept here: on random instances, the
-plans built with either must be byte-identical.
+The fast paths (slab index, possible carriers, the load path graph, incremental extreme points,
+the reused refusal of an identical unit) are compared with brute-force references kept here: on
+random instances, the plans built with either must be byte-identical.
 """
 
 from __future__ import annotations
@@ -103,6 +103,12 @@ def carried_by_all(self: hold_module.Hold, lower: Placed, c: Placed) -> list[Pla
     return list(found.values())
 
 
+def below_by_scan(self: hold_module.Hold, c: Placed) -> list[Placed]:
+    return [p for p in self._index.near(c.low[0], c.high[0])
+            if abs(p.high[2] - c.low[2]) <= TOLERANCE_CM
+            and footprints_overlap(p.footprint(), c.footprint())]  # fmt: skip
+
+
 def add_with_full_filter(self: Any, unit: Placed, placed: list[Placed]) -> None:
     (x, y, z), (xh, yh, zh) = unit.low, unit.high
     for corner in ((xh, y, z), (x, yh, z), (x, y, zh)):
@@ -135,6 +141,10 @@ STACKED: list[tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | 
     ([{"article": box((60, 40, 40), 15, packaging=CRATE,
                       stacking={"max_levels": 4, "max_load_on_top_kg": 250}), "quantity": 20},
       {"article": box((120, 80, 60), 60, packaging=CRATE), "quantity": 6}], TRAILER, 0, TRACTOR),
+    # More than fits: runs of identical units are refused one after the other (ADR-0050).
+    ([{"article": box((120, 80, 100), 100, packaging=CRATE,
+                      stacking={"max_levels": 2, "max_load_on_top_kg": 300}), "quantity": 40},
+      {"article": box((60, 40, 40), 15, packaging=CRATE), "quantity": 30}], TRUCK, 2, None),
 ]  # fmt: skip
 
 
@@ -148,6 +158,8 @@ def same_plans_as_brute_force(
         patch.setattr(hold_module, "SlabIndex", FlatIndex)
         patch.setattr(hold_module.Hold, "_possible_carriers", every_carrier)
         patch.setattr(hold_module.Hold, "_carried_by", carried_by_all)
+        patch.setattr(hold_module.Hold, "_below", below_by_scan)
+        patch.setattr(construct_module, "_same_checks", lambda a, b: False)
         patch.setattr(construct_module._Points, "add", add_with_full_filter)
         slow = plan_json(*instance, builder)
     assert fast == slow
@@ -155,7 +167,7 @@ def same_plans_as_brute_force(
 
 @pytest.mark.req("CA-01", "EM-01")
 @pytest.mark.parametrize("builder", [Builder.BEST, Builder.EXTREME_POINTS])
-@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates"])
+@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates", "overloaded"])
 def test_stacked_loads_give_the_same_plan_as_the_brute_force_checks(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
     builder: Builder,
@@ -180,7 +192,7 @@ def test_random_loads_give_the_same_plan_as_the_brute_force_checks(
 
 
 @pytest.mark.req("CA-01")
-@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates"])
+@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates", "overloaded"])
 def test_stacked_loads_planned_with_the_index_pass_the_validator(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
 ) -> None:

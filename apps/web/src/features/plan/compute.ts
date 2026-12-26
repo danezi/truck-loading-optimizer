@@ -35,6 +35,29 @@ export interface PlanOrder {
   vehicleId: string;
   /** What counts most when not everything fits. */
   objective: Objective;
+  /** Units in the list: a short list gets the improvement search (decision D2, ADR-0050). */
+  units: number;
+}
+
+/** Rounds of the improvement search for a short list (ADR-0021, ADR-0050). */
+export const SEARCH_ITERATIONS = 30;
+
+/** Longest list, in units, that gets the improvement search. */
+export const SEARCH_UNIT_LIMIT = 50;
+
+/**
+ * Rounds of the improvement search to ask for.
+ *
+ * The constructive plan alone can leave goods behind that fit: on a 7.5 t truck with little
+ * front-axle reserve it placed 12 of 24 units, and 20 rounds placed all 24 in about a second. A
+ * short list gets 30 rounds; a long one the constructive plan, which answers within the
+ * server's wait. The search is seeded, so the same list and vehicle still give the same plan.
+ *
+ * @param units - Units in the load list.
+ * @returns The rounds: {@link SEARCH_ITERATIONS} up to {@link SEARCH_UNIT_LIMIT} units, else 0.
+ */
+export function searchIterations(units: number): number {
+  return units <= SEARCH_UNIT_LIMIT ? SEARCH_ITERATIONS : 0;
 }
 
 /** Longest plan name the server takes. */
@@ -75,9 +98,7 @@ export async function computePlan(
     vehicle_id: order.vehicleId,
     seed: 0,
     objective: order.objective,
-    // The constructive plan only: it answers within the server's wait for an ordinary load. The
-    // improvement search, with its time budget, stays for API callers that ask for it.
-    search_iterations: 0,
+    search_iterations: searchIterations(order.units),
   } satisfies Omit<PlanRequest, "rule_sets">;
   const data = answered(
     await api.POST("/v1/plans", {

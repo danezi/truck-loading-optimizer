@@ -5,6 +5,7 @@ import { DOCK, PLANNER } from "../../test/account";
 import { DATA, dataServer, problem, type SentRequest } from "../../test/data-server";
 import { json, OUTDATED, PLAN, PLAN_LIST, PLAN_PAGE, PLAN_PATH, planWith } from "../../test/plans";
 import { renderApp } from "../../test/render";
+import { SEARCH_ITERATIONS } from "./compute";
 
 vi.mock("./scene/PlanScene", () => ({
   default: () => null,
@@ -59,7 +60,8 @@ describe("[CA-01, CA-04, LI-06] a planner computes a plan in the web app", () =>
       vehicle_id: VEHICLE.id,
       objective: "weight",
       seed: 0,
-      search_iterations: 0,
+      // The fixture's list is short: it gets the improvement search (decision D2, ADR-0050).
+      search_iterations: SEARCH_ITERATIONS,
     });
   });
 

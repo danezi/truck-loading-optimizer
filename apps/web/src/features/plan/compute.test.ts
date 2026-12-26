@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "../../api/client";
 import { json, PLAN, PLAN_PATH } from "../../test/plans";
-import { computePlan, PLAN_NAME_MAX, planName, recomputePlan } from "./compute";
+import {
+  computePlan,
+  PLAN_NAME_MAX,
+  planName,
+  recomputePlan,
+  SEARCH_ITERATIONS,
+  SEARCH_UNIT_LIMIT,
+  searchIterations,
+} from "./compute";
 
 const JOB = { id: "00000000-0000-4000-8000-000000000001", state: "running" };
 
@@ -32,6 +40,7 @@ const ORDER = {
   listId: "00000000-0000-4000-8000-000000000401",
   vehicleId: "00000000-0000-4000-8000-000000000201",
   objective: "weight" as const,
+  units: 24,
 };
 
 describe("[CA-01, CA-04] computing a plan", () => {
@@ -52,8 +61,15 @@ describe("[CA-01, CA-04] computing a plan", () => {
       vehicle_id: ORDER.vehicleId,
       objective: "weight",
       seed: 0,
-      search_iterations: 0,
+      search_iterations: SEARCH_ITERATIONS,
     });
+  });
+
+  it("[CA-01] searches for a better plan on a short list only (decision D2, ADR-0050)", () => {
+    expect(searchIterations(1)).toBe(SEARCH_ITERATIONS);
+    expect(searchIterations(SEARCH_UNIT_LIMIT)).toBe(SEARCH_ITERATIONS);
+    expect(searchIterations(SEARCH_UNIT_LIMIT + 1)).toBe(0);
+    expect(searchIterations(Infinity)).toBe(0);
   });
 
   it("refuses with the server's problem instead of a plan", async () => {
