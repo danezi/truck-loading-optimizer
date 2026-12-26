@@ -83,6 +83,18 @@ the load and the limiting spans. `packages/validator/tests/test_distribution.py`
 curve with hand-calculated lever cases and checks, with Hypothesis, that the curve accepts a
 mass exactly when the plan check does.
 
+## Integration samples
+
+The code samples of the [integration guide](integration/index.md) are tested programs, not
+copies: the guide includes them from `docs/integration/samples`. Since P2.21,
+`services/api/tests/test_integration_samples.py` starts a real API server (uvicorn on a free
+local port, PostgreSQL behind it), creates an API key and runs each sample as an integrator
+would: the Python ones with the current interpreter in isolated mode, the TypeScript ones with
+Node.js 24. The webhook verifiers check real signed deliveries of the API and must refuse a
+changed body, another secret and an old timestamp. Without Node.js the TypeScript cases are
+skipped locally; CI sets `REQUIRE_SAMPLE_RUNTIMES=1`, so they always run there.
+`make typecheck-web` also type-checks and format-checks the TypeScript samples.
+
 ## Benchmarks
 
 `make bench` (`tools/bench/benchmark.py`) times the engine on a semi-trailer:

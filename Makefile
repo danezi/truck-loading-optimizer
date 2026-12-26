@@ -121,6 +121,9 @@ typecheck-py:
 
 typecheck-web:
 	pnpm -r typecheck
+	# The TypeScript samples of the integration guide (P2.21) are typed and formatted too.
+	pnpm --filter @tlo/web exec tsc -p ../../docs/integration/samples/typescript
+	pnpm --filter @tlo/web exec prettier --check ../../docs/integration/samples/typescript
 
 ## build: build the web app
 build:
