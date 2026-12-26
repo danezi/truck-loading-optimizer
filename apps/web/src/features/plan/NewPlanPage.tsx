@@ -223,8 +223,7 @@ function PlanForm({
         }
         if (!compute.isPending) {
           setStoppedByUser(false);
-          const units = lists.find((entry) => entry.id === listId)?.units ?? Infinity;
-          compute.mutate({ name: trimmed, listId, vehicleId, objective, units });
+          compute.mutate({ name: trimmed, listId, vehicleId, objective, units: list.units });
         }
       }}
     >

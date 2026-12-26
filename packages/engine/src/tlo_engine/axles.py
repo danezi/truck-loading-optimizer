@@ -10,6 +10,7 @@ was not made.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Final
@@ -214,11 +215,11 @@ class AxleModel:
                 states.append(left)
         return states
 
-    def check(self, units: list[Placed]) -> str | None:
+    def check(self, units: Sequence[Placed]) -> str | None:
         """Why the units break a weight or axle rule in some state, or ``None``."""
         if not units:
             return None
-        for index, state in enumerate(self._states(units)):
+        for index, state in enumerate(self._states(list(units))):
             problem = self._check_state(state, full=index == 0)
             if problem is not None:
                 return problem

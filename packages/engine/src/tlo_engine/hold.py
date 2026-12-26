@@ -11,6 +11,7 @@ against tipping by itself, separations ignore walls of other units.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from math import fsum, hypot, inf
 from typing import Final
@@ -117,8 +118,15 @@ class _Graph:
         self.up: dict[str, list[Placed]] = {}
 
     def link(self, unit: Placed, links: _Links) -> None:
-        """Add a unit, given its links to the units already on board."""
+        """Add a unit, given its links to the units already on board.
+
+        Raises:
+            ValueError: If the unit's id is already in the graph: its links would be lost, and
+                the stacking check would undercount the load on the units below.
+        """
         uid = unit.unit_id
+        if uid in self.under:
+            raise ValueError(f"unit {uid} is already on board")
         self.under[uid], self.down[uid] = links.under, links.down
         self.over[uid], self.up[uid] = links.over, links.up
         for p in links.under:
@@ -144,7 +152,7 @@ class Hold:
         """
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
-        self.placed: list[Placed] = []
+        self._placed: list[Placed] = []
         self._index = SlabIndex()
         # The load paths between the units on board, kept up to date by place() and restore()
         # instead of searched again for every candidate (OP-01, OP-02, ADR-0050).
@@ -291,20 +299,33 @@ class Hold:
         """
         self._later_stops = later_stops
 
+    @property
+    def placed(self) -> Sequence[Placed]:
+        """The units on board in loading order; read-only, change it with place or restore."""
+        return self._placed
+
     def place(self, placed: Placed) -> None:
-        """Record a unit as loaded."""
+        """Record a unit as loaded, with its links in the load path graph (ADR-0050).
+
+        Raises:
+            ValueError: If a unit with the same id is already on board.
+        """
         self._graph.link(placed, self._links(placed))
-        self.placed.append(placed)
+        self._placed.append(placed)
         self._index.add(placed)
         self._candidate = None
 
-    def restore(self, placed: list[Placed]) -> None:
-        """Go back to a saved state: exactly these units on board, in this loading order."""
-        self.placed[:] = []
+    def restore(self, placed: Sequence[Placed]) -> None:
+        """Go back to a saved state: exactly these units on board, in this loading order.
+
+        The index and the load path graph are rebuilt by placing the units again (ADR-0050).
+        """
+        units = list(placed)  # A copy: the argument may be this hold's own list.
+        self._placed.clear()
         self._index.clear()
         self._graph = _Graph()
         self._candidate = None
-        for unit in placed:
+        for unit in units:
             self.place(unit)
 
     def _zones(self, c: Placed, info: _Info) -> UnplacedReason | None:
@@ -362,7 +383,7 @@ class Hold:
 
     def _below(self, c: Placed) -> list[Placed]:
         """Units touching the candidate's bottom with an overlapping footprint, by rank."""
-        return self._candidate_links(c).down
+        return list(self._candidate_links(c).down)
 
     def _links(self, c: Placed) -> _Links:
         """How a box relates to the units on board (one scan of its neighbours)."""
@@ -440,8 +461,12 @@ class Hold:
                     frontier.append(p)
         carriers: dict[int, Placed] = {}
         for d in chain:
+            bottom = d.low[2] + TOLERANCE_CM
             for lower in mine.under if d is c else graph.under[d.unit_id]:
-                carriers[lower.rank] = lower
+                # The height test of the scan this replaces, kept for identical results: in
+                # floating point it is not implied by "above" at the very edge of the tolerance.
+                if lower.high[2] <= bottom:
+                    carriers[lower.rank] = lower
         return [carriers[rank] for rank in sorted(carriers)]
 
     @staticmethod
@@ -582,11 +607,11 @@ class Hold:
 
     @staticmethod
     def _in(corridor: tuple[tuple[float, float, float], tuple[float, float, float]],
-            units: list[Placed]) -> bool:  # fmt: skip
+            units: Sequence[Placed]) -> bool:  # fmt: skip
         lo, hi = corridor
         return any(overlaps(u, lo, hi) for u in units)
 
-    def _blocked(self, target: Placed, blockers: list[Placed]) -> bool:
+    def _blocked(self, target: Placed, blockers: Sequence[Placed]) -> bool:
         if any(is_above(b, target) for b in blockers):
             return True
         corridors = self._corridors(target)

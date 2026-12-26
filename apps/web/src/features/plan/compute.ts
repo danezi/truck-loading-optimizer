@@ -50,8 +50,9 @@ export const SEARCH_UNIT_LIMIT = 50;
  *
  * The constructive plan alone can leave goods behind that fit: on a 7.5 t truck with little
  * front-axle reserve it placed 12 of 24 units, and 20 rounds placed all 24 in about a second. A
- * short list gets 30 rounds; a long one the constructive plan, which answers within the
- * server's wait. The search is seeded, so the same list and vehicle still give the same plan.
+ * short list gets 30 rounds (about 6 s for 50 units); a long one the constructive plan, which
+ * answers within the server's wait. The search is seeded: the same list and vehicle give the
+ * same plan unless the server's time budget cuts the search, which the plan then records.
  *
  * @param units - Units in the load list.
  * @returns The rounds: {@link SEARCH_ITERATIONS} up to {@link SEARCH_UNIT_LIMIT} units, else 0.

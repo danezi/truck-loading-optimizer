@@ -122,12 +122,14 @@ def add_with_full_filter(self: Any, unit: Placed, placed: list[Placed]) -> None:
 
 
 def plan_json(lines: list[dict[str, Any]], vehicle: dict[str, Any], stops: int,
-              tractor: dict[str, Any] | None, builder: Builder) -> str:  # fmt: skip
+              tractor: dict[str, Any] | None, builder: Builder, iterations: int = 0
+              ) -> str:  # fmt: skip
     from engine_scenarios import load_list
 
     return build_plan(load_list(lines, stops), Vehicle.model_validate(vehicle), RULES, COMPAT,
                       ADR, seed=3, tractor=Tractor.model_validate(tractor) if tractor else None,
-                      parameters=EngineParameters(builder=builder)).to_json()  # fmt: skip
+                      parameters=EngineParameters(builder=builder, iterations=iterations)
+                      ).to_json()  # fmt: skip
 
 
 CRATE = {"type": "wooden_crate"}
@@ -152,8 +154,9 @@ def same_plans_as_brute_force(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
     builder: Builder,
     monkeypatch: pytest.MonkeyPatch,
+    iterations: int = 0,
 ) -> None:
-    fast = plan_json(*instance, builder)
+    fast = plan_json(*instance, builder, iterations)
     with monkeypatch.context() as patch:
         patch.setattr(hold_module, "SlabIndex", FlatIndex)
         patch.setattr(hold_module.Hold, "_possible_carriers", every_carrier)
@@ -161,7 +164,7 @@ def same_plans_as_brute_force(
         patch.setattr(hold_module.Hold, "_below", below_by_scan)
         patch.setattr(construct_module, "_same_checks", lambda a, b: False)
         patch.setattr(construct_module._Points, "add", add_with_full_filter)
-        slow = plan_json(*instance, builder)
+        slow = plan_json(*instance, builder, iterations)
     assert fast == slow
 
 
@@ -200,3 +203,110 @@ def test_stacked_loads_planned_with_the_index_pass_the_validator(
     plan = build(lines, vehicle, tractor=tractor)
     assert any(p.position.z_cm > 0 for p in plan.placements)
     assert errors(plan) == []
+
+
+@pytest.mark.req("CA-01")
+@pytest.mark.parametrize("instance", STACKED, ids=["bridges", "crates", "overloaded"])
+def test_the_improvement_search_gives_the_same_plan_as_the_brute_force_checks(
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The search rebuilds with preferred rotations: the reused refusal must respect them.
+    same_plans_as_brute_force(instance, Builder.BEST, monkeypatch, iterations=6)
+
+
+def test_the_overloaded_load_reuses_refusals(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Without this, the brute-force comparison of the overloaded load could pass without ever
+    # taking the reused refusal (ADR-0050).
+    calls = {"count": 0}
+    original = construct_module._place
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        calls["count"] += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(construct_module, "_place", counting)
+    plan_json(*STACKED[2], Builder.EXTREME_POINTS)
+    fast = calls["count"]
+    calls["count"] = 0
+    monkeypatch.setattr(construct_module, "_same_checks", lambda a, b: False)
+    plan_json(*STACKED[2], Builder.EXTREME_POINTS)
+    assert fast < calls["count"]
+
+
+corners = st.tuples(st.floats(0, 300), st.floats(0, 300), st.floats(0, 300))
+sizes = st.tuples(st.floats(0.5, 120), st.floats(0.5, 120), st.floats(0.5, 120))
+
+
+@settings(max_examples=300, deadline=None)
+@given(units=st.lists(st.tuples(corners, sizes), max_size=25), query=st.tuples(corners, sizes))
+def test_overlaps_any_matches_overlaps(
+    units: list[tuple[tuple[float, float, float], tuple[float, float, float]]],
+    query: tuple[tuple[float, float, float], tuple[float, float, float]],
+) -> None:
+    from tlo_engine.geometry import overlaps, overlaps_any
+
+    boxes = [Placed(f"U{i}", ARTICLE, Rotation.PL_PW_PH, low, size, None, i + 1)
+             for i, (low, size) in enumerate(units)]  # fmt: skip
+    low, size = query
+    high = (low[0] + size[0], low[1] + size[1], low[2] + size[2])
+    assert overlaps_any(boxes, low, high) == any(overlaps(b, low, high) for b in boxes)
+
+
+# Boxes on a coarse grid, so that many touch top to bottom and stand above one another.
+grid_boxes = st.lists(
+    st.tuples(st.integers(0, 6), st.integers(0, 3), st.integers(0, 4),
+              st.sampled_from([40.0, 60.0, 80.0]), st.sampled_from([40.0, 60.0])),
+    max_size=30,
+)  # fmt: skip
+
+
+def _pairwise(units: list[Placed]) -> dict[str, tuple[set[str], set[str], set[str], set[str]]]:
+    result = {}
+    for u in units:
+        under = {p.unit_id for p in units if p is not u and is_above(u, p)}
+        over = {p.unit_id for p in units if p is not u and is_above(p, u)}
+        down = {p.unit_id for p in units if p is not u
+                and abs(p.high[2] - u.low[2]) <= TOLERANCE_CM
+                and footprints_overlap(p.footprint(), u.footprint())}  # fmt: skip
+        up = {p.unit_id for p in units if p is not u
+              and abs(u.high[2] - p.low[2]) <= TOLERANCE_CM
+              and footprints_overlap(p.footprint(), u.footprint())}  # fmt: skip
+        result[u.unit_id] = (under, down, over, up)
+    return result
+
+
+@pytest.mark.req("CA-01")
+@settings(max_examples=100, deadline=None)
+@given(raw=grid_boxes, order=st.randoms(use_true_random=False), cut=st.integers(0, 30))
+def test_the_load_path_graph_equals_a_pairwise_scan_in_any_loading_order(
+    raw: list[tuple[int, int, int, float, float]], order: Any, cut: int
+) -> None:
+    from tlo_engine.axles import AxleModel
+    from tlo_engine.hold import Hold
+
+    vehicle = Vehicle.model_validate(TRUCK)
+    hold = Hold(vehicle, None, RULES, COMPAT, ADR, AxleModel(vehicle, None, RULES), {})
+    units = [Placed(f"U{i}", ARTICLE, Rotation.PL_PW_PH,
+                    (gx * 40.0, gy * 40.0, gz * 40.0), (length, width, 40.0), None, i + 1)
+             for i, (gx, gy, gz, length, width) in enumerate(raw)]  # fmt: skip
+    # Any loading order, upper units first included (hold_for_plan accepts stored plans).
+    order.shuffle(units)
+    for unit in units:
+        hold.place(unit)
+
+    def as_sets(uid: str) -> tuple[set[str], set[str], set[str], set[str]]:
+        graph = hold._graph  # restore() replaces the graph: read it each time.
+        return tuple({p.unit_id for p in rel[uid]}  # type: ignore[return-value]
+                     for rel in (graph.under, graph.down, graph.over, graph.up))  # fmt: skip
+
+    assert {u.unit_id: as_sets(u.unit_id) for u in units} == _pairwise(units)
+    # A return to a saved state, given the hold's own list, keeps exactly those units.
+    kept = list(hold.placed[:cut])
+    hold.restore(hold.placed[:cut])
+    hold.restore(hold.placed)
+    assert list(hold.placed) == kept
+    assert {u.unit_id: as_sets(u.unit_id) for u in kept} == _pairwise(kept)
+    if kept:
+        with pytest.raises(ValueError, match="already on board"):
+            hold.place(kept[0])

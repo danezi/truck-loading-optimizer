@@ -86,7 +86,7 @@ whole job blocking at the gate.
 
 **P2.11 (2026-12-26):** the algorithmic step of this ADR met OP-01 and OP-02 in pure Python
 ([ADR-0050](0050-engine-speed-load-path-graph.md)): a load path graph and reused refusals, with
-byte-identical plans. The native kernel stays the next step if a target is missed again.
+byte-identical plans. On the CI runner: 300 units 7.1 s, 1000 units 21.6 s, minor change 0.4 s. The native kernel stays the next step if a target is missed again.
 
 ## More Information
 

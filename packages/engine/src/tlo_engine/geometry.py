@@ -28,6 +28,7 @@ __all__ = [
     "intersection",
     "is_above",
     "overlaps",
+    "overlaps_any",
     "placed_from_plan",
     "placed_size",
 ]

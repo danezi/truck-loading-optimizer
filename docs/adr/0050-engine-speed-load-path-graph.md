@@ -25,8 +25,9 @@ Profiling the 300-unit benchmark showed where the time went:
 
 ## Decision Drivers
 
-- Same input, same seed, same plan: a speed-up must not change a single byte of a plan
-  (CLAUDE.md 2.3).
+- Same input, same seed, same plan: a speed-up of the engine must not change a single byte of
+  the plan it builds (CLAUDE.md 2.3). The web app's choice of a short search (below) changes
+  its requests on purpose; it is a separate decision.
 - The two implementations of the rules stay independent: nothing changes in the validator
   (ADR-0004).
 - A native kernel would add a Rust toolchain, wheels for each platform and a second language
@@ -62,10 +63,16 @@ byte-identical plans and adds no toolchain.
   - The possible carriers, the load paths and the units under a candidate are then walks in
     the graph instead of new searches.
 - **Reused refusals** (`_build_class` in `construct.py`).
-  - The checks read a unit's article, stop and class and the load on board, never its id.
-  - When a unit is refused and nothing has been loaded since, the next identical unit (same
-    article object, stop, class and preferred rotation) gets the same refusal, with the same
-    reason and detail, without a new search.
+  - The answer of the checks depends on the unit's article and stop and on the load on board.
+    It does not depend on the unit's id: the id only names the candidate, keys a cache and
+    breaks ties between units at the same height, and ids are unique.
+  - When a unit is refused and nothing has been loaded since, the extreme points and the load
+    are unchanged. The next identical unit (same article object, stop, class and preferred
+    rotation) then gets the same refusal, with the same reason and detail, without a new
+    search.
+- **Guarded graph.** `Hold.placed` is read-only: `place` and `restore` are the only ways to
+  change the load. `place` refuses a unit id that is already on board, and `restore` copies
+  its argument first, so the hold's own list can be passed back.
 - **Tighter loops.** The overlap test against the units near a candidate (`overlaps_any`) and
   the footprint test of the scan are written out without generators.
 - **Benchmark gate.** `make bench` now requires OP-01, OP-02 and OP-03, so a missed target
@@ -75,7 +82,10 @@ byte-identical plans and adds no toolchain.
   constructive plan.
   - On a 7.5 t truck with little front-axle reserve, the constructive plan placed 12 of 24
     units, and 20 rounds placed all of them in about a second.
-  - The search is seeded, so the same list and vehicle still give the same plan.
+  - The search is seeded, so the same list and vehicle give the same plan as long as the
+    search finishes its rounds. The API gives every search its time budget (30 s by default);
+    if a busy server cuts the search, the plan records it (`iterations_run`). The worst case
+    of the web app, 50 units with 30 rounds, takes about 6 s on the development machine.
 
 ### Consequences
 
@@ -84,16 +94,22 @@ byte-identical plans and adds no toolchain.
   fast path turned off.
 - Good, because the engine stays pure Python: no toolchain, no wheels.
 - Bad, because the graph must follow every change of the load. `place` and `restore` are the
-  only ways to change it; a new way would have to keep the graph up to date as well.
-- Bad, because the measured margin on OP-01 is moderate. A heavier rule may need the native
-  kernel later (ADR-0006 keeps that path).
+  only ways to change it (the list of units on board is read-only, a repeated id is refused);
+  a new way would have to keep the graph up to date as well.
+- Bad, because the margin on OP-01 is moderate (7.1 s against 10 s on CI). A heavier rule may
+  need the native kernel later (ADR-0006 keeps that path).
 
 ### Confirmation
 
-- `packages/engine/tests/test_speed.py` builds random, stacked and overloaded loads twice:
-  once with the fast paths, and once with brute-force references for the carriers, load paths,
-  units below and the point filter, with the reused refusal turned off. The plans must be
-  byte-identical.
+- `packages/engine/tests/test_speed.py`:
+  - It builds random, stacked and overloaded loads twice: once with the fast paths, once with
+    brute-force references for the carriers, load paths, units below and the point filter,
+    with the reused refusal turned off. This covers the constructive plan and the improvement
+    search with its preferred rotations. The plans must be byte-identical.
+  - It checks that the overloaded load really reuses refusals.
+  - It checks that the graph equals a pairwise scan of the units, after placements in any
+    order and after `restore`.
+  - It checks that `overlaps_any` matches `overlaps`.
 - The golden scenarios keep their metrics, and the 1,000 random instances pass the validator
   without errors.
 - The CI job `benchmark` fails when OP-01, OP-02 or OP-03 is missed.
@@ -105,4 +121,9 @@ byte-identical plans and adds no toolchain.
   runner:
   - 300 units: 88.9 s before, 11.5 s after;
   - 1,000 units: about 32 s after, with 600 units placed.
-- The CI times are in the `benchmark` artifact of the pull request.
+- **CI runner (pull request #73):** with zero validator errors,
+  - 300 units: 58.2 s → 7.14 s (OP-01: 10 s);
+  - 1,000 units: 636 s → 21.6 s, with 600 units placed (OP-02: 60 s);
+  - minor change: 0.43 s (OP-03: 3 s).
+- The benchmark times one run per case. The margin on OP-01 is about 30 %. If shared runners
+  make it flaky, the answer is more speed (ADR-0006), not a measure that hides slow runs.

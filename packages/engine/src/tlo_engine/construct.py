@@ -217,7 +217,7 @@ class _Points:
             elif zone.forbidden and z0 <= TOLERANCE_CM:
                 self.points |= {(x1, y0, 0.0), (x0, y1, 0.0), (x1, 0.0, 0.0), (0.0, y1, 0.0)}
 
-    def _drop(self, point: Point, placed: list[Placed]) -> Point:
+    def _drop(self, point: Point, placed: Sequence[Placed]) -> Point:
         """The point lowered onto the highest surface under it (or the floor)."""
         x, y, z = point
         tops = [p.high[2] for p in placed
@@ -226,7 +226,7 @@ class _Points:
                 and p.high[2] <= z + TOLERANCE_CM]  # fmt: skip
         return (x, y, max(tops, default=0.0))
 
-    def add(self, unit: Placed, placed: list[Placed]) -> None:
+    def add(self, unit: Placed, placed: Sequence[Placed]) -> None:
         """Add the corners a newly placed unit creates and drop the points it now fills.
 
         The points already kept lie inside no unit placed before (each call keeps that true),

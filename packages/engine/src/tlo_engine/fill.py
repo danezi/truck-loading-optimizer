@@ -297,7 +297,7 @@ def _placement(placed: Placed, rank: int) -> dict[str, object]:
             "position": {"x_cm": x, "y_cm": y, "z_cm": z}}  # fmt: skip
 
 
-def _assemble(plan: LoadPlan, request: _Request, placed: list[Placed], changes: int,
+def _assemble(plan: LoadPlan, request: _Request, placed: Sequence[Placed], changes: int,
               extra: Sequence[Violation] = ()) -> LoadPlan:  # fmt: skip
     """A plan with these units in this loading order; the rest of the list stays unplaced."""
     units = request.load_list.expand(frozenset(request.dismantled))

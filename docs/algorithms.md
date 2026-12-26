@@ -171,9 +171,10 @@ byte-identical plans:
   rests on, and the reverse. Each placement adds its links; `Hold.restore` rebuilds them. The
   candidate's own links come from one scan of its neighbours. The possible carriers and the
   load paths are then walks in the graph.
-- **Reused refusals.** The checks read the article, the stop, the class and the load on board,
-  never the unit's id. When a unit is refused and nothing has been loaded since, the next
-  identical unit gets the same refusal without a new search. A long list that does not fit
+- **Reused refusals.** The answer of the checks depends on the article, the stop and the load
+  on board, not on the unit's id. When a unit is refused and nothing has been loaded since, the
+  next identical unit (same article, stop, class and preferred rotation) gets the same refusal
+  without a new search. A long list that does not fit
   spent most of its time there.
 
 `test_speed.py` compares both with brute-force references: the plans must be byte-identical.
