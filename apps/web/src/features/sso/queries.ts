@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ApiProblem, answered, ASK_AGAIN } from "../../api/problem";
 import type { components } from "../../api/schema";
-import { ASK_ON_OPENING, useLoaded } from "../../api/useLoaded";
+import { ASK_ON_OPENING, useLoaded, useRecord } from "../../api/useLoaded";
 import { useServices } from "../../app/context";
 import { RECORDS_SHOWN } from "../../components/page";
 
@@ -27,18 +27,15 @@ export type Customer = components["schemas"]["CustomerOut"];
 /** The kinds of provider; a company has at most one (ADR-0055). */
 export type ProviderKind = "oidc" | "saml";
 
-/**
- * One kind of provider: stored, not set up (`null`), or not offered by this server (`"off"`, the
- * API answered 503 because the operator has not configured it).
- */
-export type Setup<T> = T | null | "off";
-
-/** Both kinds of provider of the company. */
+/** Both kinds of provider of the company: stored, or not set up (`null`). */
 export interface SsoSetup {
   /** The OpenID Connect provider. */
-  oidc: Setup<OidcView>;
-  /** The SAML provider. */
-  saml: Setup<SamlView>;
+  oidc: OidcView | null;
+  /**
+   * The SAML provider; `"off"` when this server does not offer SAML (the operator has not set
+   * `TLO_SAML_BASE_URL`).
+   */
+  saml: SamlView | null | "off";
 }
 
 /** Key of everything about single sign-on in the query cache. */
@@ -55,42 +52,60 @@ export const ROLES: readonly Role[] = [
   "admin",
 ];
 
-// 404 means "not set up" and 503 "not offered here": both are answers, not failures.
-async function setup<T>(ask: () => Promise<{ data?: T; error?: unknown; response: Response }>) {
+/** The API's reason when the server does not offer SAML (`saml_routes.py`). */
+export const SAML_OFF_REASON = "SAML sign-in is not configured on this server";
+
+// 404 means "not set up": an answer, not a failure. Any other refusal, a passing 503 (busy, a
+// provider out of reach) included, is a failure the screen shows with a way to retry: it must not
+// look like "nothing set up" for a security setting.
+async function stored<T>(ask: () => Promise<{ data?: T; error?: unknown; response: Response }>) {
   try {
     return answered(await ask());
   } catch (error) {
     if (error instanceof ApiProblem && error.status === 404) {
       return null;
     }
-    if (error instanceof ApiProblem && error.status === 503) {
-      return "off" as const;
-    }
     throw error;
   }
 }
 
 /**
- * The company's provider of each kind. Always asked anew on opening: another administrator may
- * have changed it.
+ * Whether a request was refused because this server does not offer SAML.
  *
- * @returns Its state (see {@link useLoaded}).
+ * @param error - What the request threw.
+ * @returns Whether it is that refusal, and only that one.
+ */
+export function samlOff(error: unknown): boolean {
+  return error instanceof ApiProblem && error.status === 503 && error.reason === SAML_OFF_REASON;
+}
+
+/**
+ * The company's provider of each kind, for its editor (ADR-0038): asked anew on opening, since
+ * another administrator may have changed it, and kept once shown.
+ *
+ * @returns Its state (see {@link useRecord}).
  */
 export function useSsoSetup() {
   const { api } = useServices();
-  return useLoaded(
+  return useRecord(
     useQuery({
       queryKey: [...SSO_KEY, "setup"],
       queryFn: async ({ signal }): Promise<SsoSetup> => {
         const [oidc, saml] = await Promise.all([
-          setup(() => api.GET("/v1/auth/oidc/config", { signal })),
-          setup(() => api.GET("/v1/auth/saml/config", { signal })),
+          stored(() => api.GET("/v1/auth/oidc/config", { signal })),
+          stored(() => api.GET("/v1/auth/saml/config", { signal })).catch((error: unknown) => {
+            if (samlOff(error)) {
+              return "off" as const;
+            }
+            throw error;
+          }),
         ]);
         return { oidc, saml };
       },
       ...ASK_AGAIN,
       ...ASK_ON_OPENING,
     }),
+    "sso",
   );
 }
 

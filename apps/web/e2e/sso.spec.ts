@@ -65,13 +65,16 @@ test("[IN-10] an administrator sets up OpenID Connect with its rules", async ({ 
       },
       { value: "tlo-admins", role: "admin", site_id: null, customer_id: null },
     ],
-    enabled: true,
+    // A new provider starts off, until TLO's addresses are registered at it.
+    enabled: false,
   });
+  await expect(page.getByText("Sign-in off")).toBeVisible();
 
-  // Turned off and saved again: the secret is kept, never shown, never stored on the device.
+  // Turned on once registered, and saved again: the secret is kept, never shown, never stored on
+  // the device.
   await page.getByRole("switch", { name: "Allow sign-in with this provider" }).click();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Sign-in off")).toBeVisible();
+  await expect(page.getByText("Sign-in on")).toBeVisible();
   const puts = asked.filter(({ method }) => method === "PUT");
   expect(JSON.parse(puts.at(-1)?.body ?? "{}")).not.toHaveProperty("client_secret");
   const values = await page
@@ -99,14 +102,14 @@ test("[IN-10] an administrator replaces OpenID Connect with SAML", async ({ page
 
   await page.getByRole("radio", { name: "SAML 2.0" }).click();
   await page.getByLabel("Metadata address").fill("https://idp.example.com/saml/metadata");
-  await page.getByLabel("Attribute with the groups").fill("memberOf");
+  await page.getByLabel("Groups attribute").fill("memberOf");
   await page.getByRole("group", { name: "Rule 1" }).getByLabel("Value").fill("TLO Planners");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "SAML 2.0" })).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Entity ID of TLO (metadata address)" }),
   ).toHaveValue(SSO_ADDRESSES.entity);
-  await expect(page.getByRole("textbox", { name: "Answer address (ACS)" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "ACS URL (reply URL)" })).toHaveValue(
     SSO_ADDRESSES.acs,
   );
   await expect(page.getByRole("list", { name: "Signing certificates" })).toBeVisible();

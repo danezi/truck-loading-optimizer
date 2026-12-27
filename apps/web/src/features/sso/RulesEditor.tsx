@@ -2,9 +2,12 @@ import { Plus, Trash2 } from "lucide-react";
 import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { Loaded } from "../../api/useLoaded";
+import { FieldRow } from "../../components/form";
+import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
-import { FieldNotes, noteIds } from "../../components/ui/field-notes";
+import { FieldNotes } from "../../components/ui/field-notes";
 import { Input } from "../../components/ui/input";
 import { Select } from "../../components/ui/select";
 import { ROLES, type Customer } from "./queries";
@@ -16,12 +19,10 @@ export interface RulesEditorProps {
   rules: readonly RuleValues[];
   /** Called with the new rules. */
   onChange: (rules: RuleValues[]) => void;
-  /** What the provider sends, e.g. "groups": named in the hint of the value. */
-  source: string;
-  /** The company's sites; empty while they load. */
-  sites: readonly { id: string; name: string }[];
-  /** Its customers; empty while they load. */
-  customers: readonly Customer[];
+  /** The company's sites. */
+  sites: Loaded<readonly { id: string; name: string }[]>;
+  /** Its customers. */
+  customers: Loaded<readonly Customer[]>;
   /** Error of a path under `rules`, e.g. `rules.0.value`. */
   error: (path: string) => string | undefined;
 }
@@ -31,23 +32,17 @@ export interface RulesEditorProps {
  *
  * Each rule gives one role when the provider sends one value, on every site or one, for every
  * customer or one. A person gets the roles of all rules that match; with none, they cannot sign
- * in. The site and customer stay "every" unless chosen: that is the narrowest the API cannot
- * guess, so the screen says what "every" means.
+ * in. A rule that makes a whole group administrator of the company is flagged: its members can
+ * change sign-in itself (threat T34).
  *
  * @param props - The rules, the lists to choose from and the errors.
  * @returns The editor.
  */
-export function RulesEditor({
-  rules,
-  onChange,
-  source,
-  sites,
-  customers,
-  error,
-}: RulesEditorProps) {
+export function RulesEditor({ rules, onChange, sites, customers, error }: RulesEditorProps) {
   const { t } = useTranslation();
-  const legend = useId();
+  const notes = useId();
   const list = useRef<HTMLOListElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
   const listError = error("rules");
   const nextKey = Math.max(-1, ...rules.map(({ key }) => key)) + 1;
   const change = (key: number, patch: Partial<RuleValues>) => {
@@ -57,36 +52,45 @@ export function RulesEditor({
   const focusRow = (index: number) => {
     requestAnimationFrame(() => {
       const rows = list.current?.querySelectorAll<HTMLInputElement>("input[name=rule-value]");
-      const row = rows?.[Math.min(index, rows.length - 1)];
-      (row ?? list.current?.parentElement?.querySelector<HTMLElement>("[data-add-rule]"))?.focus();
+      (rows?.[Math.min(index, rows.length - 1)] ?? add.current)?.focus();
     });
   };
-  const visibleCustomers = customers.filter(
+  const failed = [sites, customers].find(({ data, error: failure }) => {
+    return data === undefined && failure !== null;
+  });
+  const shownCustomers = (customers.data ?? []).filter(
     (customer) => !customer.archived || rules.some((rule) => rule.customer === customer.id),
   );
   return (
-    <div
-      role="group"
-      aria-labelledby={legend}
-      aria-describedby={noteIds({ id: legend, error: listError })}
-      className="space-y-3"
-    >
-      <div className="space-y-1">
-        <p id={legend} className="text-sm font-medium">
-          {t("ssoSettings.rules.title")}
-        </p>
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {t("ssoSettings.rules.hint", { source: source.trim() || "…" })}
-        </p>
-      </div>
+    <div className="space-y-3">
+      {failed !== undefined && (
+        <Alert
+          tone="warning"
+          title={t("ssoSettings.rules.listsFailed")}
+          action={
+            <Button
+              type="button"
+              variant="secondary"
+              loading={sites.retrying || customers.retrying}
+              onClick={() => {
+                sites.retry();
+                customers.retry();
+              }}
+            >
+              {t("ssoSettings.tryAgain")}
+            </Button>
+          }
+        />
+      )}
       <ol ref={list} className="space-y-3">
         {rules.map((rule, index) => {
           const number = index + 1;
+          const wide = rule.role === "admin" && rule.site === "" && rule.customer === "";
           return (
             <li key={rule.key} className="rounded-lg border bg-surface p-3 sm:p-4">
-              <fieldset className="space-y-3">
+              <fieldset className="min-w-0 space-y-3">
                 <legend className="sr-only">{t("ssoSettings.rules.rule", { number })}</legend>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3">
+                <FieldRow>
                   <Field
                     label={t("ssoSettings.rules.value")}
                     error={error(`rules.${String(index)}.value`)}
@@ -127,54 +131,37 @@ export function RulesEditor({
                       </Select>
                     )}
                   </Field>
-                  <Field label={t("ssoSettings.rules.site")}>
-                    {(control) => (
-                      <Select
-                        {...control}
-                        value={rule.site}
-                        onChange={(event) => {
-                          change(rule.key, { site: event.target.value });
-                        }}
-                      >
-                        <option value="">{t("ssoSettings.rules.allSites")}</option>
-                        {sites.map((site) => (
-                          <option key={site.id} value={site.id}>
-                            {site.name}
-                          </option>
-                        ))}
-                        {rule.site !== "" && !sites.some(({ id }) => id === rule.site) && (
-                          <option value={rule.site}>{t("ssoSettings.rules.unknownSite")}</option>
-                        )}
-                      </Select>
-                    )}
-                  </Field>
-                  <Field label={t("ssoSettings.rules.customer")}>
-                    {(control) => (
-                      <Select
-                        {...control}
-                        value={rule.customer}
-                        onChange={(event) => {
-                          change(rule.key, { customer: event.target.value });
-                        }}
-                      >
-                        <option value="">{t("ssoSettings.rules.allCustomers")}</option>
-                        {visibleCustomers.map((customer) => (
-                          <option key={customer.id} value={customer.id}>
-                            {customer.reference === null
-                              ? customer.name
-                              : `${customer.name} (${customer.reference})`}
-                          </option>
-                        ))}
-                        {rule.customer !== "" &&
-                          !customers.some(({ id }) => id === rule.customer) && (
-                            <option value={rule.customer}>
-                              {t("ssoSettings.rules.unknownCustomer")}
-                            </option>
-                          )}
-                      </Select>
-                    )}
-                  </Field>
-                </div>
+                  <ListField
+                    label={t("ssoSettings.rules.site")}
+                    every={t("ssoSettings.rules.allSites")}
+                    unknown={t("ssoSettings.rules.unknownSite")}
+                    loaded={sites}
+                    options={(sites.data ?? []).map(({ id, name }) => ({ id, label: name }))}
+                    value={rule.site}
+                    onChange={(site) => {
+                      change(rule.key, { site });
+                    }}
+                  />
+                  <ListField
+                    label={t("ssoSettings.rules.customer")}
+                    every={t("ssoSettings.rules.allCustomers")}
+                    unknown={t("ssoSettings.rules.unknownCustomer")}
+                    loaded={customers}
+                    options={shownCustomers.map(({ id, name, reference }) => ({
+                      id,
+                      label: reference === null ? name : `${name} (${reference})`,
+                    }))}
+                    value={rule.customer}
+                    onChange={(customer) => {
+                      change(rule.key, { customer });
+                    }}
+                  />
+                </FieldRow>
+                {wide && (
+                  <Alert tone="warning" title={t("ssoSettings.rules.wideAdmin")}>
+                    <p>{t("ssoSettings.rules.wideAdminBody")}</p>
+                  </Alert>
+                )}
                 <div className="flex justify-end">
                   <Button
                     type="button"
@@ -194,11 +181,11 @@ export function RulesEditor({
           );
         })}
       </ol>
-      <FieldNotes id={legend} error={listError} />
+      <FieldNotes id={notes} error={listError} />
       <Button
+        ref={add}
         type="button"
         variant="secondary"
-        data-add-rule
         disabled={rules.length >= RULES_MAX}
         onClick={() => {
           onChange([...rules, newRule(nextKey)]);
@@ -209,5 +196,48 @@ export function RulesEditor({
         {t("ssoSettings.rules.add")}
       </Button>
     </div>
+  );
+}
+
+interface ListFieldProps {
+  label: string;
+  /** The choice that limits nothing, e.g. "Every site". */
+  every: string;
+  /** Said of a stored id the list does not hold, once the list is there. */
+  unknown: string;
+  loaded: Loaded<unknown>;
+  options: readonly { id: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+// A site or a customer: "every", or one from its list. While the list loads the choice waits.
+function ListField(props: ListFieldProps) {
+  const { label, every, unknown, loaded, options, value, onChange } = props;
+  const { t } = useTranslation();
+  const ready = loaded.data !== undefined;
+  return (
+    <Field label={label} {...(ready ? {} : { hint: t("form.loading") })}>
+      {(control) => (
+        <Select
+          {...control}
+          value={value}
+          disabled={!ready}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        >
+          <option value="">{every}</option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+          {value !== "" && !options.some(({ id }) => id === value) && (
+            <option value={value}>{ready ? unknown : t("form.loading")}</option>
+          )}
+        </Select>
+      )}
+    </Field>
   );
 }

@@ -33,7 +33,8 @@ other kind while one exists is refused with `409`.
 In TLO, an administrator of all sites opens **Settings** → **Set up single sign-on**, chooses
 **OpenID Connect**, fills in the fields below, adds the rules and saves. The screen then shows
 the redirect URI to register at your provider (with a copy button) and whether a client secret
-is stored; the secret itself is never shown again. The user guide walks through it.
+is stored; the secret itself is never shown again. A provider set up on the screen is saved
+switched off: turn it on once the redirect URI is registered. The user guide walks through it.
 
 The same settings can be set with the API and the session token of such an administrator, for
 example from a deployment script:

@@ -378,6 +378,27 @@ export const SingleSignOnRemove: Story = {
   args: { path: SSO, fetch: sso({ provider: "oidc" }) },
   play: press("Remove provider"),
 };
+export const SingleSignOnNoAddress: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc", noAddress: true }) },
+};
+export const SingleSignOnCertificateSoon: Story = {
+  args: { path: SSO, fetch: sso({ provider: "saml", certificateEnds: 10 }) },
+};
+export const SingleSignOnListsFailed: Story = {
+  args: { path: SSO, fetch: sso({ provider: "saml", customersFail: true }) },
+};
+export const SingleSignOnRefused: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc", noSecretKey: true }) },
+  play: press("Save"),
+};
+export const SingleSignOnTurningOff: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc" }) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Allow sign-in with this provider" }),
+    );
+  },
+};
 export const SingleSignOnAdminsOnly: Story = {
   args: { path: SSO, fetch: sso(), account: PLANNER },
 };

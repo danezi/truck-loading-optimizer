@@ -11,7 +11,7 @@ import type { components } from "../api/schema";
 type Schemas = components["schemas"];
 
 // A request as the stub sees it: the path without the base address, the body as text.
-interface Request {
+interface Asked {
   method: string;
   path: string;
   body: string;
@@ -53,6 +53,14 @@ export interface SsoState {
   customers: Schemas["CustomerOut"][];
   /** Every client secret the screen sent, to show it never comes back. */
   secrets: string[];
+  /** The server has no `TLO_OIDC_SECRET_KEY`: a stored secret cannot be kept, as in the API. */
+  noSecretKey: boolean;
+  /** A save keeps the change time when nothing changed, as the database trigger does. */
+  sameTime: boolean;
+  /** The server has no public address: no redirect URI. */
+  noAddress: boolean;
+  /** The customers cannot be read: the list answers 500. */
+  customersFail: boolean;
 }
 
 const UPDATED = "2026-12-20T09:00:00Z";
@@ -105,6 +113,11 @@ function samlProvider(): Schemas["SamlProviderView"] {
  * @param options.provider - The provider set up: none by default.
  * @param options.samlOff - The server has no SAML set up.
  * @param options.refreshError - The SAML metadata could not be read again.
+ * @param options.noSecretKey - A stored client secret cannot be kept.
+ * @param options.sameTime - Saves keep the change time.
+ * @param options.noAddress - The server gives no redirect URI.
+ * @param options.customersFail - The customers cannot be read.
+ * @param options.certificateEnds - Days until the SAML signing certificate ends.
  * @returns The state.
  */
 export function ssoState(
@@ -112,14 +125,27 @@ export function ssoState(
     provider?: "oidc" | "saml" | undefined;
     samlOff?: boolean | undefined;
     refreshError?: boolean | undefined;
+    noSecretKey?: boolean | undefined;
+    sameTime?: boolean | undefined;
+    noAddress?: boolean | undefined;
+    customersFail?: boolean | undefined;
+    certificateEnds?: number | undefined;
   } = {},
 ): SsoState {
   const saml = options.provider === "saml" ? samlProvider() : null;
   if (saml !== null && options.refreshError === true) {
     saml.refresh_error = "the metadata address answered 404";
   }
+  if (saml !== null && options.certificateEnds !== undefined) {
+    const ends = new Date(Date.now() + options.certificateEnds * 86_400_000).toISOString();
+    saml.certificates = [{ ...CERTIFICATE, not_after: ends }];
+  }
+  const oidc = options.provider === "oidc" ? oidcProvider() : null;
+  if (oidc !== null && options.noAddress === true) {
+    oidc.redirect_uri = null;
+  }
   return {
-    oidc: options.provider === "oidc" ? oidcProvider() : null,
+    oidc,
     saml,
     samlOff: options.samlOff === true,
     customers: [
@@ -127,8 +153,15 @@ export function ssoState(
       { id: SSO_IDS.pharma, name: "Pharma wholesale", reference: "C-200", archived: false },
     ],
     secrets: [],
+    noSecretKey: options.noSecretKey === true,
+    sameTime: options.sameTime === true,
+    noAddress: options.noAddress === true,
+    customersFail: options.customersFail === true,
   };
 }
+
+const changed = (state: SsoState, before: string | null | undefined): string =>
+  state.sameTime && typeof before === "string" ? before : new Date().toISOString();
 
 const ok = (body: unknown, status = 200): Answer => ({ status, body });
 const refused = (status: number, code: string, message: string, path?: string): Answer => ({
@@ -161,6 +194,14 @@ function putOidc(state: SsoState, text: string): Answer {
     );
   }
   const keep = !("client_secret" in body);
+  if (keep && state.noSecretKey && state.oidc?.has_client_secret === true) {
+    return refused(
+      422,
+      "validation_error",
+      "the stored client secret cannot be kept: the server has no TLO_OIDC_SECRET_KEY",
+      "client_secret",
+    );
+  }
   if (typeof body.client_secret === "string") {
     state.secrets.push(body.client_secret);
   }
@@ -172,8 +213,8 @@ function putOidc(state: SsoState, text: string): Answer {
     role_claim: body.role_claim ?? "groups",
     rules: body.rules.map((rule) => ({ ...rule })),
     enabled: body.enabled ?? true,
-    redirect_uri: SSO_ADDRESSES.redirect,
-    updated_at: new Date().toISOString(),
+    redirect_uri: state.noAddress ? null : SSO_ADDRESSES.redirect,
+    updated_at: changed(state, state.oidc?.updated_at),
   };
   return ok(state.oidc);
 }
@@ -197,7 +238,7 @@ function putSaml(state: SsoState, text: string): Answer {
     role_attribute: body.role_attribute,
     rules: body.rules.map((rule) => ({ ...rule })),
     enabled: body.enabled ?? true,
-    updated_at: new Date().toISOString(),
+    updated_at: changed(state, before.updated_at),
   };
   return ok(state.saml);
 }
@@ -209,10 +250,12 @@ function putSaml(state: SsoState, text: string): Answer {
  * @param request - Method, path and body of the request.
  * @returns The answer.
  */
-export function ssoAnswer(state: SsoState, request: Request): Answer | undefined {
+export function ssoAnswer(state: SsoState, request: Asked): Answer | undefined {
   const { method, path, body } = request;
   if (method === "GET" && path === "/v1/customers") {
-    return ok(state.customers);
+    return state.customersFail
+      ? refused(500, "internal_error", "the server could not answer")
+      : ok(state.customers);
   }
   if (path === "/v1/auth/oidc/config") {
     switch (method) {

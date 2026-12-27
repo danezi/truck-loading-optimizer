@@ -296,20 +296,23 @@ of all sites sets this up in **Settings**, under **Set up single sign-on**. Your
 the provider's details; the [single sign-on guide](../integration/sso.md) tells them what TLO
 needs.
 
-1. Choose the **Kind of provider**: **OpenID Connect** or **SAML 2.0**.
+1. Choose the **Provider type**: **OpenID Connect** or **SAML 2.0**.
 2. OpenID Connect: enter the **Issuer**, the **Client ID** and, if the provider gave one, the
    **New client secret**. TLO stores the secret encrypted and never shows it again, not even
    to you. SAML 2.0: give the **Metadata address** or paste the **Metadata document**, and the
-   **Attribute with the groups**.
-3. Under **Rules**, each rule gives a **Role** to the people whose group is the **Value**. Limit a
-   rule to a **Site** or a **Customer** to give less. Select **Add rule** for more groups. People
+   **Groups attribute**.
+3. Under **Role rules**, each rule gives a **Role** to the people whose group is the **Value**. Limit a
+   rule to a **Site** or a **Customer** to grant fewer rights. A rule that makes a whole group
+   administrator of every site and customer is flagged: keep that group small. Select **Add rule** for more groups. People
    that no rule matches cannot sign in.
 4. Select **Save**. TLO checks the provider at once, then shows the addresses to **Register at
-   your provider**: copy them into the provider's settings.
+   your provider**: copy them into the provider's settings. A new provider is saved switched off.
+5. Once the addresses are registered, turn **Allow sign-in with this provider** on and select
+   **Save** again.
 
-Turn **Allow sign-in with this provider** off to stop company sign-in for a while without losing
-the settings; **Remove provider** deletes them. People with a TLO user name and password can
-always still sign in.
+Turn it off again to stop company sign-in for a while without losing the settings; **Remove
+provider** deletes them. Both lock out people who sign in only through the provider, possibly
+you: keep a TLO user name and password for at least one administrator.
 
 ## Protect personal data
 

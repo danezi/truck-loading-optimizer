@@ -95,7 +95,8 @@ export function initialValues(
   const rules = oidc?.rules ?? saml?.rules ?? [];
   return {
     kind,
-    enabled: oidc?.enabled ?? saml?.enabled ?? true,
+    // A new provider starts off: it is turned on once TLO's addresses are registered at it.
+    enabled: oidc?.enabled ?? saml?.enabled ?? false,
     rules: rules.length > 0 ? ruleValues(rules) : [newRule(0)],
     issuer: oidc?.issuer ?? "",
     clientId: oidc?.client_id ?? "",
@@ -104,7 +105,7 @@ export function initialValues(
     scopes: oidc?.scopes.join(" ") ?? "",
     roleClaim: oidc?.role_claim ?? "groups",
     metadataMode: saml === null ? "url" : "keep",
-    metadataUrl: "",
+    metadataUrl: saml?.metadata_url ?? "",
     metadataXml: "",
     roleAttribute: saml?.role_attribute ?? "",
   };
@@ -157,7 +158,12 @@ export function ssoSchema(values: SsoValues): z.ZodType<SsoRequest> {
         clientId: text(255).regex(PRINTABLE, "printable"),
         secret:
           values.secretMode === "new"
-            ? z.string().min(1, "required").max(1024, "tooLong")
+            ? z
+                .string()
+                .min(1, "required")
+                .max(1024, "tooLong")
+                // A pasted secret with a stray space would only fail at the next sign-in.
+                .refine((typed) => typed.trim() === typed, "spaces")
             : z.string(),
         scopes: z
           .string()
@@ -222,16 +228,39 @@ const FIELDS: Readonly<Record<string, keyof SsoValues>> = {
   rules: "rules",
 };
 
+// Whether a field is on the screen: a refusal about a hidden one is shown beside the form, e.g.
+// "the stored client secret cannot be kept" while the secret is kept (CLAUDE.md 2.4).
+function shown(field: keyof SsoValues, values: SsoValues): boolean {
+  switch (field) {
+    case "secret":
+      return values.kind === "oidc" && values.secretMode === "new";
+    case "metadataUrl":
+      return values.kind === "saml" && values.metadataMode === "url";
+    case "metadataXml":
+      return values.kind === "saml" && values.metadataMode === "xml";
+    case "issuer":
+    case "clientId":
+    case "scopes":
+    case "roleClaim":
+      return values.kind === "oidc";
+    case "roleAttribute":
+      return values.kind === "saml";
+    default:
+      return true;
+  }
+}
+
 /**
  * The field of the form that a refusal of the server is about.
  *
  * @param path - The path in the server's answer, e.g. `issuer` or `rules.0.value`.
+ * @param values - The values sent: a field that is not on the screen shows nothing.
  * @returns The field's path in the form, or `null` when no field shows it.
  */
-export function fieldOf(path: string): string | null {
+export function fieldOf(path: string, values: SsoValues): string | null {
   const [first, ...rest] = path.split(".");
   const field = first === undefined ? undefined : FIELDS[first];
-  if (field === undefined) {
+  if (field === undefined || !shown(field, values)) {
     return null;
   }
   // A rule's value or role has its own field; site and customer are offered from lists.
