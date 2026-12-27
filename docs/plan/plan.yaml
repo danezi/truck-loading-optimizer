@@ -1657,9 +1657,9 @@ steps:
       - All its steps are done
     requirement_ids: [IN-10, SE-02]
     depends_on: [P2.23, P2.24, P2.25, P2.72]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-27
+    pr: 86
 
   # --- P2.06 Multi-vehicle planning ---
 
