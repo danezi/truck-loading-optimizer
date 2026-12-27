@@ -77,34 +77,37 @@ returns is an ordinary `build_plan` result (no new safety logic), it keeps stops
 together by construction, it is deterministic and it fits one step. A joint search (C) can
 replace the assignment later without changing the result types.
 
-### Interface (module `tlo_engine.fleet`, exported from `tlo_engine`)
+### Interface (module `tlo_engine.fleet`; `split_load`, `FleetVehicle` and `FleetSplit` also exported from `tlo_engine`)
 
-- `FleetVehicle` (frozen dataclass): `id: str`, `vehicle: Vehicle`, `tractor: Tractor | None =
-  None`, `cost: float | None = None` (cost of using one vehicle once, in the client's currency,
-  finite and at least 0), `count: int = 1` (vehicles of this kind available, at least 1).
+- `FleetVehicle` (frozen dataclass): `id: str` (1 to 64 letters, digits, `.`, `_` or `-`; no
+  `#`), `vehicle: Vehicle`, `tractor: Tractor | None = None`, `cost: float | None = None` (cost of
+  using one vehicle once, in the client's currency, finite and at least 0), `count: int = 1`
+  (vehicles of this kind available, at least 1).
 - `FleetObjective` (StrEnum): `vehicle_count`, `cost`.
 - `KeepTogether` (StrEnum): `stop_and_group` (default), `stop`, `line`.
-- `split_load(load_list, fleet, rules, compatibility, adr, *, seed, parameters=EngineParameters(),
-  objective=None, keep_together=KeepTogether.STOP_AND_GROUP, clock=None) -> FleetSplit`.
-- `FleetSplit` (frozen dataclass): `objective: FleetObjective`, `keep_together: KeepTogether`,
-  `loads: tuple[VehicleLoad, ...]` (in the order vehicles were opened), `total_cost: float | None`,
-  `unassigned: tuple[Unassigned, ...]` (in list order), `splits: tuple[BlockSplit, ...]`, and the
-  properties `vehicle_count` and `complete` (no mandatory unit unassigned).
+- `split_load(load_list, fleet, rules, compatibility, adr, *, seed, parameters=None,
+  objective=None, keep_together=KeepTogether.STOP_AND_GROUP, clock=None) -> FleetSplit`
+  (`parameters=None` means the engine defaults).
+- `FleetSplit` (frozen dataclass): `objective`, `keep_together`, `loads: tuple[VehicleLoad, ...]`
+  (in the order vehicles were opened), `total_cost: float | None`, `unassigned:
+  tuple[Unassigned, ...]` (in list order), `splits: tuple[BlockSplit, ...]`,
+  `mandatory_unassigned: int`, `budget_reached: bool`, and the properties `vehicle_count` and
+  `complete` (no mandatory unit unassigned). Every field is plain data, ready to serialise.
 - `VehicleLoad`: `vehicle_id: str` (instance identifier `"<fleet id>#<k>"`, k from 1),
   `fleet_id: str`, `plan: LoadPlan`, `source_unit_ids: tuple[str, ...]` (aligned with
   `plan.load_list.expand()`: the identifier of each plan unit in the original list), `cost: float
   | None`, `fill_rate: float`.
 - `Unassigned`: `unit_id: str` (original identifier), `reason: UnassignedReason`
   (`fleet_exhausted`, `refused_by_every_vehicle`, `left_out_of_its_block_vehicle`,
-  `optional_only`),
-  `engine_reason: UnplacedReason | None` (the reason of the last plan that refused it),
-  `detail: str | None`.
+  `optional_only`, `budget_reached`), `engine_reason: UnplacedReason | None` (the reason of the
+  last plan that refused it), `detail: str | None`.
 - `BlockSplit`: `stop_id: str | None`, `group: str | None`, `line_id: str | None` (the block key),
   `vehicle_ids: tuple[str, ...]`.
 
-Errors (`ValueError`): an empty fleet, duplicate fleet identifiers, `objective=cost` with a fleet
-entry without a cost, some but not all entries with a cost, more than `MAX_FLEET_VEHICLES` (100)
-vehicle instances in total, a time budget without a clock (as `build_plan`).
+Errors (`ValueError`): an empty fleet, duplicate or invalid fleet identifiers, `objective=cost`
+with a fleet entry without a cost, some but not all entries with a cost, more than
+`MAX_FLEET_VEHICLES` (100) vehicle instances in total, a time budget without a clock (as
+`build_plan`).
 
 ### Rules
 
@@ -115,13 +118,14 @@ vehicle instances in total, a time budget without a clock (as `build_plan`).
    cargo volume ascending, then cost ascending, then fleet id, then k.
 3. **Blocks.** Units are grouped by key: `stop_and_group` uses `(stop_id, group)` when either is
    set, else the line; `stop` uses `stop_id` when set, else the line; `line` uses the line. Blocks
-   are ordered by total bounding-box volume descending, then upper mass descending, then the index
-   of their first unit in the list (first-fit decreasing). A block is "whole" in a vehicle when all
-   its non-optional units are placed there.
-4. **Optional units never open a vehicle.** A vehicle is opened only for a block with at least one
-   mandatory or desired unit. Optional units travel only with their block; those the block's
-   vehicle left out are reported `left_out_of_its_block_vehicle` with the engine reason.
-5. **Pass 1, whole blocks.** For each vehicle instance in order, while blocks remain:
+   are ordered by their highest priority (mandatory, desired, optional; SA-06), then total
+   bounding-box volume descending, then upper mass descending, then the index of their first
+   unit in the list (first-fit decreasing).
+4. **Priorities (SA-06).** Mandatory and desired units are assigned first (rules 5 to 8); only a
+   block holding a unit of the highest priority still to place may open a vehicle, so a desired
+   block never takes a vehicle a mandatory block needs. Optional units never open a vehicle: they
+   are added last (rule 9).
+5. **Pass 1, whole blocks.** For each vehicle instance in order, while units remain:
    (a) plan all remaining units; (b) keep the blocks that are whole in that plan; (c) rebuild the
    kept units alone and repeat (b) and (c) until the plan places every unit it holds (a fixpoint:
    the set only shrinks, so it ends); (d) when nothing is kept, try each remaining block alone, in
@@ -130,38 +134,46 @@ vehicle instances in total, a time budget without a clock (as `build_plan`).
    remaining capacity, and keep it when the rebuilt plan still places everything. A vehicle that
    keeps nothing stays unused; later instances of the same fleet entry are skipped while the
    remaining units are unchanged (the same input gives the same refusal).
-6. **Pass 2, split as a last resort.** When blocks remain after pass 1 and unused instances are
+6. **Pass 2, split as a last resort.** When units remain after pass 1 and unused instances are
    left, the same loop runs on them with splitting allowed: in an empty vehicle, the first block in
-   block order with any unit placed alone is cut to the units placed (rebuilt to the fixpoint) and
-   recorded in `splits`, with every vehicle that carries part of it. Pass 2 never adds units to a
-   vehicle used in pass 1.
-6a. **Pass 3, the room left.** Only when mandatory or desired units are still left after pass 2
-   (every vehicle used, or none of the unused ones takes anything), each used vehicle in opening
-   order takes the parts of the remaining blocks that its rebuilt plan loads while still loading
-   everything it held. Without a pre-check: a part may fit where the whole block does not. A
-   block cut this way is in `splits`. Loading more of the list is worth more than keeping a block
+   block order with any unit placed alone is cut to the units placed (rebuilt to the fixpoint).
+   Pass 2 never adds units to a vehicle used in pass 1.
+7. **Pass 3, the room left.** Only when mandatory or desired units are still left after pass 2,
+   each used vehicle in opening order takes the parts of the remaining blocks that its rebuilt
+   plan loads while still loading everything it held. Without a pre-check: a part may fit where
+   the whole block does not. Loading more of the list is worth more than keeping a block
    together: the keep-together rule is a preference (LI-04), the number of units loaded is not.
-7. **Downsizing.** For each used vehicle in opening order, try the unused instances of other
+8. **Downsizing.** For each used vehicle in opening order, try the unused instances of other
    entries that are cheaper (`cost`) or smaller (`vehicle_count`: volume, payload, id), cheapest or
    smallest first, after the pre-check; take the first whose plan places all the units the vehicle
    carries. The vehicle count never grows.
-8. **Unassigned units.** After all passes: `fleet_exhausted` when every instance is used,
-   `refused_by_every_vehicle` otherwise, and `optional_only` for an optional unit while vehicles
-   are left (optional units never open a vehicle, SA-06); the engine reason comes from the last
-   plan that left the unit out. Optional units of a block are reported
-   `left_out_of_its_block_vehicle` only once no mandatory or desired unit of the block is left
-   to place.
-9. **Per-vehicle lists and identifiers.** A vehicle's list is the original list with the same name,
-   all its stops and the same lines with reduced quantities (lines with none dropped), so unit
-   identifiers are renumbered from `line/1`. `source_unit_ids` maps them back: the k-th unit of a
-   line in the vehicle list is the k-th, in list order, of that line's original units assigned to
-   the vehicle. Dismantling (LI-05) is out of scope: units are expanded assembled, as `build_plan`
-   does.
-10. **Plans.** Every call uses `build_plan` with the same `seed`, `parameters` and `clock`, and the
-    name `"<list name> - <vehicle id>"`. Every `VehicleLoad.plan` has no unplaced unit, so it never
-    carries `mandatory_not_loaded`. The engine does not validate: the caller re-checks every plan
-    with the validator and never shows a split with a refused plan (ADR-0004, ADR-0030).
-11. **Determinism.** No sets or dictionaries are iterated for ordering; every sort ends on an
+9. **Optional units.** Last, each used vehicle in opening order takes the optional units of the
+   blocks it carries that still fit (its plan keeps loading everything it held), then any other
+   optional units. A vehicle never drops a unit for an optional one.
+10. **Cut blocks.** `splits` lists every block carried by more than one vehicle, with the
+    vehicles. A block loaded only in part by one vehicle has its other units in `unassigned`.
+11. **Unassigned units.** `fleet_exhausted` when every instance is used,
+    `refused_by_every_vehicle` otherwise; for an optional unit, `left_out_of_its_block_vehicle`
+    when its block is carried and `optional_only` when its block holds optional units only;
+    `budget_reached` for every unit left when the split stopped at the plan budget. The engine
+    reason comes from the last plan that left the unit out (a reason is cleared when a later plan
+    places the unit).
+12. **Per-vehicle lists and identifiers.** A vehicle's list is the original list with the same
+    name, all its stops and the same lines with reduced quantities (lines with none dropped), so
+    unit identifiers are renumbered from `line/1`. `source_unit_ids` maps them back: the k-th unit
+    of a line in the vehicle list is the k-th, in list order, of that line's original units
+    assigned to the vehicle. Dismantling (LI-05) is out of scope: units are expanded assembled, as
+    `build_plan` does.
+13. **Plans.** Every call uses `build_plan` with the same `seed`, `parameters` and `clock`, and the
+    name `"<list name> - <vehicle id>"` (the list name shortened to fit 120 characters). Every
+    `VehicleLoad.plan` has no unplaced unit, so it never carries `mandatory_not_loaded`. The
+    engine does not validate: the caller re-checks every plan with the validator, re-checks the
+    partition and identity of the units, and shows a split as complete only when `complete`
+    holds and every plan passes (ADR-0004, ADR-0030).
+14. **Budget.** A split builds at most `MAX_PLANS` (2000) single-vehicle plans; when the budget is
+    reached it stops, keeps the vehicles completed so far and sets `budget_reached`. With a time
+    budget in the engine parameters, each plan gets that budget.
+15. **Determinism.** No sets or dictionaries are iterated for ordering; every sort ends on an
     identifier; costs and fill rates are summed with `math.fsum`. Without a time budget, the same
     input and seed give byte-identical plans (`model_dump_json`).
 
@@ -174,29 +186,31 @@ vehicle instances in total, a time budget without a clock (as `build_plan`).
 - Good, because ADR separation, temperature and axle limits split goods naturally: units a plan
   refuses go to the next vehicle.
 - Bad, because the greedy split can use more vehicles than an optimal one (the order of vehicles
-  and blocks decides), and pass 2 does not fill the room left in pass 1 vehicles. Mitigated by the
-  top-up and downsizing steps; a joint search can replace it later.
-- Bad, because a split costs many `build_plan` calls (about vehicles times (3 + blocks) in the
-  worst case); the API runs it as a background job (ADR-0030) and P2.27 must not promise the
-  single-plan response time (OP-01).
+  and blocks decides; the `fleet-mixed-adr` golden case uses five vans). Mitigated by the top-up,
+  pass 3 and downsizing; a joint search can replace it later.
+- Bad, because a split costs many `build_plan` calls (bounded by `MAX_PLANS`); the API runs it as
+  a background job (ADR-0030) and P2.27 must not promise the single-plan response time (OP-01).
 - Neutral: a stop split over two vehicles is delivered by both; delivery order is checked inside
   each vehicle only, as before.
 
 ### Confirmation
 
-- Property tests (hypothesis, `@pytest.mark.req("CA-03")`): the loads and the unassigned units
-  partition the expanded units (each original unit exactly once); every load's plan has no
-  unplaced unit; no block appears in two vehicles unless it is in `splits`; no vehicle carries
-  only optional units; instances used per entry never exceed its count; the same input and seed
-  give byte-identical results (JSON of every plan and of the result).
-- Unit tests: objective inference and the refused partial cost list; vehicle order for both
-  objectives; the downsizing pass; ADR-incompatible goods ending in two vehicles; a block larger
-  than any vehicle split and flagged; `fleet_exhausted` and `refused_by_every_vehicle`.
+- Property test (hypothesis, `@pytest.mark.req("CA-03")`): the loads and the unassigned units
+  partition the expanded units, each vehicle unit maps to an original unit of the same line,
+  article, stop and priority; every load's plan has no unplaced unit and no validator error; no
+  vehicle carries only optional units; instances used per entry never exceed its count; the
+  stops in `splits` are exactly the stops carried by more than one vehicle.
+- Unit tests: objective inference and the refused partial cost list; identifier checks; vehicle
+  order for both objectives; downsizing; mandatory before desired; optional units never keeping
+  mandatory units out; ADR-incompatible goods ending in two vehicles; a block larger than any
+  vehicle cut and flagged; pass 3; the three keep-together modes; every unassigned reason; the
+  plan budget; byte-identical results for the same input and seed, whatever the fleet order.
 - Golden scenarios in `tests/scenarios/fleet/` with their own `expected.json`, replayed by
   `tools/scenarios/golden.py`: every vehicle plan has no validator error; the harness checks on
-  its own (not with engine code) that every unit is in exactly one vehicle or unassigned and that
-  no vehicle is used twice; a new violation code, more vehicles, a higher total cost, fewer placed
-  units, more mandatory unassigned units or more blocks cut fail the build.
+  its own (not with engine code) the partition and identity of the units, that no vehicle is
+  used twice and that the budget was not reached; a new violation code, more vehicles, a higher
+  total cost, fewer placed units, more mandatory unassigned units or more blocks cut fail the
+  build.
 
 ## More Information
 

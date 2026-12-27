@@ -269,8 +269,8 @@ fleet, using as few of them as it can, or the cheapest set when every fleet entr
 hard constraint is checked exactly as for one vehicle, and the validator re-checks each plan.
 
 - **Blocks.** The units of one stop and group (LI-04; or one stop, or one line) form a block
-  that should travel in one vehicle. Blocks are taken largest first (volume, then upper mass,
-  then list position).
+  that should travel in one vehicle. Blocks are taken by priority (mandatory first), then
+  largest first (volume, then upper mass, then list position).
 - **Vehicles.** Each fleet entry gives `count` vehicles `<id>#1 ...`. For the vehicle count
   they are opened largest first; for the cost, lowest cost per cargo volume first. Every
   ordering ends on an identifier, so a different fleet order gives the same answer (OP-05).
@@ -283,15 +283,21 @@ hard constraint is checked exactly as for one vehicle, and the validator re-chec
   vehicles take parts of the remaining blocks in the room they have left.
 - **Downsizing.** Each load moves to a smaller (or cheaper) unused vehicle whose plan still
   loads all of it.
-- **Priorities (SA-06).** Optional units never open a vehicle; they travel in the room their
-  block's vehicle left (`build_plan` loads mandatory units first).
+- **Priorities (SA-06).** Only a block of the highest priority still to place may open a
+  vehicle, so desired units never take the vehicle mandatory units need. Optional units never
+  open a vehicle: they are added last, in the room the used vehicles left, their own block's
+  vehicle first, and never at the cost of a unit already loaded.
+- **Budget.** A split builds at most 2000 single-vehicle plans; when it stops early it says so
+  (`budget_reached`) and keeps only complete vehicles.
 
 Each vehicle's plan has its own load list, numbered from `line/1`; `source_unit_ids` gives the
 original identifier of each unit. Every unit is in exactly one vehicle or reported unassigned:
-`fleet_exhausted`, `refused_by_every_vehicle`, `left_out_of_its_block_vehicle` or
-`optional_only`, with the reason of the last plan that refused it (OP-06). Every block carried
-by more than one vehicle is listed in `splits`, so a customer delivered by two vehicles is
-visible. The greedy split can use more vehicles than an optimal one; a joint search can replace
+`fleet_exhausted`, `refused_by_every_vehicle`, `left_out_of_its_block_vehicle`,
+`optional_only` or `budget_reached`, with the reason of the last plan that refused it (OP-06).
+Every block carried by more than one vehicle is listed in `splits`, so a customer delivered by
+two vehicles is visible. Each vehicle plan is valid on its own even when mandatory units are
+unassigned: a split is complete only when `complete` holds and every plan passes the
+validator. The greedy split can use more vehicles than an optimal one; a joint search can replace
 it later behind the same result.
 
 ### Recalculation after a change (P1.30, ADR-0030)

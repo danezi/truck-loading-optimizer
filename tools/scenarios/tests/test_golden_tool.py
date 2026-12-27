@@ -155,7 +155,7 @@ def test_a_fleet_improvement_is_reported_but_not_a_regression() -> None:
 
 
 @pytest.mark.req("CA-03")
-def test_the_partition_check_finds_a_lost_or_doubled_unit() -> None:
+def test_the_partition_check_finds_a_lost_doubled_or_mixed_up_unit() -> None:
     scenario = golden.load_fleet_scenario(golden.FLEET_DIR / "fleet-distribution.json")
     split = golden.run_fleet(scenario)
     assert golden.partition_errors(scenario.load_list, split) == []
@@ -166,7 +166,12 @@ def test_the_partition_check_finds_a_lost_or_doubled_unit() -> None:
     shifted = dataclasses.replace(first, source_unit_ids=first.source_unit_ids[1:])
     lost = dataclasses.replace(split, loads=(shifted, *split.loads[1:]))
     found = golden.partition_errors(scenario.load_list, lost)
-    assert found == ["unit_partition", "vehicle_plan_incomplete"]
+    assert found == ["unit_identity", "unit_partition", "vehicle_plan_incomplete"]
+    swapped = dataclasses.replace(first, source_unit_ids=tuple(reversed(first.source_unit_ids)))
+    mixed = dataclasses.replace(split, loads=(swapped, *split.loads[1:]))
+    assert golden.partition_errors(scenario.load_list, mixed) == ["unit_identity"]
+    stopped = dataclasses.replace(split, budget_reached=True)
+    assert golden.partition_errors(scenario.load_list, stopped) == ["budget_reached"]
 
 
 def test_fleet_scenarios_are_replayed_from_the_fleet_folder(

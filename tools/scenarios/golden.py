@@ -257,22 +257,38 @@ def run_fleet(scenario: FleetScenario) -> FleetSplit:
 
 
 def partition_errors(load_list: LoadList, split: FleetSplit) -> list[str]:
-    """Units not in exactly one vehicle or the unassigned list (checked here, not by the engine).
+    """Bookkeeping errors of a split, checked here and not by the engine (ADR-0057).
 
-    A vehicle plan must load every unit of its own list, and its map back to the original
-    identifiers must have one entry per unit; vehicle identifiers must be unique.
+    ``unit_partition``: a unit is not in exactly one vehicle or the unassigned list;
+    ``unit_identity``: a vehicle unit maps to an original unit of another line, article, stop
+    or priority (the loader would be shown the wrong item); ``vehicle_plan_incomplete``: a
+    vehicle plan leaves a unit out, or its map has not one entry per unit;
+    ``vehicle_used_twice``: two loads name the same vehicle; ``budget_reached``: the split
+    stopped before trying everything.
     """
     found: list[str] = []
-    every = Counter(u.id for u in load_list.expand())
+    original = {u.id: u for u in load_list.expand()}
     seen = Counter(u for load in split.loads for u in load.source_unit_ids)
     seen.update(u.unit_id for u in split.unassigned)
-    if seen != every:
+    if seen != Counter(list(original)):
         found.append("unit_partition")
     for load in split.loads:
-        if load.plan.unplaced or len(load.source_unit_ids) != len(load.plan.load_list.expand()):
+        own = load.plan.load_list.expand()
+        if load.plan.unplaced or len(load.source_unit_ids) != len(own):
             found.append("vehicle_plan_incomplete")
+        for unit, source in zip(own, load.source_unit_ids, strict=False):
+            first = original.get(source)
+            if first is None or (unit.line_id, unit.article, unit.stop_id, unit.priority) != (
+                first.line_id,
+                first.article,
+                first.stop_id,
+                first.priority,
+            ):
+                found.append("unit_identity")
     if len({load.vehicle_id for load in split.loads}) != len(split.loads):
         found.append("vehicle_used_twice")
+    if split.budget_reached:
+        found.append("budget_reached")
     return sorted(set(found))
 
 

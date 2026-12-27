@@ -60,8 +60,8 @@ accepted in `tests/scenarios/expected.json`. The build fails when:
 Fleet cases (P2.26, CA-03) live in `tests/scenarios/fleet/<name>.json` with their own
 `expected.json`: a `fleet` array (identifier, vehicle, optional tractor, cost and count) replaces
 the vehicle, and the load is split with `split_load`. The build fails when a vehicle plan has a
-validator error, a unit is lost or carried twice (checked by the harness, independently of the
-engine), a new violation appears, or more vehicles, a higher cost, fewer loaded units, more
+validator error, a unit is lost, carried twice or mapped to another item (checked by the
+harness, independently of the engine), the plan budget is reached, a new violation appears, or more vehicles, a higher cost, fewer loaded units, more
 mandatory units unassigned or more cut blocks result.
 
 | Fleet scenario | What it exercises |

@@ -3,9 +3,11 @@
 The split reuses the single-vehicle engine: vehicles are opened one after the other, each is
 planned with :func:`~tlo_engine.construct.build_plan`, and only whole blocks (the units of one
 stop and group, LI-04) are kept, so that a stop or a customer is delivered by one vehicle. A
-block is cut over several vehicles only when no vehicle takes it whole, and every cut is
-reported. Every vehicle plan is an ordinary ``build_plan`` result that loads all of its units, so
-the validator re-checks it like any other plan (ADR-0004); this module adds no safety rule.
+block is cut over several vehicles only when no vehicle takes it whole; every block carried by
+more than one vehicle is listed in :attr:`FleetSplit.splits`, and a block loaded in part has its
+other units in :attr:`FleetSplit.unassigned`. Every vehicle plan is an ordinary ``build_plan``
+result that loads all of its units, so the validator re-checks it like any other plan
+(ADR-0004); this module adds no safety rule.
 
 Rules in short (ADR-0057):
 
@@ -13,14 +15,16 @@ Rules in short (ADR-0057):
   cost list is refused, never guessed).
 - **Vehicle order:** largest first for the vehicle count; lowest cost per cargo volume first for
   the cost. Every ordering ends on an identifier (OP-05).
-- **Priority (SA-06):** optional units never open a vehicle; they travel only with their block,
-  in room the mandatory and desired units left (``build_plan`` loads mandatory units first).
+- **Priority (SA-06):** mandatory blocks are placed before desired ones, and only a block of the
+  highest priority still to place may open a vehicle. Optional units never open a vehicle: they
+  fill the room left in vehicles opened for mandatory or desired units, at the end.
 - **Identifiers:** a vehicle's own load list numbers its units from ``line/1``;
   :attr:`VehicleLoad.source_unit_ids` maps every unit back to the original list.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -38,6 +42,7 @@ from tlo_engine.construct import EngineParameters, build_plan
 
 __all__ = [
     "MAX_FLEET_VEHICLES",
+    "MAX_PLANS",
     "BlockSplit",
     "FleetObjective",
     "FleetSplit",
@@ -52,6 +57,18 @@ __all__ = [
 #: Largest number of vehicles (all counts together) one split may consider: every vehicle costs
 #: several engine runs, so the bound keeps a request's computing time in check.
 MAX_FLEET_VEHICLES: Final = 100
+
+#: Largest number of single-vehicle plans one split may build. When it is reached, the split
+#: stops where it is and says so (:attr:`FleetSplit.budget_reached`); with a time budget in the
+#: engine parameters, each plan gets that budget, so a split may take up to this many times it.
+MAX_PLANS: Final = 2000
+
+#: Fleet identifiers: letters, digits, ``.``, ``_`` and ``-`` (no ``#``, which separates the
+#: number of the vehicle), at most 64 characters.
+_FLEET_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+#: Longest plan name (the domain's label length).
+_NAME_LENGTH: Final = 120
 
 
 class FleetObjective(StrEnum):
@@ -73,14 +90,17 @@ class UnassignedReason(StrEnum):
     """Why a unit is in no vehicle (OP-06).
 
     ``fleet_exhausted``: every vehicle is used; ``refused_by_every_vehicle``: vehicles are left
-    but none takes it; ``left_out_of_its_block_vehicle``: an optional unit the vehicle of its
-    block had no room for; ``optional_only``: optional units never open a vehicle (SA-06).
+    but none takes it; ``left_out_of_its_block_vehicle``: an optional unit the vehicles carrying
+    its block had no room for; ``optional_only``: an optional unit of a block nobody carries
+    (optional units never open a vehicle, SA-06); ``budget_reached``: the split stopped at
+    :data:`MAX_PLANS` before trying it everywhere.
     """
 
     FLEET_EXHAUSTED = "fleet_exhausted"
     REFUSED_BY_EVERY_VEHICLE = "refused_by_every_vehicle"
     LEFT_OUT_OF_ITS_BLOCK_VEHICLE = "left_out_of_its_block_vehicle"
     OPTIONAL_ONLY = "optional_only"
+    BUDGET_REACHED = "budget_reached"
 
 
 @dataclass(frozen=True)
@@ -88,7 +108,8 @@ class FleetVehicle:
     """A kind of vehicle of the fleet.
 
     Attributes:
-        id: Fleet identifier, unique in the fleet.
+        id: Fleet identifier, unique in the fleet: letters, digits, ``.``, ``_`` and ``-``, at
+            most 64 characters.
         vehicle: The complete vehicle (with its supports, so that axle loads are checked).
         tractor: The tractor, for a semi-trailer.
         cost: Cost of using one such vehicle once, in the client's currency (finite, at least
@@ -96,7 +117,7 @@ class FleetVehicle:
         count: How many such vehicles are available (at least 1).
 
     Raises:
-        ValueError: For an empty identifier, a count below 1 or an invalid cost.
+        ValueError: For an invalid identifier, a count below 1 or an invalid cost.
     """
 
     id: str
@@ -107,8 +128,9 @@ class FleetVehicle:
 
     def __post_init__(self) -> None:
         """Check the identifier, the count and the cost at the boundary."""
-        if not self.id:
-            raise ValueError("a fleet vehicle needs an identifier")
+        if not _FLEET_ID.fullmatch(self.id):
+            raise ValueError(f"fleet vehicle identifier {self.id!r}: use 1 to 64 letters, digits,"
+                             " '.', '_' or '-'")  # fmt: skip
         if self.count < 1:
             raise ValueError(f"fleet vehicle {self.id}: count must be at least 1")
         if self.cost is not None and (not isfinite(self.cost) or self.cost < 0):
@@ -144,7 +166,7 @@ class Unassigned:
     Attributes:
         unit_id: Its identifier in the original list.
         reason: Why no vehicle carries it.
-        engine_reason: The reason of the last plan that left it out, if one was tried.
+        engine_reason: The reason of the last plan that left it out, if a plan did.
         detail: More detail from that plan, if any.
     """
 
@@ -175,6 +197,10 @@ class BlockSplit:
 class FleetSplit:
     """The split of a load over a fleet (CA-03).
 
+    The vehicle plans are valid on their own even when mandatory units are unassigned: a caller
+    shows the split as complete only when :attr:`complete` holds and every plan passes the
+    validator (ADR-0057).
+
     Attributes:
         objective: The objective used.
         keep_together: What was kept together.
@@ -182,6 +208,8 @@ class FleetSplit:
         total_cost: The sum of the costs of the vehicles used, for the cost objective.
         unassigned: The units in no vehicle, in list order.
         splits: The blocks carried by more than one vehicle.
+        mandatory_unassigned: How many mandatory units are in no vehicle.
+        budget_reached: True if the split stopped at :data:`MAX_PLANS` plans.
     """
 
     objective: FleetObjective
@@ -190,16 +218,18 @@ class FleetSplit:
     total_cost: float | None
     unassigned: tuple[Unassigned, ...]
     splits: tuple[BlockSplit, ...]
+    mandatory_unassigned: int
+    budget_reached: bool
 
     @property
     def vehicle_count(self) -> int:
         """How many vehicles the split uses."""
         return len(self.loads)
 
-    def complete(self, load_list: LoadList) -> bool:
-        """True if every mandatory unit of ``load_list`` is in a vehicle (SA-06)."""
-        by_id = {u.id: u for u in load_list.expand()}
-        return all(by_id[u.unit_id].priority is not Priority.MANDATORY for u in self.unassigned)
+    @property
+    def complete(self) -> bool:
+        """True if every mandatory unit is in a vehicle (SA-06)."""
+        return self.mandatory_unassigned == 0
 
 
 @dataclass(frozen=True)
@@ -227,7 +257,14 @@ class _Built:
         return not self.plan.unplaced
 
 
+class _BudgetReachedError(Exception):
+    """Raised inside the split when :data:`MAX_PLANS` plans were built."""
+
+
 BlockKey = tuple[str | None, str | None, str | None]
+
+#: Rank of a priority: mandatory first (SA-06).
+_RANK: Final = {Priority.MANDATORY: 0, Priority.DESIRED: 1, Priority.OPTIONAL: 2}
 
 
 def _key(unit: ExpandedUnit, keep: KeepTogether) -> BlockKey:
@@ -239,11 +276,11 @@ def _key(unit: ExpandedUnit, keep: KeepTogether) -> BlockKey:
     return (None, None, unit.line_id)
 
 
-def _volume(units: Iterable[ExpandedUnit]) -> float:
+def _volume_cm3(units: Iterable[ExpandedUnit]) -> float:
     return fsum(u.article.bounding_box().volume_cm3 for u in units)
 
 
-def _mass(units: Iterable[ExpandedUnit]) -> float:
+def _upper_mass_kg(units: Iterable[ExpandedUnit]) -> float:
     # The upper end of the mass band, as the rental check does (conservative, DM-03).
     return fsum(u.article.mass_band_kg[1] for u in units)
 
@@ -264,6 +301,12 @@ def _vehicle_order(instances: list[_Instance], objective: FleetObjective) -> lis
     return sorted(instances, key=lambda i: (-size(i)[0], -size(i)[1], i.entry.id, i.number))
 
 
+def _plan_name(list_name: str, vehicle_id: str) -> str:
+    """``"<list> - <vehicle>"``, the list name shortened to fit the label length."""
+    suffix = f" - {vehicle_id}"
+    return list_name[: _NAME_LENGTH - len(suffix)].rstrip() + suffix
+
+
 class _Splitter:
     """The state of one split: units, blocks, vehicles and the plans built so far."""
 
@@ -280,35 +323,50 @@ class _Splitter:
         for unit in self.units:
             keys.setdefault(_key(unit, keep), []).append(unit.id)
         self.block_of = {uid: k for k, ids in keys.items() for uid in ids}
-        # First-fit decreasing: largest blocks first, ties by the list position (OP-05).
-        self.block_order = {k: n for n, k in enumerate(sorted(keys, key=lambda k: (
-            -_volume(self.by_id[u] for u in keys[k]), -_mass(self.by_id[u] for u in keys[k]),
-            self.order[keys[k][0]])))}  # fmt: skip
-        self.remaining: set[str] = set(self.by_id)
+
+        # Highest priority first (SA-06), then first-fit decreasing: largest blocks first,
+        # ties by the list position (OP-05).
+        def rank(k: BlockKey) -> tuple[int, float, float, int]:
+            members = [self.by_id[u] for u in keys[k]]
+            return (min(_RANK[u.priority] for u in members), -_volume_cm3(members),
+                    -_upper_mass_kg(members), self.order[keys[k][0]])  # fmt: skip
+
+        self.block_order = {k: n for n, k in enumerate(sorted(keys, key=rank))}
+        # Optional units wait for the end: they only fill room in vehicles already used.
+        self.remaining: set[str] = {u.id for u in self.units if not self.optional(u.id)}
+        self.optional_left: set[str] = {u.id for u in self.units if self.optional(u.id)}
         self.last_reason: dict[str, tuple[UnplacedReason, str | None]] = {}
-        self.left_out: dict[str, Unassigned] = {}
+        self.plans = 0
 
     # -- helpers -------------------------------------------------------------------------------
+
+    def optional(self, uid: str) -> bool:
+        return self.by_id[uid].priority is Priority.OPTIONAL
 
     def sorted_ids(self, ids: Iterable[str]) -> list[str]:
         return sorted(ids, key=self.order.__getitem__)
 
     def blocks(self, ids: Iterable[str]) -> list[list[str]]:
-        """The units grouped by block, blocks in first-fit-decreasing order."""
+        """The units grouped by block, blocks in priority and first-fit-decreasing order."""
         grouped: dict[BlockKey, list[str]] = {}
         for uid in self.sorted_ids(ids):
             grouped.setdefault(self.block_of[uid], []).append(uid)
         return [grouped[k] for k in sorted(grouped, key=self.block_order.__getitem__)]
 
+    def top_rank(self) -> int | None:
+        """The highest priority among the units still to place, or ``None``."""
+        return min((_RANK[self.by_id[u].priority] for u in self.remaining), default=None)
+
     def opens(self, ids: Iterable[str]) -> bool:
-        """True if the units may open a vehicle: one of them is not optional (SA-06)."""
-        return any(self.by_id[u].priority is not Priority.OPTIONAL for u in ids)
+        """True if the units may open a vehicle: one has the highest priority left (SA-06)."""
+        top = self.top_rank()
+        return top is not None and any(_RANK[self.by_id[u].priority] == top for u in ids)
 
     def fits_roughly(self, ids: Iterable[str], vehicle: Vehicle) -> bool:
         """Volume and payload pre-check: no plan is needed when even these fail."""
         units = [self.by_id[u] for u in ids]
-        return (_volume(units) <= vehicle.interior.volume_cm3
-                and _mass(units) <= vehicle.weights.payload_kg)  # fmt: skip
+        return (_volume_cm3(units) <= vehicle.interior.volume_cm3
+                and _upper_mass_kg(units) <= vehicle.weights.payload_kg)  # fmt: skip
 
     def sub_list(self, ids: Iterable[str]) -> tuple[LoadList, tuple[str, ...]]:
         """The original list reduced to some units, and the original id of each unit of it.
@@ -329,25 +387,33 @@ class _Splitter:
         return reduced, source
 
     def build(self, instance: _Instance, ids: Iterable[str]) -> _Built:
-        """Plan some units in one vehicle and record why each unit left out was refused."""
+        """Plan some units in one vehicle and record why each unit left out was refused.
+
+        Raises:
+            _BudgetReachedError: When :data:`MAX_PLANS` plans were already built.
+        """
+        if self.plans >= MAX_PLANS:
+            raise _BudgetReachedError
+        self.plans += 1
         reduced, source = self.sub_list(ids)
         plan = build_plan(reduced, instance.entry.vehicle, self.rules, self.compatibility,
                           self.adr, seed=self.seed, tractor=instance.entry.tractor,
                           parameters=self.parameters, clock=self.clock,
-                          name=f"{self.load_list.name} - {instance.id}")  # fmt: skip
+                          name=_plan_name(self.load_list.name, instance.id))  # fmt: skip
         to_source = dict(zip((u.id for u in reduced.expand()), source, strict=True))
+        placed = frozenset(to_source[p.unit_id] for p in plan.placements)
+        for uid in placed:
+            self.last_reason.pop(uid, None)  # a later refusal elsewhere is the one to report
         for left in plan.unplaced:
             self.last_reason[to_source[left.unit_id]] = (left.reason, left.detail)
-        placed = frozenset(to_source[p.unit_id] for p in plan.placements)
         return _Built(plan, source, placed)
 
     def settle(self, instance: _Instance, ids: Iterable[str], *, whole: bool) -> _Built | None:
         """Plan units and shrink them until the plan loads all it holds (a fixpoint).
 
-        With ``whole``, only blocks whose non-optional units are all placed are kept (optional
-        units the plan left out drop off their block); without it, every placed unit is kept.
-        Returns ``None`` when nothing that may open a vehicle is left. The set only shrinks, so
-        the loop ends.
+        With ``whole``, only blocks whose units are all placed are kept; without it, every
+        placed unit is kept. Returns ``None`` when nothing that may open a vehicle is left. The
+        set only shrinks, so the loop ends.
         """
         current = set(ids)
         while current:
@@ -356,49 +422,44 @@ class _Splitter:
                 return built if self.opens(current) else None
             kept: set[str] = set()
             for block in self.blocks(current):
-                needed = [u for u in block if self.by_id[u].priority is not Priority.OPTIONAL]
-                if not whole or all(u in built.placed for u in needed):
+                if not whole or all(u in built.placed for u in block):
                     kept.update(u for u in block if u in built.placed)
             if not self.opens(kept):
                 return None
             current = kept
         return None
 
+    def add(self, instance: _Instance, built: _Built, block: list[str], *, whole: bool
+            ) -> _Built | None:  # fmt: skip
+        """The vehicle's plan with (part of) a block added, or ``None`` if it cannot be.
+
+        Everything the vehicle held must stay placed; with ``whole``, the whole block too.
+        """
+        held = set(built.placed)
+        trial = self.build(instance, held | set(block))
+        gained = {u for u in block if u in trial.placed}
+        if not held <= trial.placed or not gained or (whole and len(gained) != len(block)):
+            return None
+        if not trial.complete:
+            trial = self.build(instance, held | gained)
+            if not trial.complete:
+                return None
+        return trial
+
     def top_up(self, instance: _Instance, built: _Built) -> _Built:
         """Add the remaining whole blocks that still fit, in block order."""
         for block in self.blocks(self.remaining - built.placed):
-            held = set(built.placed)
-            if not self.fits_roughly(held | set(block), instance.entry.vehicle):
-                continue
-            trial = self.build(instance, held | set(block))
-            needed = [u for u in block if self.by_id[u].priority is not Priority.OPTIONAL]
-            if not held <= trial.placed or not all(u in trial.placed for u in needed):
-                continue
-            if not trial.complete:
-                kept = held | {u for u in block if u in trial.placed}
-                trial = self.build(instance, kept)
-                if not trial.complete:
-                    continue
-            built = trial
+            if self.fits_roughly(set(built.placed) | set(block), instance.entry.vehicle):
+                built = self.add(instance, built, block, whole=True) or built
         return built
 
-    def squeeze(self, instance: _Instance, built: _Built) -> _Built:
-        """Add parts of the remaining blocks to a used vehicle's free room (pass 3).
+    def squeeze(self, instance: _Instance, built: _Built, ids: Iterable[str]) -> _Built:
+        """Add parts of the blocks of ``ids`` to a used vehicle's free room (pass 3, optional).
 
-        No pre-check: the whole block may not fit, a part of it may. A part is kept only when
-        the rebuilt plan still loads everything the vehicle held.
+        No pre-check: the whole block may not fit, a part of it may.
         """
-        for block in self.blocks(self.remaining - built.placed):
-            held = set(built.placed)
-            trial = self.build(instance, held | set(block))
-            gained = {u for u in block if u in trial.placed}
-            if not held <= trial.placed or not gained:
-                continue
-            if not trial.complete:
-                trial = self.build(instance, held | gained)
-                if not trial.complete:
-                    continue
-            built = trial
+        for block in self.blocks(set(ids) - built.placed):
+            built = self.add(instance, built, block, whole=False) or built
         return built
 
     def fill(self, instance: _Instance, *, split: bool) -> _Built | None:
@@ -419,25 +480,6 @@ class _Splitter:
                     if built is not None:
                         break
         return None if built is None else self.top_up(instance, built)
-
-    def take(self, built: _Built) -> None:
-        """Assign a vehicle's units; drop the optional units of a block once it is all placed.
-
-        Optional units travel only with their block (SA-06): when no mandatory or desired unit
-        of a block is left, its optional units nobody took are reported, not given a vehicle.
-        """
-        self.remaining -= built.placed
-        touched = {self.block_of[u] for u in built.placed}
-        left = self.sorted_ids(u for u in self.remaining if self.block_of[u] in touched)
-        open_blocks = {self.block_of[u] for u in left
-                       if self.by_id[u].priority is not Priority.OPTIONAL}  # fmt: skip
-        for uid in left:
-            if self.block_of[uid] not in open_blocks:
-                reason, detail = self.last_reason.get(uid, (None, None))
-                self.left_out[uid] = Unassigned(
-                    uid, UnassignedReason.LEFT_OUT_OF_ITS_BLOCK_VEHICLE, reason, detail
-                )
-                self.remaining.discard(uid)
 
 
 def _check(fleet: Sequence[FleetVehicle], objective: FleetObjective | None,
@@ -480,8 +522,8 @@ def split_load(
     Pass 1 opens the vehicles in objective order and keeps only whole blocks; pass 2 lets the
     unused vehicles cut a block no vehicle took whole; pass 3, only when mandatory or desired
     units are still left, puts parts of the remaining blocks into the room the used vehicles
-    left; a last pass moves each load to a smaller or cheaper unused vehicle that still takes
-    it all (ADR-0057).
+    left. Then each load moves to a smaller or cheaper unused vehicle that still takes it all,
+    and last the optional units fill the room left (ADR-0057).
 
     Args:
         load_list: What to load.
@@ -515,30 +557,41 @@ def split_load(
                                chosen)  # fmt: skip
     used: dict[str, tuple[_Instance, _Built]] = {}
     opened: list[str] = []
+    budget_reached = False
+    try:
+        _assign(state, instances, used, opened)
+        _downsize(state, instances, used, opened, chosen)
+        _add_optional(state, used, opened)
+    except _BudgetReachedError:
+        budget_reached = True  # reported in the result; every vehicle kept so far is complete
+    return _result(state, instances, used, opened, chosen, keep_together, budget_reached)
+
+
+def _assign(state: _Splitter, instances: list[_Instance],
+            used: dict[str, tuple[_Instance, _Built]], opened: list[str]) -> None:  # fmt: skip
+    """Passes 1 to 3 over the mandatory and desired units."""
     for split in (False, True):
         refused: dict[str, frozenset[str]] = {}
         for instance in instances:
-            if not state.opens(state.remaining):
-                break
+            if not state.remaining:
+                return
             if instance.id in used or refused.get(instance.entry.id) == frozenset(state.remaining):
                 continue  # the same vehicle with the same units refuses again (OP-05)
             built = state.fill(instance, split=split)
             if built is None:
                 refused[instance.entry.id] = frozenset(state.remaining)
                 continue
-            state.take(built)
+            state.remaining -= built.placed
             used[instance.id] = (instance, built)
             opened.append(instance.id)
-    if state.opens(state.remaining):
-        # Pass 3 (last resort): parts of the blocks left go into the room the vehicles left.
-        for vehicle_id in opened:
-            instance, before = used[vehicle_id]
-            after = state.squeeze(instance, before)
-            if after.placed != before.placed:
-                state.take(_Built(after.plan, after.source, after.placed - before.placed))
-                used[vehicle_id] = (instance, after)
-    _downsize(state, instances, used, opened, chosen)
-    return _result(state, instances, used, opened, chosen, keep_together)
+    # Pass 3 (last resort): parts of the blocks left go into the room the vehicles left.
+    for vehicle_id in opened:
+        if not state.remaining:
+            return
+        instance, before = used[vehicle_id]
+        after = state.squeeze(instance, before, state.remaining)
+        state.remaining -= after.placed
+        used[vehicle_id] = (instance, after)
 
 
 def _downsize(state: _Splitter, instances: list[_Instance],
@@ -572,31 +625,56 @@ def _downsize(state: _Splitter, instances: list[_Instance],
                 break
 
 
+def _add_optional(state: _Splitter, used: dict[str, tuple[_Instance, _Built]],
+                  opened: list[str]) -> None:  # fmt: skip
+    """Optional units fill the room left, their own block's vehicles first (SA-06, LI-04)."""
+    for prefer_own in (True, False):
+        for vehicle_id in opened:
+            if not state.optional_left:
+                return
+            instance, before = used[vehicle_id]
+            carried = {state.block_of[u] for u in before.placed}
+            ids = {u for u in state.optional_left if (state.block_of[u] in carried) == prefer_own}
+            after = state.squeeze(instance, before, ids)
+            state.optional_left -= after.placed
+            used[vehicle_id] = (instance, after)
+
+
 def _result(state: _Splitter, instances: list[_Instance],
             used: dict[str, tuple[_Instance, _Built]], opened: list[str],
-            objective: FleetObjective, keep: KeepTogether) -> FleetSplit:  # fmt: skip
+            objective: FleetObjective, keep: KeepTogether, budget_reached: bool
+            ) -> FleetSplit:  # fmt: skip
     loads = tuple(VehicleLoad(vehicle_id=vid, fleet_id=used[vid][0].entry.id,
                               plan=used[vid][1].plan, source_unit_ids=used[vid][1].source,
                               cost=used[vid][0].entry.cost, fill_rate=_fill_rate(used[vid][1].plan))
                   for vid in opened)  # fmt: skip
-    exhausted = len(used) == len(instances)
-    reason = (UnassignedReason.FLEET_EXHAUSTED if exhausted
-              else UnassignedReason.REFUSED_BY_EVERY_VEHICLE)  # fmt: skip
-    unassigned: list[Unassigned] = list(state.left_out.values())
-    for uid in state.remaining:
-        engine_reason, detail = state.last_reason.get(uid, (None, None))
-        optional = state.by_id[uid].priority is Priority.OPTIONAL
-        why = UnassignedReason.OPTIONAL_ONLY if optional and not exhausted else reason
-        unassigned.append(Unassigned(uid, why, engine_reason, detail))
-    unassigned.sort(key=lambda u: state.order[u.unit_id])
     carriers: dict[BlockKey, list[str]] = {}
     for load in loads:
         for key in sorted({state.block_of[u] for u in load.source_unit_ids},
                           key=state.block_order.__getitem__):  # fmt: skip
             carriers.setdefault(key, []).append(load.vehicle_id)
+    if budget_reached:
+        general = UnassignedReason.BUDGET_REACHED
+    elif len(used) == len(instances):
+        general = UnassignedReason.FLEET_EXHAUSTED
+    else:
+        general = UnassignedReason.REFUSED_BY_EVERY_VEHICLE
+    unassigned: list[Unassigned] = []
+    for uid in state.sorted_ids(state.remaining | state.optional_left):
+        reason = general
+        if state.optional(uid) and not budget_reached:
+            block = state.block_of[uid]
+            if block in carriers:
+                reason = UnassignedReason.LEFT_OUT_OF_ITS_BLOCK_VEHICLE
+            elif all(state.optional(u) for u, k in state.block_of.items() if k == block):
+                reason = UnassignedReason.OPTIONAL_ONLY
+        engine_reason, detail = state.last_reason.get(uid, (None, None))
+        unassigned.append(Unassigned(uid, reason, engine_reason, detail))
     splits = tuple(BlockSplit(k[0], k[1], k[2], tuple(v))
                    for k, v in sorted(carriers.items(), key=lambda kv: state.block_order[kv[0]])
                    if len(v) > 1)  # fmt: skip
     total = (fsum(load.cost or 0.0 for load in loads) if objective is FleetObjective.COST
              else None)  # fmt: skip
-    return FleetSplit(objective, keep, loads, total, tuple(unassigned), splits)
+    missing = sum(1 for u in unassigned if state.by_id[u.unit_id].priority is Priority.MANDATORY)
+    return FleetSplit(objective, keep, loads, total, tuple(unassigned), splits, missing,
+                      budget_reached)  # fmt: skip
