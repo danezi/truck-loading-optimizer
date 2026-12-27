@@ -24,6 +24,7 @@ Kurznamen wie **Pläne** und **Listen**, in einem Plan nur Symbole.
 | Ladelisten erstellen | Disposition, Stammdatenverwaltung oder Administration |
 | Pläne berechnen | Disposition oder Administration |
 | Andere Systeme anbinden (API-Keys, Webhooks) | Administration aller Standorte |
+| Firmenanmeldung einrichten (Single Sign-on) | Administration aller Standorte |
 
 Schaltflächen, die Ihre Rolle nicht nutzen darf, werden nicht angezeigt. Fragen Sie Ihre
 Administration nach einer anderen Rolle.
@@ -313,6 +314,29 @@ für alle Standorte gilt.
 
 Die Entwickler des anderen Systems finden alles Nötige im
 [Integrationsleitfaden](../integration/index.md) (auf Englisch).
+
+## Firmenanmeldung einrichten
+
+Mitarbeitende können sich mit dem Firmenkonto statt mit einem TLO-Passwort anmelden. Die
+Administration aller Standorte richtet das unter **Einstellungen**, Punkt **Single Sign-on
+einrichten**, ein. Die Angaben zum Anbieter bekommen Sie von Ihrer IT; was TLO braucht, steht für
+sie in der [Anleitung zur Firmenanmeldung](../integration/sso.md) (Englisch).
+
+1. Wählen Sie die **Art des Anbieters**: **OpenID Connect** oder **SAML 2.0**.
+2. OpenID Connect: Geben Sie den **Issuer**, die **Client-ID** und, falls der Anbieter eines
+   vergeben hat, das Secret im Feld **Neues Client-Secret** ein. TLO speichert das Secret
+   verschlüsselt und zeigt es nie wieder an, auch Ihnen nicht. SAML 2.0: Geben Sie die **Metadaten-Adresse** an oder fügen
+   Sie das **Metadaten-Dokument** ein, dazu das **Attribut mit den Gruppen**.
+3. Unter **Regeln** gibt jede Regel den Personen, deren Gruppe der **Wert** ist, eine **Rolle**.
+   Beschränken Sie eine Regel mit den Feldern **Standort** und **Kunde** auf einen Standort oder
+   Kunden, um weniger Rechte zu geben. Mit **Regel hinzufügen** kommen weitere Gruppen dazu. Wer zu keiner Regel passt, kann
+   sich nicht anmelden.
+4. Wählen Sie **Speichern**. TLO prüft den Anbieter sofort und zeigt dann die Adressen unter
+   **Beim Anbieter eintragen**: Kopieren Sie sie in die Einstellungen des Anbieters.
+
+Schalten Sie **Anmeldung mit diesem Anbieter erlauben** aus, um die Firmenanmeldung eine Zeit lang
+zu stoppen, ohne die Einstellungen zu verlieren; **Anbieter entfernen** löscht sie. Personen mit
+TLO-Benutzername und Passwort können sich immer weiter anmelden.
 
 ## Personenbezogene Daten schützen
 

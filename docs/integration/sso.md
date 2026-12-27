@@ -30,8 +30,13 @@ other kind while one exists is refused with `409`.
 
 ## OpenID Connect: setting it up
 
-Until the settings screen arrives (plan step P2.72), an administrator uses the API with
-their session token:
+In TLO, an administrator of all sites opens **Settings** → **Set up single sign-on**, chooses
+**OpenID Connect**, fills in the fields below, adds the rules and saves. The screen then shows
+the redirect URI to register at your provider (with a copy button) and whether a client secret
+is stored; the secret itself is never shown again. The user guide walks through it.
+
+The same settings can be set with the API and the session token of such an administrator, for
+example from a deployment script:
 
 ```http
 PUT /v1/auth/oidc/config
@@ -64,7 +69,8 @@ Content-Type: application/json
   example `realm_access.roles`. A claim name that itself contains dots, for example
   `https://example.com/roles`, is found first.
 - `rules`: each claim value grants one role, on one site (`site_id`) or on every site
-  (no `site_id`). Roles: `loader`, `dock_manager`, `planner`, `qhse`, `data_manager`,
+  (no `site_id`), for one customer (`customer_id`, ADR-0056) or for every customer (no
+  `customer_id`). Roles: `loader`, `dock_manager`, `planner`, `qhse`, `data_manager`,
   `admin`, `driver`.
 
 The answer, and `GET /v1/auth/oidc/config` later, show the settings without the secret
@@ -97,6 +103,12 @@ The answer, and `GET /v1/auth/oidc/config` later, show the settings without the 
       attribute" off).
 
 ### Setting it up
+
+In TLO: **Settings** → **Set up single sign-on**, choose **SAML 2.0**, give the metadata
+address or paste the metadata document, the attribute with the groups and the rules, and
+save. The screen then shows the entity ID and the answer address (ACS) to register, the
+signing certificates with their end dates, and a warning when the metadata could not be read
+again. With the API:
 
 ```http
 PUT /v1/auth/saml/config

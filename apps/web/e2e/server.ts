@@ -9,6 +9,7 @@ import {
   type IntegrationsState,
 } from "../src/test/integrations.ts";
 import { masterDataAnswer, type MasterData } from "../src/test/master-data.ts";
+import { ssoAnswer, ssoState, type SsoState } from "../src/test/sso.ts";
 
 const read = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`../src/test/fixtures/${name}.json`, import.meta.url), "utf-8"));
@@ -120,13 +121,16 @@ export interface ServeOptions {
   rental?: boolean;
   /** API keys and webhooks (IN-01); a fresh copy of the fixture by default. */
   integrations?: IntegrationsState;
+  /** Single sign-on settings and customers (IN-10); none set up by default. */
+  sso?: SsoState;
 }
 
 /**
  * Answer the app's API calls without a server; with `offline` no call gets an answer, with `ended`
  * the server no longer knows the session; `plan` replaces the plan of the fixture; `rental`
  * answers the rental flow with its own fixture; `integrations` holds the API keys and webhooks,
- * which the screens change. Returns the requests as they come in.
+ * which the screens change, and `sso` the single sign-on settings. Returns the requests as they
+ * come in.
  */
 export async function serve(
   page: Page,
@@ -136,6 +140,7 @@ export async function serve(
     plan = PLAN,
     rental = false,
     integrations = integrationsState(),
+    sso = ssoState(),
   }: ServeOptions = {},
 ): Promise<Asked[]> {
   const asked: Asked[] = [];
@@ -175,6 +180,7 @@ export async function serve(
             fills[`${method} ${path}`] ??
             (path in plans ? { status: 200, body: plans[path] } : undefined) ??
             integrationsAnswer(integrations, { method, path, body }) ??
+            ssoAnswer(sso, { method, path, body }) ??
             masterDataAnswer(DATA, { method, path, body }) ??
             error(404, "not_found"));
     await (answer.status === 204

@@ -14,6 +14,7 @@ import { ADMIN, DOCK, PLANNER } from "../test/account";
 import { DATA, dataServer, problem } from "../test/data-server";
 import { IDS, integrationsState } from "../test/integrations";
 import { integrationsServer } from "../test/integrations-server";
+import { ssoState } from "../test/sso";
 import {
   EMPTY,
   INCOMPLETE,
@@ -359,4 +360,24 @@ export const Webhook: Story = {
 };
 export const WebhookDisabled: Story = {
   args: { path: `${INTEGRATIONS}/webhooks/${IDS.oldErp}`, fetch: integrations() },
+};
+
+// Single sign-on (IN-10, P2.72): a stub of its own per story, as for the integrations.
+const SSO = "/settings/sso";
+const sso = (options: Parameters<typeof ssoState>[0] = {}) =>
+  integrationsServer(integrationsState(), [], ssoState(options));
+export const SingleSignOnNew: Story = { args: { path: SSO, fetch: sso() } };
+export const SingleSignOnOidc: Story = { args: { path: SSO, fetch: sso({ provider: "oidc" }) } };
+export const SingleSignOnSaml: Story = {
+  args: { path: SSO, fetch: sso({ provider: "saml", refreshError: true }) },
+};
+export const SingleSignOnWithoutSaml: Story = {
+  args: { path: SSO, fetch: sso({ samlOff: true }) },
+};
+export const SingleSignOnRemove: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc" }) },
+  play: press("Remove provider"),
+};
+export const SingleSignOnAdminsOnly: Story = {
+  args: { path: SSO, fetch: sso(), account: PLANNER },
 };

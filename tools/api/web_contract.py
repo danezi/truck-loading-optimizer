@@ -52,6 +52,15 @@ NOT_FOR_KEYS: Final[Mapping[tuple[str, str], str]] = {
     ("POST", "/v1/webhooks/{subscription_id}/disable"): "webhooks are an administrator's",
     ("GET", "/v1/webhooks/{subscription_id}/deliveries"): "the delivery log is an administrator's",
     ("POST", "/v1/webhooks/deliveries/{delivery_id}/resend"): "resending is an administrator's",
+    # The single sign-on screen (P2.72): who may sign in is a tenant-wide administrator's (T21).
+    ("GET", "/v1/auth/oidc/config"): "identity provider settings are for tenant-wide "
+    "administrators only (ADR-0054)",
+    ("PUT", "/v1/auth/oidc/config"): "a key never decides who may sign in (ADR-0054)",
+    ("DELETE", "/v1/auth/oidc/config"): "a key never turns sign-in off (ADR-0054)",
+    ("GET", "/v1/auth/saml/config"): "identity provider settings are for tenant-wide "
+    "administrators only (ADR-0055)",
+    ("PUT", "/v1/auth/saml/config"): "a key never decides who may sign in (ADR-0055)",
+    ("DELETE", "/v1/auth/saml/config"): "a key never turns sign-in off (ADR-0055)",
 }
 
 _SCOPE: Final = "x-tlo-api-key-scope"

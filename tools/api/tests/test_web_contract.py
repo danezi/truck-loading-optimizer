@@ -34,6 +34,9 @@ SPEC = {
         "/v1/webhooks/{subscription_id}/disable": {"post": {}},
         "/v1/webhooks/{subscription_id}/deliveries": {"get": {}},
         "/v1/webhooks/deliveries/{delivery_id}/resend": {"post": {}},
+        # The single sign-on screen (P2.72): tenant-wide administrators only.
+        "/v1/auth/oidc/config": {"get": {}, "put": {}, "delete": {}},
+        "/v1/auth/saml/config": {"get": {}, "put": {}, "delete": {}},
     }
 }  # fmt: skip
 
