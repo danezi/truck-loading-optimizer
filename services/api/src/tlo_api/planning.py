@@ -46,6 +46,7 @@ from tlo_engine.fill import (
     suggest_positions,
     what_fits,
 )
+from tlo_engine.fleet import FleetObjective, FleetSplit, FleetVehicle, KeepTogether, split_load
 from tlo_engine.recompute import recompute
 from tlo_engine.rental import Candidate, RentalAnswer, recommend_vehicle
 from tlo_validator import (
@@ -236,6 +237,18 @@ class Planner:
         data = reference()
         return recommend_vehicle(load_list, candidates, rules, data.compatibility, data.adr,
                                  licences=licences, seed=seed)  # fmt: skip
+
+    def split(self, load_list: LoadList, fleet: Sequence[FleetVehicle], rules: RuleSet, *,
+              seed: int, objective: FleetObjective | None, keep_together: KeepTogether,
+              time_limit_s: float | None = None) -> FleetSplit:  # fmt: skip
+        """The list over the fewest (or cheapest) vehicles of the fleet, one plan each (CA-03).
+
+        ``time_limit_s`` bounds the whole split (T17); a split stopped by it says so.
+        """
+        data = reference()
+        return split_load(load_list, fleet, rules, data.compatibility, data.adr, seed=seed,
+                          objective=objective, keep_together=keep_together,
+                          clock=time.monotonic, time_limit_s=time_limit_s)  # fmt: skip
 
 
 # --- background jobs ---------------------------------------------------------------------------

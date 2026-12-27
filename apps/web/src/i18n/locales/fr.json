@@ -29,7 +29,8 @@
     "emptyTitle": "Aucun plan de chargement",
     "emptyBody": "Calculez votre premier plan à partir d'une liste de chargement et d'un véhicule : il apparaîtra ici.",
     "total": "{{loaded}} unités sur {{total}} planifiées",
-    "add": "Nouveau plan de chargement"
+    "add": "Nouveau plan de chargement",
+    "split": "Répartir sur plusieurs véhicules"
   },
   "newPlan": {
     "title": "Nouveau plan de chargement",
@@ -73,6 +74,74 @@
     "listOptionMany": "{{name}} ({{units}} unités)",
     "stopped": "Attente arrêtée. Si le serveur termine le plan, il apparaît dans la liste des plans de chargement : regardez-y avant de le recalculer.",
     "linkGone": "La liste ou le véhicule du lien n'est pas disponible. Vérifiez le choix ci-dessous."
+  },
+  "split": {
+    "title": "Répartir un chargement sur plusieurs véhicules",
+    "readOnly": "Votre rôle ne permet pas de calculer des plans. Demandez à un planificateur ou à votre administrateur.",
+    "what": "Chargement",
+    "name": "Nom des plans",
+    "nameHint": "Le plan de chaque véhicule est enregistré sous ce nom suivi du véhicule.",
+    "vehicles": "Véhicules utilisables",
+    "vehiclesHint": "Le moins possible d'entre eux sont utilisés. Chaque véhicule sert une fois.",
+    "noVehicleChosen": "Choisissez au moins un véhicule.",
+    "together": "Garder ensemble",
+    "togetherLabel": "Ce qui va dans un même véhicule",
+    "togetherHint": "Un bloc n'est coupé que si aucun véhicule choisi ne peut le porter en entier ; le résultat l'indique alors.",
+    "keep": {
+      "stop_and_group": "Chaque arrêt et chaque groupe",
+      "stop": "Chaque arrêt",
+      "line": "Seulement les pièces de chaque ligne"
+    },
+    "computing": "Répartition du chargement et contrôle de chaque plan",
+    "wait": "Chaque véhicule est planifié et contrôlé : cela peut prendre quelques minutes.",
+    "submit": "Répartir le chargement",
+    "problem": {
+      "signedOut": "Non réparti : votre session était terminée. Répartissez à nouveau maintenant.",
+      "forbidden": "Non réparti : votre rôle ne permet pas de calculer des plans pour ces véhicules",
+      "gone": "Non réparti : la liste ou un véhicule n'existe plus. Choisissez à nouveau.",
+      "refused": "Non réparti : le serveur ne peut pas utiliser ce choix. Vérifiez-le et réessayez.",
+      "offline": "Non réparti : pas de connexion au serveur. Réessayez.",
+      "failed": "Non réparti : le serveur n'a pas pu répondre. Réessayez."
+    },
+    "result": "Résultat",
+    "validatedOne": "Tout tient dans {{vehicles}} véhicule. Chaque plan respecte les règles.",
+    "validatedMany": "Tout tient dans {{vehicles}} véhicules. Chaque plan respecte les règles.",
+    "incompleteOne": "{{pieces}} pièce obligatoire ne tient pas dans les véhicules choisis.",
+    "incompleteMany": "{{pieces}} pièces obligatoires ne tiennent pas dans les véhicules choisis.",
+    "budget": "La répartition s'est arrêtée à sa limite de calcul. Les véhicules ci-dessous sont planifiés, le reste non.",
+    "noVehicle": "Aucun véhicule choisi ne peut porter une partie de ce chargement.",
+    "refused": "La répartition a échoué à son contrôle : aucun plan n'a été enregistré.",
+    "problems": {
+      "unit_partition": "Des pièces manquent ou sont comptées deux fois.",
+      "unit_identity": "Une pièce d'un véhicule ne correspond pas à la liste.",
+      "vehicle_plan_incomplete": "Le plan d'un véhicule laisse des pièces de côté.",
+      "vehicle_not_offered": "Un véhicule non choisi est utilisé.",
+      "vehicle_used_twice": "Un véhicule est utilisé plus d'une fois.",
+      "mandatory_count": "Le nombre de pièces restantes est faux.",
+      "vehicle_list_changed": "La liste d'un véhicule a d'autres arrêts que la liste de chargement.",
+      "vehicle_plan_refused": "Le contrôle indépendant a refusé le plan d'un véhicule."
+    },
+    "vehiclesUsed": "Véhicules utilisés",
+    "open": "Ouvrir le plan",
+    "cutTitle": "Certaines livraisons sont réparties sur plusieurs véhicules",
+    "cutBody": "Aucun véhicule choisi ne pouvait les porter en entier. Planifiez les livraisons en conséquence.",
+    "cutBy": "{{block}} : {{vehicles}}",
+    "leftTitle": "Restant",
+    "optional": "facultatif",
+    "reasons": {
+      "fleet_exhausted": "Tous les véhicules choisis sont utilisés",
+      "refused_by_every_vehicle": "Aucun véhicule choisi ne peut le prendre",
+      "left_out_of_its_block_vehicle": "Son véhicule n'avait plus de place",
+      "optional_only": "Les pièces facultatives n'ont pas de véhicule à elles",
+      "budget_reached": "Non essayé : limite de calcul atteinte"
+    },
+    "linkGone": "La liste du lien n'est pas disponible. Vérifiez le choix ci-dessous.",
+    "vehiclesCapped": "Seuls les {{max}} premiers véhicules de votre flotte peuvent être proposés.",
+    "tareEstimated": "Le poids à vide d'un véhicule choisi est estimé : ses charges par essieu sont contrôlées avec cette valeur. Saisissez la vraie valeur dans la flotte pour un contrôle fiable.",
+    "chooseAgain": "Choisir d'autres véhicules",
+    "refusedNext": "Ne chargez pas. Répartissez à nouveau ; si c'est encore refusé, prévenez votre administrateur.",
+    "pieces": "{{pieces}} × {{name}}",
+    "incompletePlans": "Le plan d'un véhicule est incomplet : ouvrez-le pour voir ce qui manque."
   },
   "api": {
     "checking": "Connexion au serveur…",

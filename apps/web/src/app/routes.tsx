@@ -60,6 +60,13 @@ export const ROUTES: RouteObject[] = [
                       Component: (await import("../features/plan/NewPlanPage")).NewPlanPage,
                     }),
                   },
+                  // A planner splits a load list over several fleet vehicles (P2.27).
+                  {
+                    path: "plans/split",
+                    lazy: async () => ({
+                      Component: (await import("../features/split/SplitPage")).SplitPage,
+                    }),
+                  },
                   {
                     path: "rent",
                     lazy: async () => ({

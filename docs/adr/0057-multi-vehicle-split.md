@@ -86,8 +86,9 @@ replace the assignment later without changing the result types.
 - `FleetObjective` (StrEnum): `vehicle_count`, `cost`.
 - `KeepTogether` (StrEnum): `stop_and_group` (default), `stop`, `line`.
 - `split_load(load_list, fleet, rules, compatibility, adr, *, seed, parameters=None,
-  objective=None, keep_together=KeepTogether.STOP_AND_GROUP, clock=None) -> FleetSplit`
-  (`parameters=None` means the engine defaults).
+  objective=None, keep_together=KeepTogether.STOP_AND_GROUP, clock=None, time_limit_s=None)
+  -> FleetSplit` (`parameters=None` means the engine defaults; `time_limit_s`, added in P2.27,
+  needs a clock).
 - `FleetSplit` (frozen dataclass): `objective`, `keep_together`, `loads: tuple[VehicleLoad, ...]`
   (in the order vehicles were opened), `total_cost: float | None`, `unassigned:
   tuple[Unassigned, ...]` (in list order), `splits: tuple[BlockSplit, ...]`,
@@ -172,7 +173,10 @@ with a fleet entry without a cost, some but not all entries with a cost, more th
     holds and every plan passes (ADR-0004, ADR-0030).
 14. **Budget.** A split builds at most `MAX_PLANS` (2000) single-vehicle plans; when the budget is
     reached it stops, keeps the vehicles completed so far and sets `budget_reached`. With a time
-    budget in the engine parameters, each plan gets that budget.
+    budget in the engine parameters, each plan gets that budget. Since P2.27, `time_limit_s`
+    bounds the whole split: it is checked before each plan is built and stops the split in the
+    same way; the API sets it from `TLO_PLAN_SPLIT_LIMIT_S` (threat T17). A split stopped by
+    time depends on the machine and is not reproducible.
 15. **Determinism.** No sets or dictionaries are iterated for ordering; every sort ends on an
     identifier; costs and fill rates are summed with `math.fsum`. Without a time budget, the same
     input and seed give byte-identical plans (`model_dump_json`).

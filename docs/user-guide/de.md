@@ -197,6 +197,23 @@ sichere Ladung verantwortlich.
 
 ![Die Antwort für Mietfahrzeuge](img/rental.png)
 
+## Ladung auf mehrere Fahrzeuge aufteilen
+
+Passt eine Ladeliste nicht in ein Fahrzeug, öffnen Sie **Ladepläne** und wählen
+**Auf mehrere Fahrzeuge aufteilen**. Wählen Sie die **Ladeliste**, haken Sie unter **Fahrzeuge,
+die genutzt werden dürfen** die Fahrzeuge an und wählen Sie unter **Was in ein Fahrzeug kommt**,
+was zusammenbleibt: **Jeder Halt und jede Gruppe** (Standard), **Jeder Halt** oder **Nur die
+Stücke jeder Position**. Wählen Sie dann **Ladung aufteilen**.
+
+TLO nutzt so wenige der gewählten Fahrzeuge wie möglich, plant jedes und prüft jeden Plan
+unabhängig. Das Ergebnis zeigt die Fahrzeuge nebeneinander, jedes mit Füllgrad, Gewicht und
+Achslasten; **Plan öffnen** öffnet den Plan eines Fahrzeugs wie jeden anderen Plan, gespeichert
+unter Ihrem Namen und dem Fahrzeug. **Manche Lieferungen verteilen sich auf mehrere Fahrzeuge** nennt
+die Halte oder Gruppen, die kein gewähltes Fahrzeug ganz tragen konnte, und **Übrig** listet, was kein Fahrzeug
+aufnimmt, mit dem Grund. Eine Aufteilung, die ihre Prüfung nicht besteht, speichert keinen Plan.
+Wie jeder Plan muss jeder dieser Pläne vor dem Beladen von einer geschulten Person freigegeben
+werden.
+
 ## Achslasten, Schwerpunkt und Farben
 
 Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord und den Schwerpunkt

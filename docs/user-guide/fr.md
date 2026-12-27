@@ -198,6 +198,24 @@ vous êtes responsable d’un chargement sûr.
 
 ![La réponse pour la location](img/rental.png)
 
+## Répartir un chargement sur plusieurs véhicules
+
+Quand une liste de chargement ne tient pas dans un véhicule, ouvrez **Plans de chargement** et
+choisissez **Répartir sur plusieurs véhicules**. Choisissez la **Liste de chargement**, cochez
+sous **Véhicules utilisables** les véhicules permis et choisissez sous **Ce qui va dans un même
+véhicule** ce qui reste ensemble : **Chaque arrêt et chaque groupe** (par défaut), **Chaque
+arrêt** ou **Seulement les pièces de chaque ligne**. Choisissez ensuite **Répartir le
+chargement**.
+
+TLO utilise le moins possible des véhicules choisis, planifie chacun et contrôle chaque plan de
+façon indépendante. Le résultat montre les véhicules côte à côte, chacun avec son taux de
+remplissage, son poids et ses charges par essieu ; **Ouvrir le plan** ouvre le plan d'un véhicule
+comme tout autre plan, enregistré sous votre nom suivi du véhicule. **Certaines livraisons
+sont réparties sur plusieurs véhicules** nomme les arrêts ou groupes qu'aucun véhicule choisi ne pouvait porter en
+entier, et **Restant** liste ce qu'aucun véhicule ne prend, avec la raison. Une répartition qui
+échoue à son contrôle n'enregistre aucun plan. Comme pour tout plan, une personne formée doit
+valider chaque plan avant le chargement.
+
 ## Charges par essieu, centre de gravité et couleurs
 
 Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le

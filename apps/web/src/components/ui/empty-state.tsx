@@ -25,7 +25,7 @@ export function EmptyState({ icon: Icon, title, body, action }: EmptyStateProps)
       <Icon aria-hidden="true" className="size-10 text-muted-foreground" />
       <h2 className="text-lg font-medium">{title}</h2>
       <p className="max-w-md text-sm text-balance text-muted-foreground">{body}</p>
-      {action && <div className="pt-2">{action}</div>}
+      {action && <div className="flex flex-wrap justify-center gap-3 pt-2">{action}</div>}
     </div>
   );
 }

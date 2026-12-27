@@ -12,6 +12,8 @@ export type CheckboxProps = Omit<ComponentProps<typeof Primitive.Root>, "childre
   label: string;
   /** What the choice means. */
   hint?: string | undefined;
+  /** The hint asks for care, e.g. at a value nobody has verified. */
+  caution?: boolean | undefined;
   /** What is wrong, e.g. a confirmation that is missing. */
   error?: string | undefined;
 };
@@ -23,7 +25,7 @@ export type CheckboxProps = Omit<ComponentProps<typeof Primitive.Root>, "childre
  * @param props - Label and Radix checkbox props.
  * @returns The labelled checkbox.
  */
-export function Checkbox({ label, hint, error, className, ...props }: CheckboxProps) {
+export function Checkbox({ label, hint, caution, error, className, ...props }: CheckboxProps) {
   const id = useId();
   const box = (
     <label htmlFor={id} className={choiceRowClass}>
@@ -59,7 +61,7 @@ export function Checkbox({ label, hint, error, className, ...props }: CheckboxPr
   return hint || error ? (
     <div className="space-y-1">
       {box}
-      <FieldNotes id={id} hint={hint} error={error} />
+      <FieldNotes id={id} hint={hint} caution={caution} error={error} />
     </div>
   ) : (
     box

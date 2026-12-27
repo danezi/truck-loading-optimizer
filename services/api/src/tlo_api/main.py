@@ -59,6 +59,7 @@ from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.planning import Jobs, Planner
 from tlo_api.plans import router as plans_router
 from tlo_api.settings import Environment, Settings, load_settings
+from tlo_api.splits import router as splits_router
 from tlo_api.webhooks.delivery import Deliverer
 from tlo_api.webhooks.routes import router as webhooks_router
 
@@ -252,6 +253,7 @@ def create_app(
     app.state.ai_timeout_s = settings.ai_timeout
     app.state.ai_guard = ai_guard
     app.state.search_budget_s = settings.plan_search_budget_s
+    app.state.split_limit_s = settings.plan_split_limit_s
     app.state.auth = (AuthService(engine, ttl_s=settings.session_ttl_s,
                                   max_failures=settings.login_max_failures,
                                   lock_s=settings.login_lock_s,
@@ -315,6 +317,7 @@ def create_app(
     app.include_router(customers_router)
     app.include_router(lists_router)
     app.include_router(plans_router)
+    app.include_router(splits_router)
     app.include_router(ai_router)
     app.include_router(webhooks_router)
 

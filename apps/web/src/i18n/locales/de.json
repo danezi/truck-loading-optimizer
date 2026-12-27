@@ -29,7 +29,8 @@
     "emptyTitle": "Noch kein Ladeplan",
     "emptyBody": "Berechnen Sie Ihren ersten Plan aus einer Ladeliste und einem Fahrzeug: Er erscheint hier.",
     "total": "{{loaded}} von {{total}} eingeplant",
-    "add": "Neuer Ladeplan"
+    "add": "Neuer Ladeplan",
+    "split": "Auf mehrere Fahrzeuge aufteilen"
   },
   "newPlan": {
     "title": "Neuer Ladeplan",
@@ -73,6 +74,74 @@
     "listOptionMany": "{{name}} ({{units}} Stück)",
     "stopped": "Warten beendet. Wenn der Server den Plan fertig berechnet, erscheint er in der Liste der Ladepläne: Sehen Sie dort nach, bevor Sie ihn erneut berechnen.",
     "linkGone": "Die Liste oder das Fahrzeug aus dem Link ist nicht verfügbar. Prüfen Sie die Auswahl unten."
+  },
+  "split": {
+    "title": "Ladung auf mehrere Fahrzeuge aufteilen",
+    "readOnly": "Ihre Rolle darf keine Pläne berechnen. Fragen Sie die Disposition oder Ihre Administration.",
+    "what": "Ladung",
+    "name": "Name der Pläne",
+    "nameHint": "Der Plan jedes Fahrzeugs wird unter diesem Namen und dem Fahrzeug gespeichert.",
+    "vehicles": "Fahrzeuge, die genutzt werden dürfen",
+    "vehiclesHint": "Es werden so wenige wie möglich genutzt. Jedes Fahrzeug wird einmal genutzt.",
+    "noVehicleChosen": "Wählen Sie mindestens ein Fahrzeug.",
+    "together": "Zusammenhalten",
+    "togetherLabel": "Was in ein Fahrzeug kommt",
+    "togetherHint": "Ein Block wird nur geteilt, wenn kein gewähltes Fahrzeug ihn ganz tragen kann; das Ergebnis sagt es dann.",
+    "keep": {
+      "stop_and_group": "Jeder Halt und jede Gruppe",
+      "stop": "Jeder Halt",
+      "line": "Nur die Stücke jeder Position"
+    },
+    "computing": "Ladung wird aufgeteilt und jeder Plan geprüft",
+    "wait": "Jedes Fahrzeug wird geplant und geprüft: Das kann einige Minuten dauern.",
+    "submit": "Ladung aufteilen",
+    "problem": {
+      "signedOut": "Nicht aufgeteilt: Ihre Sitzung war beendet. Jetzt erneut aufteilen.",
+      "forbidden": "Nicht aufgeteilt: Ihre Rolle darf für diese Fahrzeuge keine Pläne berechnen",
+      "gone": "Nicht aufgeteilt: Die Liste oder ein Fahrzeug existiert nicht mehr. Bitte neu wählen.",
+      "refused": "Nicht aufgeteilt: Der Server kann diese Auswahl nicht verwenden. Prüfen Sie sie und versuchen Sie es erneut.",
+      "offline": "Nicht aufgeteilt: Keine Verbindung zum Server. Versuchen Sie es erneut.",
+      "failed": "Nicht aufgeteilt: Der Server konnte nicht antworten. Versuchen Sie es erneut."
+    },
+    "result": "Ergebnis",
+    "validatedOne": "Alles passt in {{vehicles}} Fahrzeug. Jeder Plan erfüllt die Regeln.",
+    "validatedMany": "Alles passt in {{vehicles}} Fahrzeuge. Jeder Plan erfüllt die Regeln.",
+    "incompleteOne": "{{pieces}} Pflichtstück passt nicht in die gewählten Fahrzeuge.",
+    "incompleteMany": "{{pieces}} Pflichtstücke passen nicht in die gewählten Fahrzeuge.",
+    "budget": "Die Aufteilung hat ihre Rechengrenze erreicht. Die Fahrzeuge unten sind geplant, der Rest nicht.",
+    "noVehicle": "Kein gewähltes Fahrzeug kann etwas von dieser Ladung tragen.",
+    "refused": "Die Aufteilung hat ihre Prüfung nicht bestanden: Kein Plan wurde gespeichert.",
+    "problems": {
+      "unit_partition": "Stücke fehlen oder sind doppelt gezählt.",
+      "unit_identity": "Ein Stück in einem Fahrzeug passt nicht zur Liste.",
+      "vehicle_plan_incomplete": "Der Plan eines Fahrzeugs lässt Stücke aus.",
+      "vehicle_not_offered": "Ein nicht gewähltes Fahrzeug wird genutzt.",
+      "vehicle_used_twice": "Ein Fahrzeug wird mehr als einmal genutzt.",
+      "mandatory_count": "Die Zahl der übrigen Stücke stimmt nicht.",
+      "vehicle_list_changed": "Die Liste eines Fahrzeugs hat andere Halte als die Ladeliste.",
+      "vehicle_plan_refused": "Die unabhängige Prüfung hat einen Fahrzeugplan abgelehnt."
+    },
+    "vehiclesUsed": "Genutzte Fahrzeuge",
+    "open": "Plan öffnen",
+    "cutTitle": "Manche Lieferungen verteilen sich auf mehrere Fahrzeuge",
+    "cutBody": "Kein gewähltes Fahrzeug konnte sie ganz tragen. Planen Sie die Zustellung entsprechend.",
+    "cutBy": "{{block}}: {{vehicles}}",
+    "leftTitle": "Übrig",
+    "optional": "optional",
+    "reasons": {
+      "fleet_exhausted": "Alle gewählten Fahrzeuge sind genutzt",
+      "refused_by_every_vehicle": "Kein gewähltes Fahrzeug kann es aufnehmen",
+      "left_out_of_its_block_vehicle": "In seinem Fahrzeug war kein Platz mehr",
+      "optional_only": "Optionale Stücke bekommen kein eigenes Fahrzeug",
+      "budget_reached": "Nicht versucht: Rechengrenze erreicht"
+    },
+    "linkGone": "Die Liste aus dem Link ist nicht verfügbar. Prüfen Sie die Auswahl unten.",
+    "vehiclesCapped": "Nur die ersten {{max}} Fahrzeuge Ihres Fuhrparks können angeboten werden.",
+    "tareEstimated": "Das Leergewicht eines gewählten Fahrzeugs ist geschätzt: Seine Achslasten werden damit geprüft. Tragen Sie den echten Wert im Fuhrpark ein, damit die Prüfung verlässlich ist.",
+    "chooseAgain": "Andere Fahrzeuge wählen",
+    "refusedNext": "Nicht beladen. Teilen Sie erneut auf; wird es wieder abgelehnt, informieren Sie Ihre Administration.",
+    "pieces": "{{pieces}} × {{name}}",
+    "incompletePlans": "Ein Fahrzeugplan ist unvollständig: Öffnen Sie ihn, um zu sehen, was fehlt."
   },
   "api": {
     "checking": "Verbindung zum Server…",

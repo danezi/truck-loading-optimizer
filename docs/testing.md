@@ -258,6 +258,10 @@ The free-space view (CF-04, CF-05, RP-01, RP-04) is tested like this:
   15 s request timeout, so that a stored plan is never lost to a client that gave up.
 - `e2e/compute.spec.ts` computes a plan in a real browser in both themes with an axe audit of
   the form (acceptance of P1.51); `e2e/visual.spec.ts` keeps a snapshot of the form.
+- `services/api/tests/test_splits.py` splits a list over stored vehicles and opens each stored
+  plan, and checks that a split whose units are lost or mixed up is refused and stores nothing.
+  `e2e/split.spec.ts` splits a list in both themes with axe audits and opens each vehicle's plan
+  (acceptance of P2.27); `e2e/visual.spec.ts` keeps a snapshot of the result.
 
 ### User guides (P1.48)
 
