@@ -193,9 +193,9 @@ ones stay for the audit trail without a way to sign in.
 The administrator gives either the provider's metadata XML or its metadata URL. From one
 `EntityDescriptor` with an `IdPSSODescriptor` for SAML 2.0, the API stores the entity ID, the
 HTTP-Redirect sign-in URL (`https://`) and up to 10 signing certificates (RSA at least 2,048
-bits or EC P-256, P-384 or P-521). It refuses aggregates (`EntitiesDescriptor`), providers that
-want signed AuthnRequests (`WantAuthnRequestsSigned="true"`), and metadata without a usable
-certificate. The parsing rules are those of the assertion; the size limit is 1 MiB.
+bits or EC P-256, P-384 or P-521). It refuses aggregates (`EntitiesDescriptor`) and metadata
+without a usable certificate. `WantAuthnRequestsSigned="true"` is accepted (see the
+implementation notes below). The parsing rules are those of the assertion; the size limit is 1 MiB.
 
 - **URL.** Fetched through the pinned, SSRF-checked client of ADR-0054 (`tlo_api.outbound`,
   same `TLO_OIDC_PRIVATE_HOSTS` and `TLO_OIDC_ALLOW_HTTP` rules, same deadline). It is fetched
@@ -255,12 +255,28 @@ The owner approved three points of this design:
 - the web app moves to `/v1/auth/sso/start` and `/callback`, and `/v1/auth/oidc/start` and
   `/callback` are deprecated and kept at least 12 months.
 
+### Implementation notes (2026-12-27)
+
+- **`WantAuthnRequestsSigned` is not refused.** Keycloak publishes `"true"` in its realm
+  metadata whatever each client needs (the per-client "Client signature required" decides),
+  so refusing it would block the set-up of `docs/integration/sso.md`. TLO still sends
+  unsigned requests; a provider that insists refuses the sign-in at its end, and the guide
+  says how to turn the requirement off.
+- **The XML reader is `tlo_api.auth.safe_xml`**, not `saml_xml`: it is not specific to SAML.
+- **The mapped roles are computed at the answer** and stored with the one-time code (JSONB,
+  not audited, gone at the callback), so the callback needs no XML; sites deleted in between
+  are dropped at the callback as for OpenID Connect.
+- **Refusal reasons reach the JSON log** (`reason` was not among the logged fields; this also
+  fixes the OpenID Connect log lines of ADR-0054).
+- **The one-kind trigger takes the advisory lock itself**, so the guard holds for any writer,
+  not only for the service.
+
 ## More Information
 
 Requirements IN-10, SE-02, PD-01. Threats T32 (metadata URL), T34 (extended: SAML answers
 bound to the browser, issuer, audience and recipient checks, replay) and T35 (new: XML
 signature wrapping, XXE and entity expansion in SAML messages). Builds on ADR-0028, ADR-0038,
-ADR-0052 and ADR-0054. Modules `tlo_api.auth.saml`, `tlo_api.auth.saml_xml`,
+ADR-0052 and ADR-0054. Modules `tlo_api.auth.saml`, `tlo_api.auth.safe_xml`,
 `tlo_api.auth.saml_service`, `tlo_api.auth.saml_routes`, `tlo_api.auth.sso_routes`,
 `tlo_api.auth.sso_accounts`; migration 0008. Integration test against Keycloak:
 `services/api/tests/test_saml_keycloak.py`.
