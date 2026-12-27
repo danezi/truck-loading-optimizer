@@ -1,0 +1,319 @@
+{
+  "name": "fleet-distribution",
+  "description": "Three-stop distribution round over an 18 t truck, a 7.5 t truck and two vans; stops stay in one vehicle where possible.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "fleet": [
+    {
+      "id": "truck-18t",
+      "vehicle": {
+        "name": "Truck",
+        "kind": "rigid_truck",
+        "body_type": "curtainsider",
+        "interior": {
+          "length_cm": 720,
+          "width_cm": 245,
+          "height_cm": 260
+        },
+        "openings": [
+          {
+            "wall": "rear",
+            "width_cm": 245,
+            "height_cm": 260
+          },
+          {
+            "wall": "left",
+            "width_cm": 720,
+            "height_cm": 260
+          }
+        ],
+        "weights": {
+          "gross_vehicle_weight_kg": 18000,
+          "tare_kg": 8000,
+          "payload_kg": 10000
+        },
+        "supports": [
+          {
+            "label": "front",
+            "kind": "axle_group",
+            "x_cm": -100,
+            "max_load_kg": 7100,
+            "tare_load_kg": 4500,
+            "steering": true
+          },
+          {
+            "label": "rear",
+            "kind": "axle_group",
+            "x_cm": 450,
+            "max_load_kg": 11500,
+            "tare_load_kg": 3500,
+            "driven": true
+          }
+        ],
+        "equipment": {
+          "body_certification": "EN12642_XL"
+        }
+      }
+    },
+    {
+      "id": "truck-7t5",
+      "vehicle": {
+        "name": "7.5 t box truck",
+        "kind": "rigid_truck",
+        "body_type": "box",
+        "interior": {
+          "length_cm": 610,
+          "width_cm": 245,
+          "height_cm": 240
+        },
+        "openings": [
+          {
+            "wall": "rear",
+            "width_cm": 245,
+            "height_cm": 240
+          }
+        ],
+        "weights": {
+          "gross_vehicle_weight_kg": 7490,
+          "tare_kg": 4800,
+          "payload_kg": 2690
+        },
+        "supports": [
+          {
+            "label": "front",
+            "kind": "axle_group",
+            "x_cm": -120,
+            "max_load_kg": 3300,
+            "tare_load_kg": 2900,
+            "steering": true
+          },
+          {
+            "label": "rear",
+            "kind": "axle_group",
+            "x_cm": 360,
+            "max_load_kg": 5500,
+            "tare_load_kg": 1900,
+            "driven": true
+          }
+        ],
+        "equipment": {
+          "body_certification": "EN12642_XL"
+        }
+      }
+    },
+    {
+      "id": "van",
+      "vehicle": {
+        "name": "Van",
+        "kind": "van",
+        "body_type": "box",
+        "interior": {
+          "length_cm": 420,
+          "width_cm": 175,
+          "height_cm": 190
+        },
+        "openings": [
+          {
+            "wall": "rear",
+            "width_cm": 175,
+            "height_cm": 190
+          }
+        ],
+        "weights": {
+          "gross_vehicle_weight_kg": 3500,
+          "tare_kg": 2300,
+          "payload_kg": 1200
+        },
+        "supports": [
+          {
+            "label": "f",
+            "kind": "axle_group",
+            "x_cm": -150,
+            "max_load_kg": 1850,
+            "tare_load_kg": 1300,
+            "steering": true,
+            "driven": true
+          },
+          {
+            "label": "r",
+            "kind": "axle_group",
+            "x_cm": 250,
+            "max_load_kg": 2300,
+            "tare_load_kg": 1000
+          }
+        ],
+        "equipment": {
+          "body_certification": "ISO_27956"
+        }
+      },
+      "count": 2
+    }
+  ],
+  "load_list": {
+    "name": "multi-stop",
+    "stops": [
+      {
+        "id": "S1",
+        "sequence": 1,
+        "name": "Stop 1"
+      },
+      {
+        "id": "S2",
+        "sequence": 2,
+        "name": "Stop 2"
+      },
+      {
+        "id": "S3",
+        "sequence": 3,
+        "name": "Stop 3"
+      }
+    ],
+    "lines": [
+      {
+        "id": "A1",
+        "article": {
+          "reference": "CR-1",
+          "designation": "Crate stop 1",
+          "gross_mass_kg": 150,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 80,
+              "height_cm": 80
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          }
+        },
+        "quantity": 6,
+        "stop_id": "S1"
+      },
+      {
+        "id": "A2",
+        "article": {
+          "reference": "K-1",
+          "designation": "Carton stop 1",
+          "gross_mass_kg": 12,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 40
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 12,
+        "stop_id": "S1"
+      },
+      {
+        "id": "B1",
+        "article": {
+          "reference": "CR-2",
+          "designation": "Crate stop 2",
+          "gross_mass_kg": 120,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 100,
+              "width_cm": 80,
+              "height_cm": 80
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          }
+        },
+        "quantity": 8,
+        "stop_id": "S2"
+      },
+      {
+        "id": "C1",
+        "article": {
+          "reference": "CR-3",
+          "designation": "Crate stop 3",
+          "gross_mass_kg": 200,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 100,
+              "height_cm": 90
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "wooden_crate"
+          }
+        },
+        "quantity": 6,
+        "stop_id": "S3"
+      },
+      {
+        "id": "C2",
+        "article": {
+          "reference": "K-3",
+          "designation": "Carton stop 3",
+          "gross_mass_kg": 20,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 80,
+              "width_cm": 60,
+              "height_cm": 50
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton",
+            "bct_n": 6000
+          }
+        },
+        "quantity": 10,
+        "stop_id": "S3"
+      }
+    ]
+  }
+}

@@ -57,6 +57,19 @@ accepted in `tests/scenarios/expected.json`. The build fails when:
 | `multi-stop` | Three stops on a rigid truck: later stops load deeper (LI-04) |
 | `removal` | A household removal: appliances, furniture, moving cartons, glassware |
 
+Fleet cases (P2.26, CA-03) live in `tests/scenarios/fleet/<name>.json` with their own
+`expected.json`: a `fleet` array (identifier, vehicle, optional tractor, cost and count) replaces
+the vehicle, and the load is split with `split_load`. The build fails when a vehicle plan has a
+validator error, a unit is lost or carried twice (checked by the harness, independently of the
+engine), a new violation appears, or more vehicles, a higher cost, fewer loaded units, more
+mandatory units unassigned or more cut blocks result.
+
+| Fleet scenario | What it exercises |
+| --- | --- |
+| `fleet-distribution` | The `multi-stop` round over an 18 t truck, a 7.5 t truck and two vans: stops stay whole |
+| `fleet-mixed-adr` | The `mixed-adr` load over five vans: goods to keep apart travel in different vans (AD-01, AD-02) |
+| `fleet-parcels-cost` | The `van-parcels` load over costed vans and a 7.5 t truck: the cheapest set wins |
+
 An improvement is reported but does not fail. Accept it with `make golden`, which rewrites
 `expected.json`, and commit that file with the change that caused it, so that the review shows
 the new metrics. A golden case never uses a time budget, so a replay does not depend on the

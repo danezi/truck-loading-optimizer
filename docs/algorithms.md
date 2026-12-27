@@ -261,6 +261,39 @@ tilting needed (only when the item may be tilted and can stand up again under th
 LO-04). `required_licence` derives the category from the maximum authorised mass (Directive
 2006/126/EC) and the answer warns when the user's categories do not cover it (LO-05).
 
+### Split over several vehicles (P2.26, ADR-0057)
+
+`tlo_engine.fleet.split_load(load_list, fleet, ...)` spreads one load over the vehicles of a
+fleet, using as few of them as it can, or the cheapest set when every fleet entry has a cost
+(CA-03, CA-02). It plans nothing itself: every vehicle is planned with `build_plan`, so every
+hard constraint is checked exactly as for one vehicle, and the validator re-checks each plan.
+
+- **Blocks.** The units of one stop and group (LI-04; or one stop, or one line) form a block
+  that should travel in one vehicle. Blocks are taken largest first (volume, then upper mass,
+  then list position).
+- **Vehicles.** Each fleet entry gives `count` vehicles `<id>#1 ...`. For the vehicle count
+  they are opened largest first; for the cost, lowest cost per cargo volume first. Every
+  ordering ends on an identifier, so a different fleet order gives the same answer (OP-05).
+- **Pass 1, whole blocks.** A vehicle plans all remaining units and keeps the blocks it loaded
+  whole; the kept units are planned again until the plan loads all it holds (plans are not
+  monotone: a unit that fits among many may not fit among fewer). When no block is kept whole,
+  each block is tried alone. Then the vehicle is topped up with further whole blocks.
+- **Pass 2, cut blocks.** Unused vehicles may take part of a block no vehicle took whole.
+- **Pass 3, the room left.** Only when mandatory or desired units are still left, the used
+  vehicles take parts of the remaining blocks in the room they have left.
+- **Downsizing.** Each load moves to a smaller (or cheaper) unused vehicle whose plan still
+  loads all of it.
+- **Priorities (SA-06).** Optional units never open a vehicle; they travel in the room their
+  block's vehicle left (`build_plan` loads mandatory units first).
+
+Each vehicle's plan has its own load list, numbered from `line/1`; `source_unit_ids` gives the
+original identifier of each unit. Every unit is in exactly one vehicle or reported unassigned:
+`fleet_exhausted`, `refused_by_every_vehicle`, `left_out_of_its_block_vehicle` or
+`optional_only`, with the reason of the last plan that refused it (OP-06). Every block carried
+by more than one vehicle is listed in `splits`, so a customer delivered by two vehicles is
+visible. The greedy split can use more vehicles than an optimal one; a joint search can replace
+it later behind the same result.
+
 ### Recalculation after a change (P1.30, ADR-0030)
 
 `tlo_engine.recompute.recompute(previous, load_list, ...)` answers a change of the list
