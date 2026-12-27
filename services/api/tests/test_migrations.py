@@ -42,11 +42,11 @@ def test_migrations_upgrade_and_downgrade_cleanly() -> None:
     tables, functions, policies = leftovers()
     assert {"tenants", "vehicles", "plans", "placements", "audit_entries"} <= tables
     # audit, audit immutable, touch, API key guard, idempotency purge, due and purged webhooks,
-    # webhook guard
-    assert functions == 8
-    # 19 tenant-scoped tables (OIDC providers and login requests since 0007), 2 on tenants,
+    # webhook guard, one single sign-on kind per tenant
+    assert functions == 9
+    # 22 tenant-scoped tables (OIDC since 0007, SAML since 0008), 2 on tenants,
     # idempotency purge, webhook owner read and purge
-    assert policies == 24
+    assert policies == 27
     downgrade(URL)
     upgrade(URL)
 

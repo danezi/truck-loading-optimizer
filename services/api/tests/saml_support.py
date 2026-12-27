@@ -106,6 +106,7 @@ class Answer:
     not_on_or_after: datetime | None = NOW + timedelta(minutes=5)
     confirmation_until: datetime = NOW + timedelta(minutes=5)
     status: str = "urn:oasis:names:tc:SAML:2.0:status:Success"
+    destination: str = ACS
     attributes: dict[str, list[str]] = field(default_factory=lambda: {"tlo-roles": ["planner"]})
 
     def assertion(self) -> etree._Element:
@@ -160,7 +161,7 @@ class Answer:
             (
                 f'<samlp:Response xmlns:samlp="{SAMLP}" xmlns:saml="{SAML}" ID="_response1" '
                 f'Version="2.0" IssueInstant="{instant(self.issue_instant)}" '
-                f'Destination="{ACS}" InResponseTo="{self.in_response_to}">'
+                f'Destination="{self.destination}" InResponseTo="{self.in_response_to}">'
                 f"<saml:Issuer>{self.issuer}</saml:Issuer>"
                 f'<samlp:Status><samlp:StatusCode Value="{self.status}"/></samlp:Status>'
                 f"</samlp:Response>"

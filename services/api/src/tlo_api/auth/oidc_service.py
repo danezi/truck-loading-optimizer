@@ -24,10 +24,8 @@ from __future__ import annotations
 import logging
 import secrets
 import threading
-import time
 import uuid
-from collections import defaultdict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
@@ -50,16 +48,22 @@ from tlo_api.auth.oidc import (
     sso_key,
     verify_id_token,
 )
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Principal
 from tlo_api.auth.secret_box import SecretBox, SecretBoxError
-from tlo_api.auth.service import LoginBusyError, LoginResult, TooManyAttemptsError, open_session
+from tlo_api.auth.service import LoginBusyError, LoginResult, TooManyAttemptsError
+from tlo_api.auth.sso_accounts import (
+    ACTOR,
+    NoRoleError,
+    SsoAccounts,
+    StartWindow,
+    rules_from_json,
+    rules_to_json,
+)
 from tlo_api.db.models import (
     OidcLoginRow,
     OidcProviderRow,
-    RoleAssignmentRow,
-    SessionRow,
+    SamlProviderRow,
     SiteRow,
-    UserRow,
 )
 from tlo_api.db.session import tenant_session
 
@@ -69,6 +73,7 @@ __all__ = [
     "ConfigError",
     "NoRoleError",
     "OidcService",
+    "OtherKindError",
     "ProviderConfig",
     "ProviderDownError",
     "SsoNotSetUpError",
@@ -82,11 +87,6 @@ _LOG: Final = logging.getLogger("tlo_api.auth")
 LOGIN_TTL: Final = timedelta(minutes=10)
 #: Open login requests a tenant may have (each start writes one).
 MAX_OPEN_LOGINS: Final = 1000
-#: The audit actor of single sign-on changes (accounts created, roles replaced).
-ACTOR: Final = "auth:sso"
-
-#: Roles with their site (``None``: every site).
-type Grants = frozenset[tuple[Role, uuid.UUID | None]]
 
 
 class SsoUnavailableError(Exception):
@@ -101,8 +101,8 @@ class ProviderDownError(Exception):
     """The tenant's provider cannot be reached now."""
 
 
-class NoRoleError(Exception):
-    """The provider signed the person in, but no rule maps them to a TLO role (403)."""
+class OtherKindError(Exception):
+    """The tenant already has a SAML provider: one kind per tenant (ADR-0055, 409)."""
 
 
 class ConfigError(ValueError):
@@ -137,47 +137,9 @@ class StartedLogin:
     expires_at: datetime
 
 
-#: Tenants whose recent starts are kept before quiet ones are forgotten.
-_MAX_WINDOWS: Final = 10_000
-
-
-@dataclass
-class _Window:
-    """Login starts per tenant in the last minute."""
-
-    rate_per_min: int
-    lock: threading.Lock = field(default_factory=threading.Lock)
-    seen: defaultdict[uuid.UUID, deque[float]] = field(default_factory=lambda: defaultdict(deque))
-
-    def take(self, tenant_id: uuid.UUID) -> bool:
-        now = time.monotonic()
-        with self.lock:
-            window = self.seen[tenant_id]
-            while window and now - window[0] > 60:
-                window.popleft()
-            if len(window) >= self.rate_per_min:
-                return False
-            window.append(now)
-            # Starts are public and any UUID is accepted before the tenant is known: forget
-            # quiet tenants once many are kept, so made-up UUIDs cannot fill the memory.
-            if len(self.seen) > _MAX_WINDOWS:
-                for key in [k for k, w in self.seen.items() if now - w[-1] > 60]:
-                    del self.seen[key]
-            return True
-
-
-def _rules(raw: list[dict[str, Any]]) -> tuple[RoleRule, ...]:
-    """The stored rules as :class:`RoleRule` (the database holds what the routes validated)."""
-    return tuple(
-        RoleRule(str(r["value"]), Role(r["role"]),
-                 uuid.UUID(r["site_id"]) if r.get("site_id") else None)
-        for r in raw
-    )  # fmt: skip
-
-
 def _view(row: OidcProviderRow) -> ProviderConfig:
     return ProviderConfig(issuer=row.issuer, client_id=row.client_id, scopes=tuple(row.scopes),
-                          role_claim=row.role_claim, rules=_rules(row.role_rules),
+                          role_claim=row.role_claim, rules=rules_from_json(row.role_rules),
                           enabled=row.enabled, has_client_secret=row.client_secret_enc is not None,
                           updated_at=row.updated_at)  # fmt: skip
 
@@ -204,7 +166,8 @@ class OidcService:
         self.engine, self.client, self.redirect_uri = engine, client, redirect_uri
         self.box = SecretBox(secret_key) if secret_key else None
         self.ttl_s, self.budget_s = ttl_s, budget_s
-        self._starts = _Window(rate_per_min)
+        self._starts = StartWindow(rate_per_min)
+        self.accounts = SsoAccounts(engine, ttl_s)
         self._slots = threading.BoundedSemaphore(max_concurrent)
 
     # --- login ------------------------------------------------------------------------------
@@ -295,8 +258,7 @@ class OidcService:
             self._slots.release()
 
     def _refuse(self, reason: str) -> AuthError:
-        _LOG.info("sso refused", extra={"reason": reason})
-        return AuthError("invalid sign-in")
+        return SsoAccounts.refuse(reason)
 
     def _finish(self, tenant_id: uuid.UUID, state: str, code: str, verifier: str,
                 iss: str | None, redirect_uri: str) -> LoginResult:  # fmt: skip
@@ -311,7 +273,8 @@ class OidcService:
                 OidcProviderRow.tenant_id == tenant_id)).first()  # fmt: skip
             config = None if provider is None else (
                 provider.issuer, provider.client_id, provider.client_secret_enc,
-                provider.role_claim, _rules(provider.role_rules), provider.enabled)  # fmt: skip
+                provider.role_claim, rules_from_json(provider.role_rules),
+                provider.enabled)  # fmt: skip
         # The request is gone now, whatever happens next: a state works once.
         if request is None:
             raise self._refuse("unknown_state")
@@ -341,7 +304,7 @@ class OidcService:
                                       redirect_uri=redirect_uri, owner=owner)  # fmt: skip
         claims = self._verified(discovery, id_token, client_id, nonce_hash, owner)
         grants = map_roles(claim_values(claims, role_claim), rules)
-        return self._sign_in(tenant_id, sso_key(issuer, claims["sub"]), grants, now)
+        return self.accounts.sign_in(tenant_id, sso_key(issuer, claims["sub"]), grants, now)
 
     def _verified(self, discovery: Discovery, id_token: str, client_id: str, nonce_hash: str,
                   owner: str) -> dict[str, Any]:  # fmt: skip
@@ -354,63 +317,6 @@ class OidcService:
             keys = self.client.keys(discovery, owner, refresh=True)
             return verify_id_token(id_token, keys, issuer=discovery.issuer,
                                    client_id=client_id, nonce_hash=nonce_hash)  # fmt: skip
-
-    def _sign_in(self, tenant_id: uuid.UUID, key: str, grants: Grants, now: datetime
-                 ) -> LoginResult:  # fmt: skip
-        for attempt in (1, 2):
-            try:
-                result = self._apply(tenant_id, key, grants, now)
-            except IntegrityError:  # a parallel first login created the account: read it
-                if attempt == 2:  # e.g. a local account holds the login: refuse, never a 500
-                    raise self._refuse("account_conflict") from None
-                continue
-            if result is None:
-                raise NoRoleError("no role is mapped for this account")
-            return result
-        raise AssertionError("unreachable")  # pragma: no cover
-
-    def _apply(self, tenant_id: uuid.UUID, key: str, grants: Grants, now: datetime
-               ) -> LoginResult | None:  # fmt: skip
-        """Create or update the account and its roles; ``None`` when no role is mapped."""
-        with tenant_session(self.engine, tenant_id, ACTOR) as session:
-            user = session.scalars(select(UserRow).where(
-                UserRow.tenant_id == tenant_id, UserRow.sso_key == key).with_for_update()
-            ).first()  # fmt: skip
-            sites = {site for _, site in grants if site is not None}
-            if sites:  # a rule may name a site deleted since: that grant is dropped
-                known = set(session.scalars(select(SiteRow.id).where(
-                    SiteRow.tenant_id == tenant_id, SiteRow.id.in_(sites))))  # fmt: skip
-                grants = frozenset(g for g in grants if g[1] is None or g[1] in known)
-            if user is None and not grants:
-                _LOG.info("sso refused", extra={"reason": "no_role"})
-                return None
-            if user is None:
-                user = UserRow(id=uuid.uuid4(), tenant_id=tenant_id, login=f"sso.{key[:40]}",
-                               password_hash=None, sso_key=key)  # fmt: skip
-                session.add(user)
-                session.flush()
-            elif not user.active:
-                raise self._refuse("inactive")
-            current = session.scalars(select(RoleAssignmentRow).where(
-                RoleAssignmentRow.tenant_id == tenant_id,
-                RoleAssignmentRow.user_id == user.id)).all()  # fmt: skip
-            for row in current:  # the directory decides: roles no rule grants now are removed
-                if (Role(row.role), row.site_id) not in grants:
-                    session.delete(row)
-            held = {(Role(row.role), row.site_id) for row in current}
-            for role, site in sorted(grants - held, key=lambda g: (g[0].value, str(g[1]))):
-                session.add(RoleAssignmentRow(
-                    id=uuid.uuid4(), tenant_id=tenant_id, user_id=user.id, role=role.value,
-                    site_id=site))  # fmt: skip
-            if not grants:
-                session.execute(delete(SessionRow).where(
-                    SessionRow.tenant_id == tenant_id, SessionRow.user_id == user.id))  # fmt: skip
-                _LOG.info("sso refused", extra={"reason": "no_role", "user": str(user.id)})
-                return None
-            session.flush()
-            result = open_session(session, tenant_id, user.id, self.ttl_s, now)
-        _LOG.info("sso login", extra={"user": str(result.user_id)})
-        return result
 
     # --- configuration ----------------------------------------------------------------------
 
@@ -446,9 +352,7 @@ class OidcService:
             raise ConfigError("issuer", str(error)) from None
         sealed = (self.box.seal(tenant_id, client_secret)
                   if client_secret is not None and self.box is not None else None)  # fmt: skip
-        rules = [{"value": r.value, "role": r.role.value,
-                  "site_id": None if r.site_id is None else str(r.site_id)}
-                 for r in config.rules]  # fmt: skip
+        rules = rules_to_json(config.rules)
         with tenant_session(self.engine, tenant_id, principal.actor) as session:
             sites = {r.site_id for r in config.rules if r.site_id is not None}
             if sites:
@@ -459,6 +363,9 @@ class OidcService:
             row = session.scalars(select(OidcProviderRow).where(
                 OidcProviderRow.tenant_id == tenant_id).with_for_update()).first()  # fmt: skip
             if row is None:
+                if session.scalar(select(SamlProviderRow.id).where(
+                        SamlProviderRow.tenant_id == tenant_id)) is not None:  # fmt: skip
+                    raise OtherKindError("the company signs in with SAML: remove that first")
                 row = OidcProviderRow(id=uuid.uuid4(), tenant_id=tenant_id)
                 session.add(row)
             elif keep_secret:
@@ -469,7 +376,13 @@ class OidcService:
             row.issuer, row.client_id = config.issuer, config.client_id
             row.client_secret_enc, row.scopes = sealed, list(config.scopes)
             row.role_claim, row.role_rules, row.enabled = config.role_claim, rules, config.enabled
-            session.flush()
+            try:
+                session.flush()
+            except IntegrityError as error:  # tlo_sso_one_kind: a SAML provider was saved now
+                if "tlo_sso_one_kind" in str(error.orig):
+                    raise OtherKindError("the company signs in with SAML: remove that first"
+                                         ) from None  # fmt: skip
+                raise
             session.refresh(row)
             return _view(row)
 

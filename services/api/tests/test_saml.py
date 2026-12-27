@@ -350,7 +350,6 @@ def test_metadata_gives_entity_sso_url_and_certificates() -> None:
 @pytest.mark.parametrize(
     ("xml", "code"),
     [
-        (metadata_xml(want_signed=True), "metadata"),
         (metadata_xml(binding="HTTP-POST"), "sso_url"),
         (metadata_xml(sso_url="http://idp.example.test/sso"), "sso_url"),
         (metadata_xml(sso_url="javascript:alert(1)"), "sso_url"),

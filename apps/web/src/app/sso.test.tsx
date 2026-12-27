@@ -22,9 +22,9 @@ const PROVIDER = "https://idp.example.com/realms/acme/auth?client_id=tlo-web";
 const STATE = `${ADMIN.company}.random-state`;
 const me = () => json({ user_id: ADMIN.userId, tenant_id: ADMIN.company, roles: ADMIN.roles });
 const SSO: Answers = {
-  "POST /v1/auth/oidc/start": () =>
+  "POST /v1/auth/sso/start": () =>
     json({ authorization_url: PROVIDER, state: STATE, expires_at: "2026-12-27T10:10:00Z" }),
-  "POST /v1/auth/oidc/callback": () =>
+  "POST /v1/auth/sso/callback": () =>
     json({ token: "token-sso", expires_at: "2026-12-27T18:00:00Z", user_id: ADMIN.userId }),
   "GET /v1/auth/me": () => me(),
 };
@@ -66,7 +66,7 @@ describe("[IN-10] starting a company sign-in", () => {
     expect(company.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(company);
     expect(screen.getByText("Enter your company number first")).toBeDefined();
-    expect(sent.some(({ path }) => path.startsWith("/v1/auth/oidc"))).toBe(false);
+    expect(sent.some(({ path }) => path.startsWith("/v1/auth/sso"))).toBe(false);
     fireEvent.change(company, { target: { value: "1" } });
     expect(screen.queryByText("Enter your company number first")).toBeNull();
   });
@@ -110,7 +110,7 @@ describe("[IN-10] starting a company sign-in", () => {
     }
     expect(leaveTo).not.toHaveBeenCalled();
     await waitFor(() => {
-      expect(sent.filter(({ path }) => path === "/v1/auth/oidc/start")).toHaveLength(2);
+      expect(sent.filter(({ path }) => path === "/v1/auth/sso/start")).toHaveLength(2);
     });
   });
 
@@ -129,7 +129,7 @@ describe("[IN-10] starting a company sign-in", () => {
     } finally {
       blocked.mockRestore();
     }
-    expect(sent.some(({ path }) => path === "/v1/auth/oidc/start")).toBe(false);
+    expect(sent.some(({ path }) => path === "/v1/auth/sso/start")).toBe(false);
     expect(leaveTo).not.toHaveBeenCalled();
   });
 
@@ -142,7 +142,7 @@ describe("[IN-10] starting a company sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
     fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     expect(leaveTo).toHaveBeenCalledWith(PROVIDER);
-    const body = sent.find(({ path }) => path === "/v1/auth/oidc/start")?.body as {
+    const body = sent.find(({ path }) => path === "/v1/auth/sso/start")?.body as {
       tenant: string;
       code_challenge: string;
     };
@@ -162,7 +162,7 @@ describe("[IN-10] starting a company sign-in", () => {
   ])("says why after a %i answer", async (status, text) => {
     renderApp({
       account: null,
-      fetch: dataServer({ ...SSO, "POST /v1/auth/oidc/start": () => problem(status) }),
+      fetch: dataServer({ ...SSO, "POST /v1/auth/sso/start": () => problem(status) }),
     });
     fireEvent.change(screen.getByLabelText("Company number"), {
       target: { value: ADMIN.company },
@@ -186,7 +186,7 @@ describe("[IN-10] coming back from the provider", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/lists");
     });
-    expect(sent.find(({ path }) => path === "/v1/auth/oidc/callback")?.body).toEqual({
+    expect(sent.find(({ path }) => path === "/v1/auth/sso/callback")?.body).toEqual({
       state: STATE,
       code: "c-1",
       code_verifier: "v".repeat(43),
@@ -199,7 +199,7 @@ describe("[IN-10] coming back from the provider", () => {
     });
     expect(router.state.location.search).toBe("");
     expect(sessionStorage.getItem(PENDING_KEY)).toBeNull();
-    expect(sent.filter(({ path }) => path === "/v1/auth/oidc/callback")).toHaveLength(1);
+    expect(sent.filter(({ path }) => path === "/v1/auth/sso/callback")).toHaveLength(1);
   });
 
   it("refuses a state this tab did not start, without asking the server", async () => {
@@ -207,7 +207,7 @@ describe("[IN-10] coming back from the provider", () => {
     const sent: SentRequest[] = [];
     callback(`code=c-1&state=${STATE}`, SSO, sent);
     expect(await screen.findByText("This sign-in link cannot be used")).toBeDefined();
-    expect(sent.some(({ path }) => path === "/v1/auth/oidc/callback")).toBe(false);
+    expect(sent.some(({ path }) => path === "/v1/auth/sso/callback")).toBe(false);
     expect(sessionStorage.getItem(PENDING_KEY)).toBeNull();
     expect(screen.getByRole("link", { name: "Back to sign-in" })).toBeDefined();
   });
@@ -215,6 +215,8 @@ describe("[IN-10] coming back from the provider", () => {
   it.each([
     ["error=access_denied", "Sign-in cancelled"],
     ["error=server_error", "Your company's login service refused the sign-in"],
+    ["error=invalid", "The sign-in could not be completed"],
+    ["error=busy", "The server is busy"],
     ["state=only", "This sign-in link cannot be used"],
   ])("explains %s", async (query, text) => {
     keep();
@@ -229,7 +231,7 @@ describe("[IN-10] coming back from the provider", () => {
     try {
       callback(`code=c&state=${STATE}`, {
         ...SSO,
-        "POST /v1/auth/oidc/callback": () => problem(503),
+        "POST /v1/auth/sso/callback": () => problem(503),
       });
       fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
       // The provider may have changed since: its address is shown again before leaving.
@@ -249,7 +251,7 @@ describe("[IN-10] coming back from the provider", () => {
     keep();
     const { services } = callback(`code=c&state=${STATE}`, {
       ...SSO,
-      "POST /v1/auth/oidc/callback": () => problem(status),
+      "POST /v1/auth/sso/callback": () => problem(status),
     });
     expect(await screen.findByText(text)).toBeDefined();
     expect(services.session.getState().status).toBe("signedOut");

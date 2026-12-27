@@ -257,12 +257,9 @@ def parse_idp_metadata(data: bytes, *, allow_http: bool = False) -> IdpMetadata:
     if len(idps) != 1:
         raise MetadataError("metadata", "the metadata must describe one SAML 2.0 provider")
     idp = idps[0]
-    if (idp.get("WantAuthnRequestsSigned") or "").strip().lower() in ("true", "1"):
-        raise MetadataError(
-            "metadata",
-            "the provider wants signed requests, which TLO does not "
-            "send yet: turn that requirement off for TLO",
-        )
+    # WantAuthnRequestsSigned is not refused: providers such as Keycloak publish "true" in
+    # their realm metadata whatever each client needs. TLO sends unsigned requests (ADR-0055);
+    # a provider that insists refuses the sign-in at its end, which the set-up guide covers.
     redirects = [
         s.get("Location")
         for s in idp.findall("md:SingleSignOnService", NS)

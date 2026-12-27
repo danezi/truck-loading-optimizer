@@ -310,6 +310,73 @@ class OidcLoginRow(_TenantOwned, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class SamlProviderRow(_TenantOwned, Base):
+    """A tenant's SAML 2.0 identity provider and its role rules (P2.24, ADR-0055).
+
+    One per tenant, and never next to an OpenID Connect provider (``tlo_sso_one_kind``).
+    ``certificates`` are the provider's signing certificates (DER), the only keys an answer is
+    checked with. ``metadata_url`` is where the metadata is read again every 24 hours (``None``
+    when an administrator pasted it). ``role_rules`` is a list of ``{"value", "role",
+    "site_id"}``. Audited.
+    """
+
+    __tablename__ = "saml_providers"
+    __table_args__ = (
+        *_owned("saml_providers"),
+        UniqueConstraint("tenant_id", name="uq_saml_providers_one_per_tenant"),
+        CheckConstraint("cardinality(certificates) BETWEEN 1 AND 10",
+                        name="ck_saml_providers_certificates"),
+    )  # fmt: skip
+
+    idp_entity_id: Mapped[str] = mapped_column(String(1024))
+    sso_url: Mapped[str] = mapped_column(String(2048))
+    certificates: Mapped[list[bytes]] = mapped_column(ARRAY(LargeBinary))
+    metadata_url: Mapped[str | None] = mapped_column(String(2048))
+    metadata_refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refresh_error: Mapped[str | None] = mapped_column(String(200))
+    role_attribute: Mapped[str] = mapped_column(String(200))
+    role_rules: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class SamlLoginRow(_TenantOwned, Base):
+    """A SAML login, used once within 10 minutes (not audited; ADR-0055).
+
+    Started with hashes of the state and the AuthnRequest ID and the PKCE challenge. The
+    provider's checked answer adds the hash of a one-time code (2 minutes), the account key and
+    the mapped roles (``grants``: ``[[role, site_id or null], ...]``) for the web app's callback.
+    """
+
+    __tablename__ = "saml_login_requests"
+    __table_args__ = (
+        *_owned("saml_login_requests"),
+        UniqueConstraint("state_hash", name="uq_saml_login_requests_state_hash"),
+        UniqueConstraint("code_hash", name="uq_saml_login_requests_code_hash"),
+    )
+
+    state_hash: Mapped[str] = mapped_column(String(64))
+    request_id_hash: Mapped[str] = mapped_column(String(64))
+    code_challenge: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    code_hash: Mapped[str | None] = mapped_column(String(64))
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sso_key: Mapped[str | None] = mapped_column(String(64))
+    grants: Mapped[list[list[str | None]] | None] = mapped_column(JSONB)
+
+
+class SamlAssertionIdRow(_TenantOwned, Base):
+    """The SHA-256 of an assertion ID already used, kept until it would expire (replay guard)."""
+
+    __tablename__ = "saml_assertion_ids"
+    __table_args__ = (
+        *_owned("saml_assertion_ids"),
+        UniqueConstraint("tenant_id", "id_hash", name="uq_saml_assertion_ids_id_hash"),
+    )
+
+    id_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 #: Scopes of API keys (P2.18, ADR-0051); the database checks them too.
 SCOPES: Final = (
     "fleet:read",
@@ -486,11 +553,13 @@ TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_set
                         "login_attempts", "api_keys", "api_key_usage",
                         "idempotency_records", "webhook_subscriptions",
                         "webhook_deliveries", "oidc_providers",
-                        "oidc_login_requests")  # fmt: skip
+                        "oidc_login_requests", "saml_providers", "saml_login_requests",
+                        "saml_assertion_ids")  # fmt: skip
 
 #: Tables whose changes are audited (sessions, login attempts and key use are not: logins and
 #: key requests are logged instead; stored idempotent answers are copies, not changes; webhook
-#: deliveries are a log of their own; a started single sign-on login is no change either).
+#: deliveries are a log of their own; a started single sign-on login or a used SAML assertion
+#: ID is no change either).
 AUDITED_TABLES: Final = tuple(
     t
     for t in TENANT_TABLES
@@ -502,5 +571,7 @@ AUDITED_TABLES: Final = tuple(
         "idempotency_records",
         "webhook_deliveries",
         "oidc_login_requests",
+        "saml_login_requests",
+        "saml_assertion_ids",
     )
 )

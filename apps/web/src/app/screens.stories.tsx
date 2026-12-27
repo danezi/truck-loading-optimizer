@@ -137,7 +137,7 @@ const company: Story["play"] = async ({ canvas, userEvent }) => {
     canvas.getByRole("button", { name: /company account|compte d'entreprise/ }),
   );
 };
-const ssoServer = (answer: () => Response) => dataServer({ "POST /v1/auth/oidc/start": answer });
+const ssoServer = (answer: () => Response) => dataServer({ "POST /v1/auth/sso/start": answer });
 export const SignInSsoLeaving: Story = {
   args: {
     path: "/",
@@ -215,7 +215,7 @@ export const SsoFinishing: Story = {
   beforeEach: pending("story-finishing"),
   args: {
     path: "/auth/callback?code=c&state=story-finishing",
-    fetch: dataServer({ "POST /v1/auth/oidc/callback": never }),
+    fetch: dataServer({ "POST /v1/auth/sso/callback": never }),
     account: null,
   },
 };
@@ -223,7 +223,7 @@ export const SsoNoRole: Story = {
   beforeEach: pending("story-no-role"),
   args: {
     path: "/auth/callback?code=c&state=story-no-role",
-    fetch: dataServer({ "POST /v1/auth/oidc/callback": () => problem(403) }),
+    fetch: dataServer({ "POST /v1/auth/sso/callback": () => problem(403) }),
     account: null,
   },
 };
@@ -231,7 +231,7 @@ export const SsoBusy: Story = {
   beforeEach: pending("story-busy"),
   args: {
     path: "/auth/callback?code=c&state=story-busy",
-    fetch: dataServer({ "POST /v1/auth/oidc/callback": () => problem(503) }),
+    fetch: dataServer({ "POST /v1/auth/sso/callback": () => problem(503) }),
     account: null,
   },
 };

@@ -36,9 +36,9 @@ SPEC_PATH: Final = ROOT / "docs" / "api" / "openapi.json"
 NOT_FOR_KEYS: Final[Mapping[tuple[str, str], str]] = {
     ("GET", "/health"): "public health check, no credentials needed",
     ("POST", "/v1/auth/login"): "people sign in; machine clients use API keys (ADR-0051)",
-    ("POST", "/v1/auth/oidc/start"): "people sign in with their company's identity provider "
-    "(ADR-0054); machine clients use API keys",
-    ("POST", "/v1/auth/oidc/callback"): "the second step of that sign-in (ADR-0054)",
+    ("POST", "/v1/auth/sso/start"): "people sign in with their company's identity provider "
+    "(ADR-0054, ADR-0055); machine clients use API keys",
+    ("POST", "/v1/auth/sso/callback"): "the second step of that sign-in (ADR-0055)",
     ("POST", "/v1/auth/logout"): "ends a session of a person; keys are revoked instead",
     ("GET", "/v1/auth/me"): "the signed-in person's profile; a key has no profile",
     # The integration screen (P2.22): a key never manages keys or webhooks (ADR-0051, ADR-0053).

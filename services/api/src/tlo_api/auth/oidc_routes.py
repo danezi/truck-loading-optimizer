@@ -2,14 +2,18 @@
 
 - ``POST /v1/auth/oidc/start`` and ``POST /v1/auth/oidc/callback``: the two public steps of a
   login with the tenant's OpenID Connect provider (code flow with PKCE; the browser keeps the
-  verifier).
+  verifier). Deprecated since 2026-12-27 for ``/v1/auth/sso/start`` and ``/callback``, which
+  serve both provider kinds (ADR-0055); they answer until 2027-12-27 with ``Deprecation``,
+  ``Sunset`` and ``Link`` headers (RFC 9745, RFC 8594).
 - ``GET``, ``PUT`` and ``DELETE /v1/auth/oidc/config``: the tenant's provider and its role
   rules, for administrators of every site; closed to API keys.
 """
 
 from __future__ import annotations
 
+import contextlib
 import uuid
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated
 
@@ -23,6 +27,7 @@ from tlo_api.auth.oidc_service import (
     ConfigError,
     NoRoleError,
     OidcService,
+    OtherKindError,
     ProviderConfig,
     ProviderDownError,
     SsoNotSetUpError,
@@ -36,6 +41,22 @@ from tlo_api.errors import ApiError, FieldError
 __all__ = ["router"]
 
 router = APIRouter(prefix="/v1/auth/oidc")
+
+
+@contextlib.contextmanager
+def _deprecation(response: Response, successor: str) -> Iterator[None]:
+    """Mark a deprecated login step's answer, errors too: since, until, and its successor."""
+    headers = {"Deprecation": "@1798329600",  # 2026-12-27T00:00:00Z (RFC 9745)
+            "Sunset": "Mon, 27 Dec 2027 00:00:00 GMT",  # RFC 8594
+               "Link": f'<{successor}>; rel="successor-version"'}  # fmt: skip
+    response.headers.update(headers)
+    try:
+        yield
+    except ApiError as error:
+        error.headers = {**(error.headers or {}), **headers}
+        raise
+
+
 #: Provider settings belong to an administrator of every site (T21), never to an API key.
 TENANT_ADMIN = Requires(Role.ADMIN, tenant_wide=True)
 
@@ -143,15 +164,19 @@ def _unavailable(error: Exception) -> ApiError:
     return ApiError(503, "service_unavailable", str(error), headers={"Retry-After": "30"})
 
 
-@router.post(
-    "/start", tags=["auth"], summary="Start a sign-in with the company's identity provider"
-)
-def start(body: StartRequest, service: Service) -> StartResponse:
+@router.post("/start", tags=["auth"], deprecated=True,
+             summary="Start an OpenID Connect sign-in (deprecated)")  # fmt: skip
+def start(body: StartRequest, service: Service, response: Response) -> StartResponse:
     """Store a login request and return the provider's authorization URL (ADR-0054).
 
-    The browser keeps the PKCE verifier and the returned ``state`` until the provider sends
-    it back, then calls ``/v1/auth/oidc/callback``.
+    Deprecated: use ``/v1/auth/sso/start``, which serves SAML providers too (ADR-0055). This
+    route answers until 2027-12-27.
     """
+    with _deprecation(response, "/v1/auth/sso/start"):
+        return _start(body, service)
+
+
+def _start(body: StartRequest, service: OidcService) -> StartResponse:
     try:
         started = service.start(body.tenant, body.code_challenge)
     except SsoNotSetUpError as error:
@@ -165,15 +190,22 @@ def start(body: StartRequest, service: Service) -> StartResponse:
                          expires_at=started.expires_at)  # fmt: skip
 
 
-@router.post("/callback", tags=["auth"],
-             summary="Finish a sign-in with the company's identity provider")  # fmt: skip
-def callback(body: CallbackRequest, service: Service) -> LoginResponse:
+@router.post("/callback", tags=["auth"], deprecated=True,
+             summary="Finish an OpenID Connect sign-in (deprecated)")  # fmt: skip
+def callback(body: CallbackRequest, service: Service, response: Response) -> LoginResponse:
     """Check the provider's answer and open a session (the same as a local login).
+
+    Deprecated: use ``/v1/auth/sso/callback`` (ADR-0055); this route answers until 2027-12-27.
 
     Every failed check gives the same 401; a person the role rules do not cover gets 403
     ``no_role`` and no session. A provider that cannot be reached now gives 503: the login
     request is used up, so the browser starts a new sign-in.
     """
+    with _deprecation(response, "/v1/auth/sso/callback"):
+        return _callback(body, service)
+
+
+def _callback(body: CallbackRequest, service: OidcService) -> LoginResponse:
     try:
         result = service.finish(body.state, body.code, body.code_verifier, body.iss)
     except AuthError:
@@ -222,6 +254,8 @@ def put_config(body: ProviderBody, principal: Admin, service: Service) -> Provid
     except ConfigError as error:
         detail = FieldError(path=error.field, message=str(error), type="value_error")
         raise ApiError(422, "validation_error", "the request is invalid", [detail]) from None
+    except OtherKindError as error:
+        raise ApiError(409, "conflict", str(error)) from None
     return _view(saved, service.redirect_uri)
 
 

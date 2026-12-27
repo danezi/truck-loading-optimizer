@@ -40,20 +40,27 @@ class InvalidLinkError extends Error {}
 // One answer per state: React may run an effect twice, and a code works only once.
 const running = new Map<string, Promise<Finished>>();
 
+// What an `error` in the address means. OpenID Connect providers send RFC 6749 §4.1.2.1 codes
+// ("access_denied" when the person or a policy said no); the API's SAML answer address sends
+// "access_denied", "invalid" (it refused the answer) or "busy" (ADR-0055).
+const ERRORS: ReadonlyMap<string, SsoProblem> = new Map([
+  ["access_denied", "cancelled"],
+  ["invalid", "refused"],
+  ["busy", "busy"],
+  ["temporarily_unavailable", "busy"],
+]);
+
 /**
  * Read the provider's answer from the address once, before it is removed from the address.
  *
  * @param search - The query string.
- * @returns The answer, or the provider's refusal.
+ * @returns The answer, or why there is none.
  */
-export function readAnswer(
-  search: string,
-): { answer: ProviderAnswer } | { problem: "cancelled" | "refusedByProvider" | "invalidLink" } {
+export function readAnswer(search: string): { answer: ProviderAnswer } | { problem: SsoProblem } {
   const query = new URLSearchParams(search);
   const error = query.get("error");
   if (error !== null) {
-    // RFC 6749 §4.1.2.1: "access_denied" when the person (or a policy) said no.
-    return { problem: error === "access_denied" ? "cancelled" : "refusedByProvider" };
+    return { problem: ERRORS.get(error) ?? "refusedByProvider" };
   }
   const code = query.get("code");
   const state = query.get("state");
