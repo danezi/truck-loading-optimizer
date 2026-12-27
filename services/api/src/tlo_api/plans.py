@@ -412,12 +412,16 @@ def _vehicle(repo: Repository, principal: Principal, vehicle_id: uuid.UUID) -> V
 
 def _load_list(repo: Repository, principal: Principal, load_list_id: uuid.UUID
                ) -> LoadListRecord:  # fmt: skip
-    """A load list the principal may read: of a customer one of its grants covers (else 404)."""
+    """A load list the principal may plan with (404 otherwise).
+
+    Only a grant of a planning role counts, with the list's customer in the same grant: a
+    loader's grant for another customer never opens that customer's lists (ADR-0056).
+    """
     try:
         record = repo.load_list_record(load_list_id)
     except NotFoundError:
         raise _not_found("load list") from None
-    if not principal.has(READ_ROLES, None, record.customer_id):
+    if not principal.has(WRITE_ROLES, None, record.customer_id):
         raise _not_found("load list")
     return record
 

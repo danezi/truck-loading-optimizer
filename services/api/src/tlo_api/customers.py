@@ -5,7 +5,9 @@ person's roles may be limited to some customers: they then see and change only t
 plans of those customers, never those of another customer or without a customer.
 
 - **Data.** A name and an optional reference (the code in the customer's ERP, unique in the
-  tenant). No address, contact or person data (PD-01). Audited.
+  tenant). No address, contact or person data (PD-01). Audited: an earlier name stays in the
+  audit trail, so a customer is named by its company name or a pseudonymous reference, never
+  by a private person's name.
 - **Reading.** The roles that read load lists; a person limited to some customers sees only
   those, others answer 404.
 - **Writing.** Data managers and administrators whose roles cover every site and every
@@ -53,7 +55,11 @@ Creator = Annotated[Principal, Depends(Requires(*WRITE_ROLES, tenant_wide=True,
 
 
 class CustomerIn(BaseModel):
-    """A customer to create or the new values of one."""
+    """A customer to create or the new values of one.
+
+    Use the company name or a pseudonymous reference, never a private person's name: every
+    name is kept in the audit trail (PD-01).
+    """
 
     model_config = ConfigDict(extra="forbid")
 

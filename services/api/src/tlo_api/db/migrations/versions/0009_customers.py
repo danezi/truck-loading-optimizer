@@ -38,6 +38,12 @@ _OLD_SCOPES = ("fleet:read", "fleet:write", "articles:read", "articles:write",
                "load_lists:read", "load_lists:write", "plans:read", "plans:write")  # fmt: skip
 _NEW_SCOPES = (*_OLD_SCOPES, "customers:read", "customers:write")
 #: Tables that gain ``customer_id`` and whether their rows go with the customer.
+#: Downgrade: the role rules of a provider table without those naming a customer.
+_KEEP_RULES_WITHOUT_CUSTOMER = (
+    "UPDATE {table} SET role_rules = (SELECT coalesce(jsonb_agg(r), '[]'::jsonb) "
+    "FROM jsonb_array_elements(role_rules) r WHERE r->>'customer_id' IS NULL) "
+    "WHERE jsonb_path_exists(role_rules, '$[*] ? (@.customer_id != null)')"
+)
 _REFERENCES = (("load_lists", False), ("plans", False), ("role_assignments", True))
 
 
@@ -102,14 +108,32 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Remove the reader's rights, the scopes, the references and the customers."""
+    """Remove the reader's rights, the scopes, the references and the customers.
+
+    Development only (a downgrade is refused in production). Nothing may become wider than it
+    was: a grant or an SSO rule limited to a customer would cover every customer without its
+    column, so it is removed, with the SSO logins in progress; keys holding a scope the old
+    schema does not know are deleted rather than narrowed.
+    """
     op.execute("DROP POLICY audit_reader ON audit_entries")
     op.execute("REVOKE SELECT ON audit_entries FROM tlo_audit_reader")
     op.execute("REVOKE USAGE ON SCHEMA public FROM tlo_audit_reader")
-    # Development only (a downgrade is refused in production): keys holding a scope the old
-    # schema does not know cannot be kept, and narrowing them would change what they do.
+    touched = ("api_keys", "role_assignments", "oidc_providers", "saml_providers",
+               "saml_login_requests")  # fmt: skip
+    for table in touched:  # the owner is subject to forced row-level security too
+        op.execute(f"ALTER TABLE {table} NO FORCE ROW LEVEL SECURITY")
+    op.execute("DELETE FROM role_assignments WHERE customer_id IS NOT NULL")
+    # Keep only the SSO rules that name no customer (constant SQL, one statement per table).
+    op.execute(_KEEP_RULES_WITHOUT_CUSTOMER.format(table="oidc_providers"))
+    op.execute(_KEEP_RULES_WITHOUT_CUSTOMER.format(table="saml_providers"))
+    op.execute("DELETE FROM saml_login_requests")
+    op.execute("UPDATE api_keys SET rotated_from = NULL WHERE rotated_from IN ("
+               "SELECT id FROM api_keys WHERE scopes && ARRAY['customers:read', "
+               "'customers:write']::varchar[])")  # fmt: skip
     op.execute("DELETE FROM api_keys WHERE scopes && ARRAY['customers:read', "
                "'customers:write']::varchar[]")  # fmt: skip
+    for table in touched:
+        op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
     _scope_check(_OLD_SCOPES)
     op.drop_index("ix_plans_tenant_id_customer_id", "plans")
     op.drop_index("ix_load_lists_tenant_id_customer_id", "load_lists")

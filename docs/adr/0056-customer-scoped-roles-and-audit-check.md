@@ -129,7 +129,7 @@ administrator is not an administrator of the tenant.
 
 `Principal.roles` becomes `grants: frozenset[Grant]` with `Grant(role, site_id, customer_id)`.
 `Principal.has(allowed, site_id=None, customer=None, *, tenant_wide=False)` takes the record's
-customer; its **default `None` asks for an unrestricted grant**, so a forgotten argument refuses
+customer; its **default `None` asks for a grant on every customer**, so a forgotten argument refuses
 a restricted person instead of exposing data. The sentinel `ANY_CUSTOMER` says "this check is
 not about customer data" (route guards in `allows`, reads of vehicles and articles) and must be
 written explicitly.
@@ -177,6 +177,23 @@ customer-less plan by a restricted person).
 - The output of a run is the next run's anchor file; operators keep it in write-once storage. A
   scheduled run and alerts belong to the operations steps.
 
+### Hardening after review
+
+- The check fails closed: the login must be a member of `tlo_audit_reader` and not a
+  superuser, the owner or a member of `tlo_app`; the `audit_reader` policy must exist; a run
+  that reads no entry fails unless `--allow-empty` is given (row-level security hides rows
+  silently). A tenant asked for with `--tenant` is always reported, with 0 entries if need be.
+- Anchors are written with `--write-anchors FILE` only by a full run (no `--tenant`) that found
+  everything intact, and never over an existing file; `--anchors` accepts only result lines
+  with status `ok` and a 64-character hash, so a forged head never becomes the reference.
+- Tenant sessions refuse a login that is a member of `tlo_audit_reader` (like the owner).
+- The downgrade of 0009 removes grants and SSO rules limited to a customer instead of widening
+  them, and deletes the keys holding a customer scope (with forced row-level security lifted
+  for the migrator during the downgrade).
+- Load lists used to plan (compute, recompute, rental) need a planning role in the grant that
+  covers their customer: a loader's grant for another customer opens nothing.
+- API keys may hold all ten scopes (the limit grows from 8 to 10).
+
 ### Migration 0009
 
 `customers` (with row-level security, `tlo_audit` trigger, `SELECT, INSERT, UPDATE` for
@@ -217,6 +234,6 @@ customer's name from the audit images stays the retention question of ADR-0027.
 Requirements SE-02, SE-05, DO-05, PD-01, LI-04, MA-08, IN-01. Threats T11 (extended to customers
 inside a tenant; a new threat T36 "a person restricted to one customer reads another customer's
 data") and T27 (chain heads anchored by the check command). Builds on ADR-0027, ADR-0028,
-ADR-0051, ADR-0052, ADR-0054 and ADR-0055. Modules `tlo_api.auth.principal`,
-`tlo_api.auth.visibility`, `tlo_api.customers`, `tlo_api.db.audit`, `tlo_api.db.audit_check`;
+ADR-0051, ADR-0052, ADR-0054 and ADR-0055. Modules `tlo_api.auth.principal` (with `visibility`),
+`tlo_api.customers`, `tlo_api.db.audit`, `tlo_api.db.audit_check`;
 migration 0009.

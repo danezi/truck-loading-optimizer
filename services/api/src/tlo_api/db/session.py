@@ -35,16 +35,24 @@ _STATEMENT_TIMEOUT_MS: Final = 30_000
 #: An actor is an account identifier, never a name or free text (it is hashed in the audit).
 _ACTOR: Final = re.compile(r"[A-Za-z0-9._:@-]{1,120}")
 
+#: Also refused: membership of the audit reader role (ADR-0056), which reads every tenant's
+#: audit entries; ``CASE`` because the role exists only from migration 0009 on.
 _PRIVILEGES: Final = text("""
     SELECT r.rolsuper OR r.rolbypassrls
            OR EXISTS (SELECT 1 FROM pg_tables t WHERE t.schemaname = 'public'
                       AND t.tablename = 'tenants' AND t.tableowner = current_user)
+           OR CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tlo_audit_reader')
+                   THEN pg_has_role(current_user, 'tlo_audit_reader', 'MEMBER')
+                   ELSE false END
     FROM pg_roles r WHERE r.rolname = current_user
 """)
 
 
 class PrivilegedConnectionError(RuntimeError):
-    """Raised when a tenant session would run as owner, superuser or with ``BYPASSRLS``."""
+    """Raised when a tenant session would run with more rights than the API role.
+
+    That is as the owner, a superuser, with ``BYPASSRLS`` or as a member of the audit reader.
+    """
 
 
 def make_engine(url: str) -> Engine:
@@ -85,7 +93,8 @@ def tenant_session(engine: Engine, tenant_id: uuid.UUID, actor: str) -> Iterator
         def scope(_: Session, __: SessionTransaction, connection: Connection) -> None:
             if connection.execute(_PRIVILEGES).scalar_one():
                 raise PrivilegedConnectionError(
-                    "tenant sessions must not run as owner, superuser or with BYPASSRLS"
+                    "tenant sessions must not run as owner, superuser, with BYPASSRLS or as an "
+                    "audit reader"
                 )
             connection.execute(text("SELECT set_config('app.tenant_id', :tenant, true), "
                                     "set_config('app.actor', :actor, true)"),

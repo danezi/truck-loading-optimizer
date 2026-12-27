@@ -44,11 +44,54 @@ def test_migrations_upgrade_and_downgrade_cleanly() -> None:
     # audit, audit immutable, touch, API key guard, idempotency purge, due and purged webhooks,
     # webhook guard, one single sign-on kind per tenant
     assert functions == 9
-    # 22 tenant-scoped tables (OIDC since 0007, SAML since 0008), 2 on tenants,
-    # idempotency purge, webhook owner read and purge
-    assert policies == 27
+    # 23 tenant-scoped tables (OIDC since 0007, SAML since 0008, customers since 0009),
+    # 2 on tenants, idempotency purge, webhook owner read and purge, the audit reader (0009)
+    assert policies == 29
     downgrade(URL)
     upgrade(URL)
+
+
+@pytest.mark.req("SE-02")
+def test_a_downgrade_never_widens_a_grant_limited_to_a_customer() -> None:
+    """Without its column a grant for one customer would cover every customer (ADR-0056)."""
+    import secrets
+    import uuid
+
+    from db_support import app_engine
+    from tlo_api.auth.admin import create_tenant
+    from tlo_api.auth.principal import Grant, Role
+    from tlo_api.auth.service import create_user
+    from tlo_api.db.repository import Repository
+    from tlo_api.db.session import tenant_session
+
+    upgrade(URL)
+    owner = make_engine(URL)
+    api = app_engine(owner, URL)
+    try:
+        tenant = create_tenant(owner, "Scoped", "admin", secrets.token_urlsafe(18))
+        with tenant_session(api, tenant, "test") as session:
+            customer = Repository(session, tenant).add_customer("Alpha", None)
+            limited = create_user(
+                session,
+                tenant,
+                "limited",
+                secrets.token_urlsafe(18),
+                [Grant(Role.PLANNER, None, customer), Grant(Role.LOADER)],
+            )
+        downgrade(URL, "0008")
+        with owner.begin() as connection:
+            connection.execute(
+                text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant)}
+            )
+            roles = connection.execute(
+                text("SELECT role FROM role_assignments WHERE user_id = :u"), {"u": limited}
+            ).all()
+        assert [r for (r,) in roles] == ["loader"]  # the limited grant is gone, not widened
+        assert isinstance(limited, uuid.UUID)
+    finally:
+        api.dispose()
+        owner.dispose()
+        upgrade(URL)
 
 
 def test_the_models_and_the_migration_describe_the_same_schema() -> None:

@@ -20,6 +20,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from sqlalchemy import Engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 from tlo_api.db.audit import AuditRecord, expected_hash
 from tlo_api.db.audit_check import Anchor, check_chains, main, read_anchors
@@ -67,7 +68,8 @@ def test_changing_any_field_of_any_entry_breaks_the_chain(size: int, data: st.Da
     index = data.draw(st.integers(0, size - 1))
     field = data.draw(st.sampled_from(FIELDS))
     value = getattr(records[index], field)
-    changed = data.draw(st.text(max_size=20).filter(lambda v: v != value))
+    # A missing row image and an empty text hash alike; the database never stores ''.
+    changed = data.draw(st.text(max_size=20).filter(lambda v: v != (value or "")))
     records[index] = replace(records[index], **{field: changed})
     assert statuses(records) == [(A, "broken", records[index].id), (B, "ok", None)]
 
@@ -113,6 +115,9 @@ def test_a_rewritten_chain_does_not_match_its_anchor() -> None:
     assert statuses(rewritten, {A: head}) == [(A, "anchor_mismatch", None)]
 
 
+HEAD = "ab" * 32
+
+
 def test_anchors_are_read_from_an_earlier_output() -> None:
     lines = [
         json.dumps(
@@ -120,7 +125,7 @@ def test_anchors_are_read_from_an_earlier_output() -> None:
                 "tenant": A,
                 "entries": 3,
                 "head_id": 3,
-                "head_hash": "h",
+                "head_hash": HEAD,
                 "status": "ok",
                 "first_broken_id": None,
             }
@@ -137,11 +142,16 @@ def test_anchors_are_read_from_an_earlier_output() -> None:
             }
         ),
     ]
-    assert read_anchors(lines) == {A: Anchor(3, "h")}
+    assert read_anchors(lines) == {A: Anchor(3, HEAD)}
     for bad in (
         "not json",
         '{"tenant": "x"}',
-        f'{{"tenant": "{A}", "head_id": "3", "head_hash": "h"}}',
+        f'{{"tenant": "{A}", "status": "ok", "head_id": "3", "head_hash": "{HEAD}"}}',
+        f'{{"tenant": "{A}", "status": "ok", "head_id": true, "head_hash": "{HEAD}"}}',
+        f'{{"tenant": "{A}", "status": "ok", "head_id": 3, "head_hash": "h"}}',
+        # a head that failed a check never becomes the reference (a forged chain)
+        f'{{"tenant": "{A}", "status": "anchor_mismatch", "head_id": 3, "head_hash": "{HEAD}"}}',
+        f'{{"tenant": "{A}", "status": "broken", "head_id": 3, "head_hash": "{HEAD}"}}',
     ):
         with pytest.raises(ValueError, match="line 1"):
             read_anchors([bad])
@@ -254,8 +264,29 @@ def test_changing_an_audit_row_breaks_the_chain_check(
         "first_broken_id",
     }  # no row data, no actor
     anchors = tmp_path / "anchors.jsonl"
-    anchors.write_text("\n".join(json.dumps(line) for line in lines), encoding="utf-8")
+    assert run(url, monkeypatch, "--write-anchors", str(anchors))[0] == 0
+    assert [json.loads(x) for x in anchors.read_text("utf-8").splitlines()] == lines
+    # Earlier anchors are never overwritten, and a partial run writes none.
+    assert run(url, monkeypatch, "--write-anchors", str(anchors))[0] == 2
+    partial = tmp_path / "partial.jsonl"
+    assert run(url, monkeypatch, "--tenant", str(tenant), "--write-anchors", str(partial))[0] == 2
     assert run(url, monkeypatch, "--anchors", str(anchors))[0] == 0
+    # A tenant asked for without any entry is reported, never left out silently.
+    nobody = str(uuid.uuid4())
+    code, lines = run(url, monkeypatch, "--tenant", nobody)
+    assert (code, lines) == (
+        0,
+        [
+            {
+                "tenant": nobody,
+                "entries": 0,
+                "head_id": None,
+                "head_hash": None,
+                "status": "ok",
+                "first_broken_id": None,
+            }
+        ],
+    )
 
     owner_edits(
         owner,
@@ -263,6 +294,10 @@ def test_changing_an_audit_row_breaks_the_chain_check(
         "AND id = (SELECT min(id) FROM audit_entries WHERE tenant_id = :t)",
         tenant,
     )
+    after = tmp_path / "after.jsonl"
+    code, lines = run(url, monkeypatch, "--write-anchors", str(after))
+    assert code == 1
+    assert not after.exists()  # a run that found tampering never writes anchors
     code, lines = run(url, monkeypatch, "--tenant", str(tenant), "--tenant", str(other))
     assert code == 1
     found = {line["tenant"]: line for line in lines}
@@ -300,10 +335,46 @@ def test_the_reader_role_reads_only_the_audit_trail(engines: tuple[Engine, Engin
             "INSERT INTO customers (id, tenant_id, name) "
             "VALUES (gen_random_uuid(), gen_random_uuid(), 'x')",
         ):
-            with pytest.raises(Exception, match="permission denied"), reader.connect() as c:
+            with pytest.raises(ProgrammingError, match="permission denied"), reader.connect() as c:
                 c.execute(text(statement))
     finally:
         reader.dispose()
     # The API role never reads other tenants' entries: the reader's policy is not for it.
     with api.connect() as connection:
         assert connection.execute(text("SELECT count(*) FROM audit_entries")).scalar_one() == 0
+
+
+@pytest.mark.req("SE-02")
+def test_the_check_fails_closed(
+    engines: tuple[Engine, Engine, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from db_support import owner_url
+    from tlo_api.db.session import PrivilegedConnectionError, make_engine, tenant_session
+
+    owner, api, url = engines
+    tenant = tenant_with_changes(owner, api, 1)
+    # The owner (a superuser here) is refused: the check runs with the reader's rights only.
+    monkeypatch.setenv("TLO_AUDIT_DATABASE_URL", owner_url())
+    err = io.StringIO()
+    assert main([], io.StringIO(), err) == 2
+    assert "tlo_audit_reader" in err.getvalue()
+    # Without its policy the reader would see nothing and report every chain intact.
+    with owner.begin() as connection:
+        connection.execute(text("DROP POLICY audit_reader ON audit_entries"))
+    try:
+        assert run(url, monkeypatch)[0] == 2
+    finally:
+        with owner.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE POLICY audit_reader ON audit_entries FOR SELECT "
+                    "TO tlo_audit_reader USING (true)"
+                )
+            )
+    # The reader's login is never accepted for the API's tenant sessions.
+    reader = make_engine(url)
+    try:
+        with pytest.raises(PrivilegedConnectionError), tenant_session(reader, tenant, "user"):
+            pass
+    finally:
+        reader.dispose()

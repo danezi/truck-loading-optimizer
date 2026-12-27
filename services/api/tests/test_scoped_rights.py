@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 from tlo_api.auth.principal import (
     ANY_CUSTOMER,
@@ -224,7 +225,14 @@ class Stored:
                 "name": "p",
                 "vehicle": scenario["vehicle"],
                 "load_list": load_list.model_dump(),
-                "placements": [],
+                "placements": [
+                    {
+                        "unit_id": "L0/1",
+                        "loading_rank": 1,
+                        "rotation": "+L+W+H",
+                        "position": {"x_cm": 0, "y_cm": 0, "z_cm": 0},
+                    }
+                ],
                 "provenance": {"engine_version": "0.1.0", "seed": 1},
             }
         )
@@ -388,6 +396,65 @@ def company(engines: tuple[Engine, Engine]) -> Company:
     return Company(engines)
 
 
+BOX = {
+    "reference": "B",
+    "designation": "Box",
+    "gross_mass_kg": 2,
+    "shape": {"kind": "box", "size": {"length_cm": 10, "width_cm": 10, "height_cm": 10}},
+}
+LINE = {"id": "X", "quantity": 1, "article": BOX}
+LIST = {"name": "x", "lines": [{"id": "L1", "article": BOX}]}
+#: Routes about no stored list or plan: they store nothing and read only the caller's own data.
+NO_RECORD = {
+    ("GET", "/v1/plans"),
+    ("POST", "/v1/plans"),
+    ("GET", "/v1/load-lists"),
+    ("POST", "/v1/load-lists"),
+    ("POST", "/v1/load-lists/complete"),
+    ("POST", "/v1/load-lists/import"),
+    ("POST", "/v1/load-lists/check"),
+    ("GET", "/v1/plan-jobs/{job_id}"),
+    ("POST", "/v1/rental"),
+}
+
+
+def record_routes(company: Company) -> dict[tuple[str, str], tuple[str, dict[str, Any] | None]]:
+    """Every route on one stored list or plan: path template -> (kind, body)."""
+    item = {"item": {"line": LINE}}
+    return {
+        ("GET", "/v1/load-lists/{list_id}"): ("list", None),
+        ("PUT", "/v1/load-lists/{list_id}"): ("list", LIST),
+        ("PUT", "/v1/load-lists/{list_id}/customer"): ("list", {"customer_id": company.alpha}),
+        ("GET", "/v1/load-lists/{list_id}/export.csv"): ("list", None),
+        ("GET", "/v1/plans/{plan_id}"): ("plan", None),
+        ("GET", "/v1/plans/{plan_id}/free-spaces"): ("plan", None),
+        ("GET", "/v1/plans/{plan_id}/document.pdf"): ("plan", None),
+        ("POST", "/v1/plans/{plan_id}/recompute"): ("plan", {"mode": "incremental"}),
+        ("POST", "/v1/plans/{plan_id}/items"): ("plan", item | {"rank": 1}),
+        ("POST", "/v1/plans/{plan_id}/suggestions"): ("plan", item),
+        ("POST", "/v1/plans/{plan_id}/what-fits"): ("plan", {"items": [{"line": LINE}]}),
+        ("POST", "/v1/plans/{plan_id}/minimal-changes"): ("plan", item | {"vehicle_ids": []}),
+    }
+
+
+def call(
+    company: Company, headers: dict[str, str], method: str, path: str, body: dict[str, Any] | None
+) -> int:
+    return company.client.request(method, path, headers=headers, json=body).status_code
+
+
+@pytest.mark.req("SE-02")
+def test_the_walk_covers_every_list_and_plan_route(company: Company) -> None:
+    paths = company.client.app.openapi()["paths"]  # type: ignore[attr-defined]
+    app_routes = {
+        (method.upper(), path)
+        for path, operations in paths.items()
+        if path.startswith(("/v1/plans", "/v1/plan-jobs", "/v1/load-lists", "/v1/rental"))
+        for method in operations
+    }
+    assert app_routes == set(record_routes(company)) | NO_RECORD
+
+
 @pytest.mark.req("SE-02")
 def test_a_planner_of_one_customer_sees_and_changes_only_that_customer(company: Company) -> None:
     c, alpha, beta = company.client, company.alpha, company.beta
@@ -405,72 +472,28 @@ def test_a_planner_of_one_customer_sees_and_changes_only_that_customer(company: 
     assert c.get(f"/v1/customers/{alpha}", headers=planner).json()["reference"] == "A-1"
 
     for hidden in (None, beta):  # another customer's records and those without a customer
-        list_id, plan_id = company.lists[hidden], company.plans[hidden]
-        body = c.get(f"/v1/load-lists/{list_id}", headers=company.admin).json()["load_list"]
-        assert c.get(f"/v1/load-lists/{list_id}", headers=planner).status_code == 404
-        assert c.get(f"/v1/load-lists/{list_id}/export.csv", headers=planner).status_code == 404
-        assert c.put(f"/v1/load-lists/{list_id}", headers=planner, json=body).status_code == 404
-        assert (
-            c.put(
-                f"/v1/load-lists/{list_id}/customer", headers=planner, json={"customer_id": alpha}
-            ).status_code
-            == 404
-        )
-        for path in ("", "/free-spaces", "/document.pdf"):
-            assert c.get(f"/v1/plans/{plan_id}{path}", headers=planner).status_code == 404
-        item = {"item": {"id": "X", "quantity": 1, "article": body["lines"][0]["article"]}}
-        for path, payload in (
-            ("/recompute", {"mode": "incremental"}),
-            ("/items", item | {"rank": 1}),
-            ("/what-fits", {"items": [item["item"]]}),
-            ("/minimal-changes", item | {"vehicle_ids": []}),
-            ("/suggestions", item),
-        ):
-            answer = c.post(f"/v1/plans/{plan_id}{path}", headers=planner, json=payload)
-            assert answer.status_code in (404, 422), (path, answer.text)
-            assert answer.status_code == 404 or "item" not in answer.text, path
+        ids = {"list": company.lists[hidden], "plan": company.plans[hidden]}
+        for (method, template), (_, body) in record_routes(company).items():
+            path = template.replace("{list_id}", ids["list"]).replace("{plan_id}", ids["plan"])
+            assert call(company, planner, method, path, body) == 404, (hidden, method, template)
         computed = c.post(
             "/v1/plans",
             headers=planner,
-            json={"name": "x", "vehicle_id": company.vehicle, "load_list_id": list_id},
+            json={"name": "x", "vehicle_id": company.vehicle, "load_list_id": ids["list"]},
         )
         assert computed.status_code == 404
         rental = c.post(
             "/v1/rental",
             headers=planner,
-            json={"vehicle_ids": [company.vehicle], "load_list_id": list_id},
+            json={"vehicle_ids": [company.vehicle], "load_list_id": ids["list"]},
         )
         assert rental.status_code == 404, rental.text
 
     # Creating: only for Alpha, never for another customer or none.
-    assert c.post(
-        "/v1/load-lists", headers=planner, json={"name": "x", "lines": []}
-    ).status_code in (403, 422)
     mine = company.load_list(planner, alpha)
     for other in (None, beta):
         params = {} if other is None else {"customer_id": other}
-        response = c.post(
-            "/v1/load-lists",
-            headers=planner,
-            params=params,
-            json={
-                "name": "x",
-                "lines": [
-                    {
-                        "id": "L1",
-                        "article": {
-                            "reference": "B",
-                            "designation": "Box",
-                            "gross_mass_kg": 2,
-                            "shape": {
-                                "kind": "box",
-                                "size": {"length_cm": 10, "width_cm": 10, "height_cm": 10},
-                            },
-                        },
-                    }
-                ],
-            },
-        )
+        response = c.post("/v1/load-lists", headers=planner, params=params, json=LIST)
         assert response.status_code == 403
         moved = c.put(
             f"/v1/load-lists/{mine}/customer", headers=planner, json={"customer_id": other}
@@ -481,6 +504,36 @@ def test_a_planner_of_one_customer_sees_and_changes_only_that_customer(company: 
     stored = {x["id"]: x["customer_id"] for x in c.get("/v1/plans", headers=planner).json()}
     assert stored[plan_id] == alpha
     assert c.post("/v1/customers", headers=planner, json={"name": "Mine"}).status_code == 403
+
+
+@pytest.mark.req("SE-02")
+def test_reading_is_not_changing_and_roles_do_not_mix_across_grants(company: Company) -> None:
+    c, alpha, beta = company.client, company.alpha, company.beta
+    # QHSE for Alpha reads Alpha's plans but changes nothing; planner rights for Beta do not
+    # extend to Alpha, nor do a loader's rights for Beta let a planner of Alpha plan for Beta.
+    person = company.user(
+        "mixed", {"role": "qhse", "customer_id": alpha}, {"role": "planner", "customer_id": beta}
+    )
+    loader = company.user(
+        "mixed-loader",
+        {"role": "planner", "customer_id": alpha},
+        {"role": "loader", "customer_id": beta},
+    )
+    ids = {"list": company.lists[alpha], "plan": company.plans[alpha]}
+    assert c.get(f"/v1/plans/{ids['plan']}", headers=person).status_code == 200
+    assert c.get(f"/v1/load-lists/{ids['list']}", headers=person).status_code == 200
+    for (method, template), (_, body) in record_routes(company).items():
+        if method == "GET":
+            continue
+        path = template.replace("{list_id}", ids["list"]).replace("{plan_id}", ids["plan"])
+        payload = {"customer_id": beta} if template.endswith("/customer") else body
+        assert call(company, person, method, path, payload) == 403, (method, template)
+    beta_list = company.lists[beta]
+    for path, body in (
+        ("/v1/plans", {"name": "x", "vehicle_id": company.vehicle, "load_list_id": beta_list}),
+        ("/v1/rental", {"vehicle_ids": [company.vehicle], "load_list_id": beta_list}),
+    ):
+        assert c.post(path, headers=loader, json=body).status_code == 404, path
 
 
 @pytest.mark.req("SE-02")
@@ -544,6 +597,25 @@ def test_grants_combine_site_and_customer_in_one_grant(
     assert not {plans[(north, beta)], plans[(south, alpha)]} & seen
     assert c.get(f"/v1/plans/{plans[(north, beta)]}", headers=person).status_code == 404
     assert c.get(f"/v1/plans/{plans[(south, beta)]}", headers=person).status_code == 200
+    # Storing too: a planner of Alpha on North and of Beta on South cannot plan Alpha's list in
+    # a South vehicle, though each half is covered by one of the grants.
+    planner = company.user(
+        "crossed-planner",
+        {"role": "planner", "site_id": str(north), "customer_id": alpha},
+        {"role": "planner", "site_id": str(south), "customer_id": beta},
+    )
+    crossed = c.post(
+        "/v1/plans",
+        headers=planner,
+        json={"name": "x", "vehicle_id": vehicles[south], "load_list_id": company.lists[alpha]},
+    )
+    assert crossed.status_code == 403
+    allowed = c.post(
+        "/v1/plans",
+        headers=planner,
+        json={"name": "x", "vehicle_id": vehicles[north], "load_list_id": company.lists[alpha]},
+    )
+    assert allowed.status_code == 201, allowed.text
 
 
 @pytest.mark.req("SE-02")
@@ -560,13 +632,12 @@ def test_the_customer_register_is_checked(company: Company) -> None:
         },
     )
     assert refused.status_code == 422
-    assert refused.json()["errors"][0]["type"] == "unknown_customer"
-    assert c.post(
-        "/v1/load-lists",
-        headers=company.admin,
-        params={"customer_id": unknown},
-        json={"name": "x", "lines": []},
-    ).status_code in (422,)
+    assert refused.json()["error"]["details"][0]["type"] == "unknown_customer"
+    unknown_list = c.post(
+        "/v1/load-lists", headers=company.admin, params={"customer_id": unknown}, json=LIST
+    )
+    assert unknown_list.status_code == 422
+    assert unknown_list.json()["error"]["details"][0]["type"] == "unknown_customer"
     taken = c.post(
         "/v1/customers", headers=company.admin, json={"name": "Again", "reference": "A-1"}
     )
@@ -664,5 +735,5 @@ def test_sso_never_widens_a_grant_of_a_customer_that_is_gone(
         assert (
             unknown_scope(session, company.id, [RoleRule("x", Role.PLANNER, None, alpha)]) is None
         )
-        with pytest.raises(Exception, match="permission denied"):
+        with pytest.raises(ProgrammingError, match="permission denied"):
             session.execute(text("DELETE FROM customers"))

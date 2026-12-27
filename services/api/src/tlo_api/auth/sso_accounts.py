@@ -50,7 +50,7 @@ _LOG: Final = logging.getLogger("tlo_api.auth")
 #: The audit actor of single sign-on changes (accounts created, roles replaced).
 ACTOR: Final = "auth:sso"
 
-#: Roles with their site (``None``: every site).
+#: Grants: roles with their site and customer (``None``: every one; ADR-0056).
 type Grants = frozenset[Grant]
 
 #: Tenants whose recent starts are kept before quiet ones are forgotten.

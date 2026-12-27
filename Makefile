@@ -42,9 +42,10 @@ dev-web:
 db-migrate:
 	uv run python -m tlo_api.db.migrate upgrade
 
-## audit-check: check every tenant's audit chain (needs TLO_AUDIT_DATABASE_URL; ANCHORS=file to compare)
+## audit-check: check every tenant's audit chain (TLO_AUDIT_DATABASE_URL; ANCHORS=old file, NEW_ANCHORS=new file)
 audit-check:
-	uv run python -m tlo_api.db.audit_check $(if $(ANCHORS),--anchors $(ANCHORS))
+	@uv run python -m tlo_api.db.audit_check $(if $(ANCHORS),--anchors "$(ANCHORS)") \
+		$(if $(NEW_ANCHORS),--write-anchors "$(NEW_ANCHORS)")
 
 ## db-up / db-down: start or stop the local PostgreSQL container
 db-up:

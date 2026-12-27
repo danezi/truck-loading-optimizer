@@ -416,16 +416,8 @@ class Repository:
         row.name, row.data = load_list.name, self._json(load_list)
         self.session.flush()
 
-    def load_list(self, load_list_id: uuid.UUID) -> LoadList:
-        """A stored load list.
-
-        Raises:
-            NotFoundError: If the tenant has no such load list.
-        """
-        return LoadList.model_validate(self._get(LoadListRow, load_list_id).data)
-
     def load_list_record(self, load_list_id: uuid.UUID) -> LoadListRecord:
-        """A stored load list with its customer.
+        """A stored load list with its customer (the caller checks the customer, ADR-0056).
 
         Raises:
             NotFoundError: If the tenant has no such load list.

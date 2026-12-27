@@ -177,7 +177,10 @@ def test_an_account_signs_in_sees_its_roles_and_signs_out(
     token = response.json()["token"]
     assert token.startswith(f"{tenant}.")
     me = client.get("/v1/auth/me", headers=bearer(token)).json()
-    assert (me["tenant_id"], me["roles"]) == (str(tenant), [{"role": "admin", "site_id": None}])
+    assert (me["tenant_id"], me["roles"]) == (
+        str(tenant),
+        [{"role": "admin", "site_id": None, "customer_id": None}],
+    )
     assert client.post("/v1/auth/logout", headers=bearer(token)).status_code == 204
     gone = client.get("/v1/auth/me", headers=bearer(token))
     assert (gone.status_code, gone.json()["error"]["code"]) == (401, "unauthorized")

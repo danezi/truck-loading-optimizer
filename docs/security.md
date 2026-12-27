@@ -91,7 +91,9 @@ as valid.
 - The audit trail is append-only and hash-chained per tenant (ADR-0027). `make audit-check`
   (P2.25) recomputes every tenant's chain with the read-only role `tlo_audit_reader` and prints
   each chain head; keeping that output outside the database and passing it back with
-  `ANCHORS=file` also reveals a chain rewritten as a whole or cut at its end.
+  `ANCHORS=file` also reveals a chain rewritten as a whole or cut at its end. The check
+  fails closed: a login with more rights than the reader, a missing reader policy or a run that
+  reads nothing is an error, and only a full intact run writes new anchors (`NEW_ANCHORS=file`).
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.
