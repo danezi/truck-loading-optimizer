@@ -1193,7 +1193,7 @@
       },
       "CustomerIn": {
         "additionalProperties": false,
-        "description": "A customer to create or the new values of one.",
+        "description": "A customer to create or the new values of one.\n\nUse the company name or a pseudonymous reference, never a private person's name: every\nname is kept in the audit trail (PD-01).",
         "properties": {
           "archived": {
             "default": false,

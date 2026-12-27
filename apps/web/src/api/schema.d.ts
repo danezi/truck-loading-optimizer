@@ -1777,6 +1777,9 @@ export interface components {
     /**
      * CustomerIn
      * @description A customer to create or the new values of one.
+     *
+     *     Use the company name or a pseudonymous reference, never a private person's name: every
+     *     name is kept in the audit trail (PD-01).
      */
     CustomerIn: {
       /**

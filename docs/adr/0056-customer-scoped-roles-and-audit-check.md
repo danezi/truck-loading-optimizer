@@ -80,8 +80,8 @@ Chain check:
 
 ## Decision Outcome
 
-Chosen options: **"A. A customer register with grants of role, site and customer"** and **"E. A
-read-only auditor role for the check command"**.
+Chosen option: "A. A customer register with grants of role, site and customer", together with
+option "E. A read-only auditor role for the check command" for the audit check.
 
 ### Customers
 
