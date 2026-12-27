@@ -391,7 +391,7 @@
     "cancelled": "Connexion annulée",
     "cancelledBody": "La connexion d'entreprise a été annulée. Vous pouvez recommencer.",
     "refusedByProvider": "Le service de connexion de votre entreprise a refusé la connexion",
-    "refusedByProviderBody": "Réessayez. Si cela se reproduit, prévenez votre administration.",
+    "refusedByProviderBody": "Recommencez la connexion. Si cela se reproduit, prévenez votre administration.",
     "invalidLink": "Ce lien de connexion ne peut pas être utilisé",
     "invalidLinkBody": "Il est ancien, a déjà servi ou a été ouvert dans un autre onglet ou navigateur. Recommencez la connexion.",
     "noRole": "Votre compte n'a pas encore accès à TLO",

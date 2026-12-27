@@ -61,3 +61,4 @@ a safety rule needs a new ADR.
 | [0052](0052-public-api-v1-contract.md) | Public API v1 contract: cursor pages in `Link`, stored idempotency keys per caller, a rate limit per key, additive changes only, a web-vs-spec contract test | accepted |
 | [0053](0053-signed-webhooks.md) | Signed webhooks: a transactional outbox, derived secrets, HMAC with timestamp, pinned public addresses, retries then dead letter | accepted |
 | [0054](0054-openid-connect-login.md) | OpenID Connect login: code flow with PKCE through the API, roles mapped from claims, local accounts kept | accepted |
+| [0055](0055-saml-login.md) | SAML 2.0 login: the API as service provider with signxml, a one-time code for the web app, one provider kind per tenant | accepted |

@@ -36,6 +36,7 @@ dev = [
     "types-openpyxl>=3.1",
     "pypdf>=5.0",
     "types-reportlab>=4.2",
+    "lxml-stubs>=0.5.1",
 ]
 
 [tool.uv]
@@ -190,3 +191,12 @@ name = "Engine and validator stay pure (no web framework, database or HTTP)"
 type = "forbidden"
 source_modules = ["tlo_engine", "tlo_validator", "tlo_domain"]
 forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "httpx", "requests"]
+
+[[tool.importlinter.contracts]]
+# Every outbound call of the API goes through the pinned, SSRF-checked client (tlo_api.outbound,
+# threat T32). signxml brings requests and tsp-client (RFC 3161 time stamps) with it; the API
+# never calls them (ADR-0055).
+name = "The API makes outbound calls only through tlo_api.outbound"
+type = "forbidden"
+source_modules = ["tlo_api"]
+forbidden_modules = ["requests", "tsp_client", "urllib3"]

@@ -523,6 +523,24 @@ class OidcClient:
         self._store(self._discovery, issuer, found)
         return found
 
+    def document(self, url: str, owner: str = "") -> bytes:
+        """A provider document by URL, not cached: SAML metadata (P2.24, ADR-0055).
+
+        The same address rules, deadline and size limit (1 MiB) as every provider request.
+
+        Raises:
+            ProviderError: If it cannot be read, or the answer is not HTTP 200.
+        """
+        accept = "application/samlmetadata+xml, application/xml, text/xml"
+        answer = self.fetch("GET", url, {"Accept": accept}, None, owner)
+        if answer.status != 200:
+            status = answer.status
+            raise ProviderError("document_status", f"the address answered HTTP {status}",
+                                transient=status >= 500)  # fmt: skip
+        if len(answer.body) > MAX_DOCUMENT:
+            raise ProviderError("too_large", "the document is larger than 1 MiB")
+        return answer.body
+
     def keys(self, discovery: Discovery, owner: str = "", *, refresh: bool = False
              ) -> KeySet:  # fmt: skip
         """The provider's signing keys (cached for an hour).

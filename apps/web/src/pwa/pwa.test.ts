@@ -16,6 +16,9 @@ describe("[NF-04] what the service worker answers from its cache", () => {
     expect(routeOf(get("/API/v1/plans/1"), ORIGIN, SHELL)).toBe("network");
     // Even an address of the API opened as a page goes to the network.
     expect(routeOf(get("/api/v1/plans/1", "navigate"), ORIGIN, SHELL)).toBe("network");
+    // A SAML provider's form posts its answer to the API as a page (ADR-0055): never the app.
+    const answer = { ...get("/api/v1/auth/saml/acs/7d0e", "navigate"), method: "POST" };
+    expect(routeOf(answer, ORIGIN, SHELL)).toBe("network");
   });
 
   it("serves the app's files from the cache and its pages with a fallback", () => {

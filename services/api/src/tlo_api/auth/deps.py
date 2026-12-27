@@ -29,10 +29,14 @@ __all__ = ["ALL_ROLES", "PUBLIC_ROUTES", "Requires", "auth_service", "bearer_tok
            "current_principal", "route_guard"]  # fmt: skip
 
 #: Routes reachable without an account: the health check and the logins themselves (local,
-#: and the two steps of single sign-on, ADR-0054).
+#: the two steps of single sign-on, ADR-0054, and SAML's metadata and answer, ADR-0055).
 PUBLIC_ROUTES: Final = frozenset({("GET", "/health"), ("POST", "/v1/auth/login"),
                                   ("POST", "/v1/auth/oidc/start"),
-                                  ("POST", "/v1/auth/oidc/callback")})  # fmt: skip
+                                  ("POST", "/v1/auth/oidc/callback"),
+                                  ("POST", "/v1/auth/sso/start"),
+                                  ("POST", "/v1/auth/sso/callback"),
+                                  ("GET", "/v1/auth/saml/metadata/{tenant}"),
+                                  ("POST", "/v1/auth/saml/acs/{tenant}")})  # fmt: skip
 
 #: Every role: for routes any signed-in account may use (its own profile, logout).
 ALL_ROLES: Final = frozenset(Role)

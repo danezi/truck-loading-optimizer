@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Final, Literal
@@ -43,7 +44,10 @@ from tlo_api.auth.oidc_service import OidcService
 from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.auth.rate_limit import KeyRateLimiter
 from tlo_api.auth.routes import router as auth_router
+from tlo_api.auth.saml_routes import router as saml_router
+from tlo_api.auth.saml_service import SamlService
 from tlo_api.auth.service import AuthService
+from tlo_api.auth.sso_routes import router as sso_router
 from tlo_api.contract import annotate
 from tlo_api.db.session import make_engine
 from tlo_api.errors import ErrorResponse, install_error_handlers
@@ -258,12 +262,22 @@ def create_app(
                                        allow_http=settings.oidc_allow_http,
                                        private_hosts=settings.oidc_hosts)  # fmt: skip
     oidc_key = settings.oidc_secret_key
+    # One limit for sign-ins of both kinds (ADR-0055): callbacks and SAML answers share it.
+    sso_slots = threading.BoundedSemaphore(settings.max_concurrent_logins)
     app.state.oidc = (OidcService(engine, client, redirect_uri=settings.oidc_redirect_uri,
                                   secret_key=oidc_key.get_secret_value() if oidc_key else None,
                                   ttl_s=settings.session_ttl_s,
                                   rate_per_min=settings.login_rate_per_min,
                                   max_concurrent=settings.max_concurrent_logins,
-                                  budget_s=settings.oidc_budget)
+                                  budget_s=settings.oidc_budget, slots=sso_slots)
+                      if engine is not None else None)  # fmt: skip
+    # SAML (ADR-0055): on when the server also knows its own public address.
+    app.state.saml = (SamlService(engine, client, base_url=settings.saml_base_url,
+                                  redirect_uri=settings.oidc_redirect_uri,
+                                  ttl_s=settings.session_ttl_s,
+                                  rate_per_min=settings.login_rate_per_min,
+                                  max_concurrent=settings.max_concurrent_logins,
+                                  budget_s=settings.oidc_budget, slots=sso_slots)
                       if engine is not None else None)  # fmt: skip
 
     @app.get("/health", tags=["system"], summary="Report that the API is up")
@@ -293,6 +307,8 @@ def create_app(
     app.include_router(v1)
     app.include_router(auth_router)
     app.include_router(oidc_router)
+    app.include_router(sso_router)
+    app.include_router(saml_router)
     app.include_router(keys_router)
     app.include_router(fleet_router)
     app.include_router(lists_router)

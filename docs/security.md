@@ -71,6 +71,15 @@ as valid.
   Provider requests are pinned like webhooks (public `https://` addresses unless the operator
   allows otherwise). Only tenant-wide administrators configure the provider. Local accounts stay
   as a break-glass path.
+- SAML 2.0 sign-in (P2.24, [ADR-0055](adr/0055-saml-login.md)) makes the API the service
+  provider. Its XML reader refuses DOCTYPEs, entities, comments and processing instructions,
+  and answers over 256 KiB. The assertion needs its own enveloped signature (signxml), checked
+  with the stored certificates only (never one from the answer), SHA-256 or stronger, RSA ≥ 2048
+  or EC; every value is read from the signed element, never from the document around it
+  (signature wrapping). Issuer, audience, recipient, the request it answers, times and a
+  persistent NameID are checked, and each assertion ID works once. The browser gets a one-time
+  code (2 minutes) bound to the PKCE challenge of the tab that started the sign-in, never the
+  assertion. A company has one provider kind (a database trigger).
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.

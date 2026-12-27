@@ -34,6 +34,7 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_OIDC_TIMEOUT_S`` | ``5`` | Wait per provider request (s), at most oidc_budget |
 | ``TLO_OIDC_ALLOW_HTTP`` | ``false`` | Allow ``http://`` providers (never in production) |
 | ``TLO_OIDC_PRIVATE_HOSTS`` | none | Host names (comma-separated) of self-hosted providers |
+| ``TLO_SAML_BASE_URL`` | none | The API's public address: turns SAML sign-in on (ADR-0055) |
 """
 
 from __future__ import annotations
@@ -106,6 +107,7 @@ class Settings(BaseModel):
     oidc_timeout_s: Annotated[float, Field(ge=1, le=30)] | None = None
     oidc_allow_http: bool = False
     oidc_private_hosts: Annotated[str, Field(max_length=2048, pattern=_HOSTS)] = ""
+    saml_base_url: Annotated[str, Field(max_length=1024, pattern=_URL)] | None = None
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:
@@ -132,6 +134,13 @@ class Settings(BaseModel):
                 raise ValueError("oidc_redirect_uri must not contain a fragment")
             if redirect.startswith("http://") and not self.oidc_allow_http:
                 raise ValueError("oidc_redirect_uri must start with https://")
+        base = self.saml_base_url
+        if base is not None:
+            # It becomes TLO's entity ID and the address providers post to (ADR-0055).
+            if any(mark in base for mark in "?#") or base.endswith("/"):
+                raise ValueError("saml_base_url must have no query, fragment or trailing slash")
+            if base.startswith("http://") and not self.oidc_allow_http:
+                raise ValueError("saml_base_url must start with https://")
         if self.oidc_timeout_s is not None and self.oidc_timeout_s > self.oidc_budget:
             raise ValueError("oidc_timeout_s must not exceed half of request_timeout_s nor 12 s")
         return self

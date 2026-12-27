@@ -902,10 +902,10 @@ def test_sso_is_off_without_a_redirect_address_or_provider(
 
 @pytest.mark.req("SE-02")
 def test_login_starts_are_limited_per_tenant(engines: tuple[Engine, Engine]) -> None:
-    from tlo_api.auth.oidc_service import _Window
+    from tlo_api.auth.sso_accounts import StartWindow
 
     sso = Sso(engines)
-    sso.client.app.state.oidc._starts = _Window(5)  # type: ignore[attr-defined]
+    sso.client.app.state.oidc._starts = StartWindow(5)  # type: ignore[attr-defined]
     assert sso.configure().status_code == 200
     answers = [sso.start()[0].status_code for _ in range(6)]
     assert answers == [200] * 5 + [429]
@@ -1004,10 +1004,10 @@ def test_secret_problems_and_busy_callbacks(engines: tuple[Engine, Engine]) -> N
 
 
 def test_quiet_tenants_are_forgotten_by_the_start_limit(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tlo_api.auth import oidc_service
+    from tlo_api.auth import sso_accounts
 
-    monkeypatch.setattr(oidc_service, "_MAX_WINDOWS", 3)
-    window = oidc_service._Window(5)
+    monkeypatch.setattr(sso_accounts, "_MAX_WINDOWS", 3)
+    window = sso_accounts.StartWindow(5)
     tenants = [uuid.uuid4() for _ in range(4)]
     for tenant in tenants:
         assert window.take(tenant)

@@ -120,7 +120,7 @@ export async function startSso(api: ApiClient, company: string, returnTo: string
   }
   const verifier = newVerifier();
   const started = answered(
-    await api.POST("/v1/auth/oidc/start", {
+    await api.POST("/v1/auth/sso/start", {
       body: { tenant: company, code_challenge: await challengeOf(verifier) },
     }),
   );
@@ -205,7 +205,7 @@ export async function finishSso(
   verifier: string,
 ): Promise<{ token: string; account: Account; endsAt: number | null }> {
   const { token, expires_at } = answered(
-    await api.POST("/v1/auth/oidc/callback", {
+    await api.POST("/v1/auth/sso/callback", {
       body: { state: answer.state, code: answer.code, code_verifier: verifier, iss: answer.iss },
     }),
   );

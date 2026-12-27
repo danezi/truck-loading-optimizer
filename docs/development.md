@@ -71,10 +71,12 @@ unset: single sign-on is off), `TLO_OIDC_SECRET_KEY` (a secret of at least 32 ch
 encrypts stored client secrets; unset: only public clients), `TLO_OIDC_TIMEOUT_S` (default 5, at
 most 12 or half of the request timeout: all requests of one sign-in step share that budget),
 `TLO_OIDC_PRIVATE_HOSTS` (default none; comma-separated host names of a self-hosted provider
-on the internal network, metadata addresses stay refused) and `TLO_OIDC_ALLOW_HTTP` (default false; development only,
-refused in production). The single sign-on integration test needs a Keycloak container:
+on the internal network, metadata addresses stay refused), `TLO_OIDC_ALLOW_HTTP` (default false; development only,
+refused in production) and, for SAML (ADR-0055), `TLO_SAML_BASE_URL` (the API's public address,
+no trailing slash; unset: SAML sign-in is off). The single sign-on integration tests
+(`test_oidc_keycloak.py`, `test_saml_keycloak.py`) need a Keycloak container:
 `TEST_KEYCLOAK_URL` and `TEST_KEYCLOAK_ADMIN_PASSWORD`, as CI starts it in the `python` job;
-without them it is skipped;
+without them they are skipped;
 for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
 `TLO_PLAN_WAIT_S` (default 10, below the web app's 15 s request timeout, or two thirds of a shorter request timeout; a set value must be
 below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S` (default 30); for AI `TLO_AI_ENABLED`
