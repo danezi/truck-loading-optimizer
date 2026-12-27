@@ -391,7 +391,7 @@
     "cancelled": "Sign-in cancelled",
     "cancelledBody": "The company sign-in was cancelled. You can start again.",
     "refusedByProvider": "Your company's login service refused the sign-in",
-    "refusedByProviderBody": "Try again. If it keeps happening, tell your administrator.",
+    "refusedByProviderBody": "Start the sign-in again. If it keeps happening, tell your administrator.",
     "invalidLink": "This sign-in link cannot be used",
     "invalidLinkBody": "It is old, was used already or was opened in another tab or browser. Start the sign-in again.",
     "noRole": "Your account has no access to TLO yet",

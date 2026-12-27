@@ -9,7 +9,7 @@ The flow of ADR-0055, against the database:
    checks it (:func:`tlo_api.auth.saml.verify_response`), records the assertion ID against
    replay, maps the role attribute and stores a one-time code (2 minutes) with the account key
    and roles. It returns where to send the browser: the web app's callback with the code and
-   the state, or with ``error=access_denied|invalid|busy``.
+   the state, or with ``error=denied|invalid|busy``.
 3. :meth:`SamlService.finish` deletes the request (one use, success or not), checks the code,
    its expiry, the PKCE verifier and that the provider is still enabled, then signs in through
    :class:`~tlo_api.auth.sso_accounts.SsoAccounts`.
@@ -306,7 +306,8 @@ class SamlService:
 
         Returns:
             The web app's callback with ``code`` and ``state``, or with ``error``:
-            ``access_denied`` (the provider refused or the person cancelled), ``busy`` (too
+            ``denied`` (the provider answered with a failure status: not allowed, failed
+            authentication or its own error; never shown as a cancel), ``busy`` (too
             many at once: try again), ``invalid`` (anything else; the reason goes to the log).
 
         Raises:
@@ -328,7 +329,7 @@ class SamlService:
             code = self._answer(tenant_id, state, data, sp_entity, acs)
         except SamlDeniedError:
             _LOG.info("sso refused", extra={"reason": "denied_by_provider"})
-            return self._back(error="access_denied", state=state)
+            return self._back(error="denied", state=state)
         except SamlError as error:
             _LOG.info("sso refused", extra={"reason": error.code})
             return self._back(error="invalid", state=state)

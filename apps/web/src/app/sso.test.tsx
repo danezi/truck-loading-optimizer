@@ -79,7 +79,10 @@ describe("[IN-10] starting a company sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
     const host = await screen.findByText("idp.example.com");
     // The focus is on the address (read first), not on Continue (a second Enter cannot leave).
-    expect(document.activeElement?.textContent).toBe("You will continue at idp.example.com");
+    // Focus moves after the dialog opens: wait for it (a fixed check was flaky under load).
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe("You will continue at idp.example.com");
+    });
     expect(host.className).toContain("font-mono");
     expect(leaveTo).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -90,7 +93,9 @@ describe("[IN-10] starting a company sign-in", () => {
     fireEvent.click(button);
     await screen.findByText("idp.example.com");
     fireEvent.keyDown(screen.getByRole("button", { name: "Continue" }), { key: "Escape" });
-    expect(screen.queryByText("idp.example.com")).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText("idp.example.com")).toBeNull();
+    });
     expect(leaveTo).not.toHaveBeenCalled();
   });
 
@@ -214,7 +219,8 @@ describe("[IN-10] coming back from the provider", () => {
 
   it.each([
     ["error=access_denied", "Sign-in cancelled"],
-    ["error=server_error", "Your company's login service refused the sign-in"],
+    ["error=denied", "Your company's login service refused the sign-in"],
+    ["error=server_error", "The server could not sign you in"],
     ["error=invalid", "The sign-in could not be completed"],
     ["error=busy", "The server is busy"],
     ["state=only", "This sign-in link cannot be used"],

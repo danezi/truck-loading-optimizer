@@ -42,12 +42,14 @@ const running = new Map<string, Promise<Finished>>();
 
 // What an `error` in the address means. OpenID Connect providers send RFC 6749 §4.1.2.1 codes
 // ("access_denied" when the person or a policy said no); the API's SAML answer address sends
-// "access_denied", "invalid" (it refused the answer) or "busy" (ADR-0055).
+// "denied" (the provider's failure status; shown as a refusal, never as a cancel), "invalid"
+// (it refused the answer) or "busy" (ADR-0055). "server_error" is a passing fault: retryable.
 const ERRORS: ReadonlyMap<string, SsoProblem> = new Map([
   ["access_denied", "cancelled"],
   ["invalid", "refused"],
   ["busy", "busy"],
   ["temporarily_unavailable", "busy"],
+  ["server_error", "failed"],
 ]);
 
 /**

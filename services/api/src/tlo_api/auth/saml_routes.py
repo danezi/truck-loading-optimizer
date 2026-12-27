@@ -118,7 +118,7 @@ async def acs(tenant: uuid.UUID, request: Request, service: Service) -> Redirect
 
     The web app gets a one-time code (2 minutes) that only the browser that started the login
     can redeem (PKCE), at ``/v1/auth/sso/callback``. A refused answer sends
-    ``error=access_denied`` (the provider refused), ``busy`` or ``invalid``.
+    ``error=denied`` (the provider refused), ``busy`` or ``invalid``.
     """
     form = await _form(request)
     response = form.get("SAMLResponse", [])

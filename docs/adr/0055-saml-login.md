@@ -92,8 +92,8 @@ tested against the attack catalogue.
    stores a one-time code (32 random bytes, hash only, valid 2 minutes) with the person's
    `sso_key` and mapped roles on the request. It answers `303 See Other` to the web app's
    `/auth/callback?code=...&state=<tenant>.<relay>`. Any failure deletes the request and
-   answers `303` to `/auth/callback?error=...` (`access_denied` when the provider says the
-   person cancelled or was refused, `invalid` for every failed check, `busy` when too many
+   answers `303` to `/auth/callback?error=...` (`denied` when the provider answers with a
+   failure status, `invalid` for every failed check, `busy` when too many
    logins run). The ACS never renders a page and never puts a session token in a URL.
 4. The web app checks that the returned state is the one it kept, removes code and state from
    the address, and calls `POST /v1/auth/sso/callback` with state, code and verifier. The API

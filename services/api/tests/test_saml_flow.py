@@ -309,7 +309,7 @@ def test_the_answer_post_is_checked(engines: tuple[Engine, Engine]) -> None:
     denied = saml.answer(request_id, status="urn:oasis:names:tc:SAML:2.0:status:Responder")
     started, _, request_id = saml.start()
     relay = started["state"].split(".")[1]
-    assert saml.post(denied.xml(), relay)["error"] == "access_denied"
+    assert saml.post(denied.xml(), relay)["error"] == "denied"
     started, _, request_id = saml.start()
     relay = started["state"].split(".")[1]
     attacker = saml.answer(request_id).xml(signer=rsa_signer(seed=2))
