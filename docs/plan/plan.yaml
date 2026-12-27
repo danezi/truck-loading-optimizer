@@ -1623,6 +1623,27 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.72
+    phase: 2
+    title: Single sign-on settings screen
+    description: >-
+      Split from P2.23. A screen in the web app where an administrator of all sites sets the
+      company's OpenID Connect provider (issuer, client, secret, role claim) and the rules that map
+      claim values to roles and sites, sees the redirect address to register at the provider, and
+      turns single sign-on on or off. Until then the API is used (docs/integration/sso.md).
+    deliverables:
+      - Settings screen with role rules
+      - Storybook stories and user guide update
+    acceptance_criteria:
+      - An administrator of all sites sets up a provider and its rules without the API (end-to-end
+        test); others do not see the screen
+      - The client secret is never shown again after saving; axe has no serious issue
+    requirement_ids: [IN-10, SE-02]
+    depends_on: [P2.23]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.03
     phase: 2
     level: epic
@@ -1634,7 +1655,7 @@ steps:
     acceptance_criteria:
       - All its steps are done
     requirement_ids: [IN-10, SE-02]
-    depends_on: [P2.23, P2.24, P2.25]
+    depends_on: [P2.23, P2.24, P2.25, P2.72]
     status: todo
     completed_on: null
     pr: null

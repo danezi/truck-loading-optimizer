@@ -102,7 +102,13 @@ export function TopBar({ children }: TopBarProps) {
           </button>
         </Tooltip>
         {status === "signedIn" && (
-          <Tooltip text={t("nav.signOutOf", { login: account?.login ?? "" })}>
+          <Tooltip
+            text={
+              account?.sso === true
+                ? t("nav.signOutSso")
+                : t("nav.signOutOf", { login: account?.login ?? "" })
+            }
+          >
             <Link to="/sign-out" className={CONTROL}>
               <LogOut aria-hidden="true" className="size-4 shrink-0" />
               <span className="sr-only">{t("nav.signOut")}</span>

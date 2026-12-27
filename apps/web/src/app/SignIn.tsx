@@ -1,7 +1,7 @@
-import { LogIn, UserX } from "lucide-react";
+import { Building2, LogIn, UserX } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "../lib/zod";
 
@@ -18,6 +18,8 @@ import { rememberCompany, rememberedCompany, type Account } from "../stores/sess
 import { useServices, useSession } from "./context";
 import { useOnline } from "./online";
 import { revoke } from "./revoke";
+import { leaveTo } from "./leave";
+import { startSso } from "./sso";
 import { usePageTitle } from "./usePageTitle";
 
 // The server's own rules; a mistyped number is better found before the server counts an attempt.
@@ -189,9 +191,79 @@ export function SignIn() {
           </Button>
         </form>
       </Card>
+      <CompanySignIn company={values.company} />
       <p className="text-sm text-muted-foreground">{t("signIn.help")}</p>
     </section>
   );
+}
+
+/**
+ * Sign in with the company's identity provider instead of a password (IN-10, ADR-0054): the
+ * browser leaves for the provider and comes back to `/auth/callback`.
+ *
+ * @param props - The company number typed in the form above.
+ * @param props.company - The company (tenant) number.
+ * @returns The divider and the button, with what went wrong if starting failed.
+ */
+export function CompanySignIn({ company }: { company: string }) {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const location = useLocation();
+  const [starting, setStarting] = useState(false);
+  const [problem, setProblem] = useState<
+    ReturnType<typeof ssoRefusal> | "signIn.ssoCompanyFirst" | null
+  >(null);
+  const begin = async () => {
+    const number = company.trim();
+    if (!z.guid().safeParse(number).success) {
+      setProblem("signIn.ssoCompanyFirst");
+      return;
+    }
+    setProblem(null);
+    setStarting(true);
+    try {
+      const target = await startSso(api, number, `${location.pathname}${location.search}`);
+      rememberCompany(number);
+      leaveTo(target);
+    } catch (error) {
+      setStarting(false);
+      setProblem(ssoRefusal(error));
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+        <span className="h-px flex-1 bg-border" />
+        {t("signIn.or")}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      {problem !== null && <Alert tone="danger" title={t(problem)} />}
+      <Button
+        type="button"
+        variant="secondary"
+        loading={starting}
+        className="w-full"
+        onClick={() => void begin()}
+      >
+        <Building2 aria-hidden="true" />
+        {t("signIn.sso")}
+      </Button>
+      <p className="text-sm text-muted-foreground">{t("signIn.ssoHint")}</p>
+    </div>
+  );
+}
+
+function ssoRefusal(error: unknown) {
+  if (error instanceof ApiProblem) {
+    if (error.status === 404) {
+      return "signIn.ssoNotSetUp";
+    }
+    if (error.status === 429) {
+      return "signIn.tooMany";
+    }
+    return error.status === 503 ? "signIn.ssoUnavailable" : "signIn.failed";
+  }
+  return problemKind(error) === "offline" ? "signIn.offline" : "signIn.failed";
 }
 
 function refusal(error: unknown) {

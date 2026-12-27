@@ -21,7 +21,8 @@
     "articles": "Articles",
     "signOut": "Se déconnecter",
     "signOutOf": "Déconnecter {{login}}",
-    "rent": "Louer un utilitaire"
+    "rent": "Louer un utilitaire",
+    "signOutSso": "Se déconnecter (compte d'entreprise)"
   },
   "plans": {
     "title": "Plans de chargement",
@@ -370,7 +371,34 @@
     "failed": "Le serveur n'a pas pu vous connecter. Réessayez. Si cela se répète, prévenez votre administration.",
     "showPassword": "Afficher le mot de passe",
     "discard": "Ce n'est pas vous ? Abandonner les saisies",
-    "offlineHint": "La connexion a besoin du réseau. Cette page se reconnecte d’elle-même."
+    "offlineHint": "La connexion a besoin du réseau. Cette page se reconnecte d’elle-même.",
+    "or": "ou",
+    "sso": "Se connecter avec votre compte d'entreprise",
+    "ssoHint": "Utilise la connexion de votre entreprise, si votre administrateur l'a configurée. Saisissez d'abord le numéro d'entreprise.",
+    "ssoCompanyFirst": "Saisissez d'abord votre numéro d'entreprise",
+    "ssoNotSetUp": "Votre entreprise n'a pas configuré la connexion d'entreprise. Utilisez votre nom d'utilisateur et votre mot de passe.",
+    "ssoUnavailable": "La connexion d'entreprise n'est pas disponible pour le moment. Réessayez dans un instant."
+  },
+  "sso": {
+    "title": "Connexion d'entreprise",
+    "finishing": "Connexion en cours…",
+    "again": "Retour à la connexion",
+    "cancelled": "Connexion annulée",
+    "cancelledBody": "La connexion d'entreprise a été annulée. Vous pouvez recommencer.",
+    "refusedByProvider": "La connexion de votre entreprise a refusé la demande",
+    "refusedByProviderBody": "Réessayez. Si cela se reproduit, prévenez votre administrateur.",
+    "invalidLink": "Ce lien de connexion ne peut pas être utilisé",
+    "invalidLinkBody": "Il est ancien, a déjà servi ou a été ouvert dans un autre onglet ou navigateur. Recommencez la connexion.",
+    "noRole": "Votre compte n'a pas encore accès à TLO",
+    "noRoleBody": "Votre compte d'entreprise est valide, mais aucun rôle TLO ne lui est attribué. Demandez à votre administrateur de donner un rôle à votre groupe.",
+    "refused": "La connexion n'a pas pu aboutir",
+    "refusedBody": "Recommencez la connexion. Si cela se reproduit, prévenez votre administrateur.",
+    "busy": "Le serveur est occupé",
+    "busyBody": "Recommencez la connexion dans un instant.",
+    "offline": "Pas de connexion au serveur",
+    "offlineBody": "Vérifiez le réseau, puis recommencez la connexion.",
+    "failed": "Le serveur n'a pas pu vous connecter",
+    "failedBody": "Recommencez la connexion. Si cela se reproduit, prévenez votre administrateur."
   },
   "form": {
     "optional": "facultatif",

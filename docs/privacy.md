@@ -25,7 +25,9 @@ updated by every step that adds personal data.
 | Data | Examples | Purpose | Retention | Introduced by |
 | --- | --- | --- | --- | --- |
 | User account | Login identifier (may be a work e-mail), password hash, roles per site; no name | Authentication and access control | Until the account is deleted; the login never enters the audit trail, so it stays erasable | P1.27 |
+| Single sign-on account | A pseudonymous key (SHA-256 of the identity provider's issuer and the person's `sub`), the login `sso.<key prefix>` and roles; no name, e-mail or other claim of the ID token | Signing in with the company's identity provider (IN-10, ADR-0054) | Until the account is deleted; the key never enters the audit trail; roles are replaced at every sign-in | P2.23 |
 | Sign-in sessions | Token hash, account, expiry | Keeping a user signed in | Until logout or expiry; expired sessions are purged at the next login | P1.27 |
+| Single sign-on requests | SHA-256 of state and nonce, PKCE challenge, expiry | Completing one sign-in with the identity provider | Used once, at most 10 minutes; expired requests are purged at the next start | P2.23 |
 | Login attempts | Failed logins in a row, lock time | Protection against guessing | Reset at the next successful login | P1.27 |
 | Audit trail | User, time and reason of a plan change | Traceability of safety-relevant changes | Configurable per customer | P1.26 |
 | Signatures | Driver and dock supervisor signature on a plan | Proof of handover | Configurable per customer | P2.07 |
@@ -62,7 +64,10 @@ company is kept under `tlo.company` so that nobody has to type it again; it stay
 and says which company uses the device, not which person. It can also come with a link
 (`?company=`). The user name and the password are never stored; when a session ends, the form still
 knows the name from memory until the page is closed or the entries are discarded. The session token is
-held in memory only, never in local or session storage. The server marks every answer
+held in memory only, never in local or session storage. A company sign-in (single sign-on) keeps,
+in this tab's session storage under `tlo.sso.pending`, the state and the PKCE verifier of the sign-in
+in progress and the page to return to: no personal data, deleted when the identity provider sends
+the person back, and ignored after 10 minutes (ADR-0054). The server marks every answer
 `Cache-Control: no-store`, so the browser keeps no copy of the data. Fonts and icons are bundled with the app, so the browser
 makes no request to a third party (see [assets](assets.md)). The service worker keeps the app's own
 files (page, scripts, styles, fonts, icons) in the browser's Cache Storage (`tlo-shell-*`) so that the

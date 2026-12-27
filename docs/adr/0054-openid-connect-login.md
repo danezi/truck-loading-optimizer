@@ -57,9 +57,9 @@ questions:
 
 ## Decision Outcome
 
-Chosen option: **A**, the API is the OpenID client. Library: **PyJWT** with **cryptography**
-(both widely used and maintained, MIT and Apache/BSD). PyJWT checks the JWS signatures of ID
-tokens. `cryptography` also gives AES-GCM for the client secret.
+Chosen option: "A. The API is the OpenID client". The library is **PyJWT** with
+**cryptography** (both widely used and maintained; MIT and Apache/BSD licences). PyJWT checks
+the JWS signatures of ID tokens. `cryptography` also gives AES-GCM for the client secret.
 
 ### Flow
 

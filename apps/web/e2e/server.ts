@@ -189,7 +189,7 @@ export async function signIn(page: Page): Promise<void> {
   await page.getByLabel("Company number").fill(USER.company);
   await page.getByLabel("User name").fill(USER.login);
   await page.getByLabel("Password", { exact: true }).fill(USER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toHaveCount(0);
 }
 

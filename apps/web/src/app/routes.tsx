@@ -137,6 +137,13 @@ export const ROUTES: RouteObject[] = [
                 }),
               },
               { path: "sign-out", element: <SignOut /> },
+              // Where the company's identity provider sends the person back (ADR-0054).
+              {
+                path: "auth/callback",
+                lazy: async () => ({
+                  Component: (await import("./SsoCallback")).SsoCallback,
+                }),
+              },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

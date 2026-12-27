@@ -21,7 +21,8 @@
     "articles": "Articles",
     "signOut": "Sign out",
     "signOutOf": "Sign out {{login}}",
-    "rent": "Rent a van"
+    "rent": "Rent a van",
+    "signOutSso": "Sign out (company account)"
   },
   "plans": {
     "title": "Load plans",
@@ -370,7 +371,34 @@
     "failed": "The server could not sign you in. Try again. If it keeps happening, tell your administrator.",
     "showPassword": "Show the password",
     "discard": "Not you? Discard the entries",
-    "offlineHint": "Signing in needs the network. This page reconnects by itself."
+    "offlineHint": "Signing in needs the network. This page reconnects by itself.",
+    "or": "or",
+    "sso": "Sign in with your company account",
+    "ssoHint": "Uses your company's own sign-in, if your administrator has set it up. Enter the company number first.",
+    "ssoCompanyFirst": "Enter your company number first",
+    "ssoNotSetUp": "Your company has not set up company sign-in. Use your user name and password.",
+    "ssoUnavailable": "Company sign-in is not available right now. Try again in a moment."
+  },
+  "sso": {
+    "title": "Company sign-in",
+    "finishing": "Signing you in…",
+    "again": "Back to sign-in",
+    "cancelled": "Sign-in cancelled",
+    "cancelledBody": "The company sign-in was cancelled. You can start again.",
+    "refusedByProvider": "Your company's sign-in refused the request",
+    "refusedByProviderBody": "Try again. If it keeps happening, tell your administrator.",
+    "invalidLink": "This sign-in link cannot be used",
+    "invalidLinkBody": "It is old, was used already or was started in another tab or browser. Start the sign-in again.",
+    "noRole": "Your account has no access to TLO yet",
+    "noRoleBody": "Your company account is valid, but no TLO role is given to it. Ask your administrator to give your group a role.",
+    "refused": "The sign-in could not be completed",
+    "refusedBody": "Start the sign-in again. If it keeps happening, tell your administrator.",
+    "busy": "The server is busy",
+    "busyBody": "Start the sign-in again in a moment.",
+    "offline": "No connection to the server",
+    "offlineBody": "Check the network, then start the sign-in again.",
+    "failed": "The server could not sign you in",
+    "failedBody": "Start the sign-in again. If it keeps happening, tell your administrator."
   },
   "form": {
     "optional": "optional",

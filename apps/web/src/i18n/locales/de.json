@@ -21,7 +21,8 @@
     "articles": "Artikel",
     "signOut": "Abmelden",
     "signOutOf": "{{login}} abmelden",
-    "rent": "Transporter mieten"
+    "rent": "Transporter mieten",
+    "signOutSso": "Abmelden (Firmenkonto)"
   },
   "plans": {
     "title": "Ladepläne",
@@ -370,7 +371,34 @@
     "failed": "Der Server konnte Sie nicht anmelden. Versuchen Sie es erneut. Passiert es wieder, sagen Sie Ihrer Administration Bescheid.",
     "showPassword": "Passwort anzeigen",
     "discard": "Nicht Sie? Eingaben verwerfen",
-    "offlineHint": "Zum Anmelden braucht es das Netz. Diese Seite verbindet sich von selbst wieder."
+    "offlineHint": "Zum Anmelden braucht es das Netz. Diese Seite verbindet sich von selbst wieder.",
+    "or": "oder",
+    "sso": "Mit dem Firmenkonto anmelden",
+    "ssoHint": "Nutzt die Anmeldung Ihrer Firma, wenn Ihr Administrator sie eingerichtet hat. Geben Sie zuerst die Firmennummer ein.",
+    "ssoCompanyFirst": "Geben Sie zuerst Ihre Firmennummer ein",
+    "ssoNotSetUp": "Ihre Firma hat die Firmenanmeldung nicht eingerichtet. Melden Sie sich mit Benutzername und Passwort an.",
+    "ssoUnavailable": "Die Firmenanmeldung ist gerade nicht verfügbar. Versuchen Sie es gleich noch einmal."
+  },
+  "sso": {
+    "title": "Firmenanmeldung",
+    "finishing": "Sie werden angemeldet …",
+    "again": "Zurück zur Anmeldung",
+    "cancelled": "Anmeldung abgebrochen",
+    "cancelledBody": "Die Firmenanmeldung wurde abgebrochen. Sie können neu beginnen.",
+    "refusedByProvider": "Die Anmeldung Ihrer Firma hat die Anfrage abgelehnt",
+    "refusedByProviderBody": "Versuchen Sie es noch einmal. Wenn es wieder passiert, sagen Sie es Ihrem Administrator.",
+    "invalidLink": "Dieser Anmeldelink ist nicht nutzbar",
+    "invalidLinkBody": "Er ist alt, wurde schon benutzt oder in einem anderen Tab oder Browser begonnen. Beginnen Sie die Anmeldung neu.",
+    "noRole": "Ihr Konto hat noch keinen Zugang zu TLO",
+    "noRoleBody": "Ihr Firmenkonto ist gültig, hat aber keine TLO-Rolle. Bitten Sie Ihren Administrator, Ihrer Gruppe eine Rolle zu geben.",
+    "refused": "Die Anmeldung konnte nicht abgeschlossen werden",
+    "refusedBody": "Beginnen Sie die Anmeldung neu. Wenn es wieder passiert, sagen Sie es Ihrem Administrator.",
+    "busy": "Der Server ist ausgelastet",
+    "busyBody": "Beginnen Sie die Anmeldung gleich noch einmal.",
+    "offline": "Keine Verbindung zum Server",
+    "offlineBody": "Prüfen Sie das Netz und beginnen Sie die Anmeldung neu.",
+    "failed": "Der Server konnte Sie nicht anmelden",
+    "failedBody": "Beginnen Sie die Anmeldung neu. Wenn es wieder passiert, sagen Sie es Ihrem Administrator."
   },
   "form": {
     "optional": "optional",
