@@ -117,6 +117,13 @@ export const ROUTES: RouteObject[] = [
                     path: "settings/integrations",
                     lazy: async () => ({ Component: (await integrationPages()).IntegrationsPage }),
                   },
+                  // Single sign-on, for administrators of all sites (IN-10, P2.72).
+                  {
+                    path: "settings/sso",
+                    lazy: async () => ({
+                      Component: (await import("../features/sso/SsoPage")).SsoPage,
+                    }),
+                  },
                   {
                     path: "settings/integrations/webhooks/:webhookId",
                     lazy: async () => ({

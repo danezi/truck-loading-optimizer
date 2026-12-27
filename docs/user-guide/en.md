@@ -24,6 +24,7 @@ dark and **Same as the device**. On small screens the menu shows short names, su
 | Make load lists | Planner, data manager or administrator |
 | Compute plans | Planner or administrator |
 | Connect other systems (API keys, webhooks) | Administrator of all sites |
+| Set up company sign-in (single sign-on) | Administrator of all sites |
 
 Buttons your role may not use are not shown. Ask your administrator for another role.
 
@@ -287,6 +288,31 @@ not see it, because a key or a webhook reaches every site.
 
 The developers of the other system find everything they need in the
 [integration guide](../integration/index.md).
+
+## Set up company sign-in
+
+Your staff can sign in with your company's account instead of a TLO password. An administrator
+of all sites sets this up in **Settings**, under **Set up single sign-on**. Your IT team gives you
+the provider's details; the [single sign-on guide](../integration/sso.md) tells them what TLO
+needs.
+
+1. Choose the **Provider type**: **OpenID Connect** or **SAML 2.0**.
+2. OpenID Connect: enter the **Issuer**, the **Client ID** and, if the provider gave one, the
+   **New client secret**. TLO stores the secret encrypted and never shows it again, not even
+   to you. SAML 2.0: give the **Metadata address** or paste the **Metadata document**, and the
+   **Groups attribute**.
+3. Under **Role rules**, each rule gives a **Role** to the people whose group is the **Value**. Limit a
+   rule to a **Site** or a **Customer** to grant fewer rights. A rule that makes a whole group
+   administrator of every site and customer is flagged: keep that group small. Select **Add rule** for more groups. People
+   that no rule matches cannot sign in.
+4. Select **Save**. TLO checks the provider at once, then shows the addresses to **Register at
+   your provider**: copy them into the provider's settings. A new provider is saved switched off.
+5. Once the addresses are registered, turn **Allow sign-in with this provider** on and select
+   **Save** again.
+
+Turn it off again to stop company sign-in for a while without losing the settings; **Remove
+provider** deletes them. Both lock out people who sign in only through the provider, possibly
+you: keep a TLO user name and password for at least one administrator.
 
 ## Protect personal data
 

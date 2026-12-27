@@ -1,4 +1,4 @@
-import { ChevronRight, Plug } from "lucide-react";
+import { ChevronRight, KeySquare, Plug } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -18,7 +18,7 @@ const THEMES: readonly Theme[] = ["light", "dark", "system"];
 
 /**
  * Language, units and theme (ER-03); for administrators of all sites, the way to the API keys
- * and webhooks (IN-01).
+ * and webhooks (IN-01) and to single sign-on (IN-10).
  *
  * @returns The settings page.
  */
@@ -95,6 +95,20 @@ export function SettingsPage() {
           >
             <Plug aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
             <span className="flex-1">{t("settings.integrationsOpen")}</span>
+            <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </Card>
+      )}
+      {integrations && (
+        <Card className="space-y-3 shadow-panel">
+          <h2 className="text-lg font-semibold">{t("settings.sso")}</h2>
+          <p className="text-sm text-muted-foreground">{t("settings.ssoBody")}</p>
+          <Link
+            to="/settings/sso"
+            className="focus-ring -mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium hover:bg-accent active:bg-accent"
+          >
+            <KeySquare aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+            <span className="flex-1">{t("settings.ssoOpen")}</span>
             <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
           </Link>
         </Card>

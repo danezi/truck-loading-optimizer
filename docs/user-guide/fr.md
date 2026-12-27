@@ -24,6 +24,7 @@ courts comme **Plans** et **Listes**, et dans un plan seulement des icônes.
 | Établir des listes de chargement | Planification, gestion des données ou administration |
 | Calculer des plans | Planification ou administration |
 | Relier d’autres systèmes (clés d’API, webhooks) | Administration de tous les sites |
+| Configurer la connexion d’entreprise (authentification unique) | Administration de tous les sites |
 
 Les boutons que votre rôle ne peut pas utiliser ne sont pas affichés. Demandez un autre rôle à
 votre administration.
@@ -321,6 +322,36 @@ vaut pour tous les sites.
 
 Les développeurs de l’autre système trouvent tout ce qu’il leur faut dans le
 [guide d’intégration](../integration/index.md) (en anglais).
+
+## Configurer la connexion d’entreprise
+
+Votre personnel peut se connecter avec le compte de l’entreprise au lieu d’un mot de passe TLO.
+L’administration de tous les sites le configure dans **Paramètres**, à l’entrée **Configurer
+l’authentification unique**. Votre service informatique vous donne les informations du
+fournisseur ; le [guide de l’authentification unique](../integration/sso.md) (en anglais) lui
+indique ce dont TLO a besoin.
+
+1. Choisissez le **Type de fournisseur** : **OpenID Connect** ou **SAML 2.0**.
+2. OpenID Connect : saisissez l’**Émetteur (issuer)**, l’**ID client** et, si le fournisseur en
+   a donné un, le **Nouveau secret client**. TLO enregistre le secret chiffré et ne l’affiche plus
+   jamais, même à vous. SAML 2.0 : donnez l’**Adresse des métadonnées** ou collez le **Document de
+   métadonnées**, ainsi que l’**Attribut des groupes**.
+3. Sous **Règles de rôles**, chaque règle donne un **Rôle** aux personnes dont le groupe est la
+   **Valeur**. Limitez une règle à un **Site** ou à un **Client** pour donner moins de droits.
+   Une règle qui fait d’un groupe entier l’administration de tous les sites et clients est
+   signalée : gardez ce groupe restreint.
+   **Ajouter une règle** sert pour d’autres groupes. Les personnes qu’aucune règle ne couvre ne
+   peuvent pas se connecter.
+4. Choisissez **Enregistrer**. TLO vérifie aussitôt le fournisseur, puis affiche les adresses
+   **À déclarer chez votre fournisseur** : copiez-les dans les réglages du fournisseur. Un
+   nouveau fournisseur est enregistré désactivé.
+5. Une fois les adresses déclarées, activez **Autoriser la connexion avec ce fournisseur** et
+   choisissez de nouveau **Enregistrer**.
+
+Désactivez-la pour arrêter un temps la connexion d’entreprise sans perdre les réglages ;
+**Retirer le fournisseur** les supprime. Les deux bloquent les personnes qui se connectent
+uniquement par le fournisseur, peut-être vous aussi : gardez un nom d’utilisateur et un mot de
+passe TLO pour au moins une personne de l’administration.
 
 ## Protéger les données personnelles
 

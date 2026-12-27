@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { ApiProblem, problemKind } from "../../api/problem";
+import { ApiProblem, problemKind, type FieldError } from "../../api/problem";
 import { Alert } from "../../components/ui/alert";
 import { webhooksOff } from "./queries";
 
@@ -13,6 +13,8 @@ export interface ActionProblemProps {
    * and the note says how to find out.
    */
   creates?: boolean;
+  /** The server's details still to show; a form passes those that none of its fields shows. */
+  details?: readonly FieldError[];
 }
 
 /**
@@ -22,10 +24,10 @@ export interface ActionProblemProps {
  * English and introduced as the server's words: the limits and the address rules are the
  * server's, and repeating them here could drift.
  *
- * @param props - The error, and whether the request creates something.
+ * @param props - The error, whether the request creates something, and the details to show.
  * @returns The message, or nothing.
  */
-export function ActionProblem({ error, creates = false }: ActionProblemProps) {
+export function ActionProblem({ error, creates = false, details }: ActionProblemProps) {
   const { t } = useTranslation();
   if (error === null || error === undefined) {
     return null;
@@ -47,7 +49,9 @@ export function ActionProblem({ error, creates = false }: ActionProblemProps) {
                 : "failed";
   const reasons =
     error instanceof ApiProblem
-      ? [error.reason, ...error.details.map((detail) => detail.message)].filter(Boolean)
+      ? [error.reason, ...(details ?? error.details).map((detail) => detail.message)].filter(
+          Boolean,
+        )
       : [];
   return (
     <Alert tone="danger" title={t(`integrations.problem.${kind}`)}>

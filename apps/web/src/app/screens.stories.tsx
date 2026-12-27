@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { within } from "storybook/test";
+import { fireEvent, within } from "storybook/test";
 
 import { createApiClient } from "../api/client";
 import { createI18n } from "../i18n";
@@ -14,6 +14,7 @@ import { ADMIN, DOCK, PLANNER } from "../test/account";
 import { DATA, dataServer, problem } from "../test/data-server";
 import { IDS, integrationsState } from "../test/integrations";
 import { integrationsServer } from "../test/integrations-server";
+import { ssoState } from "../test/sso";
 import {
   EMPTY,
   INCOMPLETE,
@@ -359,4 +360,47 @@ export const Webhook: Story = {
 };
 export const WebhookDisabled: Story = {
   args: { path: `${INTEGRATIONS}/webhooks/${IDS.oldErp}`, fetch: integrations() },
+};
+
+// Single sign-on (IN-10, P2.72): a stub of its own per story, as for the integrations.
+const SSO = "/settings/sso";
+const sso = (options: Parameters<typeof ssoState>[0] = {}) =>
+  integrationsServer(integrationsState(), [], ssoState(options));
+export const SingleSignOnNew: Story = { args: { path: SSO, fetch: sso() } };
+export const SingleSignOnOidc: Story = { args: { path: SSO, fetch: sso({ provider: "oidc" }) } };
+export const SingleSignOnSaml: Story = {
+  args: { path: SSO, fetch: sso({ provider: "saml", refreshError: true }) },
+};
+export const SingleSignOnWithoutSaml: Story = {
+  args: { path: SSO, fetch: sso({ samlOff: true }) },
+};
+export const SingleSignOnRemove: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc" }) },
+  play: press("Remove provider"),
+};
+export const SingleSignOnNoAddress: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc", noAddress: true }) },
+};
+export const SingleSignOnCertificateSoon: Story = {
+  args: { path: SSO, fetch: sso({ provider: "saml", certificateEnds: 10 }) },
+};
+export const SingleSignOnListsFailed: Story = {
+  args: { path: SSO, fetch: sso({ provider: "saml", customersFail: true }) },
+};
+export const SingleSignOnRefused: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc", noSecretKey: true }) },
+  play: press("Save"),
+};
+export const SingleSignOnTurningOff: Story = {
+  args: { path: SSO, fetch: sso({ provider: "oidc" }) },
+  // Toggled without scrolling to it: scrolled, the sticky editor bar would cover the fields above
+  // and the contrast check would measure them against the bar.
+  play: async ({ canvas }) => {
+    await fireEvent.click(
+      await canvas.findByRole("switch", { name: "Allow sign-in with this provider" }),
+    );
+  },
+};
+export const SingleSignOnAdminsOnly: Story = {
+  args: { path: SSO, fetch: sso(), account: PLANNER },
 };
