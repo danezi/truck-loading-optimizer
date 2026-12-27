@@ -256,13 +256,14 @@ def create_app(
     # Single sign-on (ADR-0054): on when the server knows the web app's callback address.
     client = oidc_client or OidcClient(timeout_s=settings.oidc_timeout,
                                        allow_http=settings.oidc_allow_http,
-                                       allow_private=settings.oidc_allow_private)  # fmt: skip
+                                       private_hosts=settings.oidc_hosts)  # fmt: skip
     oidc_key = settings.oidc_secret_key
     app.state.oidc = (OidcService(engine, client, redirect_uri=settings.oidc_redirect_uri,
                                   secret_key=oidc_key.get_secret_value() if oidc_key else None,
                                   ttl_s=settings.session_ttl_s,
                                   rate_per_min=settings.login_rate_per_min,
-                                  max_concurrent=settings.max_concurrent_logins)
+                                  max_concurrent=settings.max_concurrent_logins,
+                                  budget_s=settings.oidc_budget)
                       if engine is not None else None)  # fmt: skip
 
     @app.get("/health", tags=["system"], summary="Report that the API is up")

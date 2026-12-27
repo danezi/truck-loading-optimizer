@@ -88,6 +88,20 @@ function tabStorage(): Storage | null {
   }
 }
 
+/** The browser refuses `sessionStorage`: the callback could not find the login again. */
+export class StorageBlockedError extends Error {}
+
+/**
+ * The host the browser would be sent to, shown before it leaves: a tenant administrator
+ * chooses the provider, so the person checks the address (T34).
+ *
+ * @param url - The provider's authorization address.
+ * @returns Its host (with a port when one is given).
+ */
+export function providerHost(url: string): string {
+  return new URL(url).host;
+}
+
 /**
  * Start a login with the company's provider and keep what the callback needs.
  *
@@ -95,9 +109,15 @@ function tabStorage(): Storage | null {
  * @param company - The company (tenant) number.
  * @param returnTo - Where to go after signing in.
  * @returns The provider's address to send the browser to.
+ * @throws {StorageBlockedError} When this tab cannot keep the login (checked first: the person
+ *   would otherwise type their password at the provider for nothing).
  * @throws {ApiProblem} 404 when the company has no single sign-on, 503 when it is not available.
  */
 export async function startSso(api: ApiClient, company: string, returnTo: string): Promise<string> {
+  const storage = tabStorage();
+  if (storage === null) {
+    throw new StorageBlockedError();
+  }
   const verifier = newVerifier();
   const started = answered(
     await api.POST("/v1/auth/oidc/start", {
@@ -110,7 +130,15 @@ export async function startSso(api: ApiClient, company: string, returnTo: string
     returnTo: safeReturn(returnTo),
     startedAt: Date.now(),
   };
-  tabStorage()?.setItem(PENDING_KEY, JSON.stringify(pending));
+  try {
+    storage.setItem(PENDING_KEY, JSON.stringify(pending));
+  } catch (error) {
+    // Full or refused storage (QuotaExceededError): the same as no storage.
+    if (error instanceof DOMException) {
+      throw new StorageBlockedError();
+    }
+    throw error;
+  }
   return started.authorization_url;
 }
 
@@ -129,7 +157,11 @@ export function takePending(state: string | null, now = Date.now()): PendingLogi
     return null;
   }
   try {
-    const pending = JSON.parse(raw) as Partial<PendingLogin>;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) {
+      return null;
+    }
+    const pending = parsed as Partial<PendingLogin>;
     const fresh = typeof pending.startedAt === "number" && now - pending.startedAt <= PENDING_MS;
     if (
       pending.state !== state ||
@@ -140,8 +172,11 @@ export function takePending(state: string | null, now = Date.now()): PendingLogi
       return null;
     }
     return pending as PendingLogin;
-  } catch {
-    return null; // not ours or damaged: nothing to complete
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return null; // not ours or damaged: nothing to complete
+    }
+    throw error;
   }
 }
 

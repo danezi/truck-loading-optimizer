@@ -183,7 +183,7 @@ def test_sign_in_with_keycloak_maps_groups_to_roles(
     # Keycloak runs on the loopback address over HTTP: allowed here on purpose, as for a
     # self-hosted provider in development (never in production for HTTP).
     tenant = Tenant(engines, oidc_redirect_uri=REDIRECT, oidc_allow_http=True,
-                    oidc_allow_private=True)  # fmt: skip
+                    oidc_private_hosts="localhost")  # fmt: skip
     issuer = f"{BASE}/realms/{realm}"
     saved = tenant.client.put("/v1/auth/oidc/config", headers=tenant.admin, json={
         "issuer": issuer, "client_id": CLIENT, "client_secret": None, "role_claim": "groups",

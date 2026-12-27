@@ -44,11 +44,16 @@ interface ScreenProps {
   view?: "scene" | "drawing";
   /** Who is signed in: an administrator unless said otherwise, `null` for nobody. */
   account?: Account | null;
+  /** Language of the interface: English unless the story is about another one. */
+  language?: "en" | "de" | "fr";
+  /** Width of the screen (px), for a story about a narrow phone. */
+  width?: number;
 }
 
 // The whole app at an address, with a stub server.
 function Screen(props: ScreenProps) {
   const { path, fetch, theme = "light", view = "drawing", account = ADMIN } = props;
+  const { language = "en", width } = props;
   const [app] = useState(() => {
     const workspace = createWorkspace();
     workspace.setState({ view });
@@ -72,16 +77,17 @@ function Screen(props: ScreenProps) {
           },
         }),
       },
-      i18n: createI18n("en", RESOURCES),
+      i18n: createI18n(language, RESOURCES),
       queryClient: createQueryClient(),
       router: createMemoryRouter(ROUTES, { initialEntries: [path] }),
     };
   });
-  return (
+  const screen = (
     <AppProviders services={app.services} i18n={app.i18n} queryClient={app.queryClient}>
       <RouterProvider router={app.router} />
     </AppProviders>
   );
+  return width === undefined ? screen : <div style={{ width }}>{screen}</div>;
 }
 
 /** Whole screens in every state, with a stub server. */
@@ -123,6 +129,37 @@ export const SettingsPage: Story = { args: { path: "/settings", fetch: server({}
 
 const signedOutServer = dataServer();
 export const SignIn: Story = { args: { path: "/", fetch: signedOutServer, account: null } };
+// Company sign-in (ADR-0054): the company number typed, then the button pressed.
+const COMPANY = "0b0f4a4e-6c8e-4c39-9d43-1f4b2f7c9a10";
+const company: Story["play"] = async ({ canvas, userEvent }) => {
+  await userEvent.type(await canvas.findByLabelText(/Company number|Numéro d'entreprise/), COMPANY);
+  await userEvent.click(
+    canvas.getByRole("button", { name: /company account|compte d'entreprise/ }),
+  );
+};
+const ssoServer = (answer: () => Response) => dataServer({ "POST /v1/auth/oidc/start": answer });
+export const SignInSsoLeaving: Story = {
+  args: {
+    path: "/",
+    account: null,
+    fetch: ssoServer(() =>
+      json({
+        authorization_url: "https://login.example.com/auth?client_id=tlo",
+        state: "story",
+        expires_at: "2026-12-27T10:10:00Z",
+      }),
+    ),
+  },
+  play: company,
+};
+export const SignInSsoNotSetUp: Story = {
+  args: { path: "/", account: null, fetch: ssoServer(() => problem(404)) },
+  play: company,
+};
+// The longest labels (French) on the narrowest phone: the buttons wrap, nothing overflows.
+export const SignInFrenchPhone: Story = {
+  args: { path: "/", fetch: signedOutServer, account: null, language: "fr", width: 320 },
+};
 export const SessionEnded: Story = {
   args: {
     path: "/",
@@ -153,6 +190,18 @@ export const SsoNoRole: Story = {
     fetch: dataServer({ "POST /v1/auth/oidc/callback": () => problem(403) }),
     account: null,
   },
+};
+export const SsoBusy: Story = {
+  beforeEach: pending("story-busy"),
+  args: {
+    path: "/auth/callback?code=c&state=story-busy",
+    fetch: dataServer({ "POST /v1/auth/oidc/callback": () => problem(503) }),
+    account: null,
+  },
+};
+export const SsoOffline: Story = {
+  beforeEach: pending("story-offline"),
+  args: { path: "/auth/callback?code=c&state=story-offline", fetch: down, account: null },
 };
 export const SsoCancelled: Story = {
   args: { path: "/auth/callback?error=access_denied", fetch: signedOutServer, account: null },

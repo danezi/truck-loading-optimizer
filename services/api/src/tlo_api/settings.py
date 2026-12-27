@@ -31,9 +31,9 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_WEBHOOK_ALLOW_HTTP`` | ``false`` | Allow ``http://`` targets (never in production) |
 | ``TLO_OIDC_REDIRECT_URI`` | none | The web app's ``/auth/callback`` address: turns SSO on |
 | ``TLO_OIDC_SECRET_KEY`` | none | Key that encrypts stored client secrets (a secret, >= 32 chars) |
-| ``TLO_OIDC_TIMEOUT_S`` | ``5`` | Wait per provider request (s), 1 to 30; see oidc_timeout |
+| ``TLO_OIDC_TIMEOUT_S`` | ``5`` | Wait per provider request (s), at most oidc_budget |
 | ``TLO_OIDC_ALLOW_HTTP`` | ``false`` | Allow ``http://`` providers (never in production) |
-| ``TLO_OIDC_ALLOW_PRIVATE`` | ``false`` | Allow providers on private addresses (self-hosted) |
+| ``TLO_OIDC_PRIVATE_HOSTS`` | none | Host names (comma-separated) of self-hosted providers |
 """
 
 from __future__ import annotations
@@ -49,6 +49,8 @@ __all__ = ["Environment", "LogLevel", "Settings", "SettingsError", "load_setting
 _PREFIX: Final = "TLO_"
 #: An http(s) address in printable ASCII without spaces.
 _URL: Final = r"^https?://[\x21-\x7e]+$"
+#: Host names separated by commas (spaces allowed around them).
+_HOSTS: Final = r"^[A-Za-z0-9.:\[\], -]*$"
 
 
 class SettingsError(ValueError):
@@ -103,7 +105,7 @@ class Settings(BaseModel):
     oidc_secret_key: SecretStr | None = None
     oidc_timeout_s: Annotated[float, Field(ge=1, le=30)] | None = None
     oidc_allow_http: bool = False
-    oidc_allow_private: bool = False
+    oidc_private_hosts: Annotated[str, Field(max_length=2048, pattern=_HOSTS)] = ""
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:
@@ -130,21 +132,39 @@ class Settings(BaseModel):
                 raise ValueError("oidc_redirect_uri must not contain a fragment")
             if redirect.startswith("http://") and not self.oidc_allow_http:
                 raise ValueError("oidc_redirect_uri must start with https://")
-        # A callback makes up to three provider requests (token, keys, keys again).
-        if self.oidc_timeout_s is not None and 3 * self.oidc_timeout_s >= self.request_timeout_s:
-            raise ValueError("three times oidc_timeout_s must stay below request_timeout_s")
+        if self.oidc_timeout_s is not None and self.oidc_timeout_s > self.oidc_budget:
+            raise ValueError("oidc_timeout_s must not exceed half of request_timeout_s nor 12 s")
         return self
+
+    @property
+    def oidc_budget(self) -> float:
+        """How long all provider requests of one sign-in step may take together (s).
+
+        A callback makes up to four requests (discovery, token, keys, keys again); together
+        they end within 12 s, so the web app (which waits 15 s) gets the answer, and within
+        half of a shorter request timeout.
+        """
+        return min(12.0, self.request_timeout_s / 2)
+
+    @property
+    def oidc_hosts(self) -> frozenset[str]:
+        """The hosts of ``TLO_OIDC_PRIVATE_HOSTS``, lower-case.
+
+        Only these may be local names or private addresses; metadata and link-local
+        addresses stay refused. For a self-hosted provider of a single-tenant deployment:
+        every tenant may name a listed host (T32).
+        """
+        return frozenset(h.strip().lower() for h in self.oidc_private_hosts.split(",") if h.strip())
 
     @property
     def oidc_timeout(self) -> float:
         """How long one identity provider request may take (s).
 
-        ``oidc_timeout_s`` when set; else 5 s, or a quarter of a shorter request timeout, so
-        that a callback's three requests end before the request times out.
+        ``oidc_timeout_s`` when set; else 5 s, or the whole :attr:`oidc_budget` if shorter.
         """
         if self.oidc_timeout_s is not None:
             return self.oidc_timeout_s
-        return min(5.0, self.request_timeout_s / 4)
+        return min(5.0, self.oidc_budget)
 
     @property
     def ai_timeout(self) -> float:

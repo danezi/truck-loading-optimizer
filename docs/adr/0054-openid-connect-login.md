@@ -65,19 +65,24 @@ the JWS signatures of ID tokens. `cryptography` also gives AES-GCM for the clien
 
 1. The web app makes a PKCE verifier (32 random bytes, base64url) and keeps it in
    `sessionStorage`, with the state the API returns. It calls `POST /v1/auth/oidc/start` with
-   the tenant and the S256 challenge.
+   the tenant and the S256 challenge. The API refuses a provider whose discovery document
+   lists `code_challenge_methods_supported` without `S256`; a document that lists no methods
+   is accepted, because many providers support S256 without saying so.
 2. The API makes `state = <tenant>.<32 random bytes>` and a nonce. It stores only their
    SHA-256, the challenge and an expiry (10 minutes) in `oidc_login_requests`. It answers with
    the provider's authorization URL (`response_type=code`, `scope=openid ...`, `state`,
    `nonce`, `code_challenge`, `code_challenge_method=S256`, the fixed `redirect_uri`) and the
-   state.
+   state. The web app shows the URL's host and leaves only when the person chooses
+   **Continue**: a tenant administrator chooses the provider, so a link with another
+   company's number must not take anyone to a look-alike login page unseen (T34).
 3. The provider sends the browser back to `TLO_OIDC_REDIRECT_URI` (the web app's
    `/auth/callback`). The web app compares the returned `state` with the one it kept. It sends
    `POST /v1/auth/oidc/callback` with state, code, verifier and the `iss` parameter when there
    is one, then deletes what it kept.
 4. The API deletes the login request (one use only, success or not) and checks the expiry,
    that `S256(verifier)` equals the stored challenge and, when given, that `iss` equals the
-   issuer (RFC 9207). It then exchanges the code at the token endpoint with the verifier and
+   issuer (RFC 9207). When the discovery document says
+   `authorization_response_iss_parameter_supported`, `iss` is required. It then exchanges the code at the token endpoint with the verifier and
    the client's credentials, checks the ID token, maps the roles and opens a TLO session (the
    same opaque token, hash and lifetime as ADR-0028).
 
@@ -101,8 +106,9 @@ Every check below must pass, or the login is refused (401, one message for all r
 - `nonce` equals the stored nonce (compared by hash);
 - `sub` present, at most 255 characters.
 
-The JWKS is cached for an hour. A token with an unknown `kid` makes the API fetch the keys
-again, at most once a minute per issuer, so that key rotation works and an unknown `kid`
+The JWKS is cached for an hour. The key type, curve and `alg` checks read the provider's own
+JWK, kept next to each parsed key. A token with an unknown `kid` makes the API fetch the keys
+again, at most once a minute per key set address (`jwks_uri`), so that key rotation works and an unknown `kid`
 cannot be used to flood the provider. The access token is not used.
 
 ### Roles
@@ -124,7 +130,8 @@ of `issuer`, a line break and `sub`, unique per tenant, and a pseudonymous login
 database check allows either a password or an `sso_key`, never both, and never neither. A
 local login with an SSO account's login is refused like any wrong password. The audit trigger
 drops `sso_key` along with the login and the hashes. Accounts are created on the first login
-with a mapped role ("just in time").
+with a mapped role ("just in time"). Local logins starting with `sso.` are refused when an
+account is created, and a clash made otherwise refuses the sign-in (never a server error).
 
 ### Configuration per tenant
 
@@ -146,12 +153,24 @@ issuer is reported at once.
 
 Discovery, JWKS and token requests use the pinned-address connection of the webhooks
 (ADR-0053), moved to `tlo_api.outbound`. The address is resolved once and pinned, redirects
-are not followed, the deadline is `TLO_OIDC_TIMEOUT_S` and answers are capped at 1 MiB. The
-issuer and every endpoint must be `https://` and must resolve to public addresses. Two
-settings relax this:
+are not followed, and answers are capped at 1 MiB. Each request waits at most
+`TLO_OIDC_TIMEOUT_S`, and all requests of one start or callback together at most 12 s (or half
+of a shorter request timeout), so the web app, which waits 15 s, gets the answer. Name lookups
+run on their own small pool, apart from the webhooks', with two lookups per tenant at once,
+and a provider's addresses are reused for 60 s (checked again at every use): people of one
+company signing in at a shift start do not block each other, and a slow webhook receiver
+cannot block sign-ins (T33). A provider that cannot be reached now (busy lookup, timeout,
+network, HTTP 5xx) gives 503, not a refusal; the browser then starts a new sign-in.
 
-- `TLO_OIDC_ALLOW_PRIVATE` for a self-hosted deployment whose provider sits on the internal
-  network. It is allowed in production because the operator decides it; tenants do not.
+The issuer and every endpoint must be `https://` and must resolve to public addresses. An
+address that does not resolve and one that is not public give the same message, so an
+administrator cannot use the settings to learn internal names (T32). Two settings relax this:
+
+- `TLO_OIDC_PRIVATE_HOSTS`: host names, comma-separated, of a self-hosted provider on the
+  internal network. Only these may be local names or private addresses; link-local and cloud
+  metadata addresses (`169.254.0.0/16`, `fe80::/10`, `fd00:ec2::254`, `100.100.100.200`) stay
+  refused even then. Every tenant of the deployment may name a listed host, so it suits
+  single-tenant (self-hosted) deployments. The operator decides it; tenants do not.
 - `TLO_OIDC_ALLOW_HTTP` for development and tests only (refused in production).
 
 ### Abuse limits
@@ -170,6 +189,9 @@ once (503 beyond).
 - Single logout with the provider (RP-initiated or back-channel logout) is not done. A person
   disabled in the directory loses access at their next login attempt, or when the TLO session
   ends (`TLO_SESSION_TTL_S`, 8 h by default).
+- Rotating `TLO_OIDC_SECRET_KEY` is not automated. The sealed secret starts with a version
+  byte, so a later step can add a second key; until then a new key means administrators enter
+  their client secrets again.
 - The administration screen for the provider is a separate step (P2.72). Until then
   administrators use the API (`docs/integration/sso.md`).
 

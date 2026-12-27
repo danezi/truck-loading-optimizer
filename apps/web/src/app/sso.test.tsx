@@ -61,8 +61,48 @@ describe("[IN-10] starting a company sign-in", () => {
     const sent: SentRequest[] = [];
     renderApp({ account: null, fetch: dataServer(SSO, sent) });
     fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
+    // The error belongs to the company field, which gets the focus.
+    const company = screen.getByLabelText("Company number");
+    expect(company.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(company);
     expect(screen.getByText("Enter your company number first")).toBeDefined();
     expect(sent.some(({ path }) => path.startsWith("/v1/auth/oidc"))).toBe(false);
+    fireEvent.change(company, { target: { value: "1" } });
+    expect(screen.queryByText("Enter your company number first")).toBeNull();
+  });
+
+  it("shows the provider's address and leaves only when asked [T34]", async () => {
+    renderApp({ account: null, fetch: dataServer(SSO) });
+    fireEvent.change(screen.getByLabelText("Company number"), {
+      target: { value: ADMIN.company },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
+    expect(await screen.findByText("You will continue at idp.example.com")).toBeDefined();
+    expect(leaveTo).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Sign in with your company account" })).toBeDefined();
+    expect(leaveTo).not.toHaveBeenCalled();
+  });
+
+  it("does not leave when this browser cannot keep the login", async () => {
+    const blocked = vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const sent: SentRequest[] = [];
+    try {
+      renderApp({ account: null, fetch: dataServer(SSO, sent) });
+      fireEvent.change(screen.getByLabelText("Company number"), {
+        target: { value: ADMIN.company },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
+      expect(
+        await screen.findByText(/This browser blocks what company sign-in needs/),
+      ).toBeDefined();
+    } finally {
+      blocked.mockRestore();
+    }
+    expect(sent.some(({ path }) => path === "/v1/auth/oidc/start")).toBe(false);
+    expect(leaveTo).not.toHaveBeenCalled();
   });
 
   it("keeps the PKCE verifier in this tab and leaves for the provider", async () => {
@@ -72,9 +112,8 @@ describe("[IN-10] starting a company sign-in", () => {
       target: { value: ADMIN.company },
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
-    await waitFor(() => {
-      expect(leaveTo).toHaveBeenCalledWith(PROVIDER);
-    });
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(leaveTo).toHaveBeenCalledWith(PROVIDER);
     const body = sent.find(({ path }) => path === "/v1/auth/oidc/start")?.body as {
       tenant: string;
       code_challenge: string;
@@ -147,12 +186,30 @@ describe("[IN-10] coming back from the provider", () => {
 
   it.each([
     ["error=access_denied", "Sign-in cancelled"],
-    ["error=server_error", "Your company's sign-in refused the request"],
+    ["error=server_error", "Your company's login service refused the sign-in"],
     ["state=only", "This sign-in link cannot be used"],
   ])("explains %s", async (query, text) => {
     keep();
     callback(query);
     expect(await screen.findByText(text)).toBeDefined();
+    expect(sessionStorage.getItem(PENDING_KEY)).toBeNull(); // nothing left to complete
+  });
+
+  it("starts a new sign-in after a passing problem", async () => {
+    keep();
+    localStorage.setItem("tlo.company", ADMIN.company);
+    try {
+      callback(`code=c&state=${STATE}`, {
+        ...SSO,
+        "POST /v1/auth/oidc/callback": () => problem(503),
+      });
+      fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+      await waitFor(() => {
+        expect(leaveTo).toHaveBeenCalledWith(PROVIDER);
+      });
+    } finally {
+      localStorage.removeItem("tlo.company");
+    }
   });
 
   it.each([
@@ -182,6 +239,8 @@ describe("[SE-02] the pending login", () => {
     keep({ startedAt: Date.now() - PENDING_MS - 1 });
     expect(takePending(STATE)).toBeNull();
     sessionStorage.setItem(PENDING_KEY, "{not json");
+    expect(takePending(STATE)).toBeNull();
+    sessionStorage.setItem(PENDING_KEY, "null");
     expect(takePending(STATE)).toBeNull();
   });
 

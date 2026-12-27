@@ -171,7 +171,8 @@ def callback(body: CallbackRequest, service: Service) -> LoginResponse:
     """Check the provider's answer and open a session (the same as a local login).
 
     Every failed check gives the same 401; a person the role rules do not cover gets 403
-    ``no_role`` and no session.
+    ``no_role`` and no session. A provider that cannot be reached now gives 503: the login
+    request is used up, so the browser starts a new sign-in.
     """
     try:
         result = service.finish(body.state, body.code, body.code_verifier, body.iss)
@@ -179,7 +180,7 @@ def callback(body: CallbackRequest, service: Service) -> LoginResponse:
         raise ApiError(401, "unauthorized", "the sign-in could not be completed") from None
     except NoRoleError as error:
         raise ApiError(403, "no_role", str(error)) from None
-    except SsoUnavailableError as error:
+    except (SsoUnavailableError, ProviderDownError) as error:
         raise _unavailable(error) from None
     except LoginBusyError as error:
         raise ApiError(503, "service_unavailable", str(error),

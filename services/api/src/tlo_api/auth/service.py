@@ -173,6 +173,11 @@ class AuthService:
             if len(window) >= self.rate_per_min:
                 raise TooManyAttemptsError("too many login attempts, retry in a minute")
             window.append(now)
+            # Logins are public and any tenant UUID is accepted before it is checked: forget
+            # quiet tenants once many are kept, so made-up UUIDs cannot fill the memory.
+            if len(self._attempts) > 10_000:
+                for key in [k for k, w in self._attempts.items() if now - w[-1] > 60]:
+                    del self._attempts[key]
 
     def login(self, tenant_id: uuid.UUID, login: str, password: str) -> LoginResult:
         """Open a session for valid credentials.

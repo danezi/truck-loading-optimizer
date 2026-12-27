@@ -68,9 +68,10 @@ webhooks are off and their routes answer 503), `TLO_WEBHOOK_TIMEOUT_S` (default 
 production);
 for single sign-on (ADR-0054) `TLO_OIDC_REDIRECT_URI` (the web app's `/auth/callback` address;
 unset: single sign-on is off), `TLO_OIDC_SECRET_KEY` (a secret of at least 32 characters that
-encrypts stored client secrets; unset: only public clients), `TLO_OIDC_TIMEOUT_S` (default 5, or
-a quarter of a shorter request timeout), `TLO_OIDC_ALLOW_PRIVATE` (default false; a self-hosted
-provider on the internal network) and `TLO_OIDC_ALLOW_HTTP` (default false; development only,
+encrypts stored client secrets; unset: only public clients), `TLO_OIDC_TIMEOUT_S` (default 5, at
+most 12 or half of the request timeout: all requests of one sign-in step share that budget),
+`TLO_OIDC_PRIVATE_HOSTS` (default none; comma-separated host names of a self-hosted provider
+on the internal network, metadata addresses stay refused) and `TLO_OIDC_ALLOW_HTTP` (default false; development only,
 refused in production). The single sign-on integration test needs a Keycloak container:
 `TEST_KEYCLOAK_URL` and `TEST_KEYCLOAK_ADMIN_PASSWORD`, as CI starts it in the `python` job;
 without them it is skipped;

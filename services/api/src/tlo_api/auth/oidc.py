@@ -20,6 +20,7 @@ Example:
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import http.client
@@ -29,7 +30,8 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Final
 from urllib.parse import quote, urlencode, urlsplit
@@ -37,7 +39,7 @@ from urllib.parse import quote, urlencode, urlsplit
 import jwt
 
 from tlo_api.auth.principal import Role
-from tlo_api.outbound import Answer, LookupBusyError, exchange, resolve_within
+from tlo_api.outbound import Answer, LookupBusyError, LookupPool, exchange
 from tlo_api.webhooks.targets import (
     Resolver,
     TargetError,
@@ -51,6 +53,7 @@ __all__ = [
     "VERIFIER_PATTERN",
     "Discovery",
     "IdTokenError",
+    "KeySet",
     "OidcClient",
     "OidcError",
     "ProviderError",
@@ -93,6 +96,15 @@ CACHE_S: Final = 3600.0
 REFRESH_EVERY_S: Final = 60.0
 #: Providers kept in the caches before they are emptied.
 _MAX_CACHED: Final = 1000
+#: How long a provider's resolved addresses are reused (s): logins at a shift start then do
+#: not each wait for a lookup. The addresses are checked again at every use.
+_ADDRESSES_S: Final = 60.0
+#: The sign-in's own lookup threads, apart from the webhooks' (T33): a slow receiver's name
+#: server cannot block sign-ins. Two lookups per tenant, so one slow lookup does not block
+#: the next person.
+_LOOKUPS: Final = LookupPool("tlo-oidc-dns", threads=4, per_owner=2)
+#: The end of the current sign-in step (monotonic s), set by :meth:`OidcClient.deadline`.
+_DEADLINE: ContextVar[float | None] = ContextVar("tlo_oidc_deadline", default=None)
 
 
 class OidcError(Exception):
@@ -105,7 +117,16 @@ class OidcError(Exception):
 
 
 class ProviderError(OidcError):
-    """The provider could not be reached or answered something unusable."""
+    """The provider could not be reached or answered something unusable.
+
+    ``transient`` marks what may work in a moment (busy lookup, timeout, network, HTTP 5xx):
+    the API then answers 503 so the person tries again, not a refusal.
+    """
+
+    def __init__(self, code: str, message: str = "", *, transient: bool = False) -> None:
+        """Keep the code, the message and whether the problem may pass."""
+        super().__init__(code, message)
+        self.transient = transient
 
 
 class TokenRefusedError(OidcError):
@@ -128,6 +149,39 @@ class Discovery:
     authorization_endpoint: str
     token_endpoint: str
     jwks_uri: str
+    #: The provider says it adds ``iss`` to the authorization response (RFC 9207 §3).
+    iss_parameter: bool = False
+
+
+@dataclass(frozen=True)
+class KeySet:
+    """A provider's signing keys, each with the JWK it was built from.
+
+    The JWK is kept so that the key type, curve and ``alg`` checks read the provider's own
+    data, not a private attribute of the JWT library.
+    """
+
+    entries: tuple[tuple[Mapping[str, Any], jwt.PyJWK], ...]
+
+    @classmethod
+    def from_dict(cls, document: Mapping[str, Any]) -> KeySet:
+        """The usable keys of a JWK Set document (RFC 7517 §5); others are skipped.
+
+        Raises:
+            ValueError: If no key is usable.
+        """
+        raw_keys = document.get("keys")
+        entries = []
+        for raw in raw_keys if isinstance(raw_keys, list) else []:
+            if not isinstance(raw, dict):
+                continue
+            try:
+                entries.append((dict(raw), jwt.PyJWK(raw)))
+            except (jwt.PyJWKError, jwt.InvalidKeyError, ValueError, TypeError, KeyError):
+                continue  # a key type this library cannot use: never chosen, as in PyJWKSet
+        if not entries:
+            raise ValueError("no usable key")
+        return cls(tuple(entries))
 
 
 @dataclass(frozen=True)
@@ -217,12 +271,12 @@ def map_roles(values: Iterable[str], rules: Iterable[RoleRule]
     return frozenset((rule.role, rule.site_id) for rule in rules if rule.value in present)
 
 
-def _key_for(header: Mapping[str, Any], keys: jwt.PyJWKSet) -> jwt.PyJWK:
+def _key_for(header: Mapping[str, Any], keys: KeySet) -> tuple[Mapping[str, Any], jwt.PyJWK]:
     """The provider key that signed the token: by ``kid``, else the only signing key."""
     kid = header.get("kid")
-    candidates = [k for k in keys.keys if k.public_key_use in (None, "sig")]
+    candidates = [(raw, key) for raw, key in keys.entries if raw.get("use") in (None, "sig")]
     if isinstance(kid, str):
-        matching = [k for k in candidates if k.key_id == kid]
+        matching = [entry for entry in candidates if entry[0].get("kid") == kid]
         if not matching:
             raise UnknownKeyError("unknown_key")
         return matching[0]
@@ -231,9 +285,13 @@ def _key_for(header: Mapping[str, Any], keys: jwt.PyJWKSet) -> jwt.PyJWK:
     return candidates[0]
 
 
-def _fits(alg: str, key: jwt.PyJWK) -> bool:
-    """True if ``key`` may verify ``alg``: right key type and curve, and its own ``alg``."""
-    jwk: Mapping[str, Any] = key._jwk_data
+def _fits(alg: str, jwk: Mapping[str, Any]) -> bool:
+    """True if the key ``jwk`` may verify ``alg``: right key type and curve, its own ``alg``.
+
+    The library would also verify an RS256 signature with a key published for PS256, or an
+    ES384 signature with a P-256 key it was handed; the provider's JWK says what each key is
+    for, so a token signed for another purpose is refused (RFC 8725 §3.1).
+    """
     declared = jwk.get("alg")
     if declared is not None and declared != alg:
         return False
@@ -243,7 +301,7 @@ def _fits(alg: str, key: jwt.PyJWK) -> bool:
     return jwk.get("kty") == kty
 
 
-def verify_id_token(token: str, keys: jwt.PyJWKSet, *, issuer: str, client_id: str,
+def verify_id_token(token: str, keys: KeySet, *, issuer: str, client_id: str,
                     nonce_hash: str, now: float | None = None) -> dict[str, Any]:  # fmt: skip
     """The claims of an ID token that passes every check of ADR-0054.
 
@@ -269,8 +327,8 @@ def verify_id_token(token: str, keys: jwt.PyJWKSet, *, issuer: str, client_id: s
     alg = header.get("alg")
     if alg not in ALGORITHMS:
         raise IdTokenError("algorithm_refused")
-    key = _key_for(header, keys)
-    if not _fits(alg, key):
+    raw, key = _key_for(header, keys)
+    if not _fits(alg, raw):
         raise IdTokenError("key_mismatch")
     try:
         claims: dict[str, Any] = jwt.decode(
@@ -305,6 +363,7 @@ Fetch = Callable[[str, str, Mapping[str, str], bytes | None, str], Answer]
 
 _ENDPOINTS: Final = ("authorization_endpoint", "token_endpoint", "jwks_uri")
 _ERROR_CODE: Final = re.compile(r"^[a-z_]{1,40}$")
+_REFUSED: Final = "the address must be a public https:// address whose name resolves"
 
 
 class OidcClient:
@@ -312,21 +371,57 @@ class OidcClient:
 
     Thread-safe. Every request goes through :func:`tlo_api.outbound.exchange` to an address
     checked like a webhook target (``https://``, public, pinned), unless the operator allowed
-    ``http://`` (development) or private addresses (a self-hosted provider).
+    ``http://`` (development) or listed the host as private (a self-hosted provider).
     """
 
     def __init__(self, *, timeout_s: float, allow_http: bool = False,
-                 allow_private: bool = False, resolver: Resolver = system_resolver,
+                 private_hosts: Collection[str] = (), resolver: Resolver = system_resolver,
                  fetch: Fetch | None = None,
                  clock: Callable[[], float] = time.monotonic) -> None:  # fmt: skip
         """Use ``timeout_s`` per request; ``resolver``, ``fetch`` and ``clock`` for tests."""
-        self.timeout_s, self.allow_http, self.allow_private = timeout_s, allow_http, allow_private
+        self.timeout_s, self.allow_http = timeout_s, allow_http
+        self.private_hosts = frozenset(host.lower() for host in private_hosts)
         self.resolver, self.clock = resolver, clock
         self.fetch: Fetch = fetch or self._fetch
         self._lock = threading.Lock()
         self._discovery: dict[str, tuple[float, Discovery]] = {}
-        self._keys: dict[str, tuple[float, jwt.PyJWKSet]] = {}
+        self._keys: dict[str, tuple[float, KeySet]] = {}
         self._refreshed: dict[str, float] = {}
+        self._addresses: dict[str, tuple[float, Sequence[str]]] = {}
+
+    @contextlib.contextmanager
+    def deadline(self, seconds: float) -> Iterator[None]:
+        """Let the requests made inside take ``seconds`` in all, not each ``timeout_s``.
+
+        A callback makes up to four provider requests; one deadline keeps them within the
+        time the web app waits, so no session is opened for an answer nobody receives.
+        """
+        token = _DEADLINE.set(time.monotonic() + seconds)
+        try:
+            yield
+        finally:
+            _DEADLINE.reset(token)
+
+    def _wait(self) -> float:
+        """The time the next request may take: ``timeout_s``, or less near the deadline."""
+        end = _DEADLINE.get()
+        if end is None:
+            return self.timeout_s
+        left = end - time.monotonic()
+        if left <= 0:
+            raise ProviderError("timeout", "the provider did not answer in time", transient=True)
+        return min(self.timeout_s, left)
+
+    def _resolve(self, host: str, port: int, wait: float, owner: str) -> Sequence[str]:
+        """The addresses of ``host``, reused for :data:`_ADDRESSES_S` (checked by the caller)."""
+        key = f"{host}:{port}"
+        with self._lock:
+            hit = self._addresses.get(key)
+            if hit is not None and self.clock() - hit[0] < _ADDRESSES_S:
+                return hit[1]
+        found = _LOOKUPS.resolve(self.resolver, host, port, wait, owner)
+        self._store(self._addresses, key, found)
+        return found
 
     def check_address(self, url: str) -> None:
         """Refuse an address the client would not call.
@@ -335,34 +430,38 @@ class OidcClient:
             ProviderError: With the reason.
         """
         try:
-            parse_target(url, allow_http=self.allow_http, allow_private=self.allow_private)
-        except TargetError as error:
-            raise ProviderError("address_refused", str(error)) from None
+            parse_target(url, allow_http=self.allow_http, private_hosts=self.private_hosts)
+        except TargetError:
+            raise ProviderError("address_refused", _REFUSED) from None
 
     def _fetch(self, method: str, url: str, headers: Mapping[str, str], body: bytes | None,
                owner: str) -> Answer:  # fmt: skip
         try:
             target = parse_target(url, allow_http=self.allow_http,
-                                  allow_private=self.allow_private)  # fmt: skip
-            found = resolve_within(self.resolver, target.host, target.port, self.timeout_s,
-                                   owner)  # fmt: skip
+                                  private_hosts=self.private_hosts)  # fmt: skip
+            found = self._resolve(target.host, target.port, self._wait(), owner)
             address = pinned_address(target, lambda _h, _p: found,
-                                     allow_private=self.allow_private)  # fmt: skip
-        except TargetError as error:
-            raise ProviderError("address_refused", str(error)) from None
+                                     private_hosts=self.private_hosts)  # fmt: skip
+        except TargetError:
+            # One message for "does not resolve" and "not public": the answer to an
+            # administrator must not tell which internal names exist (T32).
+            raise ProviderError("address_refused", _REFUSED) from None
         except LookupBusyError:
-            raise ProviderError("lookup_busy", "the provider's name could not be looked up now"
-                                ) from None  # fmt: skip
+            raise ProviderError("lookup_busy", "the provider's name could not be looked up now",
+                                transient=True) from None  # fmt: skip
         except TimeoutError:
-            raise ProviderError("timeout", "the provider did not answer in time") from None
+            raise ProviderError("timeout", "the provider did not answer in time",
+                                transient=True) from None  # fmt: skip
         try:
-            return exchange(target, address, method, headers, body, self.timeout_s,
+            return exchange(target, address, method, headers, body, self._wait(),
                             MAX_DOCUMENT + 1)  # fmt: skip
         except TimeoutError:
-            raise ProviderError("timeout", "the provider did not answer in time") from None
+            raise ProviderError("timeout", "the provider did not answer in time",
+                                transient=True) from None  # fmt: skip
         except (OSError, http.client.HTTPException, ValueError) as error:  # network, TLS
             _LOG.info("provider request failed", extra={"error": type(error).__name__})
-            raise ProviderError("unreachable", "the provider could not be reached") from None
+            raise ProviderError("unreachable", "the provider could not be reached",
+                                transient=True) from None  # fmt: skip
 
     def _json(self, answer: Answer, what: str) -> dict[str, Any]:
         if len(answer.body) > MAX_DOCUMENT:
@@ -403,7 +502,7 @@ class OidcClient:
         if answer.status != 200:
             status = answer.status
             message = f"the discovery document answered HTTP {status}"
-            raise ProviderError("discovery_status", message)
+            raise ProviderError("discovery_status", message, transient=status >= 500)
         document = self._json(answer, "discovery document")
         if document.get("issuer") != issuer:
             raise ProviderError("issuer_mismatch",
@@ -414,19 +513,23 @@ class OidcClient:
             if not isinstance(value, str):
                 raise ProviderError("endpoint_missing", f"the discovery document has no {name}")
             self.check_address(value)
+        # Many providers support S256 without listing it, so only a list without it refuses.
         methods = document.get("code_challenge_methods_supported")
         if isinstance(methods, list) and "S256" not in methods:
             raise ProviderError("no_pkce", "the provider does not support PKCE with S256")
-        found = Discovery(issuer, *(str(value) for value in endpoints))
+        iss_parameter = document.get("authorization_response_iss_parameter_supported") is True
+        authorize, token, jwks = (str(value) for value in endpoints)
+        found = Discovery(issuer, authorize, token, jwks, iss_parameter=iss_parameter)
         self._store(self._discovery, issuer, found)
         return found
 
     def keys(self, discovery: Discovery, owner: str = "", *, refresh: bool = False
-             ) -> jwt.PyJWKSet:  # fmt: skip
+             ) -> KeySet:  # fmt: skip
         """The provider's signing keys (cached for an hour).
 
         With ``refresh`` (a token named an unknown key) they are fetched again, at most once
-        per :data:`REFRESH_EVERY_S` and provider; within that time the cached set is returned.
+        per :data:`REFRESH_EVERY_S` and key set address; within that time the cached set is
+        returned.
 
         Raises:
             ProviderError: If the key set cannot be read or holds no usable key.
@@ -445,11 +548,12 @@ class OidcClient:
             return cached
         answer = self.fetch("GET", uri, {"Accept": "application/json"}, None, owner)
         if answer.status != 200:
-            raise ProviderError("keys_status", f"the key set answered HTTP {answer.status}")
+            raise ProviderError("keys_status", f"the key set answered HTTP {answer.status}",
+                                transient=answer.status >= 500)  # fmt: skip
         document = self._json(answer, "key set")
         try:
-            found = jwt.PyJWKSet.from_dict(document)
-        except (jwt.PyJWKSetError, jwt.InvalidKeyError, ValueError, TypeError, KeyError):
+            found = KeySet.from_dict(document)
+        except ValueError:
             raise ProviderError("keys_unusable", "the key set holds no usable key") from None
         self._store(self._keys, uri, found)
         return found

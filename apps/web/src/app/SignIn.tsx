@@ -1,5 +1,5 @@
-import { Building2, LogIn, UserX } from "lucide-react";
-import { useId, useState } from "react";
+import { ArrowRight, Building2, LogIn, UserX } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +19,7 @@ import { useServices, useSession } from "./context";
 import { useOnline } from "./online";
 import { revoke } from "./revoke";
 import { leaveTo } from "./leave";
-import { startSso } from "./sso";
+import { providerHost, startSso, StorageBlockedError } from "./sso";
 import { usePageTitle } from "./usePageTitle";
 
 // The server's own rules; a mistyped number is better found before the server counts an attempt.
@@ -86,6 +86,10 @@ export function SignIn() {
     password: "",
   }));
   const [shown, setShown] = useState(false);
+  // Company sign-in needs the number typed above: its error shows on that field (ER-04).
+  const [companyFirst, setCompanyFirst] = useState(false);
+  const [ssoBusy, setSsoBusy] = useState(false);
+  const companyInput = useRef<HTMLInputElement>(null);
   usePageTitle(t("signIn.title"));
   const form = useForm({
     initial,
@@ -107,6 +111,9 @@ export function SignIn() {
     value: values[name],
     onChange: (event: { target: { value: string } }) => {
       set({ [name]: event.target.value });
+      if (name === "company") {
+        setCompanyFirst(false);
+      }
     },
   });
   return (
@@ -147,10 +154,16 @@ export function SignIn() {
           <Field
             label={t("signIn.company")}
             hint={t("signIn.companyHint")}
-            error={error("company")}
+            error={error("company") ?? (companyFirst ? t("signIn.ssoCompanyFirst") : undefined)}
           >
             {(control) => (
-              <Input {...control} {...field("company")} autoComplete="off" spellCheck={false} />
+              <Input
+                {...control}
+                {...field("company")}
+                ref={companyInput}
+                autoComplete="off"
+                spellCheck={false}
+              />
             )}
           </Field>
           <Field label={t("signIn.login")} error={error("login")}>
@@ -185,75 +198,152 @@ export function SignIn() {
               setShown(checked === true);
             }}
           />
-          <Button type="submit" loading={form.sending} className="w-full">
+          <Button type="submit" loading={form.sending} disabled={ssoBusy} className="w-full">
             <LogIn aria-hidden="true" />
             {t("signIn.submit")}
           </Button>
         </form>
       </Card>
-      <CompanySignIn company={values.company} />
+      <CompanySignIn
+        company={values.company}
+        blocked={form.sending}
+        onBusy={setSsoBusy}
+        onCompanyMissing={() => {
+          setCompanyFirst(true);
+          companyInput.current?.focus();
+          companyInput.current?.scrollIntoView({ block: "center" });
+        }}
+      />
       <p className="text-sm text-muted-foreground">{t("signIn.help")}</p>
     </section>
   );
+}
+
+/** Props of {@link CompanySignIn}. */
+export interface CompanySignInProps {
+  /** The company (tenant) number typed in the form above. */
+  company: string;
+  /** The password sign-in is running: this one waits. */
+  blocked?: boolean;
+  /** Told when this sign-in starts or stops running, so the password form waits too. */
+  onBusy?: (busy: boolean) => void;
+  /** The company number is missing or wrong: the form shows it on its field. */
+  onCompanyMissing?: () => void;
 }
 
 /**
  * Sign in with the company's identity provider instead of a password (IN-10, ADR-0054): the
  * browser leaves for the provider and comes back to `/auth/callback`.
  *
- * @param props - The company number typed in the form above.
- * @param props.company - The company (tenant) number.
- * @returns The divider and the button, with what went wrong if starting failed.
+ * Before leaving it shows the provider's host and asks to continue: a company's administrator
+ * chooses that address, so the person checks it is the one their company uses (T34).
+ *
+ * @param props - See {@link CompanySignInProps}.
+ * @returns The divider and the button, the address check, or what went wrong.
  */
-export function CompanySignIn({ company }: { company: string }) {
+export function CompanySignIn({
+  company,
+  blocked = false,
+  onBusy,
+  onCompanyMissing,
+}: CompanySignInProps) {
   const { t } = useTranslation();
   const { api } = useServices();
   const location = useLocation();
   const [starting, setStarting] = useState(false);
-  const [problem, setProblem] = useState<
-    ReturnType<typeof ssoRefusal> | "signIn.ssoCompanyFirst" | null
-  >(null);
+  const [target, setTarget] = useState<{ url: string; host: string; company: string } | null>(null);
+  const [problem, setProblem] = useState<{
+    key: ReturnType<typeof ssoRefusal>;
+    company: string;
+  } | null>(null);
+  const number = company.trim();
+  const running = (busy: boolean) => {
+    setStarting(busy);
+    onBusy?.(busy);
+  };
   const begin = async () => {
-    const number = company.trim();
     if (!z.guid().safeParse(number).success) {
-      setProblem("signIn.ssoCompanyFirst");
+      setProblem(null);
+      onCompanyMissing?.();
       return;
     }
     setProblem(null);
-    setStarting(true);
+    running(true);
     try {
-      const target = await startSso(api, number, `${location.pathname}${location.search}`);
-      rememberCompany(number);
-      leaveTo(target);
+      const url = await startSso(api, number, `${location.pathname}${location.search}`);
+      setTarget({ url, host: providerHost(url), company: number });
+      running(false);
     } catch (error) {
-      setStarting(false);
-      setProblem(ssoRefusal(error));
+      running(false);
+      setProblem({ key: ssoRefusal(error), company: number });
     }
   };
+  // Shown only for the number it was found for: another number starts afresh.
+  const shownProblem = problem?.company === number ? problem.key : null;
+  const shownTarget = target?.company === number ? target : null;
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />
-        {t("signIn.or")}
+        <span className="shrink-0">{t("signIn.or")}</span>
         <span className="h-px flex-1 bg-border" />
       </div>
-      {problem !== null && <Alert tone="danger" title={t(problem)} />}
-      <Button
-        type="button"
-        variant="secondary"
-        loading={starting}
-        className="w-full"
-        onClick={() => void begin()}
-      >
-        <Building2 aria-hidden="true" />
-        {t("signIn.sso")}
-      </Button>
-      <p className="text-sm text-muted-foreground">{t("signIn.ssoHint")}</p>
+      {shownProblem !== null && <Alert tone="danger" title={t(shownProblem)} />}
+      {shownTarget === null ? (
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={starting}
+            disabled={blocked}
+            className="h-auto min-h-11 w-full whitespace-normal py-2 text-center"
+            onClick={() => void begin()}
+          >
+            <Building2 aria-hidden="true" />
+            {t("signIn.sso")}
+          </Button>
+          <p className="text-sm text-muted-foreground">{t("signIn.ssoHint")}</p>
+        </>
+      ) : (
+        <Alert
+          tone="info"
+          title={t("signIn.ssoLeaving", { host: shownTarget.host })}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  rememberCompany(shownTarget.company);
+                  leaveTo(shownTarget.url);
+                }}
+              >
+                {t("signIn.ssoContinue")}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setTarget(null);
+                }}
+              >
+                {t("signIn.ssoCancel")}
+              </Button>
+            </div>
+          }
+        >
+          {t("signIn.ssoLeavingBody")}
+        </Alert>
+      )}
     </div>
   );
 }
 
 function ssoRefusal(error: unknown) {
+  if (error instanceof StorageBlockedError) {
+    return "signIn.ssoStorage";
+  }
   if (error instanceof ApiProblem) {
     if (error.status === 404) {
       return "signIn.ssoNotSetUp";

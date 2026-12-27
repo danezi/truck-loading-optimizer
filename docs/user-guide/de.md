@@ -41,9 +41,10 @@ Maße und Gewichte dessen, was mit muss, und die Fahrzeugpapiere.
 ![Die Anmeldeseite](img/sign-in.png)
 
 Hat Ihre Firma die Firmenanmeldung eingerichtet, geben Sie die **Firmennummer** ein und wählen
-stattdessen **Mit dem Firmenkonto anmelden**. Sie melden sich auf der Seite Ihrer Firma an und
-kommen zu TLO zurück; Ihre Rollen kommen aus dem Verzeichnis Ihrer Firma. Zeigt TLO **Ihr Konto
-hat noch keinen Zugang zu TLO**, bitten Sie Ihren Administrator, Ihrer Gruppe eine Rolle zu
+stattdessen **Mit dem Firmenkonto anmelden**. TLO zeigt die Adresse der Anmeldeseite Ihrer
+Firma: Ist es die Adresse, die Ihre Firma nutzt, wählen Sie **Weiter**. Sie melden sich dort an
+und kommen zu TLO zurück; Ihre Rollen kommen aus dem Verzeichnis Ihrer Firma. Zeigt TLO **Ihr Konto
+hat noch keinen Zugang zu TLO**, bitten Sie Ihre Administration, Ihrer Gruppe eine Rolle zu
 geben. Administratoren finden die Einrichtung in der
 [Anleitung zur Firmenanmeldung](../integration/sso.md) (Englisch).
 

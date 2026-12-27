@@ -27,6 +27,7 @@ from sqlalchemy import Engine, text
 from tlo_api.auth.oidc import (
     Discovery,
     IdTokenError,
+    KeySet,
     OidcClient,
     ProviderError,
     RoleRule,
@@ -42,8 +43,9 @@ from tlo_api.auth.oidc import (
 )
 from tlo_api.auth.principal import Role
 from tlo_api.auth.secret_box import SecretBox, SecretBoxError
-from tlo_api.outbound import Answer
+from tlo_api.outbound import Answer, LookupBusyError
 from tlo_api.settings import Settings, SettingsError, load_settings
+from tlo_api.webhooks.targets import TargetError
 
 ISSUER = "https://idp.example.com/realms/acme"
 CLIENT = "tlo-web"
@@ -70,8 +72,8 @@ def jwk(private: Any, kid: str, **extra: Any) -> dict[str, Any]:
     return {**data, "kid": kid, "use": "sig", **extra}
 
 
-def key_set(*keys: dict[str, Any]) -> jwt.PyJWKSet:
-    return jwt.PyJWKSet.from_dict({"keys": list(keys)})
+def key_set(*keys: dict[str, Any]) -> KeySet:
+    return KeySet.from_dict({"keys": list(keys)})
 
 
 KEYS = key_set(jwk(KEY, "k1"))
@@ -106,7 +108,7 @@ def forge(header: Mapping[str, Any], body: Mapping[str, Any]) -> str:
     return f"{part(header)}.{part(body)}.c2lnbmF0dXJl"
 
 
-def check(token: str, keys: jwt.PyJWKSet = KEYS, nonce: str = NONCE) -> dict[str, Any]:
+def check(token: str, keys: KeySet = KEYS, nonce: str = NONCE) -> dict[str, Any]:
     return verify_id_token(token, keys, issuer=ISSUER, client_id=CLIENT, nonce_hash=digest(nonce))
 
 
@@ -279,7 +281,9 @@ def test_client_secrets_are_sealed_per_tenant_and_key() -> None:
         {"TLO_OIDC_REDIRECT_URI": "http://tlo.example.com/auth/callback"},
         {"TLO_OIDC_REDIRECT_URI": "https://tlo.example.com/auth/callback#x"},
         {"TLO_OIDC_REDIRECT_URI": "javascript:alert(1)"},
-        {"TLO_OIDC_TIMEOUT_S": "10"},  # three times 10 s reaches the 30 s request timeout
+        {"TLO_OIDC_TIMEOUT_S": "13"},  # longer than the 12 s budget of a whole callback
+        {"TLO_OIDC_TIMEOUT_S": "5", "TLO_REQUEST_TIMEOUT_S": "8"},  # half of 8 s is 4 s
+        {"TLO_OIDC_PRIVATE_HOSTS": "idp/realms"},
     ],
 )
 def test_invalid_oidc_settings_stop_the_start(environ: dict[str, str]) -> None:
@@ -289,10 +293,13 @@ def test_invalid_oidc_settings_stop_the_start(environ: dict[str, str]) -> None:
 
 @pytest.mark.req("SE-02")
 def test_oidc_settings_defaults() -> None:
-    settings = load_settings({"TLO_OIDC_REDIRECT_URI": REDIRECT, "TLO_OIDC_ALLOW_PRIVATE": "1",
-                              "TLO_ENV": "production"})  # fmt: skip
+    settings = load_settings({"TLO_OIDC_REDIRECT_URI": REDIRECT, "TLO_ENV": "production",
+                              "TLO_OIDC_PRIVATE_HOSTS": " Keycloak.corp ,idp.lan,"})  # fmt: skip
     assert (settings.oidc_redirect_uri, settings.oidc_timeout) == (REDIRECT, 5.0)
-    assert Settings(request_timeout_s=8).oidc_timeout == 2.0
+    assert settings.oidc_budget == 12.0
+    assert settings.oidc_hosts == {"keycloak.corp", "idp.lan"}
+    assert Settings().oidc_hosts == frozenset()
+    assert Settings(request_timeout_s=6).oidc_timeout == 3.0
     dev_uri = "http://localhost:5173/auth/callback"
     local = load_settings({"TLO_OIDC_ALLOW_HTTP": "true", "TLO_OIDC_REDIRECT_URI": dev_uri})
     assert local.oidc_allow_http
@@ -415,8 +422,12 @@ def test_provider_answers_must_be_small_json_objects() -> None:
         with pytest.raises(ProviderError) as raised:
             answer(body).discover(ISSUER)
         assert raised.value.code == code
-    with pytest.raises(ProviderError, match="HTTP 500"):
+    with pytest.raises(ProviderError, match="HTTP 500") as raised:
         answer(b"{}", 500).discover(ISSUER)
+    assert raised.value.transient
+    with pytest.raises(ProviderError) as raised:
+        answer(b"{}", 404).discover(ISSUER)
+    assert not raised.value.transient
 
 
 @pytest.mark.req("IN-10")
@@ -428,8 +439,109 @@ def test_addresses_are_checked_like_webhook_targets() -> None:
     with pytest.raises(ProviderError) as raised:  # a public name resolving to a private address
         strict.discover("https://idp.example.com")
     assert raised.value.code == "address_refused"
-    relaxed = OidcClient(timeout_s=1, allow_http=True, allow_private=True)
+    relaxed = OidcClient(timeout_s=1, allow_http=True, private_hosts=["LocalHost"])
     relaxed.check_address("http://localhost:8080/realms/x")
+    with pytest.raises(ProviderError):  # only the listed host
+        relaxed.check_address("http://keycloak:8080/realms/x")
+
+
+@pytest.mark.req("IN-10")
+def test_refusals_do_not_tell_which_internal_names_exist() -> None:
+    """T32: "does not resolve" and "not public" give one message to the administrator."""
+
+    def unresolvable(_h: str, _p: int) -> list[str]:
+        raise TargetError("the name does not resolve")
+
+    messages = set()
+    for resolver in (unresolvable, lambda _h, _p: ["10.0.0.1"], lambda _h, _p: []):
+        with pytest.raises(ProviderError) as raised:
+            OidcClient(timeout_s=1, resolver=resolver).discover("https://idp.example.com")
+        messages.add(str(raised.value))
+    assert len(messages) == 1
+
+
+@pytest.mark.req("IN-10")
+def test_metadata_addresses_stay_refused_for_allowed_private_hosts() -> None:
+    def client(address: str) -> OidcClient:
+        return OidcClient(timeout_s=1, private_hosts=["idp.corp"],
+                          resolver=lambda _h, _p: [address])  # fmt: skip
+
+    for address in ("169.254.169.254", "::ffff:169.254.169.254", "fd00:ec2::254", "fe80::1",
+                    "100.100.100.200", "0.0.0.0", "224.0.0.1"):  # noqa: S104  # fmt: skip
+        with pytest.raises(ProviderError) as raised:
+            client(address).discover("https://idp.corp")
+        assert raised.value.code == "address_refused", address
+    for url in ("https://169.254.169.254/x", "https://[fd00:ec2::254]/x"):
+        with pytest.raises(ProviderError):
+            OidcClient(timeout_s=1, private_hosts=["169.254.169.254", "fd00:ec2::254"]
+                       ).check_address(url)  # fmt: skip
+    # A private address of a listed host is fine: the request then fails on the network.
+    with pytest.raises(ProviderError) as raised:
+        OidcClient(timeout_s=0.5, private_hosts=["idp.corp"],
+                   resolver=lambda _h, _p: ["127.0.0.1"]
+                   ).discover("https://idp.corp:1029")  # fmt: skip
+    assert raised.value.code in {"unreachable", "timeout"}
+    assert raised.value.transient
+
+
+@pytest.mark.req("IN-10")
+def test_lookups_are_shared_per_tenant_and_reused_for_a_minute() -> None:
+    """Two people of one company can sign in at once; a lookup is reused for 60 s (M4)."""
+    import threading
+
+    release, entered, now = threading.Event(), threading.Semaphore(0), [0.0]
+    seen: list[str] = []
+
+    def slow(host: str, _p: int) -> list[str]:
+        seen.append(host)
+        entered.release()
+        release.wait(5)
+        return ["10.0.0.1"]
+
+    client = OidcClient(timeout_s=5, private_hosts=["idp.corp", "other.corp"], resolver=slow,
+                        clock=lambda: now[0])  # fmt: skip
+    results: list[str] = []
+
+    def run(host: str) -> None:
+        try:
+            client._resolve(host, 443, 5, "oidc:tenant")
+            results.append("ok")
+        except LookupBusyError:
+            results.append("busy")
+
+    threads = [threading.Thread(target=run, args=(h,)) for h in ("idp.corp", "other.corp")]
+    for thread in threads:
+        thread.start()
+    assert entered.acquire(timeout=5)  # both run at once
+    assert entered.acquire(timeout=5)
+    with pytest.raises(LookupBusyError):  # a third for the same tenant waits for neither
+        client._resolve("third.corp", 443, 5, "oidc:tenant")
+    release.set()
+    for thread in threads:
+        thread.join(5)
+    assert results == ["ok", "ok"]
+    client._resolve("idp.corp", 443, 5, "oidc:tenant")
+    assert seen.count("idp.corp") == 1  # reused
+    now[0] += 61
+    client._resolve("idp.corp", 443, 5, "oidc:tenant")
+    assert seen.count("idp.corp") == 2
+
+
+@pytest.mark.req("IN-10")
+def test_a_sign_in_step_has_one_deadline_for_all_its_requests() -> None:
+    calls: list[str] = []
+
+    def fetch(method: str, url: str, *_: Any) -> Answer:
+        calls.append(url)
+        raise AssertionError("never reached")  # pragma: no cover
+
+    client = OidcClient(timeout_s=5, fetch=fetch)
+    assert client._wait() == 5
+    with client.deadline(0.5):
+        assert 0 < client._wait() <= 0.5
+    with client.deadline(0), pytest.raises(ProviderError) as raised:
+        client._wait()
+    assert (raised.value.code, raised.value.transient) == ("timeout", True)
 
 
 @pytest.mark.req("IN-10")
@@ -722,11 +834,19 @@ def test_only_tenant_wide_administrators_manage_the_provider(
     sso = Sso(engines)
     assert sso.client.get("/v1/auth/oidc/config", headers=sso.admin).status_code == 404
     planner = sso.tenant.user("planner1", "planner")
-    for method in ("get", "put", "delete"):
-        extra = {"json": {}} if method == "put" else {}
-        answer = getattr(sso.client, method)("/v1/auth/oidc/config", headers=planner, **extra)
-        assert answer.status_code in (403, 422), (method, answer.status_code)
-    assert sso.client.get("/v1/auth/oidc/config", headers=planner).status_code == 403
+    created = sso.client.post("/v1/users", headers=sso.admin, json={
+        "login": "siteadmin", "password": sso.tenant.password,
+        "roles": [{"role": "admin", "site_id": str(sso.site)}]})  # fmt: skip
+    assert created.status_code == 201, created.text
+    site_admin = sso.tenant.sign_in("siteadmin")  # T21: an administrator of one site only
+    valid = {"issuer": ISSUER, "client_id": CLIENT, "role_claim": "groups",
+             "rules": [{"value": "tlo-planners", "role": "admin"}]}  # fmt: skip
+    for headers in (planner, site_admin):
+        for method in ("get", "put", "delete"):
+            extra = {"json": valid} if method == "put" else {}
+            answer = getattr(sso.client, method)("/v1/auth/oidc/config", headers=headers,
+                                                 **extra)  # fmt: skip
+            assert answer.status_code == 403, (method, answer.status_code)
     assert sso.configure().status_code == 200
     shown = sso.client.get("/v1/auth/oidc/config", headers=sso.admin).json()
     assert shown["issuer"] == ISSUER
@@ -803,3 +923,96 @@ def test_an_unreachable_provider_is_reported_without_details(
     started, _ = sso.start()
     assert started.status_code == 503
     assert started.json()["error"]["message"] == "the identity provider cannot be reached"
+
+
+@pytest.mark.req("SE-02")
+def test_a_provider_down_at_the_callback_gives_503_not_a_refusal(
+    engines: tuple[Engine, Engine],
+) -> None:
+    sso = Sso(engines)
+    assert sso.configure().status_code == 200
+    started, verifier = sso.start()
+    code, state = sso.provider.authorize(started.json()["authorization_url"])
+    original = sso.provider.fetch
+
+    def down(method: str, url: str, *rest: Any) -> Answer:
+        if url.endswith("/token"):
+            raise ProviderError("timeout", "the provider did not answer in time", transient=True)
+        return original(method, url, *rest)
+
+    client = sso.client.app.state.oidc.client  # type: ignore[attr-defined]
+    client.fetch = down
+    answer = sso.client.post("/v1/auth/oidc/callback", json={
+        "state": state, "code": code, "code_verifier": verifier})  # fmt: skip
+    assert answer.status_code == 503
+    assert answer.headers["Retry-After"] == "30"
+    client.fetch = original
+    assert sso.login().status_code == 200  # a new sign-in works
+
+
+@pytest.mark.req("SE-02")
+def test_the_provider_must_send_iss_when_it_says_it_does(engines: tuple[Engine, Engine]) -> None:
+    sso = Sso(engines, FakeProvider(discovery_changes={
+        "authorization_response_iss_parameter_supported": True}))  # fmt: skip
+    assert sso.configure().status_code == 200
+    assert sso.login().status_code == 401  # RFC 9207 §2.4: iss missing
+    assert sso.login(iss=ISSUER).status_code == 200
+
+
+@pytest.mark.req("SE-02")
+def test_sso_login_names_are_reserved(engines: tuple[Engine, Engine]) -> None:
+    sso = Sso(engines)
+    key = sso_key(ISSUER, "alice-sub")
+    for login in (f"sso.{key[:40]}", "SSO.admin"):
+        created = sso.client.post("/v1/users", headers=sso.admin, json={
+            "login": login, "password": sso.tenant.password,
+            "roles": [{"role": "planner"}]})  # fmt: skip
+        assert created.status_code == 422, login
+    # A clash made another way (an old account) refuses the sign-in, never a 500.
+    assert sso.configure().status_code == 200
+    sso.tenant.user("old.account", "planner")
+    with sso.owner.begin() as connection:
+        connection.execute(text("UPDATE users SET login = :l WHERE tenant_id = :t "
+                                "AND login = 'old.account'"),
+                           {"l": f"sso.{key[:40]}", "t": sso.tenant.id})  # fmt: skip
+    assert sso.login().status_code == 401
+
+
+@pytest.mark.req("SE-02")
+def test_secret_problems_and_busy_callbacks(engines: tuple[Engine, Engine]) -> None:
+    from tlo_api.auth.secret_box import SecretBox as Box
+
+    sso = Sso(engines)
+    assert sso.configure(client_secret=SECRET).status_code == 200
+    sso.provider.client_secret = SECRET
+    service = sso.client.app.state.oidc  # type: ignore[attr-defined]
+    box = service.box
+    service.box = None  # the server lost TLO_OIDC_SECRET_KEY
+    assert sso.login().status_code == 401
+    service.box = Box("o" * 40)  # another key: the sealed secret cannot be read
+    assert sso.login().status_code == 401
+    service.box = box
+    assert sso.login().status_code == 200
+    import threading
+
+    service._slots = threading.BoundedSemaphore(1)
+    service._slots.acquire()
+    started, verifier = sso.start()
+    busy = sso.client.post("/v1/auth/oidc/callback", json={
+        "state": started.json()["state"], "code": "c", "code_verifier": verifier})  # fmt: skip
+    assert busy.status_code == 503
+
+
+def test_quiet_tenants_are_forgotten_by_the_start_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tlo_api.auth import oidc_service
+
+    monkeypatch.setattr(oidc_service, "_MAX_WINDOWS", 3)
+    window = oidc_service._Window(5)
+    tenants = [uuid.uuid4() for _ in range(4)]
+    for tenant in tenants:
+        assert window.take(tenant)
+    assert len(window.seen) == 4  # all recent
+    for deque_ in window.seen.values():
+        deque_[0] -= 120
+    assert window.take(uuid.uuid4())
+    assert len(window.seen) == 1

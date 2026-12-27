@@ -40,7 +40,8 @@ Open TLO in the browser. Enter the **Company number**, your **User name** and yo
 ![The sign-in page](img/sign-in.png)
 
 If your company has set up company sign-in, enter the **Company number** and select **Sign in
-with your company account** instead. You sign in on your company's own page and come back to
+with your company account** instead. TLO shows the address of your company's sign-in page:
+if it is the one your company uses, select **Continue**. You sign in there and come back to
 TLO; your roles come from your company's directory. If TLO says **Your account has no access to
 TLO yet**, ask your administrator to give your group a role. Administrators find the set-up in
 the [single sign-on guide](../integration/sso.md).

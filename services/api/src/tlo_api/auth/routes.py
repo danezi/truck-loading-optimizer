@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 
 from tlo_api.auth.deps import ALL_ROLES, Requires, auth_service, bearer_token
 from tlo_api.auth.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
@@ -25,6 +25,19 @@ from tlo_api.errors import ApiError, FieldError
 __all__ = ["router"]
 
 Login = Annotated[str, Field(pattern=r"^[A-Za-z0-9._@-]{3,120}$")]
+
+
+def _not_sso(login: str) -> str:
+    """Refuse the ``sso.`` prefix: single sign-on accounts are named ``sso.<key>`` (ADR-0054).
+
+    A local account with such a name would block the first sign-in of the person it matches.
+    """
+    if login.lower().startswith("sso."):
+        raise ValueError("logins starting with 'sso.' are reserved for single sign-on accounts")
+    return login
+
+
+NewLogin = Annotated[Login, AfterValidator(_not_sso)]
 Password = Annotated[SecretStr, Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)]
 
 
@@ -68,7 +81,7 @@ class NewUser(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    login: Login
+    login: NewLogin
     password: Annotated[SecretStr, Field(min_length=MIN_PASSWORD_LENGTH,
                                          max_length=MAX_PASSWORD_LENGTH)]  # fmt: skip
     roles: Annotated[list[RoleGrant], Field(min_length=1, max_length=50)]

@@ -106,7 +106,11 @@ def downgrade() -> None:
     """Drop the tables, the single sign-on accounts and restore the audit function of 0002."""
     op.drop_table("oidc_login_requests")
     op.drop_table("oidc_providers")
+    # users has FORCE ROW LEVEL SECURITY: without a tenant set, a migrator that is not a
+    # superuser would see no row. The accounts of every tenant go, so lift it for the delete.
+    op.execute("ALTER TABLE users NO FORCE ROW LEVEL SECURITY")
     op.execute("DELETE FROM users WHERE password_hash IS NULL")
+    op.execute("ALTER TABLE users FORCE ROW LEVEL SECURITY")
     op.drop_constraint("ck_users_one_sign_in", "users", type_="check")
     op.drop_constraint("uq_users_tenant_id_sso_key", "users", type_="unique")
     op.drop_column("users", "sso_key")

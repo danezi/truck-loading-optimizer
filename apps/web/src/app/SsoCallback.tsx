@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { LogIn } from "lucide-react";
+import { LoaderCircle, LogIn, RotateCw } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -9,10 +9,11 @@ import { ApiProblem, problemKind } from "../api/problem";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Skeleton } from "../components/ui/skeleton";
-import { rememberCompany, type Account } from "../stores/session";
+import type { Tone } from "../components/ui/tone";
+import { rememberCompany, rememberedCompany, type Account } from "../stores/session";
 import { useServices } from "./context";
-import { finishSso, takePending, type ProviderAnswer } from "./sso";
+import { leaveTo } from "./leave";
+import { finishSso, startSso, takePending, type ProviderAnswer } from "./sso";
 import { usePageTitle } from "./usePageTitle";
 
 /** Why a company sign-in did not complete. */
@@ -78,6 +79,17 @@ function problemOf(error: unknown): SsoProblem {
   return problemKind(error) === "offline" ? "offline" : "failed";
 }
 
+// Cancelling is the person's own choice; a busy server or a lost network passes.
+function toneOf(problem: SsoProblem): Tone {
+  if (problem === "cancelled") {
+    return "info";
+  }
+  return problem === "busy" || problem === "offline" ? "warning" : "danger";
+}
+
+// What may work on a second try without anyone changing anything.
+const RETRYABLE: ReadonlySet<SsoProblem> = new Set(["busy", "offline", "failed"]);
+
 function finishOnce(api: ApiClient, answer: ProviderAnswer): Promise<Finished> {
   const known = running.get(answer.state);
   if (known !== undefined) {
@@ -116,12 +128,26 @@ export function SsoCallback() {
   const [problem, setProblem] = useState<SsoProblem | null>(
     "problem" in read ? read.problem : null,
   );
+  const [retrying, setRetrying] = useState(false);
+  const company = rememberedCompany();
+  // A new sign-in for the company remembered when the person confirmed its provider's address
+  // (CompanySignIn): the same provider, so it is not asked again.
+  const retry = async () => {
+    setRetrying(true);
+    try {
+      leaveTo(await startSso(api, company, "/"));
+    } catch (error) {
+      setRetrying(false);
+      setProblem(error instanceof ApiProblem && error.status === 404 ? "failed" : problemOf(error));
+    }
+  };
   usePageTitle(t("sso.title"));
 
   useEffect(() => {
     // The code and the state leave the address (and the history entry) before anything else.
     void navigate(path, { replace: true });
     if (!("answer" in read)) {
+      takePending(null); // the provider refused: the kept login is of no use any more
       return;
     }
     const finishing = finishOnce(api, read.answer);
@@ -156,21 +182,36 @@ export function SsoCallback() {
       </h1>
       <Card className="space-y-4 p-4 shadow-panel sm:p-6">
         {problem === null ? (
-          <div role="status" className="space-y-3">
+          <div role="status" aria-busy="true" className="flex items-center gap-3">
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
+            />
             <p>{t("sso.finishing")}</p>
-            <Skeleton className="h-4 w-2/3" />
           </div>
         ) : (
           <>
-            <Alert tone={problem === "cancelled" ? "info" : "danger"} title={t(`sso.${problem}`)}>
+            <Alert tone={toneOf(problem)} title={t(`sso.${problem}`)}>
               {t(`sso.${problem}Body`)}
             </Alert>
-            <Button asChild className="w-full">
-              <Link to="/">
-                <LogIn aria-hidden="true" />
-                {t("sso.again")}
-              </Link>
-            </Button>
+            <div className="flex flex-col gap-2">
+              {RETRYABLE.has(problem) && company !== "" && (
+                <Button className="w-full" loading={retrying} onClick={() => void retry()}>
+                  <RotateCw aria-hidden="true" />
+                  {t("sso.tryAgain")}
+                </Button>
+              )}
+              <Button
+                asChild
+                variant={RETRYABLE.has(problem) && company !== "" ? "secondary" : "primary"}
+                className="w-full"
+              >
+                <Link to="/">
+                  <LogIn aria-hidden="true" />
+                  {t("sso.again")}
+                </Link>
+              </Button>
+            </div>
           </>
         )}
       </Card>

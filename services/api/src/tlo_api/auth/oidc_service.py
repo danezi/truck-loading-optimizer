@@ -137,6 +137,10 @@ class StartedLogin:
     expires_at: datetime
 
 
+#: Tenants whose recent starts are kept before quiet ones are forgotten.
+_MAX_WINDOWS: Final = 10_000
+
+
 @dataclass
 class _Window:
     """Login starts per tenant in the last minute."""
@@ -154,6 +158,11 @@ class _Window:
             if len(window) >= self.rate_per_min:
                 return False
             window.append(now)
+            # Starts are public and any UUID is accepted before the tenant is known: forget
+            # quiet tenants once many are kept, so made-up UUIDs cannot fill the memory.
+            if len(self.seen) > _MAX_WINDOWS:
+                for key in [k for k, w in self.seen.items() if now - w[-1] > 60]:
+                    del self.seen[key]
             return True
 
 
@@ -178,7 +187,7 @@ class OidcService:
 
     def __init__(self, engine: Engine, client: OidcClient, *, redirect_uri: str | None,
                  secret_key: str | None, ttl_s: int, rate_per_min: int = 30,
-                 max_concurrent: int = 4) -> None:  # fmt: skip
+                 max_concurrent: int = 4, budget_s: float = 12.0) -> None:  # fmt: skip
         """Use ``engine`` (the API login) and ``client``.
 
         Args:
@@ -190,10 +199,11 @@ class OidcService:
             ttl_s: Lifetime of a session (s), as for local logins.
             rate_per_min: Login starts per tenant and minute.
             max_concurrent: Callbacks handled at once (each makes outbound requests).
+            budget_s: Time all provider requests of one start or callback may take (s).
         """
         self.engine, self.client, self.redirect_uri = engine, client, redirect_uri
         self.box = SecretBox(secret_key) if secret_key else None
-        self.ttl_s = ttl_s
+        self.ttl_s, self.budget_s = ttl_s, budget_s
         self._starts = _Window(rate_per_min)
         self._slots = threading.BoundedSemaphore(max_concurrent)
 
@@ -223,7 +233,8 @@ class OidcService:
                 raise SsoNotSetUpError("single sign-on is not set up for this company")
             issuer, client_id, scopes = provider.issuer, provider.client_id, provider.scopes
         try:
-            discovery = self.client.discover(issuer, f"oidc:{tenant_id}")
+            with self.client.deadline(self.budget_s):
+                discovery = self.client.discover(issuer, f"oidc:{tenant_id}")
         except ProviderError as error:
             _LOG.warning("sso start failed", extra={"reason": error.code})
             raise ProviderDownError("the identity provider cannot be reached") from None
@@ -254,6 +265,8 @@ class OidcService:
         Raises:
             AuthError: For every refusal (one message; the reason goes to the log).
             NoRoleError: If no rule maps the person to a role.
+            ProviderDownError: If the provider cannot be reached now (busy lookup, timeout,
+                network, HTTP 5xx): the person may try again (503, not a refusal).
             LoginBusyError: When too many callbacks run at once.
             SsoUnavailableError: If single sign-on is not configured on the server.
         """
@@ -268,7 +281,13 @@ class OidcService:
         if not self._slots.acquire(blocking=False):
             raise LoginBusyError("too many logins at once, retry shortly")
         try:
-            return self._finish(tenant_id, state, code, verifier, iss, redirect_uri)
+            with self.client.deadline(self.budget_s):
+                return self._finish(tenant_id, state, code, verifier, iss, redirect_uri)
+        except ProviderError as error:
+            _LOG.warning("sso callback failed", extra={"reason": error.code})
+            if error.transient:
+                raise ProviderDownError("the identity provider cannot be reached") from None
+            raise AuthError("invalid sign-in") from None
         except OidcError as error:
             _LOG.info("sso refused", extra={"reason": error.code})
             raise AuthError("invalid sign-in") from None
@@ -304,8 +323,6 @@ class OidcService:
         issuer, client_id, sealed, role_claim, rules, _ = config
         if not secrets.compare_digest(pkce_challenge(verifier), challenge):
             raise self._refuse("pkce_mismatch")
-        if iss is not None and iss != issuer:  # RFC 9207: the answer came from another issuer
-            raise self._refuse("issuer_mismatch")
         client_secret = None
         if sealed is not None:
             if self.box is None:
@@ -316,6 +333,9 @@ class OidcService:
                 raise self._refuse("secret_unreadable") from None
         owner = f"oidc:{tenant_id}"
         discovery = self.client.discover(issuer, owner)
+        # RFC 9207: the answer came from another issuer, or lacks the iss the provider promised.
+        if (iss is not None and iss != issuer) or (iss is None and discovery.iss_parameter):
+            raise self._refuse("issuer_mismatch")
         id_token = self.client.redeem(discovery, client_id=client_id,
                                       client_secret=client_secret, code=code, verifier=verifier,
                                       redirect_uri=redirect_uri, owner=owner)  # fmt: skip
@@ -341,8 +361,8 @@ class OidcService:
             try:
                 result = self._apply(tenant_id, key, grants, now)
             except IntegrityError:  # a parallel first login created the account: read it
-                if attempt == 2:
-                    raise
+                if attempt == 2:  # e.g. a local account holds the login: refuse, never a 500
+                    raise self._refuse("account_conflict") from None
                 continue
             if result is None:
                 raise NoRoleError("no role is mapped for this account")

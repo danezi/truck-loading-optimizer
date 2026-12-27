@@ -272,7 +272,8 @@ export interface paths {
      * @description Check the provider's answer and open a session (the same as a local login).
      *
      *     Every failed check gives the same 401; a person the role rules do not cover gets 403
-     *     ``no_role`` and no session.
+     *     ``no_role`` and no session. A provider that cannot be reached now gives 503: the login
+     *     request is used up, so the browser starts a new sign-in.
      */
     post: operations["callback_v1_auth_oidc_callback_post"];
     delete?: never;

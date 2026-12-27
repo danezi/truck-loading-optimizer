@@ -5,7 +5,7 @@ address that a tenant administrator configured. Both use this module, so that bo
 same protection against server-side request forgery (threat T32):
 
 - the name is resolved **once**, with a deadline, on a small pool of lookup threads
-  (:func:`resolve_within`); the caller checks the addresses (``tlo_api.webhooks.targets``)
+  (:class:`LookupPool`); the caller checks the addresses (``tlo_api.webhooks.targets``)
   and the connection then goes to that address (pinned), with the original name for TLS (SNI
   and certificate check) and the ``Host`` header, so DNS rebinding cannot redirect it;
 - the whole request, from connecting to reading the answer, ends at one deadline: a watchdog
@@ -29,16 +29,74 @@ from typing import Final
 
 from tlo_api.webhooks.targets import Resolver, Target
 
-__all__ = ["Answer", "LookupBusyError", "exchange", "resolve_within"]
+__all__ = [
+    "WEBHOOK_LOOKUPS",
+    "Answer",
+    "LookupBusyError",
+    "LookupPool",
+    "exchange",
+    "resolve_within",
+]
 
-#: Threads for name lookups, which have no timeout of their own: a lookup that outlives its
-#: attempt keeps its thread until the system resolver gives up. An owner (a tenant) has at most
-#: one lookup running (its slow name server cannot take the others' threads), and a full pool
-#: refuses further lookups at once (:class:`LookupBusyError`) instead of queuing them.
-_LOOKUP_THREADS: Final = 4
-_LOOKUPS: Final = ThreadPoolExecutor(max_workers=_LOOKUP_THREADS, thread_name_prefix="tlo-dns")
-_LOOKUP_LOCK: Final = threading.Lock()
-_LOOKUPS_RUNNING: dict[str, int] = {}
+
+class LookupPool:
+    """Threads for name lookups, which have no timeout of their own.
+
+    A lookup that outlives its attempt keeps its thread until the system resolver gives up.
+    An owner (a tenant) has at most ``per_owner`` lookups running, so its slow name server
+    cannot take the others' threads, and a full pool refuses further lookups at once
+    (:class:`LookupBusyError`) instead of queuing them. Webhooks and single sign-on use
+    separate pools (T33), so a slow receiver's name server cannot block sign-ins.
+    """
+
+    def __init__(self, name: str, *, threads: int, per_owner: int) -> None:
+        """Start a pool of ``threads`` threads named after ``name``."""
+        self.threads, self.per_owner = threads, per_owner
+        self.running: dict[str, int] = {}
+        self._lock = threading.Lock()
+        self._executor = ThreadPoolExecutor(max_workers=threads, thread_name_prefix=name)
+
+    def resolve(self, resolver: Resolver, host: str, port: int, timeout_s: float,
+                owner: str = "") -> Sequence[str]:  # fmt: skip
+        """Run ``resolver`` with a deadline on this pool.
+
+        Args:
+            resolver: The resolver.
+            host: The name to resolve.
+            port: Its port.
+            timeout_s: The deadline (s).
+            owner: Who asks (e.g. the tenant).
+
+        Raises:
+            TimeoutError: When the deadline is not met.
+            LookupBusyError: When the owner has ``per_owner`` lookups running, or every
+                thread is busy.
+        """
+        with self._lock:
+            if (self.running.get(owner, 0) >= self.per_owner
+                    or sum(self.running.values()) >= self.threads):  # fmt: skip
+                raise LookupBusyError(owner)
+            self.running[owner] = self.running.get(owner, 0) + 1
+
+        def done(_: object) -> None:
+            with self._lock:
+                left = self.running.get(owner, 1) - 1
+                if left > 0:
+                    self.running[owner] = left
+                else:
+                    self.running.pop(owner, None)
+
+        future = self._executor.submit(resolver, host, port)
+        future.add_done_callback(done)
+        try:
+            return future.result(timeout=timeout_s)
+        except FutureTimeout:
+            raise TimeoutError("the name lookup took too long") from None
+
+
+#: The webhook deliveries' pool: one running lookup per tenant.
+WEBHOOK_LOOKUPS: Final = LookupPool("tlo-dns", threads=4, per_owner=1)
+_LOOKUPS_RUNNING: Final = WEBHOOK_LOOKUPS.running
 
 
 class LookupBusyError(Exception):
@@ -155,31 +213,10 @@ def exchange(target: Target, address: str, method: str, headers: Mapping[str, st
 
 def resolve_within(resolver: Resolver, host: str, port: int, timeout_s: float,
                    owner: str = "") -> Sequence[str]:  # fmt: skip
-    """Run ``resolver`` with a deadline on the lookup threads.
-
-    Args:
-        resolver: The resolver.
-        host: The name to resolve.
-        port: Its port.
-        timeout_s: The deadline (s).
-        owner: Who asks (e.g. the tenant): one running lookup per owner.
+    """Run ``resolver`` with a deadline on the webhook pool (:data:`WEBHOOK_LOOKUPS`).
 
     Raises:
         TimeoutError: When the deadline is not met.
         LookupBusyError: When the owner already has a lookup running, or every thread is busy.
     """
-    with _LOOKUP_LOCK:
-        if _LOOKUPS_RUNNING.get(owner) or sum(_LOOKUPS_RUNNING.values()) >= _LOOKUP_THREADS:
-            raise LookupBusyError(owner)
-        _LOOKUPS_RUNNING[owner] = 1
-
-    def done(_: object) -> None:
-        with _LOOKUP_LOCK:
-            _LOOKUPS_RUNNING.pop(owner, None)
-
-    future = _LOOKUPS.submit(resolver, host, port)
-    future.add_done_callback(done)
-    try:
-        return future.result(timeout=timeout_s)
-    except FutureTimeout:
-        raise TimeoutError("the name lookup took too long") from None
+    return WEBHOOK_LOOKUPS.resolve(resolver, host, port, timeout_s, owner)

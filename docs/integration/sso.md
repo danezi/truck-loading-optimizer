@@ -67,7 +67,9 @@ The answer, and `GET /v1/auth/oidc/config` later, show the settings without the 
 
 1. On the sign-in page, the person enters the company number and chooses **Sign in with
    your company account**.
-2. Their browser goes to your provider, where they sign in as usual (with your MFA, if any).
+2. TLO shows your provider's address ("You will continue at login.example.com"). The person
+   checks it and chooses **Continue**. Their browser goes to your provider, where they sign
+   in as usual (with your MFA, if any).
 3. The provider sends them back to TLO. TLO checks the answer: the state, the PKCE
    verifier, the ID token's signature, issuer, audience, age and nonce. It then reads the
    role claim.
@@ -92,6 +94,15 @@ under that account's identifier, without the key.
   directory loses access at their next sign-in, or when their session ends. TLO does not
   support single logout with the provider yet.
 - Grant `admin` through a rule only to a small, well-guarded group.
+- Map roles only from a claim your directory controls, never from one people can edit
+  themselves (for example user attributes in a self-service profile).
+- If your issuer is shared by many organisations (such as `https://accounts.google.com`),
+  anyone with an account there can sign in at that provider. Your rules must then match a
+  value only your organisation has (for Google, a group or the `hd` domain claim), never a
+  value any account can get.
+- Anyone who knows your company number can see your issuer and client id (that is normal for
+  single sign-on) and can use up the sign-in starts per minute. Ask your operator to limit
+  requests per client at the reverse proxy.
 
 ## For operators
 
@@ -99,11 +110,16 @@ under that account's identifier, without the key.
 | --- | --- |
 | `TLO_OIDC_REDIRECT_URI` | The web app's `/auth/callback` address. Without it single sign-on is off. |
 | `TLO_OIDC_SECRET_KEY` | At least 32 characters. Encrypts stored client secrets (AES-256-GCM). Keep it in your secret store; if it is lost, administrators enter their secrets again. |
-| `TLO_OIDC_TIMEOUT_S` | Longest wait per provider request (default 5 s). |
-| `TLO_OIDC_ALLOW_PRIVATE` | Allow providers on private addresses, for a self-hosted provider in your own network. |
+| `TLO_OIDC_TIMEOUT_S` | Longest wait per provider request (default 5 s). All requests of one sign-in step take at most 12 s together. |
+| `TLO_OIDC_PRIVATE_HOSTS` | Host names (comma-separated) of a self-hosted provider in your own network: only these may have private addresses. Metadata addresses stay refused. For single-tenant deployments: every company may name a listed host. |
 | `TLO_OIDC_ALLOW_HTTP` | Allow `http://` providers. Development only; refused in production. |
 
 Requests to providers go only to public `https://` addresses by default. The address is
 resolved once and pinned, redirects are not followed, and every request has a deadline
 (threat T32). A provider that uses a private certificate authority needs that authority in
 the API container's trust store (`SSL_CERT_FILE`).
+
+The provider sends the code and state to `/auth/callback` in the query string. The code is
+useless without the verifier kept in the browser, but configure the web server not to log
+query strings for that path. Limit requests per client to `/v1/auth/oidc/start` and
+`/v1/auth/login` at the reverse proxy: the built-in limit counts per company.
