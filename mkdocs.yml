@@ -159,6 +159,7 @@ nav:
       - adr/0052-public-api-v1-contract.md
       - adr/0053-signed-webhooks.md
       - adr/0054-openid-connect-login.md
+      - adr/0055-saml-login.md
   - Design:
       - design/index.md
   - Development:
