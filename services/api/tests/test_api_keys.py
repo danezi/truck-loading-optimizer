@@ -26,7 +26,7 @@ from test_auth import PASSWORD, TEST, api_routes, bearer, sign_in
 from tlo_api.auth.api_keys import KEY_PREFIX, MAX_ACTIVE, is_api_key, parse_key
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.errors import AuthError
-from tlo_api.auth.principal import KEY_ROLES, Principal, PrincipalKind, Role, Scope, allows
+from tlo_api.auth.principal import KEY_ROLES, Grant, Principal, PrincipalKind, Role, Scope, allows
 from tlo_api.main import create_app
 from tlo_api.settings import Environment, Settings
 
@@ -75,6 +75,11 @@ SCOPE_MAP: dict[tuple[str, str], str | None] = {
     ("GET", "/v1/load-lists"): "load_lists:read",
     ("GET", "/v1/load-lists/{list_id}"): "load_lists:read",
     ("PUT", "/v1/load-lists/{list_id}"): "load_lists:write",
+    ("PUT", "/v1/load-lists/{list_id}/customer"): "load_lists:write",
+    ("GET", "/v1/customers"): "customers:read",
+    ("GET", "/v1/customers/{customer_id}"): "customers:read",
+    ("POST", "/v1/customers"): "customers:write",
+    ("PUT", "/v1/customers/{customer_id}"): "customers:write",
     ("GET", "/v1/load-lists/{list_id}/export.csv"): "load_lists:read",
     ("POST", "/v1/plans"): "plans:write",
     ("GET", "/v1/plans"): "plans:read",
@@ -128,7 +133,7 @@ def key(scopes: frozenset[Scope]) -> Principal:
 
 def account(roles: frozenset[Role]) -> Principal:
     return Principal(
-        uuid.uuid4(), uuid.uuid4(), frozenset((r, None) for r in roles), PrincipalKind.USER
+        uuid.uuid4(), uuid.uuid4(), frozenset(Grant(r) for r in roles), PrincipalKind.USER
     )
 
 
@@ -200,7 +205,7 @@ def test_the_routes_open_to_keys_are_pinned() -> None:
             assert guard.roles - {Role.ADMIN}, f"{path} opens an administrator route to keys"
             # A key works as a planner or data manager only: a route for the people at the
             # dock (signatures, approvals) must never be opened to keys.
-            assert guard.roles & {role for role, _ in KEY_ROLES}, f"{path}: no key role"
+            assert guard.roles & {grant.role for grant in KEY_ROLES}, f"{path}: no key role"
 
 
 def test_the_scope_list_is_the_same_everywhere() -> None:
@@ -208,9 +213,11 @@ def test_the_scope_list_is_the_same_everywhere() -> None:
 
     from tlo_api.db.models import SCOPES
 
-    migration = import_module("tlo_api.db.migrations.versions.0004_api_keys")
-    assert set(SCOPES) == {s.value for s in Scope} == set(migration.SCOPES)
-    assert {(Role.PLANNER, None), (Role.DATA_MANAGER, None)} == KEY_ROLES
+    first = import_module("tlo_api.db.migrations.versions.0004_api_keys")
+    latest = import_module("tlo_api.db.migrations.versions.0009_customers")
+    assert set(SCOPES) == {s.value for s in Scope} == set(latest._NEW_SCOPES)
+    assert set(first.SCOPES) == set(latest._OLD_SCOPES)
+    assert {Grant(Role.PLANNER), Grant(Role.DATA_MANAGER)} == KEY_ROLES
 
 
 @pytest.mark.req("SE-02")
@@ -440,8 +447,8 @@ def test_only_tenant_wide_administrators_manage_keys(setup: Setup) -> None:
         session.execute(scope, {"t": str(tenant)})
         session.add(SiteRow(id=site, tenant_id=tenant, name="Depot"))
         session.flush()
-        create_user(session, tenant, "site-admin", PASSWORD, [(Role.ADMIN, site)])
-        create_user(session, tenant, "planner", PASSWORD, [(Role.PLANNER, None)])
+        create_user(session, tenant, "site-admin", PASSWORD, [Grant(Role.ADMIN, site)])
+        create_user(session, tenant, "planner", PASSWORD, [Grant(Role.PLANNER)])
     for login in ("site-admin", "planner"):
         user = bearer(sign_in(client, tenant, login).json()["token"])
         body = {"name": "x", "scopes": ["plans:read"]}

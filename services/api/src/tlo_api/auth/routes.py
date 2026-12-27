@@ -11,13 +11,14 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 
 from tlo_api.auth.deps import ALL_ROLES, Requires, auth_service, bearer_token
 from tlo_api.auth.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
-from tlo_api.auth.principal import Principal, Role
+from tlo_api.auth.principal import Grant, Principal, Role
 from tlo_api.auth.service import (
     AuthError,
     AuthService,
     LoginBusyError,
     LoginTakenError,
     TooManyAttemptsError,
+    UnknownCustomerError,
     UnknownSiteError,
 )
 from tlo_api.errors import ApiError, FieldError
@@ -60,12 +61,17 @@ class LoginResponse(BaseModel):
 
 
 class RoleGrant(BaseModel):
-    """A role, on one site or (``site_id`` null) on every site."""
+    """A role with a site and a customer (ADR-0056).
+
+    ``site_id`` null means every site, ``customer_id`` null every customer and the records
+    without one.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     role: Role
     site_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
 
 
 class Me(BaseModel):
@@ -129,9 +135,11 @@ def logout(principal: Annotated[Principal, Depends(Requires(*ALL_ROLES))],
 @router.get("/auth/me", tags=["auth"], summary="Show the signed-in account and its roles")
 def me(principal: Annotated[Principal, Depends(Requires(*ALL_ROLES))]) -> Me:
     """Identifiers and roles of the signed-in account."""
-    grants = sorted(principal.roles, key=lambda g: (g[0].value, str(g[1])))
+    grants = sorted(principal.grants, key=lambda g: (g.role.value, str(g.site_id),
+                                                     str(g.customer_id)))  # fmt: skip
     return Me(user_id=principal.subject_id, tenant_id=principal.tenant_id,
-              roles=[RoleGrant(role=r, site_id=s) for r, s in grants])  # fmt: skip
+              roles=[RoleGrant(role=g.role, site_id=g.site_id, customer_id=g.customer_id)
+                     for g in grants])  # fmt: skip
 
 
 @router.post("/users", tags=["accounts"], summary="Create an account (administrators)",
@@ -143,7 +151,7 @@ def create_user(body: NewUser, principal: Annotated[Principal, Depends(TENANT_AD
     Only an administrator of every site may create accounts, so that a site administrator
     cannot grant itself or anyone wider rights (threat T21).
     """
-    grants = [(g.role, g.site_id) for g in body.roles]
+    grants = [Grant(g.role, g.site_id, g.customer_id) for g in body.roles]
     try:
         user_id = service.add_user(principal, body.login, body.password.get_secret_value(), grants)
     except LoginTakenError as error:
@@ -155,6 +163,9 @@ def create_user(body: NewUser, principal: Annotated[Principal, Depends(TENANT_AD
         ) from None
     except UnknownSiteError as error:
         detail = FieldError(path="roles", message=str(error), type="unknown_site")
+        raise ApiError(422, "validation_error", "the request is invalid", [detail]) from None
+    except UnknownCustomerError as error:
+        detail = FieldError(path="roles", message=str(error), type="unknown_customer")
         raise ApiError(422, "validation_error", "the request is invalid", [detail]) from None
     except ValueError as error:
         detail = FieldError(path="password", message=str(error), type="value_error")

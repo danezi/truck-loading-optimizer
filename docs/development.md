@@ -98,6 +98,29 @@ GRANT tlo_app TO tlo_api;
 Row-level security then limits every query to the session's tenant, and the audit trail is
 written by a trigger.
 
+The audit chain check (`make audit-check`, ADR-0056) logs in with a role of its own that may
+read the audit entries of every tenant and nothing else:
+
+```sql
+CREATE ROLE tlo_auditor LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS;
+GRANT tlo_audit_reader TO tlo_auditor;
+```
+
+```sh
+export TLO_AUDIT_DATABASE_URL=postgresql+psycopg://tlo_auditor:...@localhost:5432/tlo
+make audit-check                                       # one JSON line per tenant
+make audit-check ANCHORS=heads-2026-12-20.jsonl NEW_ANCHORS=heads-2026-12-27.jsonl
+```
+
+The second form compares with an earlier run and, only if everything is intact, writes this
+run's heads to a new file (never over an existing one). Keep those files in write-once storage
+outside the database: they are the anchors of the next runs. Scheduled jobs should call
+`uv run python -m tlo_api.db.audit_check` directly, whose exit code is 0 when every chain is
+intact, 1 when an entry was changed, removed or inserted, an earlier head is missing or nothing
+was readable (`status` and `first_broken_id` say where), 2 for a usage or configuration error
+(for example a login with more rights than `tlo_audit_reader`) and 3 for a database error;
+`make` turns every failure into its own exit code 2.
+
 The database tests need a disposable database whose login owns it (they create their own API
 login), for example:
 

@@ -1304,7 +1304,9 @@
       "fleet_read": "Fahrzeuge lesen",
       "fleet_write": "Fahrzeuge anlegen und ändern",
       "articles_read": "Artikel lesen",
-      "articles_write": "Artikel anlegen und ändern"
+      "articles_write": "Artikel anlegen und ändern",
+      "customers_read": "Kunden lesen",
+      "customers_write": "Kunden anlegen und ändern"
     },
     "overlap": {
       "h0": "Gar nicht: Er endet jetzt",

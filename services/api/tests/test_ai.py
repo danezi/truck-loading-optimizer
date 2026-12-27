@@ -42,7 +42,7 @@ from tlo_api.ai.ports import (
 )
 from tlo_api.ai.vision import REVIEW_BELOW, measured_draft
 from tlo_api.auth.deps import current_principal
-from tlo_api.auth.principal import Principal, PrincipalKind, Role
+from tlo_api.auth.principal import Grant, Principal, PrincipalKind, Role
 from tlo_api.main import create_app
 from tlo_api.settings import Environment, Settings, SettingsError, load_settings
 from tlo_domain.article import DataSource
@@ -90,7 +90,7 @@ def client(role: Role = Role.PLANNER, settings: dict[str, Any] | None = None,
     """An app without a database, signed in with ``role``; AI on when ports are given."""
     config = Settings(env=Environment.TEST, ai_enabled=bool(ports), **(settings or {}))
     app = create_app(config, **ports)
-    principal = Principal(uuid.uuid4(), uuid.uuid4(), frozenset({(role, None)}), PrincipalKind.USER)
+    principal = Principal(uuid.uuid4(), uuid.uuid4(), frozenset({Grant(role)}), PrincipalKind.USER)
     app.dependency_overrides[current_principal] = lambda: principal
     return TestClient(app)
 
@@ -270,7 +270,7 @@ def test_ports_given_while_ai_is_switched_off_are_never_called() -> None:
     wire = Tripwire()
     app = create_app(Settings(env=Environment.TEST), assistant=wire, vision=wire)
     principal = Principal(
-        uuid.uuid4(), uuid.uuid4(), frozenset({(Role.PLANNER, None)}), PrincipalKind.USER
+        uuid.uuid4(), uuid.uuid4(), frozenset({Grant(Role.PLANNER)}), PrincipalKind.USER
     )
     app.dependency_overrides[current_principal] = lambda: principal
     api = TestClient(app)

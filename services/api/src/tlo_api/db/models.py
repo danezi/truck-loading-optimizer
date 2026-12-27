@@ -46,6 +46,7 @@ __all__ = [
     "ArticleRow",
     "AuditEntry",
     "Base",
+    "CustomerRow",
     "IdempotencyRow",
     "LoadListRow",
     "LoginAttemptRow",
@@ -121,6 +122,24 @@ class SiteRow(_TenantOwned, Base):
     name: Mapped[str] = mapped_column(String(120))
 
 
+class CustomerRow(_TenantOwned, Base):
+    """A customer of the tenant (a shipper): rights can be limited to it (SE-02, ADR-0056).
+
+    A name and the code in the customer's ERP, no contact or person data (PD-01). Never deleted,
+    only archived: load lists, plans and the audit trail name it. Audited.
+    """
+
+    __tablename__ = "customers"
+    __table_args__ = (
+        *_owned("customers"),
+        UniqueConstraint("tenant_id", "reference", name="uq_customers_tenant_id_reference"),
+    )
+
+    name: Mapped[str] = mapped_column(String(120))
+    reference: Mapped[str | None] = mapped_column(String(64))
+    archived: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
 class VehicleRow(_TenantOwned, Base):
     """A fleet vehicle: the JSON of a domain ``Vehicle``; archived ones stay for history."""
 
@@ -146,12 +165,16 @@ class ArticleRow(_TenantOwned, Base):
 
 
 class LoadListRow(_TenantOwned, Base):
-    """A load list: the JSON of a domain ``LoadList``."""
+    """A load list: the JSON of a domain ``LoadList``, and its customer if it has one."""
 
     __tablename__ = "load_lists"
-    __table_args__ = _owned("load_lists")
+    __table_args__ = (
+        *_owned("load_lists", ("customer_id", "customers", False)),
+        Index("ix_load_lists_tenant_id_customer_id", "tenant_id", "customer_id"),
+    )
 
     name: Mapped[str] = mapped_column(String(120))
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
 
@@ -167,19 +190,26 @@ class RuleSetRow(_TenantOwned, Base):
 
 
 class PlanRow(_TenantOwned, Base):
-    """A load plan: the canonical JSON of a domain ``LoadPlan`` and its review status."""
+    """A load plan: the canonical JSON of a domain ``LoadPlan`` and its review status.
+
+    ``customer_id`` is copied from the load list when the plan is stored and never changed: the
+    plan holds the list's lines as they were (ADR-0056).
+    """
 
     __tablename__ = "plans"
     __table_args__ = (
-        *_owned("plans", ("vehicle_id", "vehicles", False), ("load_list_id", "load_lists", False)),
+        *_owned("plans", ("vehicle_id", "vehicles", False), ("load_list_id", "load_lists", False),
+                ("customer_id", "customers", False)),
         CheckConstraint(
             "status IN ('draft', 'validated', 'incomplete', 'refused')", name="ck_plans_status"
         ),
-    )
+        Index("ix_plans_tenant_id_customer_id", "tenant_id", "customer_id"),
+    )  # fmt: skip
 
     name: Mapped[str] = mapped_column(String(120))
     vehicle_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     load_list_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     status: Mapped[str] = mapped_column(String(20))
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
@@ -241,11 +271,15 @@ class LoginAttemptRow(_TenantOwned, Base):
 
 
 class RoleAssignmentRow(_TenantOwned, Base):
-    """A role of a user on one site, or on every site of the tenant when ``site_id`` is null."""
+    """A role of a user: one grant of ADR-0056.
+
+    ``site_id`` null means every site, ``customer_id`` null every customer.
+    """
 
     __tablename__ = "role_assignments"
     __table_args__ = (
-        *_owned("role_assignments", ("user_id", "users", True), ("site_id", "sites", True)),
+        *_owned("role_assignments", ("user_id", "users", True), ("site_id", "sites", True),
+                ("customer_id", "customers", True)),
         CheckConstraint("role IN ('loader', 'dock_manager', 'planner', 'qhse', 'data_manager', "
                         "'admin', 'driver')", name="ck_role_assignments_role"),
     )  # fmt: skip
@@ -253,6 +287,7 @@ class RoleAssignmentRow(_TenantOwned, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
     role: Mapped[str] = mapped_column(String(20))
     site_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 
 class SessionRow(_TenantOwned, Base):
@@ -388,6 +423,8 @@ SCOPES: Final = (
     "load_lists:write",
     "plans:read",
     "plans:write",
+    "customers:read",
+    "customers:write",
 )
 
 
@@ -402,7 +439,7 @@ class ApiKeyRow(_TenantOwned, Base):
     __table_args__ = (
         *_owned("api_keys", ("rotated_from", "api_keys", False)),
         UniqueConstraint("token_hash", name="uq_api_keys_token_hash"),
-        CheckConstraint(f"cardinality(scopes) BETWEEN 1 AND 8 AND scopes <@ "
+        CheckConstraint(f"cardinality(scopes) BETWEEN 1 AND 10 AND scopes <@ "
                         f"ARRAY[{', '.join(repr(scope) for scope in SCOPES)}]::varchar[]",
                         name="ck_api_keys_scopes"),
         CheckConstraint("expires_at > created_at AND expires_at <= created_at + interval "
@@ -549,7 +586,8 @@ class AuditEntry(Base):
 
 
 #: Tables whose rows belong to a tenant (row-level security applies to all of them).
-TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_sets", "plans",
+TENANT_TABLES: Final = ("sites", "customers", "vehicles", "articles", "load_lists", "rule_sets",
+                        "plans",
                         "placements", "users", "role_assignments", "sessions",
                         "login_attempts", "api_keys", "api_key_usage",
                         "idempotency_records", "webhook_subscriptions",

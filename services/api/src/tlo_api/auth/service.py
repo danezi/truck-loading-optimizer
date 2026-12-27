@@ -29,6 +29,7 @@ import threading
 import time
 import uuid
 from collections import defaultdict, deque
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final
@@ -40,12 +41,20 @@ from sqlalchemy.orm import Session
 from tlo_api.auth.api_keys import ApiKeyService, is_api_key
 from tlo_api.auth.errors import AuthError
 from tlo_api.auth.passwords import hash_password, verify_password
-from tlo_api.auth.principal import Principal, PrincipalKind, Role
-from tlo_api.db.models import LoginAttemptRow, RoleAssignmentRow, SessionRow, SiteRow, UserRow
+from tlo_api.auth.principal import Grant, Principal, PrincipalKind, Role
+from tlo_api.db.models import (
+    CustomerRow,
+    LoginAttemptRow,
+    RoleAssignmentRow,
+    SessionRow,
+    SiteRow,
+    UserRow,
+)
 from tlo_api.db.session import tenant_session
 
 __all__ = ["AuthError", "AuthService", "LoginBusyError", "LoginResult", "LoginTakenError",
-           "TooManyAttemptsError", "UnknownSiteError", "create_user", "open_session"]  # fmt: skip
+           "TooManyAttemptsError", "UnknownCustomerError", "UnknownSiteError", "create_user",
+           "open_session"]  # fmt: skip
 
 _LOG: Final = logging.getLogger("tlo_api.auth")
 
@@ -64,6 +73,10 @@ class LoginTakenError(ValueError):
 
 class UnknownSiteError(ValueError):
     """Raised when a role names a site the tenant does not have."""
+
+
+class UnknownCustomerError(ValueError):
+    """Raised when a role names a customer the tenant does not have (ADR-0056)."""
 
 
 @dataclass(frozen=True)
@@ -107,7 +120,7 @@ def open_session(session: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, ttl
 
 
 def create_user(session: Session, tenant_id: uuid.UUID, login: str, password: str,
-                roles: list[tuple[Role, uuid.UUID | None]]) -> uuid.UUID:  # fmt: skip
+                roles: Sequence[Grant | tuple[Role, uuid.UUID | None]]) -> uuid.UUID:  # fmt: skip
     """Create an account with its roles inside a tenant session (audited; SE-02, PD-01).
 
     Args:
@@ -115,7 +128,8 @@ def create_user(session: Session, tenant_id: uuid.UUID, login: str, password: st
         tenant_id: The tenant of the account.
         login: Login identifier, unique in the tenant.
         password: Password, 12 to 1024 characters (stored as a scrypt hash).
-        roles: ``(role, site)`` pairs; ``site`` ``None`` means every site of the tenant.
+        roles: The grants (:class:`Grant`, or ``(role, site)`` for every customer); a site or
+            customer ``None`` means every one of the tenant.
 
     Returns:
         The account identifier.
@@ -124,15 +138,23 @@ def create_user(session: Session, tenant_id: uuid.UUID, login: str, password: st
         ValueError: If the password is not acceptable.
         LoginTakenError: If the login exists already in the tenant.
         UnknownSiteError: If a role names a site the tenant does not have.
+        UnknownCustomerError: If a role names a customer the tenant does not have.
     """
     taken = select(UserRow.id).where(UserRow.tenant_id == tenant_id, UserRow.login == login)
     if session.scalars(taken).first() is not None:
         raise LoginTakenError("this login is taken")
-    sites = {site for _, site in roles if site is not None}
+    grants = [Grant(*grant) for grant in roles]
+    sites = {grant.site_id for grant in grants if grant.site_id is not None}
     if sites:
         query = select(SiteRow.id).where(SiteRow.tenant_id == tenant_id, SiteRow.id.in_(sites))
         if sites - set(session.scalars(query)):
             raise UnknownSiteError("a role names an unknown site")
+    customers = {grant.customer_id for grant in grants if grant.customer_id is not None}
+    if customers:
+        query = select(CustomerRow.id).where(CustomerRow.tenant_id == tenant_id,
+                                             CustomerRow.id.in_(customers))  # fmt: skip
+        if customers - set(session.scalars(query)):
+            raise UnknownCustomerError("a role names an unknown customer")
     user = UserRow(id=uuid.uuid4(), tenant_id=tenant_id, login=login,
                    password_hash=hash_password(password))  # fmt: skip
     session.add(user)
@@ -141,9 +163,10 @@ def create_user(session: Session, tenant_id: uuid.UUID, login: str, password: st
     except IntegrityError:  # a concurrent request took the login first
         raise LoginTakenError("this login is taken") from None
     session.add(LoginAttemptRow(id=uuid.uuid4(), tenant_id=tenant_id, user_id=user.id))
-    for role, site in roles:
+    for grant in dict.fromkeys(grants):
         session.add(RoleAssignmentRow(id=uuid.uuid4(), tenant_id=tenant_id, user_id=user.id,
-                                      role=role.value, site_id=site))  # fmt: skip
+                                      role=grant.role.value, site_id=grant.site_id,
+                                      customer_id=grant.customer_id))  # fmt: skip
     session.flush()
     return user.id
 
@@ -255,9 +278,9 @@ class AuthService:
             assignments = session.scalars(select(RoleAssignmentRow).where(
                 RoleAssignmentRow.tenant_id == tenant_id,
                 RoleAssignmentRow.user_id == user.id)).all()  # fmt: skip
-            roles = frozenset((Role(a.role), a.site_id) for a in assignments)
+            grants = frozenset(Grant(Role(a.role), a.site_id, a.customer_id) for a in assignments)
             return Principal(
-                subject_id=user.id, tenant_id=tenant_id, roles=roles, kind=PrincipalKind.USER
+                subject_id=user.id, tenant_id=tenant_id, grants=grants, kind=PrincipalKind.USER
             )
 
     def logout(self, principal: Principal, token: str) -> None:
@@ -268,13 +291,14 @@ class AuthService:
                 SessionRow.token_hash == _digest(token)))  # fmt: skip
 
     def add_user(self, principal: Principal, login: str, password: str,
-                 roles: list[tuple[Role, uuid.UUID | None]]) -> uuid.UUID:  # fmt: skip
+                 roles: Sequence[Grant]) -> uuid.UUID:  # fmt: skip
         """Create an account in the principal's tenant (the route requires a tenant-wide admin).
 
         Raises:
             ValueError: If the password is not acceptable.
             LoginTakenError: If the login is taken.
             UnknownSiteError: If a role names an unknown site.
+            UnknownCustomerError: If a role names an unknown customer.
         """
         with tenant_session(self.engine, principal.tenant_id, principal.actor) as session:
             return create_user(session, principal.tenant_id, login, password, roles)

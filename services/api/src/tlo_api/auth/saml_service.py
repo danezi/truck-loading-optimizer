@@ -77,13 +77,13 @@ from tlo_api.auth.sso_accounts import (
     grants_to_json,
     rules_from_json,
     rules_to_json,
+    unknown_scope,
 )
 from tlo_api.db.models import (
     OidcProviderRow,
     SamlAssertionIdRow,
     SamlLoginRow,
     SamlProviderRow,
-    SiteRow,
 )
 from tlo_api.db.session import tenant_session
 
@@ -527,12 +527,9 @@ class SamlService:
         tenant_id = principal.tenant_id
         fresh = self._read_metadata(tenant_id, metadata_xml, metadata_url)
         with tenant_session(self.engine, tenant_id, principal.actor) as session:
-            sites = {r.site_id for r in rules if r.site_id is not None}
-            if sites:
-                known = set(session.scalars(select(SiteRow.id).where(
-                    SiteRow.tenant_id == tenant_id, SiteRow.id.in_(sites))))  # fmt: skip
-                if sites - known:
-                    raise ConfigError("rules", "a rule names an unknown site")
+            problem = unknown_scope(session, tenant_id, rules)
+            if problem is not None:
+                raise ConfigError("rules", problem)
             row = session.scalars(select(SamlProviderRow).where(
                 SamlProviderRow.tenant_id == tenant_id).with_for_update()).first()  # fmt: skip
             if fresh is not None:  # new metadata withdraws the logins in progress

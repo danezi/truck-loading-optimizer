@@ -196,7 +196,8 @@ def _view(config: SamlConfig, service: SamlService, tenant: uuid.UUID) -> SamlPr
                       for c in config.certificates],
         metadata_url=config.metadata_url, metadata_refreshed_at=config.metadata_refreshed_at,
         refresh_error=config.refresh_error, role_attribute=config.role_attribute,
-        rules=[RoleRuleBody(value=r.value, role=r.role, site_id=r.site_id) for r in config.rules],
+        rules=[RoleRuleBody(value=r.value, role=r.role, site_id=r.site_id,
+                            customer_id=r.customer_id) for r in config.rules],
         enabled=config.enabled, sp_entity_id=service.entity_id(tenant),
         acs_url=service.acs_url(tenant), updated_at=config.updated_at,
     )  # fmt: skip
@@ -235,7 +236,7 @@ def put_config(body: SamlProviderBody, principal: Admin, service: Service) -> Sa
             metadata_xml=None if body.metadata_xml is None else body.metadata_xml.encode(),
             metadata_url=body.metadata_url,
             role_attribute=body.role_attribute,
-            rules=tuple(RoleRule(r.value, r.role, r.site_id) for r in body.rules),
+            rules=tuple(RoleRule(r.value, r.role, r.site_id, r.customer_id) for r in body.rules),
             enabled=body.enabled,
         )
     except ConfigError as error:

@@ -38,7 +38,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 import jwt
 
-from tlo_api.auth.principal import Role
+from tlo_api.auth.principal import Grant, Role
 from tlo_api.outbound import Answer, LookupBusyError, LookupPool, exchange
 from tlo_api.webhooks.targets import (
     Resolver,
@@ -186,11 +186,16 @@ class KeySet:
 
 @dataclass(frozen=True)
 class RoleRule:
-    """A claim value that grants a role, on one site or (``site_id`` None) on every site."""
+    """A claim value that grants a role, with a site and a customer (ADR-0056).
+
+    ``site_id`` null means every site, ``customer_id`` null every customer and the records
+    without one.
+    """
 
     value: str
     role: Role
     site_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
 
 
 def digest(text: str) -> str:
@@ -259,16 +264,16 @@ def claim_values(claims: Mapping[str, Any], path: str) -> list[str]:
     return []
 
 
-def map_roles(values: Iterable[str], rules: Iterable[RoleRule]
-              ) -> frozenset[tuple[Role, uuid.UUID | None]]:  # fmt: skip
+def map_roles(values: Iterable[str], rules: Iterable[RoleRule]) -> frozenset[Grant]:
     """The roles the claim values grant; values without a rule grant nothing.
 
     Example:
         >>> map_roles(["tlo-planners", "other"], [RoleRule("tlo-planners", Role.PLANNER)])
-        frozenset({(<Role.PLANNER: 'planner'>, None)})
+        frozenset({Grant(role=<Role.PLANNER: 'planner'>, site_id=None, customer_id=None)})
     """
     present = set(values)
-    return frozenset((rule.role, rule.site_id) for rule in rules if rule.value in present)
+    return frozenset(Grant(rule.role, rule.site_id, rule.customer_id)
+                     for rule in rules if rule.value in present)  # fmt: skip
 
 
 def _key_for(header: Mapping[str, Any], keys: KeySet) -> tuple[Mapping[str, Any], jwt.PyJWK]:

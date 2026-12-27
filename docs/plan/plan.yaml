@@ -1619,9 +1619,9 @@ steps:
       - Changing an audit row breaks the chain check
     requirement_ids: [SE-02]
     depends_on: [P2.23]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-27
+    pr: 84
 
   - id: P2.72
     phase: 2

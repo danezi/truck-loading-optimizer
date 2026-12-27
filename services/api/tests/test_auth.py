@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from tlo_api.auth.admin import create_tenant, main
 from tlo_api.auth.deps import PUBLIC_ROUTES, Requires
 from tlo_api.auth.passwords import hash_password, verify_password
-from tlo_api.auth.principal import Principal, PrincipalKind, Role
+from tlo_api.auth.principal import Grant, Principal, PrincipalKind, Role
 from tlo_api.main import create_app
 from tlo_api.settings import Environment, Settings
 
@@ -106,7 +106,7 @@ def test_passwords_are_hashed_with_scrypt_and_a_random_salt() -> None:
 def test_roles_count_per_site_or_for_every_site() -> None:
     site, other = uuid.uuid4(), uuid.uuid4()
     principal = Principal(uuid.uuid4(), uuid.uuid4(),
-                          frozenset({(Role.PLANNER, site), (Role.QHSE, None)}),
+                          frozenset({Grant(Role.PLANNER, site), Grant(Role.QHSE)}),
                           PrincipalKind.USER)  # fmt: skip
     assert principal.has(frozenset({Role.PLANNER}))
     assert principal.has(frozenset({Role.PLANNER}), site)
@@ -177,7 +177,10 @@ def test_an_account_signs_in_sees_its_roles_and_signs_out(
     token = response.json()["token"]
     assert token.startswith(f"{tenant}.")
     me = client.get("/v1/auth/me", headers=bearer(token)).json()
-    assert (me["tenant_id"], me["roles"]) == (str(tenant), [{"role": "admin", "site_id": None}])
+    assert (me["tenant_id"], me["roles"]) == (
+        str(tenant),
+        [{"role": "admin", "site_id": None, "customer_id": None}],
+    )
     assert client.post("/v1/auth/logout", headers=bearer(token)).status_code == 204
     gone = client.get("/v1/auth/me", headers=bearer(token))
     assert (gone.status_code, gone.json()["error"]["code"]) == (401, "unauthorized")

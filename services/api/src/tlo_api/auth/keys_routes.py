@@ -41,7 +41,7 @@ class NewKeyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: KeyName
-    scopes: Annotated[list[Scope], Field(min_length=1, max_length=8)]
+    scopes: Annotated[list[Scope], Field(min_length=1, max_length=10)]
     expires_in_days: Annotated[int, Field(ge=1, le=MAX_DAYS)] = DEFAULT_DAYS
 
 

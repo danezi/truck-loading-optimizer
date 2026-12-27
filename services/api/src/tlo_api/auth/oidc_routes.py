@@ -108,13 +108,18 @@ class CallbackRequest(BaseModel):
 
 
 class RoleRuleBody(BaseModel):
-    """A claim value that grants a role, on one site or (``site_id`` null) on every site."""
+    """A claim value that grants a role, with a site and a customer (ADR-0056).
+
+    ``site_id`` null means every site, ``customer_id`` null every customer and the records
+    without one.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     value: Annotated[str, Field(min_length=1, max_length=200)]
     role: Role
     site_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
 
 
 class ProviderBody(BaseModel):
@@ -153,7 +158,8 @@ class ProviderView(BaseModel):
 
 
 def _view(config: ProviderConfig, redirect_uri: str | None) -> ProviderView:
-    rules = [RoleRuleBody(value=r.value, role=r.role, site_id=r.site_id) for r in config.rules]
+    rules = [RoleRuleBody(value=r.value, role=r.role, site_id=r.site_id,
+                          customer_id=r.customer_id) for r in config.rules]  # fmt: skip
     return ProviderView(issuer=config.issuer, client_id=config.client_id,
                         has_client_secret=config.has_client_secret, scopes=list(config.scopes),
                         role_claim=config.role_claim, rules=rules, enabled=config.enabled,
@@ -248,7 +254,8 @@ def put_config(body: ProviderBody, principal: Admin, service: Service) -> Provid
     config = ProviderConfig(
         issuer=body.issuer, client_id=body.client_id, scopes=tuple(body.scopes),
         role_claim=body.role_claim, enabled=body.enabled,
-        rules=tuple(RoleRule(r.value, r.role, r.site_id) for r in body.rules))  # fmt: skip
+        rules=tuple(RoleRule(r.value, r.role, r.site_id, r.customer_id)
+                    for r in body.rules))  # fmt: skip
     try:
         saved = service.put_config(principal, config, client_secret=secret, keep_secret=keep)
     except ConfigError as error:

@@ -221,7 +221,7 @@ def test_records_round_trip_as_domain_models(owner: Engine, api: Engine) -> None
         list_id = repo.add_load_list(LIST)
         article_id = repo.add_article(LIST.lines[0].article)
         plan_id = repo.add_plan(plan(), load_list_id=list_id)
-        assert repo.load_list(list_id) == LIST
+        assert repo.load_list_record(list_id).load_list == LIST
         assert repo.article(article_id) == LIST.lines[0].article
         stored, status = repo.plan(plan_id)
         assert (stored.to_json(), status) == (plan().to_json(), "draft")

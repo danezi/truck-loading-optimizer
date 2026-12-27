@@ -48,8 +48,8 @@ from tlo_domain.plan import ExcludedLine
 from tlo_domain.rules import RuleSet
 
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role, Scope
-from tlo_api.db.repository import NotFoundError, Repository
+from tlo_api.auth.principal import Principal, Role, Scope, visibility
+from tlo_api.db.repository import LoadListRecord, NotFoundError, Repository
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, ErrorResponse, FieldError
 from tlo_api.imports import COLUMNS, MAX_ROWS, ImportResult, parse_csv, parse_xlsx
@@ -110,11 +110,12 @@ class Item(CommonItem):
 
 
 class StoredList(BaseModel):
-    """A stored load list and its data-quality findings."""
+    """A stored load list, its customer (``null``: none) and its data-quality findings."""
 
     id: uuid.UUID
     load_list: LoadList
     findings: list[Finding]
+    customer_id: uuid.UUID | None = None
 
 
 class ListSummary(BaseModel):
@@ -124,6 +125,15 @@ class ListSummary(BaseModel):
     name: str
     lines: int
     units: int
+    customer_id: uuid.UUID | None = None
+
+
+class ListCustomer(BaseModel):
+    """The customer a load list is for; ``null`` for none (ADR-0056)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    customer_id: uuid.UUID | None
 
 
 class Saved(BaseModel):
@@ -151,6 +161,56 @@ def _repository(request: Request, principal: Principal) -> Iterator[Repository]:
 
 def _not_found() -> ApiError:
     return ApiError(404, "not_found", "no such load list")
+
+
+def _forbidden() -> ApiError:
+    return ApiError(403, "forbidden", "your role does not cover this customer")
+
+
+def _readable(repo: Repository, principal: Principal, list_id: uuid.UUID) -> LoadListRecord:
+    """A load list of a customer one of the principal's grants covers (404 otherwise).
+
+    A grant for one customer never covers a list without a customer (SE-02, ADR-0056).
+    """
+    try:
+        record = repo.load_list_record(list_id)
+    except NotFoundError:
+        raise _not_found() from None
+    if not principal.has(frozenset(READ_ROLES), None, record.customer_id):
+        raise _not_found()
+    return record
+
+
+def _writable(repo: Repository, principal: Principal, list_id: uuid.UUID) -> uuid.UUID | None:
+    """The customer of a load list the principal may change (404 if unreadable, 403)."""
+    try:
+        customer_id = repo.load_list_customer(list_id)
+    except NotFoundError:
+        raise _not_found() from None
+    if not principal.has(frozenset(READ_ROLES), None, customer_id):
+        raise _not_found()
+    if not principal.has(frozenset(WRITE_ROLES), None, customer_id):
+        raise _forbidden()
+    return customer_id
+
+
+def _may_give(repo: Repository, principal: Principal, customer_id: uuid.UUID | None) -> None:
+    """Refuse a customer the principal may not write for (403), unknown (422) or archived (409).
+
+    Checked before storing, so nobody stores a list they could not change afterwards.
+    """
+    if not principal.has(frozenset(WRITE_ROLES), None, customer_id):
+        raise _forbidden()
+    if customer_id is None:
+        return
+    try:
+        customer = repo.customer(customer_id)
+    except NotFoundError:
+        detail = FieldError(path="customer_id", message="unknown customer",
+                            type="unknown_customer")  # fmt: skip
+        raise ApiError(422, "validation_error", "the request is invalid", [detail]) from None
+    if customer.archived:
+        raise ApiError(409, "conflict", "the customer is archived")
 
 
 def _assumed_stops(lines: tuple[LoadLine, ...], findings: list[Finding]) -> list[Stop]:
@@ -254,34 +314,43 @@ async def import_file(request: Request, _: Writer, name: ListName = "Imported li
 
 
 @router.post("/load-lists", tags=["load lists"], summary="Save a load list", status_code=201)
-def create_list(load_list: LoadList, request: Request, principal: Creator) -> Saved:
-    """Store a load list validated by the domain model, with its findings (LI-01, audited)."""
+def create_list(load_list: LoadList, request: Request, principal: Creator,
+                customer_id: uuid.UUID | None = None) -> Saved:  # fmt: skip
+    """Store a load list validated by the domain model, with its findings (LI-01, audited).
+
+    ``customer_id`` names the customer the list is for (ADR-0056). A person whose roles are
+    limited to some customers must name one of them.
+    """
     with _repository(request, principal) as repo:
-        list_id = repo.add_load_list(load_list)
+        _may_give(repo, principal, customer_id)
+        list_id = repo.add_load_list(load_list, customer_id=customer_id)
     return Saved(id=list_id, findings=list(check_load_list(load_list)))
 
 
 @router.get("/load-lists", tags=["load lists"], summary="List the load lists")
 def lists(request: Request, response: Response, principal: Reader, limit: Limit = 100,
           cursor: Cursor = None, offset: Offset = None) -> list[ListSummary]:  # fmt: skip
-    """The tenant's load lists, paged by name with a cursor (``Link: rel="next"``, ADR-0052)."""
+    """The load lists of the caller's customers, paged by name with a cursor (ADR-0052).
+
+    A person whose roles cover every customer sees every list of the tenant (ADR-0056).
+    """
     after, skip = start(cursor, offset)
+    visible = visibility(principal, frozenset(READ_ROLES))
     with _repository(request, principal) as repo:
-        records = repo.load_list_summaries(limit=limit + 1, offset=skip, after=after)
-    shown = page(request, response, records, limit, lambda r: (r[1], r[0]), offset=offset)
-    return [ListSummary(id=i, name=name, lines=lines, units=units)
-            for i, name, lines, units in shown]  # fmt: skip
+        records = repo.load_list_summaries(visible=visible, limit=limit + 1, offset=skip,
+                                           after=after)  # fmt: skip
+    shown = page(request, response, records, limit, lambda r: (r.name, r.id), offset=offset)
+    return [ListSummary(id=r.id, name=r.name, lines=r.lines, units=r.units,
+                        customer_id=r.customer_id) for r in shown]  # fmt: skip
 
 
 @router.get("/load-lists/{list_id}", tags=["load lists"], summary="Read a load list")
 def read_list(list_id: uuid.UUID, request: Request, principal: Reader) -> StoredList:
     """A stored load list with its current data-quality findings."""
     with _repository(request, principal) as repo:
-        try:
-            load_list = repo.load_list(list_id)
-        except NotFoundError:
-            raise _not_found() from None
-    return StoredList(id=list_id, load_list=load_list, findings=list(check_load_list(load_list)))
+        record = _readable(repo, principal, list_id)
+    return StoredList(id=list_id, load_list=record.load_list, customer_id=record.customer_id,
+                      findings=list(check_load_list(record.load_list)))  # fmt: skip
 
 
 @router.put("/load-lists/{list_id}", tags=["load lists"], summary="Replace a load list")
@@ -289,11 +358,25 @@ def replace_list(list_id: uuid.UUID, load_list: LoadList, request: Request,
                  principal: Writer) -> Saved:  # fmt: skip
     """Replace a load list (LI-06: it stays editable at any time; audited)."""
     with _repository(request, principal) as repo:
-        try:
-            repo.update_load_list(list_id, load_list)
-        except NotFoundError:
-            raise _not_found() from None
+        _writable(repo, principal, list_id)
+        repo.update_load_list(list_id, load_list)
     return Saved(id=list_id, findings=list(check_load_list(load_list)))
+
+
+@router.put("/load-lists/{list_id}/customer", tags=["load lists"],
+            summary="Give a load list another customer", status_code=204)  # fmt: skip
+def set_customer(list_id: uuid.UUID, body: ListCustomer, request: Request,
+                 principal: Writer) -> Response:  # fmt: skip
+    """Change the customer of a load list, or remove it (audited; ADR-0056).
+
+    The caller must be able to change lists of both the old and the new customer. Plans
+    computed before keep the customer they were computed for.
+    """
+    with _repository(request, principal) as repo:
+        _writable(repo, principal, list_id)
+        _may_give(repo, principal, body.customer_id)
+        repo.set_load_list_customer(list_id, body.customer_id)
+    return Response(status_code=204)
 
 
 def _cell(value: object) -> str:
@@ -362,10 +445,7 @@ def export_list(list_id: uuid.UUID, request: Request, principal: Reader) -> Resp
             dropped silently.
     """
     with _repository(request, principal) as repo:
-        try:
-            load_list = repo.load_list(list_id)
-        except NotFoundError:
-            raise _not_found() from None
+        load_list = _readable(repo, principal, list_id).load_list
     problems = _not_exportable(load_list)
     if problems:
         raise ApiError(409, "not_exportable",

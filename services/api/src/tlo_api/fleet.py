@@ -44,7 +44,7 @@ from tlo_domain.catalog import (
 from tlo_domain.vehicle import Support, Vehicle
 
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role, Scope
+from tlo_api.auth.principal import ANY_CUSTOMER, Principal, Role, Scope
 from tlo_api.db.repository import NotFoundError, Repository, VehicleRecord
 from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, FieldError
@@ -151,17 +151,26 @@ def _repository(request: Request, principal: Principal) -> Iterator[Repository]:
 
 
 def _may(principal: Principal, roles: frozenset[Role], site_id: uuid.UUID | None) -> bool:
-    """A role on the site, or on every site when the record is for every site."""
+    """A change: a role on the site, or on every site when the record is for every site.
+
+    Vehicles and articles are the tenant's own resources, not a customer's: only a grant on
+    every customer changes them (ADR-0056).
+    """
     if site_id is None:
         return principal.has(roles, tenant_wide=True)
     return principal.has(roles, site_id)
 
 
 def _sites(principal: Principal, roles: frozenset[Role]) -> frozenset[uuid.UUID] | None:
-    """The sites the principal reaches with ``roles``; ``None`` for every site."""
-    if principal.has(roles, tenant_wide=True):
+    """The sites whose vehicles the principal reads with ``roles``; ``None`` for every site.
+
+    Any grant counts, whatever its customer: a person working for one customer plans with the
+    vehicles of their sites (ADR-0056).
+    """
+    held = [grant for grant in principal.grants if grant.role in roles]
+    if any(grant.site_id is None for grant in held):
         return None
-    return frozenset(site for role, site in principal.roles if role in roles and site is not None)
+    return frozenset(grant.site_id for grant in held if grant.site_id is not None)
 
 
 def _invalid(path: str, message: str, kind: str) -> ApiError:
@@ -303,7 +312,7 @@ def _readable_vehicle(repo: Repository, principal: Principal,
         record = repo.vehicle_record(vehicle_id)
     except NotFoundError:
         raise _not_found("vehicle") from None
-    if not principal.has(READ_ROLES, record.site_id):
+    if not principal.has(READ_ROLES, record.site_id, ANY_CUSTOMER):
         raise _not_found("vehicle")
     return record
 

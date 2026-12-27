@@ -49,6 +49,7 @@ from tlo_api.auth.saml_service import SamlService
 from tlo_api.auth.service import AuthService
 from tlo_api.auth.sso_routes import router as sso_router
 from tlo_api.contract import annotate
+from tlo_api.customers import router as customers_router
 from tlo_api.db.session import make_engine
 from tlo_api.errors import ErrorResponse, install_error_handlers
 from tlo_api.fleet import router as fleet_router
@@ -311,6 +312,7 @@ def create_app(
     app.include_router(saml_router)
     app.include_router(keys_router)
     app.include_router(fleet_router)
+    app.include_router(customers_router)
     app.include_router(lists_router)
     app.include_router(plans_router)
     app.include_router(ai_router)

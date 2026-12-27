@@ -952,7 +952,8 @@
         "line_id": "bicycle",
         "message": "Bicycle: dimensions are estimated"
       }
-    ]
+    ],
+    "customer_id": null
   },
   "rental": {
     "recommended": {

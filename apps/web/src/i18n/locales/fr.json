@@ -1304,7 +1304,9 @@
       "fleet_read": "Lire les véhicules",
       "fleet_write": "Créer et modifier les véhicules",
       "articles_read": "Lire les articles",
-      "articles_write": "Créer et modifier les articles"
+      "articles_write": "Créer et modifier les articles",
+      "customers_read": "Lire les clients",
+      "customers_write": "Créer et modifier les clients"
     },
     "overlap": {
       "h0": "Pas du tout : elle s’arrête maintenant",
