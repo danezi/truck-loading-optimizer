@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import shutil
 import sys
@@ -115,3 +116,86 @@ def test_the_golden_scenarios_carry_no_time_budget() -> None:
     # A clock would make a replay depend on the machine (OP-05).
     for path in golden.scenario_paths():
         assert golden.load_scenario(path).parameters.time_budget_s is None
+
+
+# -- fleet mode (plan step P2.26; CA-03, ADR-0057) ---------------------------------------------
+
+FLEET_ACCEPTED: dict[str, Any] = {
+    "vehicles": 2, "vehicle_ids": ["a#1", "b#1"], "total_cost": 300.0, "placed": 40,
+    "unassigned": 1, "mandatory_unassigned": 0, "splits": 0, "error_codes": [],
+    "violation_codes": ["void"],
+}  # fmt: skip
+
+
+@pytest.mark.req("CA-03", "QL-01")
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"vehicles": 3}, "vehicles: 2 -> 3"),
+        ({"total_cost": 310.0}, "total_cost: 300.0 -> 310.0"),
+        ({"total_cost": None}, "total_cost: 300.0 -> None"),
+        ({"placed": 39}, "placed: 40 -> 39"),
+        ({"mandatory_unassigned": 1}, "mandatory_unassigned: 0 -> 1"),
+        ({"splits": 1}, "splits: 0 -> 1"),
+        ({"error_codes": ["unit_partition"]}, "errors: unit_partition"),
+        ({"violation_codes": ["void", "payload"]}, "new violations: payload"),
+    ],
+)
+def test_a_fleet_regression_is_reported(change: dict[str, Any], expected: str) -> None:
+    regressions, _ = golden.compare_fleet(FLEET_ACCEPTED, {**FLEET_ACCEPTED, **change})
+    assert regressions == [expected]
+
+
+def test_a_fleet_improvement_is_reported_but_not_a_regression() -> None:
+    better = {**FLEET_ACCEPTED, "vehicles": 1, "total_cost": 150.0, "violation_codes": []}
+    regressions, improvements = golden.compare_fleet(FLEET_ACCEPTED, better)
+    assert regressions == []
+    assert improvements == ["violations gone: void", "vehicles: 2 -> 1",
+                            "total_cost: 300.0 -> 150.0"]  # fmt: skip
+
+
+@pytest.mark.req("CA-03")
+def test_the_partition_check_finds_a_lost_doubled_or_mixed_up_unit() -> None:
+    scenario = golden.load_fleet_scenario(golden.FLEET_DIR / "fleet-distribution.json")
+    split = golden.run_fleet(scenario)
+    assert golden.partition_errors(scenario.load_list, split) == []
+    first = split.loads[0]
+    doubled = dataclasses.replace(split, loads=(first, first))
+    found = golden.partition_errors(scenario.load_list, doubled)
+    assert found == ["unit_partition", "vehicle_used_twice"]
+    shifted = dataclasses.replace(first, source_unit_ids=first.source_unit_ids[1:])
+    lost = dataclasses.replace(split, loads=(shifted, *split.loads[1:]))
+    found = golden.partition_errors(scenario.load_list, lost)
+    assert found == ["unit_identity", "unit_partition", "vehicle_plan_incomplete"]
+    swapped = dataclasses.replace(first, source_unit_ids=tuple(reversed(first.source_unit_ids)))
+    mixed = dataclasses.replace(split, loads=(swapped, *split.loads[1:]))
+    assert golden.partition_errors(scenario.load_list, mixed) == ["unit_identity"]
+    stopped = dataclasses.replace(split, budget_reached=True)
+    assert golden.partition_errors(scenario.load_list, stopped) == ["budget_reached"]
+
+
+def test_fleet_scenarios_are_replayed_from_the_fleet_folder(
+    one_scenario: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fleet = one_scenario / "fleet"
+    fleet.mkdir()
+    shutil.copy(golden.FLEET_DIR / "fleet-parcels-cost.json", fleet / "fleet-parcels-cost.json")
+    assert golden.main(["--update"], one_scenario) == 0
+    assert golden.main([], one_scenario) == 0
+    assert "fleet-parcels-cost: 1 vehicle(s)" in capsys.readouterr().out
+    path = fleet / golden.EXPECTED_FILE
+    accepted = json.loads(path.read_text(encoding="utf-8"))
+    accepted["fleet-parcels-cost"]["vehicles"] = 0
+    path.write_text(json.dumps(accepted), encoding="utf-8")
+    assert golden.main([], one_scenario) == 1
+
+
+def test_a_fleet_scenario_name_and_rule_sets_are_checked(tmp_path: Path) -> None:
+    data = json.loads((golden.FLEET_DIR / "fleet-parcels-cost.json").read_text(encoding="utf-8"))
+    (tmp_path / "other.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(golden.ScenarioError, match="name"):
+        golden.load_fleet_scenario(tmp_path / "other.json")
+    data["name"], data["rule_sets"] = "other", ["NOPE"]
+    (tmp_path / "other.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(golden.ScenarioError, match="unknown rule sets"):
+        golden.load_fleet_scenario(tmp_path / "other.json")

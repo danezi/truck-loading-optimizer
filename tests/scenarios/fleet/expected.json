@@ -1,0 +1,57 @@
+{
+  "fleet-distribution": {
+    "error_codes": [],
+    "mandatory_unassigned": 0,
+    "placed": 42,
+    "splits": 0,
+    "total_cost": null,
+    "unassigned": 0,
+    "vehicle_ids": [
+      "truck-18t#1",
+      "van#1"
+    ],
+    "vehicles": 2,
+    "violation_codes": [
+      "blocking_capacity",
+      "centre_of_gravity",
+      "void"
+    ]
+  },
+  "fleet-mixed-adr": {
+    "error_codes": [],
+    "mandatory_unassigned": 0,
+    "placed": 30,
+    "splits": 1,
+    "total_cost": null,
+    "unassigned": 0,
+    "vehicle_ids": [
+      "van#1",
+      "van#2",
+      "van#3",
+      "van#4",
+      "van#5"
+    ],
+    "vehicles": 5,
+    "violation_codes": [
+      "adr_review_required",
+      "blocking_capacity",
+      "centre_of_gravity",
+      "void"
+    ]
+  },
+  "fleet-parcels-cost": {
+    "error_codes": [],
+    "mandatory_unassigned": 0,
+    "placed": 70,
+    "splits": 0,
+    "total_cost": 250.0,
+    "unassigned": 0,
+    "vehicle_ids": [
+      "truck-7t5#1"
+    ],
+    "vehicles": 1,
+    "violation_codes": [
+      "void"
+    ]
+  }
+}

@@ -63,3 +63,4 @@ a safety rule needs a new ADR.
 | [0054](0054-openid-connect-login.md) | OpenID Connect login: code flow with PKCE through the API, roles mapped from claims, local accounts kept | accepted |
 | [0055](0055-saml-login.md) | SAML 2.0 login: the API as service provider with signxml, a one-time code for the web app, one provider kind per tenant | accepted |
 | [0056](0056-customer-scoped-roles-and-audit-check.md) | Customer-scoped roles and an audit chain check: a customer register, grants of role, site and customer, a read-only auditor role for the check command | accepted |
+| [0057](0057-multi-vehicle-split.md) | Multi-vehicle split: whole stop and group blocks assigned vehicle by vehicle with the single-vehicle engine, splitting only as a last resort | accepted |

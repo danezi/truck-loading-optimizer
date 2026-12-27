@@ -2,7 +2,9 @@
 
 Each reference case in this directory is planned again and compared with the metrics accepted
 in ``expected.json``: a validator error, a new violation, a lower fill rate or fewer loaded
-units fails the build. Accept an improvement with ``make golden``.
+units fails the build. The fleet cases of ``fleet/`` (P2.26, CA-03) are split over their fleet:
+a validator error in any vehicle plan, a lost unit, more vehicles or a higher cost fails the
+build. Accept an improvement with ``make golden``.
 """
 
 from __future__ import annotations
@@ -40,3 +42,35 @@ def test_a_golden_scenario_does_not_regress(path: Path) -> None:
     actual = golden.metrics(golden.run(scenario), scenario.rules)
     regressions, _ = golden.compare(EXPECTED[scenario.name], actual)
     assert regressions == [], f"{scenario.name}: {regressions}"
+
+
+FLEET_EXPECTED: dict[str, dict[str, Any]] = json.loads(
+    (golden.FLEET_DIR / golden.EXPECTED_FILE).read_text(encoding="utf-8")
+)
+FLEET_PATHS = golden.scenario_paths(golden.FLEET_DIR)
+
+
+def test_every_fleet_scenario_has_accepted_metrics() -> None:
+    assert len(FLEET_PATHS) >= 3
+    assert {p.stem for p in FLEET_PATHS} == set(FLEET_EXPECTED)
+
+
+@pytest.mark.req("CA-03", "CA-02", "QL-01")
+@pytest.mark.parametrize("path", FLEET_PATHS, ids=[p.stem for p in FLEET_PATHS])
+def test_a_golden_fleet_scenario_does_not_regress_and_every_plan_is_valid(path: Path) -> None:
+    scenario = golden.load_fleet_scenario(path)
+    split = golden.run_fleet(scenario)
+    actual = golden.fleet_metrics(split, scenario.load_list, scenario.rules)
+    assert actual["error_codes"] == []
+    regressions, _ = golden.compare_fleet(FLEET_EXPECTED[scenario.name], actual)
+    assert regressions == [], f"{scenario.name}: {regressions}"
+
+
+@pytest.mark.req("OP-05", "CA-03")
+def test_a_golden_fleet_split_is_byte_identical_when_run_again() -> None:
+    scenario = golden.load_fleet_scenario(golden.FLEET_DIR / "fleet-distribution.json")
+    first, second = golden.run_fleet(scenario), golden.run_fleet(scenario)
+    assert [x.plan.model_dump_json() for x in first.loads] == [
+        x.plan.model_dump_json() for x in second.loads
+    ]
+    assert first == second
