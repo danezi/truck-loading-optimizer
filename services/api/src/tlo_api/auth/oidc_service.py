@@ -58,12 +58,12 @@ from tlo_api.auth.sso_accounts import (
     StartWindow,
     rules_from_json,
     rules_to_json,
+    unknown_scope,
 )
 from tlo_api.db.models import (
     OidcLoginRow,
     OidcProviderRow,
     SamlProviderRow,
-    SiteRow,
 )
 from tlo_api.db.session import tenant_session
 
@@ -362,12 +362,9 @@ class OidcService:
                   if client_secret is not None and self.box is not None else None)  # fmt: skip
         rules = rules_to_json(config.rules)
         with tenant_session(self.engine, tenant_id, principal.actor) as session:
-            sites = {r.site_id for r in config.rules if r.site_id is not None}
-            if sites:
-                known = set(session.scalars(select(SiteRow.id).where(
-                    SiteRow.tenant_id == tenant_id, SiteRow.id.in_(sites))))  # fmt: skip
-                if sites - known:
-                    raise ConfigError("rules", "a rule names an unknown site")
+            problem = unknown_scope(session, tenant_id, config.rules)
+            if problem is not None:
+                raise ConfigError("rules", problem)
             row = session.scalars(select(OidcProviderRow).where(
                 OidcProviderRow.tenant_id == tenant_id).with_for_update()).first()  # fmt: skip
             if row is None:

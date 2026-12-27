@@ -217,7 +217,7 @@ IDEMPOTENT = frozenset({
     ("POST", "/v1/vehicles/{vehicle_id}/archive"), ("POST", "/v1/articles"),
     ("POST", "/v1/articles/{article_id}/archive"), ("POST", "/v1/load-lists"),
     ("POST", "/v1/plans"), ("POST", "/v1/plans/{plan_id}/recompute"),
-    ("POST", "/v1/plans/{plan_id}/items"),
+    ("POST", "/v1/plans/{plan_id}/items"), ("POST", "/v1/customers"),
 })  # fmt: skip
 
 
@@ -302,7 +302,14 @@ def test_the_schema_states_the_contract() -> None:
         for p, ops in schema["paths"].items()
         if any(q.get("name") == "cursor" for q in ops.get("get", {}).get("parameters", []))
     }
-    assert paged == {"/v1/sites", "/v1/vehicles", "/v1/articles", "/v1/load-lists", "/v1/plans"}
+    assert paged == {
+        "/v1/sites",
+        "/v1/vehicles",
+        "/v1/articles",
+        "/v1/load-lists",
+        "/v1/plans",
+        "/v1/customers",
+    }
     for path in paged:
         get = schema["paths"][path]["get"]
         assert set(get["responses"]["200"]["headers"]) == {"Link", "Deprecation"}

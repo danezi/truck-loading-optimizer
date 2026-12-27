@@ -264,6 +264,6 @@ class ApiKeyService:
                 or_(ApiKeyUsageRow.last_used_at.is_(None),
                     ApiKeyUsageRow.last_used_at < now - _USAGE_INTERVAL),
             ).values(last_used_at=now))  # fmt: skip
-            return Principal(subject_id=key_id, tenant_id=tenant_id, roles=KEY_ROLES,
+            return Principal(subject_id=key_id, tenant_id=tenant_id, grants=KEY_ROLES,
                              kind=PrincipalKind.KEY,
                              scopes=frozenset(Scope(s) for s in row.scopes))  # fmt: skip

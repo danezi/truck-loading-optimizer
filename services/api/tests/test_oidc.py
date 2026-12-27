@@ -41,7 +41,7 @@ from tlo_api.auth.oidc import (
     sso_key,
     verify_id_token,
 )
-from tlo_api.auth.principal import Role
+from tlo_api.auth.principal import Grant, Role
 from tlo_api.auth.secret_box import SecretBox, SecretBoxError
 from tlo_api.outbound import Answer, LookupBusyError
 from tlo_api.settings import Settings, SettingsError, load_settings
@@ -236,7 +236,7 @@ def test_claim_values_and_role_rules() -> None:
     site = uuid.uuid4()
     rules = [RoleRule("a", Role.PLANNER), RoleRule("x", Role.LOADER, site),
              RoleRule("zzz", Role.ADMIN)]  # fmt: skip
-    assert map_roles(["a", "x"], rules) == {(Role.PLANNER, None), (Role.LOADER, site)}
+    assert map_roles(["a", "x"], rules) == {Grant(Role.PLANNER), Grant(Role.LOADER, site)}
     assert map_roles(["nothing"], rules) == frozenset()
 
 

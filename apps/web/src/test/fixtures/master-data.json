@@ -786,7 +786,8 @@
           }
         ]
       },
-      "findings": []
+      "findings": [],
+      "customer_id": null
     }
   ],
   "files": {

@@ -18,12 +18,15 @@ from sqlalchemy import (
     Integer,
     Select,
     Uuid,
+    and_,
     column,
     delete,
+    false,
     func,
     literal,
     or_,
     select,
+    true,
     tuple_,
     update,
 )
@@ -34,8 +37,10 @@ from tlo_domain.load_list import LoadList
 from tlo_domain.plan import LoadPlan
 from tlo_domain.vehicle import Vehicle
 
+from tlo_api.auth.principal import Visibility
 from tlo_api.db.models import (
     ArticleRow,
+    CustomerRow,
     LoadListRow,
     PlacementRow,
     PlanRow,
@@ -55,6 +60,9 @@ def _after(name: Any, record_id: Any, after: SortKey) -> ColumnElement[bool]:
 __all__ = [
     "PLAN_STATUSES",
     "ArticleRecord",
+    "CustomerRecord",
+    "LoadListRecord",
+    "LoadListSummary",
     "NotFoundError",
     "PlanRecord",
     "PlanSummary",
@@ -66,7 +74,28 @@ __all__ = [
 #: leaving a mandatory unit out, or refused by it (ADR-0030).
 PLAN_STATUSES: Final = ("draft", "validated", "incomplete", "refused")
 
-_Row = TypeVar("_Row", VehicleRow, ArticleRow, LoadListRow, PlanRow)
+_Row = TypeVar("_Row", VehicleRow, ArticleRow, LoadListRow, PlanRow, CustomerRow)
+
+
+def _visible(visible: Visibility, customer: Any, site: Any = None) -> ColumnElement[bool]:
+    """The SQL form of :func:`tlo_api.auth.principal.visibility` (SE-02, ADR-0056).
+
+    A row is kept when one ``(site, customer)`` pair covers it, both in the same pair: a site
+    pair keeps rows of that site and rows without a site; a customer pair keeps only rows of
+    that customer, never rows without one. Without a ``site`` column (load lists, customers)
+    only the customer counts. ``None`` keeps everything; an empty set nothing.
+    """
+    if visible is None:
+        return true()
+    clauses: list[ColumnElement[bool]] = []
+    for site_id, customer_id in sorted(visible, key=str):
+        parts: list[ColumnElement[bool]] = []
+        if site is not None and site_id is not None:
+            parts.append(or_(site.is_(None), site == site_id))
+        if customer_id is not None:
+            parts.append(customer == customer_id)
+        clauses.append(and_(true(), *parts))
+    return or_(false(), *clauses)
 
 
 @dataclass(frozen=True)
@@ -91,6 +120,7 @@ class PlanRecord:
     vehicle_id: uuid.UUID | None
     site_id: uuid.UUID | None
     load_list_id: uuid.UUID | None
+    customer_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -107,6 +137,37 @@ class PlanSummary:
     load_list_id: uuid.UUID | None
     placed: int
     unplaced: int
+    customer_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class LoadListRecord:
+    """A stored load list with its customer (``None``: no customer)."""
+
+    id: uuid.UUID
+    load_list: LoadList
+    customer_id: uuid.UUID | None
+
+
+@dataclass(frozen=True)
+class LoadListSummary:
+    """A stored load list in a listing: counted in SQL, never loaded (threat T17)."""
+
+    id: uuid.UUID
+    name: str
+    lines: int
+    units: int
+    customer_id: uuid.UUID | None
+
+
+@dataclass(frozen=True)
+class CustomerRecord:
+    """A customer of the tenant (SE-02, ADR-0056): a name and an ERP reference, nothing more."""
+
+    id: uuid.UUID
+    name: str
+    reference: str | None
+    archived: bool
 
 
 @dataclass(frozen=True)
@@ -313,17 +374,20 @@ class Repository:
 
     # --- load lists (LI-01) ----------------------------------------------------------------------
 
-    def add_load_list(self, load_list: LoadList) -> uuid.UUID:
-        """Store a load list and return its identifier."""
-        return self._add(LoadListRow(name=load_list.name, data=self._json(load_list)))
+    def add_load_list(self, load_list: LoadList, *,
+                      customer_id: uuid.UUID | None = None) -> uuid.UUID:  # fmt: skip
+        """Store a load list, for a customer or none, and return its identifier."""
+        return self._add(LoadListRow(name=load_list.name, customer_id=customer_id,
+                                     data=self._json(load_list)))  # fmt: skip
 
-    def load_list_summaries(self, *, limit: int = 100, offset: int = 0,
-                            after: SortKey | None = None
-                            ) -> list[tuple[uuid.UUID, str, int, int]]:  # fmt: skip
-        """``(id, name, lines, units)`` of the tenant's load lists by name, paginated.
+    def load_list_summaries(self, *, visible: Visibility = None, limit: int = 100,
+                            offset: int = 0, after: SortKey | None = None
+                            ) -> list[LoadListSummary]:  # fmt: skip
+        """The tenant's load lists by name, then identifier, paginated.
 
         Counted in SQL: a listing never loads nor validates the lists themselves (threat T17).
-        ``after`` keeps only the lists after that ``(name, id)`` (cursor pagination).
+        ``visible`` keeps only the lists of those customers (:func:`_visible`); ``after`` keeps
+        only the lists after that ``(name, id)`` (cursor pagination).
         """
         lines = LoadListRow.data["lines"]
         element = func.jsonb_array_elements(lines).table_valued(
@@ -331,14 +395,16 @@ class Repository:
         units = (select(func.coalesce(func.sum(element.c.value["quantity"].astext.cast(Integer)),
                                       0))
                  .select_from(element).scalar_subquery())  # fmt: skip
-        query = (select(LoadListRow.id, LoadListRow.name, func.jsonb_array_length(lines), units)
-                 .where(LoadListRow.tenant_id == self.tenant_id)
+        query = (select(LoadListRow.id, LoadListRow.name, func.jsonb_array_length(lines), units,
+                        LoadListRow.customer_id)
+                 .where(LoadListRow.tenant_id == self.tenant_id,
+                        _visible(visible, LoadListRow.customer_id))
                  .order_by(LoadListRow.name, LoadListRow.id)
                  .limit(limit).offset(offset))  # fmt: skip
         if after is not None:
             query = query.where(_after(LoadListRow.name, LoadListRow.id, after))
-        return [(i, name, int(count), int(total))
-                for i, name, count, total in self.session.execute(query)]  # fmt: skip
+        return [LoadListSummary(i, name, int(count), int(total), customer)
+                for i, name, count, total, customer in self.session.execute(query)]  # fmt: skip
 
     def update_load_list(self, load_list_id: uuid.UUID, load_list: LoadList) -> None:
         """Replace a stored load list (audited; LI-06: the list stays editable).
@@ -358,17 +424,104 @@ class Repository:
         """
         return LoadList.model_validate(self._get(LoadListRow, load_list_id).data)
 
+    def load_list_record(self, load_list_id: uuid.UUID) -> LoadListRecord:
+        """A stored load list with its customer.
+
+        Raises:
+            NotFoundError: If the tenant has no such load list.
+        """
+        row = self._get(LoadListRow, load_list_id)
+        return LoadListRecord(row.id, LoadList.model_validate(row.data), row.customer_id)
+
+    def load_list_customer(self, load_list_id: uuid.UUID) -> uuid.UUID | None:
+        """The customer of a stored load list, without loading the list.
+
+        Raises:
+            NotFoundError: If the tenant has no such load list.
+        """
+        query = select(LoadListRow.id, LoadListRow.customer_id).where(
+            LoadListRow.tenant_id == self.tenant_id, LoadListRow.id == load_list_id)  # fmt: skip
+        found = self.session.execute(query).first()
+        if found is None:
+            raise NotFoundError(f"no load_lists record {load_list_id}")
+        return found[1]
+
+    def set_load_list_customer(self, load_list_id: uuid.UUID,
+                               customer_id: uuid.UUID | None) -> None:  # fmt: skip
+        """Give a stored load list another customer, or none (audited).
+
+        Plans already computed keep the customer they were stored with (ADR-0056).
+
+        Raises:
+            NotFoundError: If the tenant has no such load list.
+        """
+        row = self._get(LoadListRow, load_list_id)
+        row.customer_id = customer_id
+        self.session.flush()
+
+    # --- customers (SE-02, ADR-0056) --------------------------------------------------------------
+
+    def add_customer(self, name: str, reference: str | None) -> uuid.UUID:
+        """Store a customer and return its identifier (the reference is unique per tenant)."""
+        return self._add(CustomerRow(name=name, reference=reference))
+
+    def customers(self, *, visible: Visibility = None, limit: int = 100, offset: int = 0,
+                  after: SortKey | None = None) -> list[CustomerRecord]:  # fmt: skip
+        """The tenant's customers by name, then identifier; ``visible`` as for load lists."""
+        query = (self._scoped(CustomerRow).where(_visible(visible, CustomerRow.id))
+                 .order_by(CustomerRow.name, CustomerRow.id)
+                 .limit(limit).offset(offset))  # fmt: skip
+        if after is not None:
+            query = query.where(_after(CustomerRow.name, CustomerRow.id, after))
+        return [self._customer(row) for row in self.session.scalars(query)]
+
+    def customer(self, customer_id: uuid.UUID) -> CustomerRecord:
+        """A stored customer.
+
+        Raises:
+            NotFoundError: If the tenant has no such customer.
+        """
+        return self._customer(self._get(CustomerRow, customer_id))
+
+    def update_customer(self, customer_id: uuid.UUID, *, name: str, reference: str | None,
+                        archived: bool) -> None:  # fmt: skip
+        """Change a customer (audited).
+
+        Raises:
+            NotFoundError: If the tenant has no such customer.
+        """
+        row = self._get(CustomerRow, customer_id)
+        row.name, row.reference, row.archived = name, reference, archived
+        self.session.flush()
+
+    def known_customers(self, customer_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+        """Those of ``customer_ids`` the tenant has (archived ones included)."""
+        if not customer_ids:
+            return set()
+        query = select(CustomerRow.id).where(CustomerRow.tenant_id == self.tenant_id,
+                                             CustomerRow.id.in_(customer_ids))  # fmt: skip
+        return set(self.session.scalars(query))
+
+    @staticmethod
+    def _customer(row: CustomerRow) -> CustomerRecord:
+        return CustomerRecord(row.id, row.name, row.reference, row.archived)
+
     # --- plans (CA-06, DO-05) --------------------------------------------------------------------
 
     def add_plan(self, plan: LoadPlan, *, vehicle_id: uuid.UUID | None = None,
-                 load_list_id: uuid.UUID | None = None) -> uuid.UUID:  # fmt: skip
+                 load_list_id: uuid.UUID | None = None,
+                 customer_id: uuid.UUID | None = None) -> uuid.UUID:  # fmt: skip
         """Store a plan as a draft, with its placements; the audit trigger records the change.
+
+        ``customer_id`` is the customer of the load list (or of the plan it derives from) at
+        this moment; it is never changed afterwards (ADR-0056).
 
         A plan becomes ``validated`` or ``refused`` only through :meth:`set_plan_status`, once
         the independent validator has checked it (CLAUDE.md section 2.2, P1.30).
         """
         row = PlanRow(name=plan.name, status="draft", vehicle_id=vehicle_id,
-                      load_list_id=load_list_id, data=json.loads(plan.to_json()))  # fmt: skip
+                      load_list_id=load_list_id, customer_id=customer_id,
+                      data=json.loads(plan.to_json()))  # fmt: skip
         plan_id = self._add(row)
         for p in plan.placements:
             x, y, z = p.position.as_tuple()
@@ -401,16 +554,16 @@ class Repository:
                                                      VehicleRow.id == row.vehicle_id)  # fmt: skip
             site_id = self.session.scalar(query)
         return PlanRecord(row.id, LoadPlan.model_validate(row.data), row.status, row.vehicle_id,
-                          site_id, row.load_list_id)  # fmt: skip
+                          site_id, row.load_list_id, row.customer_id)  # fmt: skip
 
-    def plan_summaries(self, *, sites: frozenset[uuid.UUID] | None = None, limit: int = 100,
+    def plan_summaries(self, *, visible: Visibility = None, limit: int = 100,
                        offset: int = 0, after: SortKey | None = None
                        ) -> list[PlanSummary]:  # fmt: skip
         """The tenant's plans by name, then identifier, paginated.
 
         Args:
-            sites: Only plans whose vehicle belongs to these sites or to every site; ``None``
-                for all plans.
+            visible: Only the plans one ``(site, customer)`` pair covers, the site being the
+                vehicle's (:func:`_visible`); ``None`` for all plans.
             limit: Most records returned.
             offset: Records skipped first (pagination, deprecated).
             after: Only plans after this ``(name, id)`` (cursor pagination).
@@ -423,17 +576,18 @@ class Repository:
         query = (select(PlanRow.id, PlanRow.name, PlanRow.status, PlanRow.vehicle_id,
                         PlanRow.load_list_id,
                         func.jsonb_array_length(PlanRow.data["placements"]),
-                        func.jsonb_array_length(PlanRow.data["unplaced"]) + excluded)
+                        func.jsonb_array_length(PlanRow.data["unplaced"]) + excluded,
+                        PlanRow.customer_id)
                  .outerjoin(VehicleRow, (VehicleRow.id == PlanRow.vehicle_id)
                             & (VehicleRow.tenant_id == PlanRow.tenant_id))
                  .where(PlanRow.tenant_id == self.tenant_id))  # fmt: skip
-        if sites is not None:
-            query = query.where(or_(VehicleRow.site_id.is_(None), VehicleRow.site_id.in_(sites)))
+        query = query.where(_visible(visible, PlanRow.customer_id, VehicleRow.site_id))
         if after is not None:
             query = query.where(_after(PlanRow.name, PlanRow.id, after))
         query = query.order_by(PlanRow.name, PlanRow.id).limit(limit).offset(offset)
-        return [PlanSummary(i, name, status, vehicle, load_list, int(placed), int(unplaced))
-                for i, name, status, vehicle, load_list, placed, unplaced
+        return [PlanSummary(i, name, status, vehicle, load_list, int(placed), int(unplaced),
+                            customer)
+                for i, name, status, vehicle, load_list, placed, unplaced, customer
                 in self.session.execute(query)]  # fmt: skip
 
     def set_plan_status(self, plan_id: uuid.UUID, status: str) -> None:

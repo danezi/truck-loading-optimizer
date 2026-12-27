@@ -45,9 +45,15 @@ from tlo_engine.fill import Suggestion
 from tlo_engine.rental import Candidate, RentalOption
 
 from tlo_api.auth.deps import Requires
-from tlo_api.auth.principal import Principal, Role, Scope
+from tlo_api.auth.principal import ANY_CUSTOMER, Principal, Role, Scope, visibility
 from tlo_api.control import FinalIndicatorsOut, FreeSpacesOut, final_indicators, free_spaces
-from tlo_api.db.repository import NotFoundError, PlanRecord, Repository, VehicleRecord
+from tlo_api.db.repository import (
+    LoadListRecord,
+    NotFoundError,
+    PlanRecord,
+    Repository,
+    VehicleRecord,
+)
 from tlo_api.db.session import tenant_session
 from tlo_api.documents.content import NotDocumentableError, plan_document
 from tlo_api.documents.pdf import DocumentLayoutError, render_pdf
@@ -147,6 +153,8 @@ class PlanSummaryOut(BaseModel):
     load_list_id: uuid.UUID | None
     placed: int
     unplaced: int
+    #: The customer the plan was computed for (copied from its load list; ADR-0056).
+    customer_id: uuid.UUID | None = None
 
 
 class JobOut(BaseModel):
@@ -348,21 +356,35 @@ def _not_found(what: str) -> ApiError:
 
 
 def _forbidden() -> ApiError:
-    return ApiError(403, "forbidden", "your role does not cover this site")
+    return ApiError(403, "forbidden", "your role does not cover this site or customer")
 
 
 def _plan(repo: Repository, principal: Principal, plan_id: uuid.UUID, *,
           write: bool) -> PlanRecord:  # fmt: skip
-    """A plan the principal may read (404 otherwise) and, with ``write``, change (403)."""
+    """A plan the principal may read (404 otherwise) and, with ``write``, change (403).
+
+    One grant must cover both the vehicle's site and the plan's customer (SE-02, ADR-0056).
+    """
     try:
         record = repo.plan_record(plan_id)
     except NotFoundError:
         raise _not_found("plan") from None
-    if not principal.has(READ_ROLES, record.site_id):
+    if not principal.has(READ_ROLES, record.site_id, record.customer_id):
         raise _not_found("plan")
-    if write and not principal.has(WRITE_ROLES, record.site_id):
+    if write and not principal.has(WRITE_ROLES, record.site_id, record.customer_id):
         raise _forbidden()
     return record
+
+
+def _may_store(principal: Principal, site_id: uuid.UUID | None,
+               customer_id: uuid.UUID | None) -> None:  # fmt: skip
+    """Refuse (403) to store a plan the principal could not change afterwards.
+
+    Checked before the work starts and again when storing: a person restricted to a customer
+    never stores a plan of another customer or of none (ADR-0056).
+    """
+    if not principal.has(WRITE_ROLES, site_id, customer_id):
+        raise _forbidden()
 
 
 def _load_plan(engine: Engine, principal: Principal, plan_id: uuid.UUID) -> PlanRecord:
@@ -377,20 +399,27 @@ def _vehicle(repo: Repository, principal: Principal, vehicle_id: uuid.UUID) -> V
         record = repo.vehicle_record(vehicle_id)
     except NotFoundError:
         raise _not_found("vehicle") from None
-    if not principal.has(READ_ROLES | {Role.DATA_MANAGER}, record.site_id):
+    # A vehicle is the tenant's, not a customer's: any grant on its site counts here; the
+    # customer of the plan is checked with the site in one grant by _may_store.
+    if not principal.has(READ_ROLES | {Role.DATA_MANAGER}, record.site_id, ANY_CUSTOMER):
         raise _not_found("vehicle")
-    if not principal.has(WRITE_ROLES, record.site_id):
+    if not principal.has(WRITE_ROLES, record.site_id, ANY_CUSTOMER):
         raise _forbidden()
     if record.vehicle.archived:
         raise ApiError(409, "conflict", "the vehicle is archived")
     return record
 
 
-def _load_list(repo: Repository, load_list_id: uuid.UUID) -> LoadList:
+def _load_list(repo: Repository, principal: Principal, load_list_id: uuid.UUID
+               ) -> LoadListRecord:  # fmt: skip
+    """A load list the principal may read: of a customer one of its grants covers (else 404)."""
     try:
-        return repo.load_list(load_list_id)
+        record = repo.load_list_record(load_list_id)
     except NotFoundError:
         raise _not_found("load list") from None
+    if not principal.has(READ_ROLES, None, record.customer_id):
+        raise _not_found("load list")
+    return record
 
 
 def _rule_names(names: list[str]) -> tuple[str, ...]:
@@ -402,15 +431,23 @@ def _rule_names(names: list[str]) -> tuple[str, ...]:
     return tuple(sorted(set(names)))
 
 
-def _store(engine: Engine, principal: Principal, checked: Checked,
-           vehicle_id: uuid.UUID | None, load_list_id: uuid.UUID | None) -> PlanOut:  # fmt: skip
+def _store(engine: Engine, principal: Principal, checked: Checked, *,
+           vehicle: VehicleRecord | PlanRecord, load_list_id: uuid.UUID | None,
+           customer_id: uuid.UUID | None) -> PlanOut:  # fmt: skip
     """Store a validated or refused plan with its status (audited) and answer it.
+
+    ``vehicle`` is the fleet vehicle (or the plan whose vehicle is kept); ``customer_id`` the
+    customer of the load list or of the plan it derives from (ADR-0056). The principal must be
+    able to change the stored plan (403 otherwise).
 
     The ``plan.ready`` webhook event is written in the same transaction (ADR-0053): it is
     sent if and only if the plan is stored. It names the plan and its verdict, nothing more.
     """
+    _may_store(principal, vehicle.site_id, customer_id)
+    vehicle_id = vehicle.id if isinstance(vehicle, VehicleRecord) else vehicle.vehicle_id
     with _repository(engine, principal) as repo:
-        plan_id = repo.add_plan(checked.plan, vehicle_id=vehicle_id, load_list_id=load_list_id)
+        plan_id = repo.add_plan(checked.plan, vehicle_id=vehicle_id, load_list_id=load_list_id,
+                                customer_id=customer_id)  # fmt: skip
         repo.set_plan_status(plan_id, checked.status.value)
         emit(repo.session, principal.tenant_id, EventType.PLAN_READY, {
             "plan_id": str(plan_id), "status": checked.status.value,
@@ -478,12 +515,16 @@ async def compute(body: PlanRequest, request: Request, principal: Creator) -> An
     engine, planner = _engine(request), _planner(request)
     names = _rule_names(body.rule_sets)
 
-    def load() -> tuple[VehicleRecord, LoadList]:
+    def load() -> tuple[VehicleRecord, LoadListRecord]:
         with _repository(engine, principal) as repo:
-            return _vehicle(repo, principal, body.vehicle_id), _load_list(repo, body.load_list_id)
+            vehicle = _vehicle(repo, principal, body.vehicle_id)
+            stored = _load_list(repo, principal, body.load_list_id)
+        _may_store(principal, vehicle.site_id, stored.customer_id)
+        return vehicle, stored
 
     # Database reads and parsing off the event loop (a large list blocks it otherwise).
-    vehicle, load_list = await run_in_threadpool(load)
+    vehicle, stored = await run_in_threadpool(load)
+    load_list = stored.load_list
     budget: float = request.app.state.search_budget_s
     parameters = EngineParameters(
         objective=body.objective,
@@ -500,7 +541,8 @@ async def compute(body: PlanRequest, request: Request, principal: Creator) -> An
             # Like a recomputation: a refusal of the data is the caller's to fix, not a 500.
             raise _engine_refused(error) from None
         checked = check(with_rule_sets(plan, names), rules)
-        return _store(engine, principal, checked, body.vehicle_id, body.load_list_id)
+        return _store(engine, principal, checked, vehicle=vehicle, load_list_id=body.load_list_id,
+                      customer_id=stored.customer_id)  # fmt: skip
 
     return await _answer(request, principal, work, 201)
 
@@ -513,16 +555,13 @@ def plans(request: Request, response: Response, principal: Reader, limit: Limit 
     Paged by name with a cursor (``Link: rel="next"``, ADR-0052).
     """
     after, skip = start(cursor, offset)
-    sites = (
-        None
-        if principal.has(READ_ROLES, tenant_wide=True)
-        else frozenset(s for r, s in principal.roles if r in READ_ROLES and s is not None)
-    )
+    visible = visibility(principal, READ_ROLES)
     with _repository(_engine(request), principal) as repo:
-        found = repo.plan_summaries(sites=sites, limit=limit + 1, offset=skip, after=after)
+        found = repo.plan_summaries(visible=visible, limit=limit + 1, offset=skip, after=after)
     shown = page(request, response, found, limit, lambda s: (s.name, s.id), offset=offset)
     return [PlanSummaryOut(id=s.id, name=s.name, status=s.status, vehicle_id=s.vehicle_id,
-                           load_list_id=s.load_list_id, placed=s.placed, unplaced=s.unplaced)
+                           load_list_id=s.load_list_id, placed=s.placed, unplaced=s.unplaced,
+                           customer_id=s.customer_id)
             for s in shown]  # fmt: skip
 
 
@@ -639,16 +678,20 @@ async def recompute_plan(plan_id: uuid.UUID, body: Recompute, request: Request,
     """A new plan from the current load list: placements that still hold are kept (CA-07)."""
     engine, planner = _engine(request), _planner(request)
 
-    def load() -> tuple[PlanRecord, VehicleRecord, LoadList]:
+    def load() -> tuple[PlanRecord, VehicleRecord, LoadListRecord]:
         with _repository(engine, principal) as repo:
             record = _plan(repo, principal, plan_id, write=True)
             if record.load_list_id is None or record.vehicle_id is None:
                 raise ApiError(409, "conflict", "the plan has no stored load list or vehicle "
                                "to follow")  # fmt: skip
-            return (record, _vehicle(repo, principal, record.vehicle_id),
-                    _load_list(repo, record.load_list_id))  # fmt: skip
+            current = _vehicle(repo, principal, record.vehicle_id)
+            stored = _load_list(repo, principal, record.load_list_id)
+        # The new plan holds the list as it is now: it is for the list's current customer.
+        _may_store(principal, current.site_id, stored.customer_id)
+        return record, current, stored
 
-    record, current, load_list = await run_in_threadpool(load)
+    record, current, stored = await run_in_threadpool(load)
+    load_list = stored.load_list
     names = rules_of(record.plan)
     # The fleet record may have been corrected since (tare, axle limits): the plan is checked
     # against the current data, never the copy in the old plan (no silent stale data, RG-03).
@@ -670,7 +713,8 @@ async def recompute_plan(plan_id: uuid.UUID, body: Recompute, request: Request,
         except ValueError as error:
             raise _engine_refused(error) from None
         checked = check(with_rule_sets(plan, names), rules)
-        return _store(engine, principal, checked, record.vehicle_id, record.load_list_id)
+        return _store(engine, principal, checked, vehicle=current, load_list_id=record.load_list_id,
+                      customer_id=stored.customer_id)  # fmt: skip
 
     return await _answer(request, principal, work, 201)
 
@@ -769,7 +813,8 @@ async def add(plan_id: uuid.UUID, body: AddRequest, request: Request, principal:
         if not _holds(record.plan, plan, found[body.rank - 1]):
             raise ApiError(409, "conflict", "the place is no longer free: find places again")
         checked = check(with_rule_sets(plan, names), rules)
-        return _store(engine, principal, checked, record.vehicle_id, None)
+        return _store(engine, principal, checked, vehicle=record, load_list_id=None,
+                      customer_id=record.customer_id)  # fmt: skip
 
     return await _answer(request, principal, work, 201)
 
@@ -822,7 +867,10 @@ async def changes(plan_id: uuid.UUID, body: ChangesRequest, request: Request,
         with _repository(engine, principal) as repo:
             record = _plan(repo, principal, plan_id, write=True)
             ids = dict.fromkeys(body.vehicle_ids)
-            return record, [_vehicle(repo, principal, v) for v in ids]
+            vehicles = [_vehicle(repo, principal, v) for v in ids]
+        for vehicle in vehicles:  # a proposal in this vehicle is stored for the plan's customer
+            _may_store(principal, vehicle.site_id, record.customer_id)
+        return record, vehicles
 
     record, vehicles = await run_in_threadpool(load)
     names, item = rules_of(record.plan), body.item.item()
@@ -841,12 +889,15 @@ async def changes(plan_id: uuid.UUID, body: ChangesRequest, request: Request,
             checked = check(with_rule_sets(proposal.plan, names), rules)
             # A larger vehicle is identified by its data, never by its name (two fleet
             # vehicles may share one); a plan in a vehicle that was not offered is refused.
-            vehicle_id = (record.vehicle_id if proposal.vehicle is None else next(
-                (v.id for v in vehicles if v.vehicle == proposal.plan.vehicle), None))  # fmt: skip
-            if checked.status is PlanStatus.REFUSED or vehicle_id is None:
+            target: VehicleRecord | PlanRecord | None = record
+            if proposal.vehicle is not None:
+                target = next((v for v in vehicles if v.vehicle == proposal.plan.vehicle), None)
+            if checked.status is PlanStatus.REFUSED or target is None:
                 refused += 1
                 continue
-            stored = _store(engine, principal, checked, vehicle_id, None)
+            vehicle_id = target.id if isinstance(target, VehicleRecord) else target.vehicle_id
+            stored = _store(engine, principal, checked, vehicle=target, load_list_id=None,
+                            customer_id=record.customer_id)  # fmt: skip
             out.append(
                 ProposalOut(
                     kind=proposal.kind.value,
@@ -929,7 +980,7 @@ async def rental(body: RentalRequest, request: Request, principal: Writer) -> An
     def load() -> tuple[list[VehicleRecord], LoadList]:
         with _repository(engine, principal) as repo:
             return ([_vehicle(repo, principal, v) for v in dict.fromkeys(body.vehicle_ids)],
-                    _load_list(repo, body.load_list_id))  # fmt: skip
+                    _load_list(repo, principal, body.load_list_id).load_list)  # fmt: skip
 
     records, load_list = await run_in_threadpool(load)
     candidates = [Candidate(id=str(r.id), vehicle=r.vehicle) for r in records]

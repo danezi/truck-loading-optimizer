@@ -23,12 +23,13 @@ from typing import Any, Final
 
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from tlo_api.auth.errors import AuthError
 from tlo_api.auth.oidc import RoleRule
-from tlo_api.auth.principal import Role
+from tlo_api.auth.principal import Grant, Role
 from tlo_api.auth.service import LoginResult, open_session
-from tlo_api.db.models import RoleAssignmentRow, SessionRow, SiteRow, UserRow
+from tlo_api.db.models import CustomerRow, RoleAssignmentRow, SessionRow, SiteRow, UserRow
 from tlo_api.db.session import tenant_session
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "grants_to_json",
     "rules_from_json",
     "rules_to_json",
+    "unknown_scope",
 ]
 
 _LOG: Final = logging.getLogger("tlo_api.auth")
@@ -49,7 +51,7 @@ _LOG: Final = logging.getLogger("tlo_api.auth")
 ACTOR: Final = "auth:sso"
 
 #: Roles with their site (``None``: every site).
-type Grants = frozenset[tuple[Role, uuid.UUID | None]]
+type Grants = frozenset[Grant]
 
 #: Tenants whose recent starts are kept before quiet ones are forgotten.
 _MAX_WINDOWS: Final = 10_000
@@ -89,7 +91,8 @@ def rules_from_json(raw: Iterable[dict[str, Any]]) -> tuple[RoleRule, ...]:
     """The stored rules as :class:`RoleRule` (the database holds what the routes validated)."""
     return tuple(
         RoleRule(str(r["value"]), Role(r["role"]),
-                 uuid.UUID(r["site_id"]) if r.get("site_id") else None)
+                 uuid.UUID(r["site_id"]) if r.get("site_id") else None,
+                 uuid.UUID(r["customer_id"]) if r.get("customer_id") else None)
         for r in raw
     )  # fmt: skip
 
@@ -97,19 +100,48 @@ def rules_from_json(raw: Iterable[dict[str, Any]]) -> tuple[RoleRule, ...]:
 def rules_to_json(rules: Iterable[RoleRule]) -> list[dict[str, Any]]:
     """The rules as stored (JSONB)."""
     return [{"value": r.value, "role": r.role.value,
-             "site_id": None if r.site_id is None else str(r.site_id)} for r in rules]  # fmt: skip
+             "site_id": None if r.site_id is None else str(r.site_id),
+             "customer_id": None if r.customer_id is None else str(r.customer_id)}
+            for r in rules]  # fmt: skip
+
+
+def unknown_scope(session: Session, tenant_id: uuid.UUID,
+                  rules: Iterable[RoleRule]) -> str | None:  # fmt: skip
+    """Why the rules cannot be saved (a site or customer the tenant does not have), or ``None``."""
+    rules = list(rules)
+    sites = {r.site_id for r in rules if r.site_id is not None}
+    if sites and sites - set(session.scalars(select(SiteRow.id).where(
+            SiteRow.tenant_id == tenant_id, SiteRow.id.in_(sites)))):  # fmt: skip
+        return "a rule names an unknown site"
+    customers = {r.customer_id for r in rules if r.customer_id is not None}
+    if customers and customers - set(session.scalars(select(CustomerRow.id).where(
+            CustomerRow.tenant_id == tenant_id, CustomerRow.id.in_(customers)))):  # fmt: skip
+        return "a rule names an unknown customer"
+    return None
 
 
 def grants_to_json(grants: Grants) -> list[list[str | None]]:
     """Grants as stored between a SAML answer and the callback, in a stable order."""
-    return sorted(([role.value, None if site is None else str(site)] for role, site in grants),
-                  key=lambda g: (g[0] or "", g[1] or ""))  # fmt: skip
+    return sorted(([g.role.value, _text(g.site_id), _text(g.customer_id)] for g in grants),
+                  key=lambda g: (g[0] or "", g[1] or "", g[2] or ""))  # fmt: skip
+
+
+def _text(value: uuid.UUID | None) -> str | None:
+    return None if value is None else str(value)
+
+
+def _uuid(value: str | None) -> uuid.UUID | None:
+    return None if value is None else uuid.UUID(value)
 
 
 def grants_from_json(raw: Sequence[Sequence[str | None]]) -> Grants:
-    """Stored grants back as :data:`Grants`."""
-    return frozenset((Role(str(role)), None if site is None else uuid.UUID(site))
-                     for role, site in raw)  # fmt: skip
+    """Stored grants back as :data:`Grants`.
+
+    A grant stored before ADR-0056 has no customer (``[role, site]``): every customer, as it
+    meant then.
+    """
+    return frozenset(Grant(Role(str(g[0])), _uuid(g[1]), _uuid(g[2]) if len(g) > 2 else None)
+                     for g in raw)  # fmt: skip
 
 
 class SsoAccounts:
@@ -152,11 +184,18 @@ class SsoAccounts:
             user = session.scalars(select(UserRow).where(
                 UserRow.tenant_id == tenant_id, UserRow.sso_key == key).with_for_update()
             ).first()  # fmt: skip
-            sites = {site for _, site in grants if site is not None}
-            if sites:  # a rule may name a site deleted since: that grant is dropped
+            sites = {g.site_id for g in grants if g.site_id is not None}
+            if sites:  # a rule may name a site deleted since: that grant is dropped whole
                 known = set(session.scalars(select(SiteRow.id).where(
                     SiteRow.tenant_id == tenant_id, SiteRow.id.in_(sites))))  # fmt: skip
-                grants = frozenset(g for g in grants if g[1] is None or g[1] in known)
+                grants = frozenset(g for g in grants if g.site_id is None or g.site_id in known)
+            customers = {g.customer_id for g in grants if g.customer_id is not None}
+            if customers:  # never widened to every customer: an unknown one drops the grant
+                known = set(session.scalars(select(CustomerRow.id).where(
+                    CustomerRow.tenant_id == tenant_id,
+                    CustomerRow.id.in_(customers))))  # fmt: skip
+                grants = frozenset(g for g in grants
+                                   if g.customer_id is None or g.customer_id in known)  # fmt: skip
             if user is None and not grants:
                 _LOG.info("sso refused", extra={"reason": "no_role"})
                 return None
@@ -171,13 +210,14 @@ class SsoAccounts:
                 RoleAssignmentRow.tenant_id == tenant_id,
                 RoleAssignmentRow.user_id == user.id)).all()  # fmt: skip
             for row in current:  # the directory decides: roles no rule grants now are removed
-                if (Role(row.role), row.site_id) not in grants:
+                if Grant(Role(row.role), row.site_id, row.customer_id) not in grants:
                     session.delete(row)
-            held = {(Role(row.role), row.site_id) for row in current}
-            for role, site in sorted(grants - held, key=lambda g: (g[0].value, str(g[1]))):
+            held = {Grant(Role(row.role), row.site_id, row.customer_id) for row in current}
+            for g in sorted(grants - held, key=lambda g: (g.role.value, str(g.site_id),
+                                                          str(g.customer_id))):  # fmt: skip
                 session.add(RoleAssignmentRow(
-                    id=uuid.uuid4(), tenant_id=tenant_id, user_id=user.id, role=role.value,
-                    site_id=site))  # fmt: skip
+                    id=uuid.uuid4(), tenant_id=tenant_id, user_id=user.id, role=g.role.value,
+                    site_id=g.site_id, customer_id=g.customer_id))  # fmt: skip
             if not grants:
                 session.execute(delete(SessionRow).where(
                     SessionRow.tenant_id == tenant_id, SessionRow.user_id == user.id))  # fmt: skip
