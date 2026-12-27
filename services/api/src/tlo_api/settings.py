@@ -29,6 +29,11 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_WEBHOOK_SIGNING_KEY`` | none | Key the webhook secrets derive from (a secret, >= 32 chars) |
 | ``TLO_WEBHOOK_TIMEOUT_S`` | ``10`` | Longest wait for a webhook receiver (s), 1 to 30 |
 | ``TLO_WEBHOOK_ALLOW_HTTP`` | ``false`` | Allow ``http://`` targets (never in production) |
+| ``TLO_OIDC_REDIRECT_URI`` | none | The web app's ``/auth/callback`` address: turns SSO on |
+| ``TLO_OIDC_SECRET_KEY`` | none | Key that encrypts stored client secrets (a secret, >= 32 chars) |
+| ``TLO_OIDC_TIMEOUT_S`` | ``5`` | Wait per provider request (s), 1 to 30; see oidc_timeout |
+| ``TLO_OIDC_ALLOW_HTTP`` | ``false`` | Allow ``http://`` providers (never in production) |
+| ``TLO_OIDC_ALLOW_PRIVATE`` | ``false`` | Allow providers on private addresses (self-hosted) |
 """
 
 from __future__ import annotations
@@ -42,6 +47,8 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, m
 __all__ = ["Environment", "LogLevel", "Settings", "SettingsError", "load_settings"]
 
 _PREFIX: Final = "TLO_"
+#: An http(s) address in printable ASCII without spaces.
+_URL: Final = r"^https?://[\x21-\x7e]+$"
 
 
 class SettingsError(ValueError):
@@ -92,6 +99,11 @@ class Settings(BaseModel):
     webhook_signing_key: SecretStr | None = None
     webhook_timeout_s: Annotated[float, Field(ge=1, le=30)] = 10.0
     webhook_allow_http: bool = False
+    oidc_redirect_uri: Annotated[str, Field(max_length=2048, pattern=_URL)] | None = None
+    oidc_secret_key: SecretStr | None = None
+    oidc_timeout_s: Annotated[float, Field(ge=1, le=30)] | None = None
+    oidc_allow_http: bool = False
+    oidc_allow_private: bool = False
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:
@@ -104,7 +116,35 @@ class Settings(BaseModel):
             raise ValueError("webhook_signing_key must have at least 32 characters")
         if self.webhook_allow_http and self.env is Environment.PRODUCTION:
             raise ValueError("webhook_allow_http is for development only")
+        return self._oidc_checks()
+
+    def _oidc_checks(self) -> Settings:
+        oidc_key = self.oidc_secret_key
+        if oidc_key is not None and len(oidc_key.get_secret_value()) < 32:
+            raise ValueError("oidc_secret_key must have at least 32 characters")
+        if self.oidc_allow_http and self.env is Environment.PRODUCTION:
+            raise ValueError("oidc_allow_http is for development only")
+        redirect = self.oidc_redirect_uri
+        if redirect is not None:
+            if "#" in redirect:
+                raise ValueError("oidc_redirect_uri must not contain a fragment")
+            if redirect.startswith("http://") and not self.oidc_allow_http:
+                raise ValueError("oidc_redirect_uri must start with https://")
+        # A callback makes up to three provider requests (token, keys, keys again).
+        if self.oidc_timeout_s is not None and 3 * self.oidc_timeout_s >= self.request_timeout_s:
+            raise ValueError("three times oidc_timeout_s must stay below request_timeout_s")
         return self
+
+    @property
+    def oidc_timeout(self) -> float:
+        """How long one identity provider request may take (s).
+
+        ``oidc_timeout_s`` when set; else 5 s, or a quarter of a shorter request timeout, so
+        that a callback's three requests end before the request times out.
+        """
+        if self.oidc_timeout_s is not None:
+            return self.oidc_timeout_s
+        return min(5.0, self.request_timeout_s / 4)
 
     @property
     def ai_timeout(self) -> float:

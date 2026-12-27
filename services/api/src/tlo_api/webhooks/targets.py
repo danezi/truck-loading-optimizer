@@ -117,8 +117,11 @@ def literal_address(host: str) -> str | None:
         return None
 
 
-def parse_target(url: str, *, allow_http: bool = False) -> Target:
-    """Check a webhook URL as it is saved.
+def parse_target(url: str, *, allow_http: bool = False, allow_private: bool = False) -> Target:
+    """Check a webhook URL as it is saved (also used for identity provider addresses).
+
+    ``allow_private`` (the operator's ``TLO_OIDC_ALLOW_PRIVATE`` for a self-hosted identity
+    provider, never a tenant's choice) accepts local names and private addresses.
 
     Raises:
         TargetError: With the reason, for any address a webhook must not use.
@@ -148,12 +151,12 @@ def parse_target(url: str, *, allow_http: bool = False) -> Target:
     if len(host) > 253 or any(len(label) > 63 for label in host.split(".")):
         raise TargetError("the host name is too long")
     lowered = host.lower()
-    if lowered == "localhost" or lowered.endswith(_LOCAL_NAMES):
+    if not allow_private and (lowered == "localhost" or lowered.endswith(_LOCAL_NAMES)):
         raise TargetError("the address must be reachable on the internet")
     literal = literal_address(host)
-    if literal is not None and not is_public(literal):
+    if literal is not None and not allow_private and not is_public(literal):
         raise TargetError("the address must be reachable on the internet")
-    if literal is None and "." not in lowered:
+    if literal is None and "." not in lowered and not allow_private:
         raise TargetError("the address must name a full domain (e.g. hooks.example.com)")
     if port is not None and not (port == 443 or port >= 1024
                                  or (port == 80 and parts.scheme == "http")):  # fmt: skip
@@ -189,11 +192,13 @@ def system_resolver(host: str, port: int) -> list[str]:
     return list(dict.fromkeys(str(info[4][0]) for info in infos))
 
 
-def pinned_address(target: Target, resolver: Resolver = system_resolver) -> str:
+def pinned_address(target: Target, resolver: Resolver = system_resolver, *,
+                   allow_private: bool = False) -> str:  # fmt: skip
     """Resolve the target once and return the address to connect to.
 
-    Every address of the name must be public: a name that mixes public and private
-    addresses is refused (it could be used to reach the internal network). The first IPv4
+    Every address of the name must be public (unless ``allow_private``): a name that mixes
+    public and private addresses is refused (it could be used to reach the internal network).
+    The first IPv4
     address is preferred (hosts often lack IPv6 egress), else the first address.
 
     Raises:
@@ -203,6 +208,6 @@ def pinned_address(target: Target, resolver: Resolver = system_resolver) -> str:
     addresses = list(resolver(target.host, target.port))
     if not addresses:
         raise TargetError("the name does not resolve")
-    if not all(is_public(a) for a in addresses):
+    if not allow_private and not all(is_public(a) for a in addresses):
         raise AddressRefusedError("the address is not public")
     return next((a for a in addresses if ":" not in a), addresses[0])

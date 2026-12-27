@@ -28,8 +28,11 @@ from tlo_api.idempotency import CLAIM, PENDING, IdempotencyStore, Pending
 __all__ = ["ALL_ROLES", "PUBLIC_ROUTES", "Requires", "auth_service", "bearer_token",
            "current_principal", "route_guard"]  # fmt: skip
 
-#: Routes reachable without an account: the health check and the login itself.
-PUBLIC_ROUTES: Final = frozenset({("GET", "/health"), ("POST", "/v1/auth/login")})
+#: Routes reachable without an account: the health check and the logins themselves (local,
+#: and the two steps of single sign-on, ADR-0054).
+PUBLIC_ROUTES: Final = frozenset({("GET", "/health"), ("POST", "/v1/auth/login"),
+                                  ("POST", "/v1/auth/oidc/start"),
+                                  ("POST", "/v1/auth/oidc/callback")})  # fmt: skip
 
 #: Every role: for routes any signed-in account may use (its own profile, logout).
 ALL_ROLES: Final = frozenset(Role)

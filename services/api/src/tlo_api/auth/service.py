@@ -45,7 +45,7 @@ from tlo_api.db.models import LoginAttemptRow, RoleAssignmentRow, SessionRow, Si
 from tlo_api.db.session import tenant_session
 
 __all__ = ["AuthError", "AuthService", "LoginBusyError", "LoginResult", "LoginTakenError",
-           "TooManyAttemptsError", "UnknownSiteError", "create_user"]  # fmt: skip
+           "TooManyAttemptsError", "UnknownSiteError", "create_user", "open_session"]  # fmt: skip
 
 _LOG: Final = logging.getLogger("tlo_api.auth")
 
@@ -78,6 +78,32 @@ class LoginResult:
 def _digest(secret: str) -> str:
     """The stored form of a token: its SHA-256 in hex."""
     return hashlib.sha256(secret.encode("utf-8")).hexdigest()
+
+
+def open_session(session: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, ttl_s: int,
+                 now: datetime) -> LoginResult:  # fmt: skip
+    """Open a bearer session for an account and purge its expired ones (PD-03).
+
+    Used by the local login and by single sign-on (ADR-0054): both end in the same session.
+
+    Args:
+        session: A session of ``tenant_id``.
+        tenant_id: The tenant of the account.
+        user_id: The account.
+        ttl_s: Lifetime of the session (s).
+        now: The current time (UTC).
+
+    Returns:
+        The token (shown once), its expiry and the account.
+    """
+    session.execute(delete(SessionRow).where(
+        SessionRow.tenant_id == tenant_id, SessionRow.user_id == user_id,
+        SessionRow.expires_at <= now))  # fmt: skip
+    token = f"{tenant_id}.{secrets.token_urlsafe(32)}"
+    expires = now + timedelta(seconds=ttl_s)
+    session.add(SessionRow(id=uuid.uuid4(), tenant_id=tenant_id, user_id=user_id,
+                           token_hash=_digest(token), expires_at=expires))  # fmt: skip
+    return LoginResult(token, expires, user_id)
 
 
 def create_user(session: Session, tenant_id: uuid.UUID, login: str, password: str,
@@ -175,9 +201,11 @@ class AuthService:
         with tenant_session(self.engine, tenant_id, "auth:login") as session:
             query = select(UserRow).where(UserRow.tenant_id == tenant_id, UserRow.login == login)
             user = session.scalars(query).first()
-            if user is None:
+            if user is None or user.password_hash is None:
+                # Unknown, or a single sign-on account (no password): the same refusal and
+                # the same cost as a wrong password; nothing is counted.
                 verify_password(password, self._dummy_hash)
-                return None, None
+                return None, None if user is None else user.id
             attempts = session.scalars(
                 select(LoginAttemptRow)
                 .where(LoginAttemptRow.tenant_id == tenant_id, LoginAttemptRow.user_id == user.id)
@@ -188,14 +216,7 @@ class AuthService:
             valid = verify_password(password, user.password_hash)
             if valid and user.active and not locked:
                 attempts.failed_logins = 0
-                session.execute(delete(SessionRow).where(
-                    SessionRow.tenant_id == tenant_id, SessionRow.user_id == user.id,
-                    SessionRow.expires_at <= now))  # fmt: skip
-                token = f"{tenant_id}.{secrets.token_urlsafe(32)}"
-                expires = now + timedelta(seconds=self.ttl_s)
-                session.add(SessionRow(id=uuid.uuid4(), tenant_id=tenant_id, user_id=user.id,
-                                       token_hash=_digest(token), expires_at=expires))  # fmt: skip
-                return LoginResult(token, expires, user.id), user.id
+                return open_session(session, tenant_id, user.id, self.ttl_s, now), user.id
             if not valid and user.active and not locked:
                 attempts.failed_logins += 1
                 if attempts.failed_logins >= self.max_failures:

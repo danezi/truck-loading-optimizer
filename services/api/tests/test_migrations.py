@@ -44,8 +44,9 @@ def test_migrations_upgrade_and_downgrade_cleanly() -> None:
     # audit, audit immutable, touch, API key guard, idempotency purge, due and purged webhooks,
     # webhook guard
     assert functions == 8
-    # 17 tenant-scoped tables, 2 on tenants, idempotency purge, webhook owner read and purge
-    assert policies == 22
+    # 19 tenant-scoped tables (OIDC providers and login requests since 0007), 2 on tenants,
+    # idempotency purge, webhook owner read and purge
+    assert policies == 24
     downgrade(URL)
     upgrade(URL)
 
