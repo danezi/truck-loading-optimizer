@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { within } from "storybook/test";
+import { fireEvent, within } from "storybook/test";
 
 import { createApiClient } from "../api/client";
 import { createI18n } from "../i18n";
@@ -393,8 +393,10 @@ export const SingleSignOnRefused: Story = {
 };
 export const SingleSignOnTurningOff: Story = {
   args: { path: SSO, fetch: sso({ provider: "oidc" }) },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
+  // Toggled without scrolling to it: scrolled, the sticky editor bar would cover the fields above
+  // and the contrast check would measure them against the bar.
+  play: async ({ canvas }) => {
+    await fireEvent.click(
       await canvas.findByRole("switch", { name: "Allow sign-in with this provider" }),
     );
   },
