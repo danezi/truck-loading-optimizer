@@ -28,6 +28,7 @@ from saml_support import (
     REQUEST_ID,
     SP,
     SSO_URL,
+    WEAK_RSA,
     Answer,
     deep_copy,
     ec_signer,
@@ -176,7 +177,7 @@ def test_only_the_stored_certificate_counts_not_keyinfo() -> None:
 
 @pytest.mark.req("IN-10")
 def test_weak_stored_keys_never_verify() -> None:
-    for weak in (rsa_signer(bits=1024), ec_signer("secp256k1")):
+    for weak in (WEAK_RSA, ec_signer("secp256k1")):
         with pytest.raises(MetadataError):
             _verify(Answer().xml(), idp_metadata(weak))
 
@@ -422,7 +423,7 @@ def test_metadata_that_asks_for_signed_requests_is_accepted() -> None:
         (metadata_xml(sso_url="http://idp.example.test/sso"), "sso_url"),
         (metadata_xml(sso_url="javascript:alert(1)"), "sso_url"),
         (metadata_xml(entity_id=""), "metadata"),
-        (metadata_xml((rsa_signer(bits=1024),)), "certificate"),
+        (metadata_xml((WEAK_RSA,)), "certificate"),
         (b"<EntitiesDescriptor xmlns='urn:oasis:names:tc:SAML:2.0:metadata'/>", "metadata"),
         (b"<x/>", "metadata"),
         (b"<!DOCTYPE x><x/>", "metadata"),

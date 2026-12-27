@@ -11,6 +11,7 @@ import hashlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import cache
+from typing import Final
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -62,11 +63,34 @@ def _certificate(key: PrivateKey, *, sha1: bool = False) -> x509.Certificate:
 
 
 @cache
-def rsa_signer(bits: int = 2048, seed: int = 0) -> Signer:
-    """An RSA key (``seed`` only tells apart keys of the same size) with its certificate."""
+def rsa_signer(seed: int = 0) -> Signer:
+    """An RSA key of 2048 bits (``seed`` only tells keys apart) with its certificate."""
     del seed
-    key = rsa.generate_private_key(public_exponent=65537, key_size=bits)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     return Signer(key, _certificate(key))
+
+
+@dataclass(frozen=True)
+class PublicCertificate:
+    """A certificate without its private key: enough to be stored as a provider's key."""
+
+    der: bytes
+
+
+#: A self-signed certificate of a 1024-bit RSA key, made once outside the repository: the
+#: tests need a weak key only as stored metadata, never to sign, so no weak key is generated
+#: here (and its private key was never kept).
+WEAK_RSA: Final = PublicCertificate(
+    base64.b64decode(
+        "MIIBpDCCAQ2gAwIBAgIBAjANBgkqhkiG9w0BAQsFADAYMRYwFAYDVQQDDA13ZWFrIHRlc3QgaWRwMB4XDTIwMDEw"
+        "MTAwMDAwMFoXDTIwMDEzMTAwMDAwMFowGDEWMBQGA1UEAwwNd2VhayB0ZXN0IGlkcDCBnzANBgkqhkiG9w0BAQEF"
+        "AAOBjQAwgYkCgYEAxnsMqIc+6Mj2jmsw/M3af7f93x8h+QvKQqJxhhYQF/MQbUVHXYThp1iHVHfvAjj8HEG9Nmjk"
+        "NuYZMsauuMF63X6yLOhqyJUan7PiX//toplU25eXq+Eojcuw+XyfhkY+cl40RQ5Q6NMj3zRW61apq714Xv93khCV"
+        "AaFP5bMqX+cCAwEAATANBgkqhkiG9w0BAQsFAAOBgQAfbrJehnLb9AIj01gnGzTZR6+xnyqMbCkG/hCwK8AcYr4s"
+        "X0IMgquJEYJycYFgKzJ/XXYnkmSlVyiK/Rbp1S2F376vz2AH7gUnqESeWnLKO8SHYKCIry3dJUA3dAiVh6qjphDD"
+        "EWYBQB18gPqh4kfbDpcIzSi1xpY4qWdYRvC/mw=="
+    )
+)
 
 
 @cache
@@ -80,7 +104,7 @@ def ec_signer(curve: str = "secp256r1") -> Signer:
     return Signer(key, _certificate(key))
 
 
-def idp_metadata(*signers: Signer) -> IdpMetadata:
+def idp_metadata(*signers: Signer | PublicCertificate) -> IdpMetadata:
     """The stored provider of the tests, trusting ``signers`` (default: the main RSA key)."""
     return IdpMetadata(IDP, SSO_URL, tuple(s.der for s in (signers or (rsa_signer(),))))
 
@@ -209,7 +233,7 @@ def b64(data: bytes) -> str:
 
 
 def metadata_xml(
-    signers: tuple[Signer, ...] = (),
+    signers: tuple[Signer | PublicCertificate, ...] = (),
     *,
     entity_id: str = IDP,
     sso_url: str = SSO_URL,
