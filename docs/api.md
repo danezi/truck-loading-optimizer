@@ -80,6 +80,10 @@ signed-in people only.
 | POST | `/v1/auth/sso/callback` | Finish a sign-in with the company's identity provider |  |
 | POST | `/v1/auth/sso/start` | Start a sign-in with the company's identity provider |  |
 | GET | `/v1/catalogue` | List the vehicle catalogue | `fleet:read` |
+| GET | `/v1/customers` | List the customers | `customers:read` |
+| POST | `/v1/customers` | Create a customer | `customers:write` |
+| GET | `/v1/customers/{customer_id}` | Read a customer | `customers:read` |
+| PUT | `/v1/customers/{customer_id}` | Change a customer | `customers:write` |
 | GET | `/v1/items` | List the common items | `load_lists:read` |
 | GET | `/v1/load-lists` | List the load lists | `load_lists:read` |
 | POST | `/v1/load-lists` | Save a load list | `load_lists:write` |
@@ -88,6 +92,7 @@ signed-in people only.
 | POST | `/v1/load-lists/import` | Import a CSV or Excel file | `load_lists:write` |
 | GET | `/v1/load-lists/{list_id}` | Read a load list | `load_lists:read` |
 | PUT | `/v1/load-lists/{list_id}` | Replace a load list | `load_lists:write` |
+| PUT | `/v1/load-lists/{list_id}/customer` | Give a load list another customer | `load_lists:write` |
 | GET | `/v1/load-lists/{list_id}/export.csv` | Export a load list as CSV | `load_lists:read` |
 | GET | `/v1/plan-jobs/{job_id}` | Read a background computation | `plans:read` |
 | GET | `/v1/plans` | List the plans | `plans:read` |

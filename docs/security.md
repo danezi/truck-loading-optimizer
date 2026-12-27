@@ -80,6 +80,18 @@ as valid.
   persistent NameID are checked, and each assertion ID works once. The browser gets a one-time
   code (2 minutes) bound to the PKCE challenge of the tab that started the sign-in, never the
   assertion. A company has one provider kind (a database trigger).
+- Rights per site and per customer (P2.25, [ADR-0056](adr/0056-customer-scoped-roles-and-audit-check.md)):
+  each role is granted on one site or every site, and for one customer or every customer. A
+  person limited to a customer sees and changes only that customer's load lists and plans,
+  never another customer's nor those without a customer; site and customer must be covered by
+  the same grant. Lists are filtered in SQL with the same rule, checked against it by a
+  property test. Vehicles and articles stay the company's own data: only grants on every
+  customer change them, and only tenant-wide data managers and administrators manage the
+  customer register. API keys keep access to every customer.
+- The audit trail is append-only and hash-chained per tenant (ADR-0027). `make audit-check`
+  (P2.25) recomputes every tenant's chain with the read-only role `tlo_audit_reader` and prints
+  each chain head; keeping that output outside the database and passing it back with
+  `ANCHORS=file` also reveals a chain rewritten as a whole or cut at its end.
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.

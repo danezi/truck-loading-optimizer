@@ -485,6 +485,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/customers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the customers
+     * @description The customers the caller's roles cover, by name, paged with a cursor (ADR-0052).
+     */
+    get: operations["customers_v1_customers_get"];
+    put?: never;
+    /**
+     * Create a customer
+     * @description Create a customer (audited); a reference already used in the tenant answers 409.
+     */
+    post: operations["create_customer_v1_customers_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/customers/{customer_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read a customer
+     * @description A customer the caller's roles cover (404 otherwise).
+     */
+    get: operations["read_customer_v1_customers__customer_id__get"];
+    /**
+     * Change a customer
+     * @description Rename, re-reference, archive or restore a customer (audited; never deleted).
+     */
+    put: operations["replace_customer_v1_customers__customer_id__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/items": {
     parameters: {
       query?: never;
@@ -517,13 +565,18 @@ export interface paths {
     };
     /**
      * List the load lists
-     * @description The tenant's load lists, paged by name with a cursor (``Link: rel="next"``, ADR-0052).
+     * @description The load lists of the caller's customers, paged by name with a cursor (ADR-0052).
+     *
+     *     A person whose roles cover every customer sees every list of the tenant (ADR-0056).
      */
     get: operations["lists_v1_load_lists_get"];
     put?: never;
     /**
      * Save a load list
      * @description Store a load list validated by the domain model, with its findings (LI-01, audited).
+     *
+     *     ``customer_id`` names the customer the list is for (ADR-0056). A person whose roles are
+     *     limited to some customers must name one of them.
      */
     post: operations["create_list_v1_load_lists_post"];
     delete?: never;
@@ -613,6 +666,29 @@ export interface paths {
      * @description Replace a load list (LI-06: it stays editable at any time; audited).
      */
     put: operations["replace_list_v1_load_lists__list_id__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/load-lists/{list_id}/customer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Give a load list another customer
+     * @description Change the customer of a load list, or remove it (audited; ADR-0056).
+     *
+     *     The caller must be able to change lists of both the old and the new customer. Plans
+     *     computed before keep the customer they were computed for.
+     */
+    put: operations["set_customer_v1_load_lists__list_id__customer_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1699,6 +1775,38 @@ export interface components {
       id: string;
     };
     /**
+     * CustomerIn
+     * @description A customer to create or the new values of one.
+     */
+    CustomerIn: {
+      /**
+       * Archived
+       * @default false
+       */
+      archived: boolean;
+      /** Name */
+      name: string;
+      /** Reference */
+      reference?: string | null;
+    };
+    /**
+     * CustomerOut
+     * @description A customer of the tenant.
+     */
+    CustomerOut: {
+      /** Archived */
+      archived: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Reference */
+      reference: string | null;
+    };
+    /**
      * CylinderAxis
      * @description Direction of a cylinder's axis: coil "eye to sky" is ``vertical``, "eye to side" lies.
      *
@@ -2502,10 +2610,20 @@ export interface components {
      */
     LicenceCategory: "B" | "BE" | "C1" | "C1E" | "C" | "CE";
     /**
+     * ListCustomer
+     * @description The customer a load list is for; ``null`` for none (ADR-0056).
+     */
+    ListCustomer: {
+      /** Customer Id */
+      customer_id: string | null;
+    };
+    /**
      * ListSummary
      * @description A load list in a listing.
      */
     ListSummary: {
+      /** Customer Id */
+      customer_id?: string | null;
       /**
        * Id
        * Format: uuid
@@ -3139,6 +3257,8 @@ export interface components {
      *     ``placed + unplaced`` is ``figures.units_total`` of the plan.
      */
     PlanSummaryOut: {
+      /** Customer Id */
+      customer_id?: string | null;
       /**
        * Id
        * Format: uuid
@@ -3422,18 +3542,28 @@ export interface components {
     Role: "loader" | "dock_manager" | "planner" | "qhse" | "data_manager" | "admin" | "driver";
     /**
      * RoleGrant
-     * @description A role, on one site or (``site_id`` null) on every site.
+     * @description A role with a site and a customer (ADR-0056).
+     *
+     *     ``site_id`` null means every site, ``customer_id`` null every customer and the records
+     *     without one.
      */
     RoleGrant: {
+      /** Customer Id */
+      customer_id?: string | null;
       role: components["schemas"]["Role"];
       /** Site Id */
       site_id?: string | null;
     };
     /**
      * RoleRuleBody
-     * @description A claim value that grants a role, on one site or (``site_id`` null) on every site.
+     * @description A claim value that grants a role, with a site and a customer (ADR-0056).
+     *
+     *     ``site_id`` null means every site, ``customer_id`` null every customer and the records
+     *     without one.
      */
     RoleRuleBody: {
+      /** Customer Id */
+      customer_id?: string | null;
       role: components["schemas"]["Role"];
       /** Site Id */
       site_id?: string | null;
@@ -3580,7 +3710,9 @@ export interface components {
       | "load_lists:read"
       | "load_lists:write"
       | "plans:read"
-      | "plans:write";
+      | "plans:write"
+      | "customers:read"
+      | "customers:write";
     /**
      * SecretOut
      * @description The new secret of a webhook after a rotation; the old one stops working at once.
@@ -3811,9 +3943,11 @@ export interface components {
     };
     /**
      * StoredList
-     * @description A stored load list and its data-quality findings.
+     * @description A stored load list, its customer (``null``: none) and its data-quality findings.
      */
     StoredList: {
+      /** Customer Id */
+      customer_id?: string | null;
       /** Findings */
       findings: components["schemas"]["Finding"][];
       /**
@@ -8030,6 +8164,545 @@ export interface operations {
       };
     };
   };
+  customers_v1_customers_get: {
+    parameters: {
+      query?: {
+        /** @description Most records in the page. */
+        limit?: number;
+        /** @description Where the page starts: the cursor of the `Link: rel="next"` header of the previous page. */
+        cursor?: string | null;
+        /**
+         * @deprecated
+         * @description Records skipped first. Deprecated: use `cursor`.
+         */
+        offset?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          /** @description Set when the request used the deprecated `offset` (RFC 9745). */
+          Deprecation?: string;
+          /** @description The next page, when there is one: `<url>; rel="next"` (RFC 8288). */
+          Link?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerOut"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_customer_v1_customers_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Created"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  read_customer_v1_customers__customer_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        customer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerOut"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  replace_customer_v1_customers__customer_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        customer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   items_v1_items_get: {
     parameters: {
       query?: never;
@@ -8302,7 +8975,9 @@ export interface operations {
   };
   create_list_v1_load_lists_post: {
     parameters: {
-      query?: never;
+      query?: {
+        customer_id?: string | null;
+      };
       header?: {
         /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
         "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
@@ -8982,6 +9657,138 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["Saved"];
         };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  set_customer_v1_load_lists__list_id__customer_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        list_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ListCustomer"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description An invalid header (Content-Length, Idempotency-Key) */
       400: {

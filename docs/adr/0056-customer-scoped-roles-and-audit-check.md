@@ -91,8 +91,8 @@ read-only auditor role for the check command"**.
   only archived (it is referenced by lists, plans and the audit trail); an archived customer
   takes no new load lists, and its grants and data stay visible.
 - Routes `GET /v1/customers` and `GET /v1/customers/{id}` for the load list readers (a restricted
-  person sees only their customers, others 404); `POST`, `PUT` and
-  `POST /v1/customers/{id}/archive` for `data_manager` and `admin` with a tenant-wide,
+  person sees only their customers, others 404); `POST` and `PUT`
+  (the `PUT` body carries `archived`) for `data_manager` and `admin` with a tenant-wide,
   unrestricted grant. New API key scopes `customers:read` and `customers:write` (additive), so an
   ERP can create a customer before its lists.
 

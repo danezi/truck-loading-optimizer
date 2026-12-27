@@ -14,7 +14,8 @@ every request follows, and webhooks. The reference of every operation is the
 | Task | Operations | API key scope |
 | --- | --- | --- |
 | Keep vehicles and articles in sync | `/v1/vehicles`, `/v1/articles`, `/v1/catalogue` | `fleet:read`, `fleet:write`, `articles:read`, `articles:write` |
-| Send and read load lists (orders) | `/v1/load-lists`, `/v1/load-lists/import` | `load_lists:write`, `load_lists:read` |
+| Keep customers in sync | `/v1/customers` | `customers:read`, `customers:write` |
+| Send and read load lists (orders) | `/v1/load-lists` (`?customer_id=` for a customer's orders), `/v1/load-lists/import` | `load_lists:write`, `load_lists:read` |
 | Compute and read plans | `/v1/plans` | `plans:write`, `plans:read` |
 | Learn when a plan is ready | webhooks, event `plan.ready` | (set up by an administrator) |
 

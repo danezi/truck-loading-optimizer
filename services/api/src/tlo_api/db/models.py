@@ -439,7 +439,7 @@ class ApiKeyRow(_TenantOwned, Base):
     __table_args__ = (
         *_owned("api_keys", ("rotated_from", "api_keys", False)),
         UniqueConstraint("token_hash", name="uq_api_keys_token_hash"),
-        CheckConstraint(f"cardinality(scopes) BETWEEN 1 AND 8 AND scopes <@ "
+        CheckConstraint(f"cardinality(scopes) BETWEEN 1 AND 10 AND scopes <@ "
                         f"ARRAY[{', '.join(repr(scope) for scope in SCOPES)}]::varchar[]",
                         name="ck_api_keys_scopes"),
         CheckConstraint("expires_at > created_at AND expires_at <= created_at + interval "

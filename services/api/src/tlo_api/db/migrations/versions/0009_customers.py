@@ -8,7 +8,7 @@ Revises: 0008
 - ``customer_id`` on ``load_lists`` and ``plans`` (no cascade: a customer is never deleted) and
   on ``role_assignments`` (cascade, like ``site_id``): one grant is a role, a site and a
   customer, ``null`` meaning "every".
-- The API key scopes ``customers:read`` and ``customers:write``.
+- The API key scopes ``customers:read`` and ``customers:write``; a key may hold all ten.
 - ``tlo_audit_reader``: a group role that may only read every tenant's audit entries, for the
   chain check command (``tlo_api.db.audit_check``). It is not a member of ``tlo_app`` and reads
   no business table. The downgrade keeps the role (it may still have members).
@@ -42,11 +42,12 @@ _REFERENCES = (("load_lists", False), ("plans", False), ("role_assignments", Tru
 
 
 def _scope_check(scopes: tuple[str, ...]) -> None:
+    """Allow ``scopes``, each at most once: a key may hold all of them."""
     listed = ", ".join(f"'{s}'" for s in scopes)
     op.drop_constraint("ck_api_keys_scopes", "api_keys", type_="check")
     op.create_check_constraint(
         "ck_api_keys_scopes", "api_keys",
-        f"cardinality(scopes) BETWEEN 1 AND 8 AND scopes <@ ARRAY[{listed}]::varchar[]",
+        f"cardinality(scopes) BETWEEN 1 AND {len(scopes)} AND scopes <@ ARRAY[{listed}]::varchar[]",
     )  # fmt: skip
 
 

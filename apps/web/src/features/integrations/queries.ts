@@ -32,6 +32,8 @@ export const SCOPES: readonly Scope[] = [
   "fleet:write",
   "articles:read",
   "articles:write",
+  "customers:read",
+  "customers:write",
 ];
 
 /** A scope as a translation key: `plans_read` for `plans:read` (i18next reads ":" as a namespace). */

@@ -98,6 +98,24 @@ GRANT tlo_app TO tlo_api;
 Row-level security then limits every query to the session's tenant, and the audit trail is
 written by a trigger.
 
+The audit chain check (`make audit-check`, ADR-0056) logs in with a role of its own that may
+read the audit entries of every tenant and nothing else:
+
+```sql
+CREATE ROLE tlo_auditor LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS;
+GRANT tlo_audit_reader TO tlo_auditor;
+```
+
+```sh
+export TLO_AUDIT_DATABASE_URL=postgresql+psycopg://tlo_auditor:...@localhost:5432/tlo
+make audit-check > heads-$(date +%F).jsonl            # one JSON line per tenant
+make audit-check ANCHORS=heads-2026-12-27.jsonl      # also compare with an earlier run
+```
+
+Exit code 0 means every chain is intact, 1 that an entry was changed, removed or inserted, or
+that an earlier head is missing (`status` and `first_broken_id` say where), 2 a usage error and
+3 a database error. Keep the output in write-once storage: it is the anchor of the next run.
+
 The database tests need a disposable database whose login owns it (they create their own API
 login), for example:
 
