@@ -19,8 +19,10 @@ export interface Account {
   userId: string;
   /** Number of the company (tenant). */
   company: string;
-  /** What the user signed in with; shown when the session has ended. */
+  /** What the user signed in with; shown when the session has ended (empty for `sso`). */
   login: string;
+  /** Signed in through the company's identity provider (ADR-0054), not with a password. */
+  sso?: boolean;
   /** The user's roles. */
   roles: readonly RoleGrant[];
 }

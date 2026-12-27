@@ -21,7 +21,8 @@
     "articles": "Articles",
     "signOut": "Sign out",
     "signOutOf": "Sign out {{login}}",
-    "rent": "Rent a van"
+    "rent": "Rent a van",
+    "signOutSso": "Sign out (company account)"
   },
   "plans": {
     "title": "Load plans",
@@ -370,7 +371,40 @@
     "failed": "The server could not sign you in. Try again. If it keeps happening, tell your administrator.",
     "showPassword": "Show the password",
     "discard": "Not you? Discard the entries",
-    "offlineHint": "Signing in needs the network. This page reconnects by itself."
+    "offlineHint": "Signing in needs the network. This page reconnects by itself.",
+    "or": "or",
+    "sso": "Sign in with your company account",
+    "ssoHint": "Uses your company's own sign-in, if it is set up. Needs the company number above.",
+    "ssoCompanyFirst": "Enter your company number first",
+    "ssoNotSetUp": "Your company has not set up company sign-in. Use your user name and password.",
+    "ssoUnavailable": "Company sign-in is not available right now. Try again in a moment.",
+    "ssoStorage": "This browser blocks site storage, which company sign-in needs. Allow site data for TLO, or use your user name and password.",
+    "ssoLeaving": "You will continue at <host>{{host}}</host>",
+    "ssoLeavingBody": "Your company's sign-in page opens there. Continue only if your company uses this address.",
+    "ssoContinue": "Continue",
+    "ssoCancel": "Cancel"
+  },
+  "sso": {
+    "title": "Company sign-in",
+    "finishing": "Signing you in…",
+    "again": "Back to sign-in",
+    "cancelled": "Sign-in cancelled",
+    "cancelledBody": "The company sign-in was cancelled. You can start again.",
+    "refusedByProvider": "Your company's login service refused the sign-in",
+    "refusedByProviderBody": "Try again. If it keeps happening, tell your administrator.",
+    "invalidLink": "This sign-in link cannot be used",
+    "invalidLinkBody": "It is old, was used already or was opened in another tab or browser. Start the sign-in again.",
+    "noRole": "Your account has no access to TLO yet",
+    "noRoleBody": "Your company account is valid, but it has no TLO role yet. Ask your administrator to give your group a role.",
+    "refused": "The sign-in could not be completed",
+    "refusedBody": "Start the sign-in again. If it keeps happening, tell your administrator.",
+    "busy": "The server is busy",
+    "busyBody": "Start the sign-in again in a moment.",
+    "offline": "No connection to the server",
+    "offlineBody": "Check the network, then start the sign-in again.",
+    "failed": "The server could not sign you in",
+    "failedBody": "Start the sign-in again. If it keeps happening, tell your administrator.",
+    "tryAgain": "Try again"
   },
   "form": {
     "optional": "optional",

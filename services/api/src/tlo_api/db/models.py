@@ -49,6 +49,8 @@ __all__ = [
     "IdempotencyRow",
     "LoadListRow",
     "LoginAttemptRow",
+    "OidcLoginRow",
+    "OidcProviderRow",
     "PlacementRow",
     "PlanRow",
     "RoleAssignmentRow",
@@ -202,16 +204,25 @@ ROLES: Final = ("loader", "dock_manager", "planner", "qhse", "data_manager", "ad
 
 
 class UserRow(_TenantOwned, Base):
-    """A local account: a login identifier and a password hash, nothing more (PD-01)."""
+    """An account: a login identifier and one way to sign in, nothing more (PD-01).
+
+    A local account has a password hash; a single sign-on account (P2.23, ADR-0054) has an
+    ``sso_key`` instead (SHA-256 of the provider's issuer and the person's ``sub``) and the
+    pseudonymous login ``sso.<key prefix>``. The database allows exactly one of the two.
+    """
 
     __tablename__ = "users"
     __table_args__ = (
         *_owned("users"),
         UniqueConstraint("tenant_id", "login", name="uq_users_tenant_id_login"),
-    )
+        UniqueConstraint("tenant_id", "sso_key", name="uq_users_tenant_id_sso_key"),
+        CheckConstraint("(password_hash IS NULL) <> (sso_key IS NULL)",
+                        name="ck_users_one_sign_in"),
+    )  # fmt: skip
 
     login: Mapped[str] = mapped_column(String(120))
-    password_hash: Mapped[str] = mapped_column(String(200))
+    password_hash: Mapped[str | None] = mapped_column(String(200))
+    sso_key: Mapped[str | None] = mapped_column(String(64))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
@@ -254,6 +265,49 @@ class SessionRow(_TenantOwned, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
     token_hash: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class OidcProviderRow(_TenantOwned, Base):
+    """A tenant's OpenID Connect provider and its role rules (P2.23, ADR-0054).
+
+    One per tenant. The client secret is stored only encrypted (AES-256-GCM, key from
+    ``TLO_OIDC_SECRET_KEY``, tenant bound as associated data) and is dropped from the audit
+    trail. ``role_rules`` is a list of ``{"value", "role", "site_id"}``. Audited.
+    """
+
+    __tablename__ = "oidc_providers"
+    __table_args__ = (
+        *_owned("oidc_providers"),
+        UniqueConstraint("tenant_id", name="uq_oidc_providers_one_per_tenant"),
+        CheckConstraint("cardinality(scopes) <= 10", name="ck_oidc_providers_scopes"),
+    )
+
+    issuer: Mapped[str] = mapped_column(String(2048))
+    client_id: Mapped[str] = mapped_column(String(255))
+    client_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(String(64)))
+    role_claim: Mapped[str] = mapped_column(String(200))
+    role_rules: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class OidcLoginRow(_TenantOwned, Base):
+    """A login started with the provider, used once within 10 minutes (not audited).
+
+    Only the SHA-256 of the state and of the nonce are stored, with the PKCE challenge; the
+    verifier stays in the browser until the callback (ADR-0054).
+    """
+
+    __tablename__ = "oidc_login_requests"
+    __table_args__ = (
+        *_owned("oidc_login_requests"),
+        UniqueConstraint("state_hash", name="uq_oidc_login_requests_state_hash"),
+    )
+
+    state_hash: Mapped[str] = mapped_column(String(64))
+    nonce_hash: Mapped[str] = mapped_column(String(64))
+    code_challenge: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 #: Scopes of API keys (P2.18, ADR-0051); the database checks them too.
@@ -431,11 +485,12 @@ TENANT_TABLES: Final = ("sites", "vehicles", "articles", "load_lists", "rule_set
                         "placements", "users", "role_assignments", "sessions",
                         "login_attempts", "api_keys", "api_key_usage",
                         "idempotency_records", "webhook_subscriptions",
-                        "webhook_deliveries")  # fmt: skip
+                        "webhook_deliveries", "oidc_providers",
+                        "oidc_login_requests")  # fmt: skip
 
 #: Tables whose changes are audited (sessions, login attempts and key use are not: logins and
 #: key requests are logged instead; stored idempotent answers are copies, not changes; webhook
-#: deliveries are a log of their own).
+#: deliveries are a log of their own; a started single sign-on login is no change either).
 AUDITED_TABLES: Final = tuple(
     t
     for t in TENANT_TABLES
@@ -446,5 +501,6 @@ AUDITED_TABLES: Final = tuple(
         "api_key_usage",
         "idempotency_records",
         "webhook_deliveries",
+        "oidc_login_requests",
     )
 )

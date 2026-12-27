@@ -1,13 +1,14 @@
-import { LogIn, UserX } from "lucide-react";
-import { useId, useState } from "react";
+import { Building2, LogIn, UserX } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "../lib/zod";
 
 import type { ApiClient } from "../api/client";
 import { answered, ApiProblem, problemKind } from "../api/problem";
 import { Alert } from "../components/ui/alert";
+import type { Tone } from "../components/ui/tone";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Checkbox } from "../components/ui/checkbox";
@@ -18,6 +19,8 @@ import { rememberCompany, rememberedCompany, type Account } from "../stores/sess
 import { useServices, useSession } from "./context";
 import { useOnline } from "./online";
 import { revoke } from "./revoke";
+import { ProviderCheck, type ProviderTarget } from "./ProviderCheck";
+import { providerHost, startSso, StorageBlockedError } from "./sso";
 import { usePageTitle } from "./usePageTitle";
 
 // The server's own rules; a mistyped number is better found before the server counts an attempt.
@@ -84,6 +87,10 @@ export function SignIn() {
     password: "",
   }));
   const [shown, setShown] = useState(false);
+  // Company sign-in needs the number typed above: its error shows on that field (ER-04).
+  const [companyFirst, setCompanyFirst] = useState(false);
+  const [ssoBusy, setSsoBusy] = useState(false);
+  const companyInput = useRef<HTMLInputElement>(null);
   usePageTitle(t("signIn.title"));
   const form = useForm({
     initial,
@@ -105,6 +112,9 @@ export function SignIn() {
     value: values[name],
     onChange: (event: { target: { value: string } }) => {
       set({ [name]: event.target.value });
+      if (name === "company") {
+        setCompanyFirst(false);
+      }
     },
   });
   return (
@@ -145,10 +155,16 @@ export function SignIn() {
           <Field
             label={t("signIn.company")}
             hint={t("signIn.companyHint")}
-            error={error("company")}
+            error={error("company") ?? (companyFirst ? t("signIn.ssoCompanyFirst") : undefined)}
           >
             {(control) => (
-              <Input {...control} {...field("company")} autoComplete="off" spellCheck={false} />
+              <Input
+                {...control}
+                {...field("company")}
+                ref={companyInput}
+                autoComplete="off"
+                spellCheck={false}
+              />
             )}
           </Field>
           <Field label={t("signIn.login")} error={error("login")}>
@@ -183,16 +199,170 @@ export function SignIn() {
               setShown(checked === true);
             }}
           />
-          <Button type="submit" loading={form.sending} className="w-full">
+          <Button type="submit" loading={form.sending} disabled={ssoBusy} className="w-full">
             <LogIn aria-hidden="true" />
             {t("signIn.submit")}
           </Button>
         </form>
       </Card>
+      <CompanySignIn
+        company={values.company}
+        blocked={form.sending}
+        onBusy={setSsoBusy}
+        onCompanyMissing={() => {
+          setCompanyFirst(true);
+          companyInput.current?.focus();
+          companyInput.current?.scrollIntoView({ block: "center" });
+        }}
+      />
       <p className="text-sm text-muted-foreground">{t("signIn.help")}</p>
     </section>
   );
 }
+
+/** Props of {@link CompanySignIn}. */
+export interface CompanySignInProps {
+  /** The company (tenant) number typed in the form above. */
+  company: string;
+  /** The password sign-in is running: this one waits. */
+  blocked?: boolean;
+  /** Told when this sign-in starts or stops running, so the password form waits too. */
+  onBusy?: (busy: boolean) => void;
+  /** The company number is missing or wrong: the form shows it on its field. */
+  onCompanyMissing?: () => void;
+}
+
+/**
+ * Sign in with the company's identity provider instead of a password (IN-10, ADR-0054): the
+ * browser leaves for the provider and comes back to `/auth/callback`.
+ *
+ * Before leaving it shows the provider's host and asks to continue: a company's administrator
+ * chooses that address, so the person checks it is the one their company uses (T34).
+ *
+ * @param props - See {@link CompanySignInProps}.
+ * @returns The divider and the button, the address check, or what went wrong.
+ */
+export function CompanySignIn({
+  company,
+  blocked = false,
+  onBusy,
+  onCompanyMissing,
+}: CompanySignInProps) {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const location = useLocation();
+  const [starting, setStarting] = useState(false);
+  const [target, setTarget] = useState<(ProviderTarget & { company: string }) | null>(null);
+  const [problem, setProblem] = useState<(Refusal & { company: string }) | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  const number = company.trim();
+  const running = (busy: boolean) => {
+    setStarting(busy);
+    onBusy?.(busy);
+  };
+  const begin = async () => {
+    if (!z.guid().safeParse(number).success) {
+      setProblem(null);
+      onCompanyMissing?.();
+      return;
+    }
+    setProblem(null);
+    running(true);
+    try {
+      const url = await startSso(api, number, `${location.pathname}${location.search}`);
+      setTarget({ url, host: providerHost(url), startedAt: Date.now(), company: number });
+      running(false);
+    } catch (error) {
+      running(false);
+      setProblem({ ...ssoRefusal(error), company: number });
+    }
+  };
+  // Shown only for the number it was found for: another number starts afresh.
+  const shownProblem = problem?.company === number ? problem : null;
+  const shownTarget = target?.company === number ? target : null;
+  useEffect(() => {
+    // After Cancel the check disappears: the focus goes back to the button (WCAG 2.4.3).
+    if (shownTarget === null && cancelled.current) {
+      cancelled.current = false;
+      button.current?.focus();
+    }
+  }, [shownTarget]);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+        <span className="h-px flex-1 bg-border" />
+        <span className="shrink-0">{t("signIn.or")}</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      {shownProblem !== null && <Alert tone={shownProblem.tone} title={t(shownProblem.key)} />}
+      {shownTarget === null ? (
+        <>
+          <Button
+            ref={button}
+            type="button"
+            variant="secondary"
+            loading={starting}
+            disabled={blocked}
+            className="h-auto min-h-11 w-full whitespace-normal py-2 text-center"
+            onClick={() => void begin()}
+          >
+            <Building2 aria-hidden="true" />
+            {t("signIn.sso")}
+          </Button>
+          <p className="text-sm text-muted-foreground">{t("signIn.ssoHint")}</p>
+        </>
+      ) : (
+        <ProviderCheck
+          target={shownTarget}
+          onLeave={() => {
+            rememberCompany(shownTarget.company);
+          }}
+          onCancel={() => {
+            cancelled.current = true;
+            setTarget(null);
+          }}
+          onExpired={() => {
+            setTarget(null);
+            void begin();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+type Refusal = ReturnType<typeof ssoRefusal>;
+
+// Not set up is no error (use the password); passing problems warn; the rest is an error.
+function ssoRefusal(error: unknown) {
+  const as = (key: SsoRefusalKey, tone: Tone) => ({ key, tone });
+  if (error instanceof StorageBlockedError) {
+    return as("signIn.ssoStorage", "danger");
+  }
+  if (error instanceof ApiProblem) {
+    if (error.status === 404) {
+      return as("signIn.ssoNotSetUp", "info");
+    }
+    if (error.status === 429) {
+      return as("signIn.tooMany", "warning");
+    }
+    return error.status === 503
+      ? as("signIn.ssoUnavailable", "warning")
+      : as("signIn.failed", "danger");
+  }
+  return problemKind(error) === "offline"
+    ? as("signIn.offline", "warning")
+    : as("signIn.failed", "danger");
+}
+
+type SsoRefusalKey =
+  | "signIn.ssoStorage"
+  | "signIn.ssoNotSetUp"
+  | "signIn.tooMany"
+  | "signIn.ssoUnavailable"
+  | "signIn.failed"
+  | "signIn.offline";
 
 function refusal(error: unknown) {
   if (error instanceof ApiProblem) {

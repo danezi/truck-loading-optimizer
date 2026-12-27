@@ -66,6 +66,15 @@ for webhooks (ADR-0053) `TLO_WEBHOOK_SIGNING_KEY` (a secret of at least 32 chara
 webhooks are off and their routes answer 503), `TLO_WEBHOOK_TIMEOUT_S` (default 10) and
 `TLO_WEBHOOK_ALLOW_HTTP` (default false; for a local receiver in development, refused in
 production);
+for single sign-on (ADR-0054) `TLO_OIDC_REDIRECT_URI` (the web app's `/auth/callback` address;
+unset: single sign-on is off), `TLO_OIDC_SECRET_KEY` (a secret of at least 32 characters that
+encrypts stored client secrets; unset: only public clients), `TLO_OIDC_TIMEOUT_S` (default 5, at
+most 12 or half of the request timeout: all requests of one sign-in step share that budget),
+`TLO_OIDC_PRIVATE_HOSTS` (default none; comma-separated host names of a self-hosted provider
+on the internal network, metadata addresses stay refused) and `TLO_OIDC_ALLOW_HTTP` (default false; development only,
+refused in production). The single sign-on integration test needs a Keycloak container:
+`TEST_KEYCLOAK_URL` and `TEST_KEYCLOAK_ADMIN_PASSWORD`, as CI starts it in the `python` job;
+without them it is skipped;
 for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
 `TLO_PLAN_WAIT_S` (default 10, below the web app's 15 s request timeout, or two thirds of a shorter request timeout; a set value must be
 below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S` (default 30); for AI `TLO_AI_ENABLED`

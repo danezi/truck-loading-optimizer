@@ -11,7 +11,7 @@ import { createPreferences } from "../stores/preferences";
 import { createSession, type Account } from "../stores/session";
 import { createWorkspace } from "../stores/workspace";
 import { ADMIN, DOCK, PLANNER } from "../test/account";
-import { DATA, dataServer } from "../test/data-server";
+import { DATA, dataServer, problem } from "../test/data-server";
 import { IDS, integrationsState } from "../test/integrations";
 import { integrationsServer } from "../test/integrations-server";
 import {
@@ -28,6 +28,7 @@ import {
 } from "../test/plans";
 import { AppProviders, createQueryClient } from "./AppProviders";
 import { loadedRoutes } from "./routes";
+import { PENDING_KEY } from "./sso";
 
 // Every screen loaded up front, so the story shows it at once (the app loads them on demand).
 const ROUTES = await loadedRoutes();
@@ -43,11 +44,16 @@ interface ScreenProps {
   view?: "scene" | "drawing";
   /** Who is signed in: an administrator unless said otherwise, `null` for nobody. */
   account?: Account | null;
+  /** Language of the interface: English unless the story is about another one. */
+  language?: "en" | "de" | "fr";
+  /** Width of the screen (px), for a story about a narrow phone. */
+  width?: number;
 }
 
 // The whole app at an address, with a stub server.
 function Screen(props: ScreenProps) {
   const { path, fetch, theme = "light", view = "drawing", account = ADMIN } = props;
+  const { language = "en", width } = props;
   const [app] = useState(() => {
     const workspace = createWorkspace();
     workspace.setState({ view });
@@ -71,16 +77,17 @@ function Screen(props: ScreenProps) {
           },
         }),
       },
-      i18n: createI18n("en", RESOURCES),
+      i18n: createI18n(language, RESOURCES),
       queryClient: createQueryClient(),
       router: createMemoryRouter(ROUTES, { initialEntries: [path] }),
     };
   });
-  return (
+  const screen = (
     <AppProviders services={app.services} i18n={app.i18n} queryClient={app.queryClient}>
       <RouterProvider router={app.router} />
     </AppProviders>
   );
+  return width === undefined ? screen : <div style={{ width }}>{screen}</div>;
 }
 
 /** Whole screens in every state, with a stub server. */
@@ -122,11 +129,121 @@ export const SettingsPage: Story = { args: { path: "/settings", fetch: server({}
 
 const signedOutServer = dataServer();
 export const SignIn: Story = { args: { path: "/", fetch: signedOutServer, account: null } };
+// Company sign-in (ADR-0054): the company number typed, then the button pressed.
+const COMPANY = "0b0f4a4e-6c8e-4c39-9d43-1f4b2f7c9a10";
+const company: Story["play"] = async ({ canvas, userEvent }) => {
+  await userEvent.type(await canvas.findByLabelText(/Company number|Numéro d'entreprise/), COMPANY);
+  await userEvent.click(
+    canvas.getByRole("button", { name: /company account|compte d'entreprise/ }),
+  );
+};
+const ssoServer = (answer: () => Response) => dataServer({ "POST /v1/auth/oidc/start": answer });
+export const SignInSsoLeaving: Story = {
+  args: {
+    path: "/",
+    account: null,
+    fetch: ssoServer(() =>
+      json({
+        authorization_url: "https://login.example.com/auth?client_id=tlo",
+        state: "story",
+        expires_at: "2026-12-27T10:10:00Z",
+      }),
+    ),
+  },
+  play: company,
+};
+export const SignInSsoNotSetUp: Story = {
+  args: { path: "/", account: null, fetch: ssoServer(() => problem(404)) },
+  play: company,
+};
+// A long host on the narrowest phone, in French: the address breaks, nothing overflows.
+export const SignInSsoLeavingPhone: Story = {
+  args: {
+    path: "/",
+    account: null,
+    language: "fr",
+    width: 320,
+    fetch: ssoServer(() =>
+      json({
+        authorization_url: "https://login.microsoftonline.com:8443/organizations/oauth2/authorize",
+        state: "story",
+        expires_at: "2026-12-27T10:10:00Z",
+      }),
+    ),
+  },
+  play: company,
+};
+// A browser that refuses site storage: said before leaving.
+export const SignInSsoStorage: Story = {
+  beforeEach: () => {
+    const original = Object.getOwnPropertyDescriptor(window, "sessionStorage");
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    return () => {
+      if (original) {
+        Object.defineProperty(window, "sessionStorage", original);
+      }
+    };
+  },
+  args: { path: "/", account: null, fetch: ssoServer(() => problem(500)) },
+  play: company,
+};
+// The longest labels (French) on the narrowest phone: the buttons wrap, nothing overflows.
+export const SignInFrenchPhone: Story = {
+  args: { path: "/", fetch: signedOutServer, account: null, language: "fr", width: 320 },
+};
 export const SessionEnded: Story = {
   args: {
     path: "/",
     fetch: server({ "/v1/plans": () => json({ error: { message: "sign in" } }, 401) }),
   },
+};
+
+// Coming back from the company's identity provider (ADR-0054). A story that gets as far as the
+// API finds a sign-in this tab started (each its own state: an answer is handled once).
+function pending(state: string) {
+  return () => {
+    const entry = { state, verifier: "v".repeat(43), returnTo: "/", startedAt: Date.now() };
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(entry));
+  };
+}
+export const SsoFinishing: Story = {
+  beforeEach: pending("story-finishing"),
+  args: {
+    path: "/auth/callback?code=c&state=story-finishing",
+    fetch: dataServer({ "POST /v1/auth/oidc/callback": never }),
+    account: null,
+  },
+};
+export const SsoNoRole: Story = {
+  beforeEach: pending("story-no-role"),
+  args: {
+    path: "/auth/callback?code=c&state=story-no-role",
+    fetch: dataServer({ "POST /v1/auth/oidc/callback": () => problem(403) }),
+    account: null,
+  },
+};
+export const SsoBusy: Story = {
+  beforeEach: pending("story-busy"),
+  args: {
+    path: "/auth/callback?code=c&state=story-busy",
+    fetch: dataServer({ "POST /v1/auth/oidc/callback": () => problem(503) }),
+    account: null,
+  },
+};
+export const SsoOffline: Story = {
+  beforeEach: pending("story-offline"),
+  args: { path: "/auth/callback?code=c&state=story-offline", fetch: down, account: null },
+};
+export const SsoCancelled: Story = {
+  args: { path: "/auth/callback?error=access_denied", fetch: signedOutServer, account: null },
+};
+export const SsoInvalidLink: Story = {
+  args: { path: "/auth/callback?code=c&state=stale", fetch: signedOutServer, account: null },
 };
 
 const data = dataServer();

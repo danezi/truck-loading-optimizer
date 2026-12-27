@@ -25,18 +25,13 @@ short codes (``timeout``, ``address_refused`` ...), never as exception text.
 
 from __future__ import annotations
 
-import contextlib
 import http.client
 import json
 import logging
-import socket
 import ssl
-import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeout
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Final
@@ -45,6 +40,7 @@ from sqlalchemy import Engine, func, select, text
 
 from tlo_api.db.models import WebhookDeliveryRow, WebhookSubscriptionRow
 from tlo_api.db.session import tenant_session
+from tlo_api.outbound import LookupBusyError, exchange, resolve_within
 from tlo_api.webhooks.signing import HEADER, derive_secret, signature
 from tlo_api.webhooks.targets import (
     Resolver,
@@ -83,16 +79,6 @@ ACTOR: Final = "system:webhooks"
 #: Most bytes of a receiver's answer read (then dropped).
 _MAX_ANSWER: Final = 65_536
 
-#: Threads for name lookups, which have no timeout of their own: a lookup that outlives its
-#: attempt keeps its thread until the system resolver gives up. A tenant has at most one
-#: lookup running (its slow name server cannot take the others' threads), and a full pool
-#: refuses further lookups at once (:class:`LookupBusyError`) instead of queuing them.
-_LOOKUP_THREADS: Final = 4
-_LOOKUPS: Final = ThreadPoolExecutor(max_workers=_LOOKUP_THREADS,
-                                     thread_name_prefix="tlo-webhook-dns")  # fmt: skip
-_LOOKUP_LOCK: Final = threading.Lock()
-_LOOKUPS_RUNNING: dict[str, int] = {}
-
 #: Wait before trying again a delivery whose lookup found no free thread (not an attempt).
 _BUSY_RETRY: Final = timedelta(seconds=30)
 
@@ -119,128 +105,16 @@ class Outcome:
 Transport = Callable[[Target, str, Mapping[str, str], bytes, float], int]
 
 
-class LookupBusyError(Exception):
-    """No name lookup thread is free for this tenant now: try later, not a failed attempt."""
-
-
-class _PinnedHTTPConnection(http.client.HTTPConnection):
-    """An HTTP connection to a fixed address, whatever the host name resolves to now.
-
-    ``live`` is the socket the watchdog shuts down; ``expired`` is set by the watchdog, and
-    checked once the socket exists, so a deadline that passes while connecting is not missed.
-    """
-
-    def __init__(self, target: Target, address: str, timeout: float,
-                 expired: threading.Event) -> None:  # fmt: skip
-        super().__init__(target.host, target.port, timeout=timeout)
-        self.address, self.expired = address, expired
-        self.live: socket.socket | None = None
-
-    def _open(self) -> socket.socket:
-        raw = socket.create_connection((self.address, self.port), self.timeout)
-        self.live = raw
-        if self.expired.is_set():
-            raise TimeoutError("the receiver took too long")
-        return raw
-
-    def connect(self) -> None:
-        self.sock = self._open()
-
-    def cut(self) -> None:
-        """Shut the socket down (from the watchdog): any blocked read or write returns."""
-        live = self.live
-        if live is not None:
-            # The plain socket call, also for a TLS socket: SSLSocket.shutdown would also
-            # drop its TLS state under the thread that is reading it.
-            with contextlib.suppress(OSError):  # already closed: nothing left to interrupt
-                socket.socket.shutdown(live, socket.SHUT_RDWR)
-
-
-class _PinnedHTTPSConnection(_PinnedHTTPConnection):
-    """The HTTPS variant: TLS with the host name for SNI and the certificate check."""
-
-    def connect(self) -> None:
-        context = ssl.create_default_context()
-        context.minimum_version = ssl.TLSVersion.TLSv1_2  # TLS 1.2+ everywhere (T07, SE-01)
-        # wrap_socket detaches the plain socket: the TLS socket is the one to shut down, and
-        # it must be known before the handshake, which a slow server can stretch too.
-        tls = context.wrap_socket(self._open(), server_hostname=self.host,
-                                  do_handshake_on_connect=False)  # fmt: skip
-        self.live = tls
-        if self.expired.is_set():
-            raise TimeoutError("the receiver took too long")
-        tls.do_handshake()
-        self.sock = tls
-
-
 def post_pinned(target: Target, address: str, headers: Mapping[str, str], body: bytes,
                 timeout_s: float) -> int:  # fmt: skip
     """POST ``body`` to ``target`` through ``address``; the status of the answer.
 
-    The whole request, from connecting to reading the answer, ends after ``timeout_s``
-    seconds: a watchdog then shuts the socket down and :class:`TimeoutError` is raised.
-    Redirects are not followed (``http.client`` never does) and no proxy is used. Raises
-    :class:`OSError` (network, TLS, timeout) or :class:`http.client.HTTPException` (a broken
-    answer).
+    The whole request ends after ``timeout_s`` seconds (:func:`tlo_api.outbound.exchange`):
+    redirects are not followed and no proxy is used; the answer is read up to 64 KiB and
+    dropped. Raises :class:`TimeoutError`, :class:`OSError` (network, TLS) or
+    :class:`http.client.HTTPException` (a broken answer).
     """
-    kind = _PinnedHTTPSConnection if target.scheme == "https" else _PinnedHTTPConnection
-    expired = threading.Event()
-    connection = kind(target, address, timeout_s, expired)
-
-    def stop() -> None:
-        expired.set()
-        connection.cut()
-
-    watchdog = threading.Timer(timeout_s, stop)
-    watchdog.daemon = True
-    watchdog.start()
-    try:
-        connection.request("POST", target.path, body=body, headers=dict(headers))
-        answer = connection.getresponse()
-        answer.read(_MAX_ANSWER)
-        status = answer.status
-    except (OSError, http.client.HTTPException):
-        if expired.is_set():
-            raise TimeoutError("the receiver took too long") from None
-        raise
-    finally:
-        watchdog.cancel()
-        connection.close()
-    if expired.is_set():
-        raise TimeoutError("the receiver took too long")
-    return status
-
-
-def resolve_within(resolver: Resolver, host: str, port: int, timeout_s: float,
-                   owner: str = "") -> Sequence[str]:  # fmt: skip
-    """Run ``resolver`` with a deadline on the lookup threads.
-
-    Args:
-        resolver: The resolver.
-        host: The name to resolve.
-        port: Its port.
-        timeout_s: The deadline (s).
-        owner: Who asks (the tenant): one running lookup per owner.
-
-    Raises:
-        TimeoutError: When the deadline is not met.
-        LookupBusyError: When the owner already has a lookup running, or every thread is busy.
-    """
-    with _LOOKUP_LOCK:
-        if _LOOKUPS_RUNNING.get(owner) or sum(_LOOKUPS_RUNNING.values()) >= _LOOKUP_THREADS:
-            raise LookupBusyError(owner)
-        _LOOKUPS_RUNNING[owner] = 1
-
-    def done(_: object) -> None:
-        with _LOOKUP_LOCK:
-            _LOOKUPS_RUNNING.pop(owner, None)
-
-    future = _LOOKUPS.submit(resolver, host, port)
-    future.add_done_callback(done)
-    try:
-        return future.result(timeout=timeout_s)
-    except FutureTimeout:
-        raise TimeoutError("the name lookup took too long") from None
+    return exchange(target, address, "POST", headers, body, timeout_s, _MAX_ANSWER).status
 
 
 class Deliverer:

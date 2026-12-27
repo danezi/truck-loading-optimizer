@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Final
 from urllib.parse import urlsplit
@@ -101,6 +101,27 @@ def is_public(address: str) -> bool:
     return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified)
 
 
+#: Never reachable, not even for a host the operator allowed (cloud metadata services): the
+#: link-local ranges hold the AWS, GCP and Azure ones, the rest are AWS IPv6 and Alibaba Cloud.
+_METADATA: Final = (ipaddress.ip_network("169.254.0.0/16"), ipaddress.ip_network("fe80::/10"),
+                    ipaddress.ip_network("fd00:ec2::254/128"),
+                    ipaddress.ip_network("100.100.100.200/32"))  # fmt: skip
+
+
+def never_reachable(address: str) -> bool:
+    """True for an address no outbound request may use, even to an allowed private host.
+
+    Link-local and cloud metadata addresses (also written as IPv4-mapped IPv6), the
+    unspecified address and multicast: the operator's private-host allow-list
+    (``TLO_OIDC_PRIVATE_HOSTS``) never opens them (T32).
+    """
+    ip = ipaddress.ip_address(address)
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return (ip.is_unspecified or ip.is_multicast
+            or any(ip.version == net.version and ip in net for net in _METADATA))  # fmt: skip
+
+
 def literal_address(host: str) -> str | None:
     """The IP address ``host`` spells, also in the short or numeric IPv4 forms, else None.
 
@@ -117,8 +138,13 @@ def literal_address(host: str) -> str | None:
         return None
 
 
-def parse_target(url: str, *, allow_http: bool = False) -> Target:
-    """Check a webhook URL as it is saved.
+def parse_target(url: str, *, allow_http: bool = False,
+                 private_hosts: Collection[str] = ()) -> Target:  # fmt: skip
+    """Check a webhook URL as it is saved (also used for identity provider addresses).
+
+    ``private_hosts`` (the operator's ``TLO_OIDC_PRIVATE_HOSTS`` for a self-hosted identity
+    provider, never a tenant's choice) lists lower-case host names that may be local names or
+    private addresses; metadata addresses stay refused (:func:`never_reachable`).
 
     Raises:
         TargetError: With the reason, for any address a webhook must not use.
@@ -148,12 +174,15 @@ def parse_target(url: str, *, allow_http: bool = False) -> Target:
     if len(host) > 253 or any(len(label) > 63 for label in host.split(".")):
         raise TargetError("the host name is too long")
     lowered = host.lower()
-    if lowered == "localhost" or lowered.endswith(_LOCAL_NAMES):
+    allow_private = lowered in private_hosts
+    if not allow_private and (lowered == "localhost" or lowered.endswith(_LOCAL_NAMES)):
         raise TargetError("the address must be reachable on the internet")
     literal = literal_address(host)
-    if literal is not None and not is_public(literal):
+    if literal is not None and never_reachable(literal):
         raise TargetError("the address must be reachable on the internet")
-    if literal is None and "." not in lowered:
+    if literal is not None and not allow_private and not is_public(literal):
+        raise TargetError("the address must be reachable on the internet")
+    if literal is None and "." not in lowered and not allow_private:
         raise TargetError("the address must name a full domain (e.g. hooks.example.com)")
     if port is not None and not (port == 443 or port >= 1024
                                  or (port == 80 and parts.scheme == "http")):  # fmt: skip
@@ -189,12 +218,14 @@ def system_resolver(host: str, port: int) -> list[str]:
     return list(dict.fromkeys(str(info[4][0]) for info in infos))
 
 
-def pinned_address(target: Target, resolver: Resolver = system_resolver) -> str:
+def pinned_address(target: Target, resolver: Resolver = system_resolver, *,
+                   private_hosts: Collection[str] = ()) -> str:  # fmt: skip
     """Resolve the target once and return the address to connect to.
 
-    Every address of the name must be public: a name that mixes public and private
-    addresses is refused (it could be used to reach the internal network). The first IPv4
-    address is preferred (hosts often lack IPv6 egress), else the first address.
+    Every address of the name must be public (unless the host is in ``private_hosts``; a
+    metadata address is refused even then): a name that mixes public and private addresses
+    is refused (it could be used to reach the internal network). The first IPv4 address is
+    preferred (hosts often lack IPv6 egress), else the first address.
 
     Raises:
         TargetError: When the name does not resolve.
@@ -203,6 +234,8 @@ def pinned_address(target: Target, resolver: Resolver = system_resolver) -> str:
     addresses = list(resolver(target.host, target.port))
     if not addresses:
         raise TargetError("the name does not resolve")
-    if not all(is_public(a) for a in addresses):
+    if any(never_reachable(a) for a in addresses) or (
+        target.host not in private_hosts and not all(is_public(a) for a in addresses)
+    ):
         raise AddressRefusedError("the address is not public")
     return next((a for a in addresses if ":" not in a), addresses[0])

@@ -819,16 +819,16 @@ def test_an_old_secret_or_a_disabled_webhook_cannot_come_back(
 
 @pytest.mark.req("IN-01")
 def test_a_busy_lookup_pool_costs_no_attempt(engines: tuple[Engine, Engine]) -> None:
-    from tlo_api.webhooks import delivery
+    from tlo_api import outbound
 
     hooks = Hooks(engines)
     created = hooks.subscribe()
     hooks.emit()
-    delivery._LOOKUPS_RUNNING[str(hooks.tenant.id)] = 1  # this tenant's lookup still runs
+    outbound._LOOKUPS_RUNNING[str(hooks.tenant.id)] = 1  # this tenant's lookup still runs
     try:
         assert hooks.deliverer.run_once() == 1
     finally:
-        delivery._LOOKUPS_RUNNING.pop(str(hooks.tenant.id), None)
+        outbound._LOOKUPS_RUNNING.pop(str(hooks.tenant.id), None)
     (row,) = hooks.deliveries(created["id"])
     assert (row["status"], row["attempts"], row["last_error"]) == ("pending", 0, None)
     assert not hooks.receiver.calls

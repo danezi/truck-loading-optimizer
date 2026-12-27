@@ -37,6 +37,9 @@ from tlo_api.ai.ports import AiGuard, AssistantPort, Disabled, VisionPort
 from tlo_api.ai.routes import router as ai_router
 from tlo_api.auth.deps import Requires
 from tlo_api.auth.keys_routes import router as keys_router
+from tlo_api.auth.oidc import OidcClient
+from tlo_api.auth.oidc_routes import router as oidc_router
+from tlo_api.auth.oidc_service import OidcService
 from tlo_api.auth.principal import Principal, Role, Scope
 from tlo_api.auth.rate_limit import KeyRateLimiter
 from tlo_api.auth.routes import router as auth_router
@@ -154,6 +157,7 @@ def create_app(
     planner: Planner | None = None,
     assistant: AssistantPort | None = None,
     vision: VisionPort | None = None,
+    oidc_client: OidcClient | None = None,
 ) -> FastAPI:
     """Build the FastAPI application.
 
@@ -169,6 +173,8 @@ def create_app(
         assistant: The assistant adapter; used only when ``TLO_AI_ENABLED`` is true, else
             (and when ``None``) the assistant is off and the forms are the only way (AS-06).
         vision: The photo measurement adapter, under the same rule.
+        oidc_client: The OpenID Connect client; built from the ``TLO_OIDC_*`` settings when
+            ``None`` (tests inject one that talks to a fake provider).
 
     Returns:
         The configured application.
@@ -247,6 +253,18 @@ def create_app(
             max_concurrent=settings.max_concurrent_logins,
             rate_per_min=settings.login_rate_per_min)
                       if engine is not None else None)  # fmt: skip
+    # Single sign-on (ADR-0054): on when the server knows the web app's callback address.
+    client = oidc_client or OidcClient(timeout_s=settings.oidc_timeout,
+                                       allow_http=settings.oidc_allow_http,
+                                       private_hosts=settings.oidc_hosts)  # fmt: skip
+    oidc_key = settings.oidc_secret_key
+    app.state.oidc = (OidcService(engine, client, redirect_uri=settings.oidc_redirect_uri,
+                                  secret_key=oidc_key.get_secret_value() if oidc_key else None,
+                                  ttl_s=settings.session_ttl_s,
+                                  rate_per_min=settings.login_rate_per_min,
+                                  max_concurrent=settings.max_concurrent_logins,
+                                  budget_s=settings.oidc_budget)
+                      if engine is not None else None)  # fmt: skip
 
     @app.get("/health", tags=["system"], summary="Report that the API is up")
     def health() -> Health:
@@ -274,6 +292,7 @@ def create_app(
 
     app.include_router(v1)
     app.include_router(auth_router)
+    app.include_router(oidc_router)
     app.include_router(keys_router)
     app.include_router(fleet_router)
     app.include_router(lists_router)

@@ -60,6 +60,17 @@ as valid.
   dialog's memory only (never in the query cache, the browser's storage or the service worker's
   cache) and forgotten when the dialog closes. Server refusals are shown as plain text, never as
   HTML (T29).
+- Single sign-on (P2.23, [ADR-0054](adr/0054-openid-connect-login.md)) uses the OpenID Connect
+  code flow with PKCE, with the API as the client. The browser keeps the PKCE verifier and the
+  state in its tab only; the API stores hashes of state and nonce, uses each login request once
+  within 10 minutes, and accepts an ID token only with a valid asymmetric signature (key chosen
+  by `kid`, never `none` or `HS*`), the exact issuer, its client as audience (`azp` when there
+  are several), a fresh `iat`, an unexpired `exp` and the nonce. Roles come from tenant rules at
+  every sign-in; a person without a mapped role gets no account and no session. Client secrets
+  are sealed with AES-256-GCM (key from `TLO_OIDC_SECRET_KEY`, tenant as associated data).
+  Provider requests are pinned like webhooks (public `https://` addresses unless the operator
+  allows otherwise). Only tenant-wide administrators configure the provider. Local accounts stay
+  as a break-glass path.
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.

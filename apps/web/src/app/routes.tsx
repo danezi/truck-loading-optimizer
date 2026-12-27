@@ -6,6 +6,7 @@ import { Layout } from "./Layout";
 import { ScreenLoading, ScreenProblem } from "./ScreenStatus";
 import { SessionGate, SignOut } from "./SessionGate";
 import { Shell } from "./Shell";
+import { SsoCallback } from "./SsoCallback";
 
 // The feature screens are loaded when first opened (NF-02, ADR-0047): the first screen needs none
 // of them, and on a phone their code alone blocked the page for most of a second. The service
@@ -137,6 +138,10 @@ export const ROUTES: RouteObject[] = [
                 }),
               },
               { path: "sign-out", element: <SignOut /> },
+              // Where the company's identity provider sends the person back (ADR-0054). Part of
+              // the start file, not loaded on demand: small, and as a lazy route here the dock's
+              // link to its plan stopped working offline (e2e/offline.spec.ts, NF-04).
+              { path: "auth/callback", element: <SsoCallback /> },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

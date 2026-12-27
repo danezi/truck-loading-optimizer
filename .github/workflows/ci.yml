@@ -26,7 +26,8 @@ jobs:
   python:
     name: python
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # About 10 minutes with the Keycloak test (P2.23): room for a slow runner.
+    timeout-minutes: 20
     # PostgreSQL for the database tests (P1.26): disposable, reachable from this job only.
     services:
       postgres:
@@ -46,10 +47,25 @@ jobs:
       REQUIRE_DB_TESTS: "1"
       # The TypeScript samples of the integration guide run with Node.js (P2.21).
       REQUIRE_SAMPLE_RUNTIMES: "1"
+      # Keycloak for the single sign-on integration test (P2.23, ADR-0054).
+      TEST_KEYCLOAK_URL: http://localhost:18080
+      REQUIRE_KEYCLOAK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A step, not a service container: Keycloak needs its start-dev command. Disposable,
+      # bound to the loopback address, with a random admin password made here (nothing secret
+      # in the workflow). Started first, so that it boots while the dependencies install.
+      - name: Start Keycloak
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "TEST_KEYCLOAK_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run -d --name keycloak -p 127.0.0.1:18080:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD="$password" \
+            quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007 \
+            start-dev
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.10"
@@ -60,6 +76,15 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Wait for Keycloak
+        run: |
+          for _ in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:18080/realms/master/.well-known/openid-configuration \
+              > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs keycloak
+          exit 1
       - name: Lint, contracts, types, tests with coverage gates
         run: make check-py
       # QL-01: a must-have requirement that is due (delivered by a finished step or from a finished

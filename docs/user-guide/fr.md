@@ -42,6 +42,14 @@ le numéro d'entreprise.
 
 ![La page de connexion](img/sign-in.png)
 
+Si votre entreprise a configuré la connexion d'entreprise, saisissez le **Numéro d'entreprise**
+et choisissez plutôt **Se connecter avec votre compte d'entreprise**. TLO affiche l'adresse de la
+page de connexion de votre entreprise : si c'est celle qu'elle utilise, choisissez
+**Continuer**. Vous vous connectez sur cette page, puis revenez dans TLO ; vos rôles viennent de l'annuaire de votre
+entreprise. Si TLO affiche **Votre compte n'a pas encore accès à TLO**, demandez à votre
+administration de donner un rôle à votre groupe. Les administrateurs trouvent la configuration
+dans le [guide de connexion d'entreprise](../integration/sso.md) (en anglais).
+
 ### 2. Ajouter un véhicule
 
 Passez cette étape si votre parc contient déjà le véhicule. Ouvrez **Parc** dans le menu, puis

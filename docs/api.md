@@ -67,6 +67,11 @@ signed-in people only.
 | POST | `/v1/auth/login` | Sign in with a local account |  |
 | POST | `/v1/auth/logout` | End the current session |  |
 | GET | `/v1/auth/me` | Show the signed-in account and its roles |  |
+| POST | `/v1/auth/oidc/callback` | Finish a sign-in with the company's identity provider |  |
+| GET | `/v1/auth/oidc/config` | Show the company's identity provider (administrators) |  |
+| PUT | `/v1/auth/oidc/config` | Set the company's identity provider (administrators) |  |
+| DELETE | `/v1/auth/oidc/config` | Remove the company's identity provider (administrators) |  |
+| POST | `/v1/auth/oidc/start` | Start a sign-in with the company's identity provider |  |
 | GET | `/v1/catalogue` | List the vehicle catalogue | `fleet:read` |
 | GET | `/v1/items` | List the common items | `load_lists:read` |
 | GET | `/v1/load-lists` | List the load lists | `load_lists:read` |

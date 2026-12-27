@@ -29,6 +29,11 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_WEBHOOK_SIGNING_KEY`` | none | Key the webhook secrets derive from (a secret, >= 32 chars) |
 | ``TLO_WEBHOOK_TIMEOUT_S`` | ``10`` | Longest wait for a webhook receiver (s), 1 to 30 |
 | ``TLO_WEBHOOK_ALLOW_HTTP`` | ``false`` | Allow ``http://`` targets (never in production) |
+| ``TLO_OIDC_REDIRECT_URI`` | none | The web app's ``/auth/callback`` address: turns SSO on |
+| ``TLO_OIDC_SECRET_KEY`` | none | Key that encrypts stored client secrets (a secret, >= 32 chars) |
+| ``TLO_OIDC_TIMEOUT_S`` | ``5`` | Wait per provider request (s), at most oidc_budget |
+| ``TLO_OIDC_ALLOW_HTTP`` | ``false`` | Allow ``http://`` providers (never in production) |
+| ``TLO_OIDC_PRIVATE_HOSTS`` | none | Host names (comma-separated) of self-hosted providers |
 """
 
 from __future__ import annotations
@@ -42,6 +47,10 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, m
 __all__ = ["Environment", "LogLevel", "Settings", "SettingsError", "load_settings"]
 
 _PREFIX: Final = "TLO_"
+#: An http(s) address in printable ASCII without spaces.
+_URL: Final = r"^https?://[\x21-\x7e]+$"
+#: Host names separated by commas (spaces allowed around them).
+_HOSTS: Final = r"^[A-Za-z0-9.:\[\], -]*$"
 
 
 class SettingsError(ValueError):
@@ -92,6 +101,11 @@ class Settings(BaseModel):
     webhook_signing_key: SecretStr | None = None
     webhook_timeout_s: Annotated[float, Field(ge=1, le=30)] = 10.0
     webhook_allow_http: bool = False
+    oidc_redirect_uri: Annotated[str, Field(max_length=2048, pattern=_URL)] | None = None
+    oidc_secret_key: SecretStr | None = None
+    oidc_timeout_s: Annotated[float, Field(ge=1, le=30)] | None = None
+    oidc_allow_http: bool = False
+    oidc_private_hosts: Annotated[str, Field(max_length=2048, pattern=_HOSTS)] = ""
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:
@@ -104,7 +118,53 @@ class Settings(BaseModel):
             raise ValueError("webhook_signing_key must have at least 32 characters")
         if self.webhook_allow_http and self.env is Environment.PRODUCTION:
             raise ValueError("webhook_allow_http is for development only")
+        return self._oidc_checks()
+
+    def _oidc_checks(self) -> Settings:
+        oidc_key = self.oidc_secret_key
+        if oidc_key is not None and len(oidc_key.get_secret_value()) < 32:
+            raise ValueError("oidc_secret_key must have at least 32 characters")
+        if self.oidc_allow_http and self.env is Environment.PRODUCTION:
+            raise ValueError("oidc_allow_http is for development only")
+        redirect = self.oidc_redirect_uri
+        if redirect is not None:
+            if "#" in redirect:
+                raise ValueError("oidc_redirect_uri must not contain a fragment")
+            if redirect.startswith("http://") and not self.oidc_allow_http:
+                raise ValueError("oidc_redirect_uri must start with https://")
+        if self.oidc_timeout_s is not None and self.oidc_timeout_s > self.oidc_budget:
+            raise ValueError("oidc_timeout_s must not exceed half of request_timeout_s nor 12 s")
         return self
+
+    @property
+    def oidc_budget(self) -> float:
+        """How long all provider requests of one sign-in step may take together (s).
+
+        A callback makes up to four requests (discovery, token, keys, keys again); together
+        they end within 12 s, so the web app (which waits 15 s) gets the answer, and within
+        half of a shorter request timeout.
+        """
+        return min(12.0, self.request_timeout_s / 2)
+
+    @property
+    def oidc_hosts(self) -> frozenset[str]:
+        """The hosts of ``TLO_OIDC_PRIVATE_HOSTS``, lower-case.
+
+        Only these may be local names or private addresses; metadata and link-local
+        addresses stay refused. For a self-hosted provider of a single-tenant deployment:
+        every tenant may name a listed host (T32).
+        """
+        return frozenset(h.strip().lower() for h in self.oidc_private_hosts.split(",") if h.strip())
+
+    @property
+    def oidc_timeout(self) -> float:
+        """How long one identity provider request may take (s).
+
+        ``oidc_timeout_s`` when set; else 5 s, or the whole :attr:`oidc_budget` if shorter.
+        """
+        if self.oidc_timeout_s is not None:
+            return self.oidc_timeout_s
+        return min(5.0, self.oidc_budget)
 
     @property
     def ai_timeout(self) -> float:

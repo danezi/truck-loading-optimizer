@@ -18,6 +18,8 @@ SPEC = {
     "paths": {
         "/health": {"get": {}},
         "/v1/auth/login": {"post": {}},
+        "/v1/auth/oidc/start": {"post": {}},
+        "/v1/auth/oidc/callback": {"post": {}},
         "/v1/auth/logout": {"post": {}},
         "/v1/auth/me": {"get": {}},
         "/v1/plans": {"get": {"x-tlo-api-key-scope": "plans:read"},

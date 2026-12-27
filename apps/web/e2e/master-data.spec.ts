@@ -18,7 +18,7 @@ test("[SE-02] a user signs in, works in the same session and signs out", async (
   await page.getByLabel("Company number").fill(USER.company);
   await page.getByLabel("User name").fill(USER.login);
   await page.getByLabel("Password", { exact: true }).fill("a wrong password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Company number, user name or password is wrong")).toBeVisible();
   await signIn(page);
 
