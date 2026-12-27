@@ -185,7 +185,7 @@ function putOidc(state: SsoState, text: string): Answer {
   // Fields with a default may be left out of a request.
   const body = JSON.parse(text) as Partial<Schemas["ProviderBody"]> &
     Pick<Schemas["ProviderBody"], "issuer" | "client_id" | "rules">;
-  if (body.issuer.startsWith(UNREACHABLE_ISSUER)) {
+  if (body.issuer === UNREACHABLE_ISSUER) {
     return refused(
       422,
       "validation_error",
