@@ -52,7 +52,7 @@ def realm_for(entity_id: str, acs: str) -> str:
     token = admin_token()
     admin = f"{BASE}/admin/realms"
     call("POST", admin, token, {"realm": name, "enabled": True})
-    # The set-up of docs/sso.md: assertions signed, requests not required to be signed.
+    # The set-up of docs/integration/sso.md: assertions signed, requests not required to be signed.
     call(
         "POST",
         f"{admin}/{name}/clients",

@@ -234,39 +234,70 @@ def metadata_xml(
     ).encode()
 
 
-def sha1_signed(answer: Answer, signer: Signer) -> bytes:
-    """``answer`` signed with RSA-SHA1 and a SHA-1 digest, built by hand.
+EXC_C14N = "http://www.w3.org/2001/10/xml-exc-c14n#"
+INCL_C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+DS = "http://www.w3.org/2000/09/xmldsig#"
 
-    signxml refuses to sign with SHA-1, which is why this exists: it lets the tests show that
-    such a signature, though correct, is refused.
+
+def hand_signed(
+    answer: Answer,
+    signer: Signer,
+    *,
+    sha1: bool = False,
+    uri: str | None = None,
+    transforms: tuple[str, ...] = (f"{DS}enveloped-signature", EXC_C14N),
+    method: str | None = None,
+    value: str | None = None,
+) -> bytes:
+    """``answer`` with a signature built by hand, placed in the assertion as usual.
+
+    signxml signs only what it considers sound; these variants are what an attacker or a
+    broken provider may send. The digest and the signature are correct for what is described,
+    so a refusal shows the check, not a broken signature.
+
+    Args:
+        answer: The answer to sign.
+        signer: The RSA key.
+        sha1: RSA-SHA1 and a SHA-1 digest instead of SHA-256.
+        uri: The reference: ``#<assertion ID>`` by default; ``""`` is the whole document,
+            ``#_response1`` the response.
+        transforms: The reference's transforms (exclusive or inclusive c14n of the target).
+        method: Another SignatureMethod URI (the signature value is then meaningless).
+        value: Another SignatureValue text.
     """
     assert isinstance(signer.key, rsa.RSAPrivateKey)
     root = answer.response(sign=False)
     assertion = root.find(f"{{{SAML}}}Assertion")
     assert assertion is not None
-    ds = "http://www.w3.org/2000/09/xmldsig#"
-    digest = hashlib.sha1(  # noqa: S324 - the weak hash is the point of the test
-        etree.tostring(assertion, method="c14n", exclusive=True)
-    ).digest()
+    uri = f"#{answer.assertion_id}" if uri is None else uri
+    target = assertion if uri == f"#{answer.assertion_id}" else root
+    exclusive = INCL_C14N not in transforms
+    hash_ = hashlib.sha1 if sha1 else hashlib.sha256  # sha1 only as the weak case under test
+    digest = hash_(etree.tostring(target, method="c14n", exclusive=exclusive)).digest()
+    algorithm = f"{DS}rsa-sha1" if sha1 else "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
+    digest_uri = f"{DS}sha1" if sha1 else "http://www.w3.org/2001/04/xmlenc#sha256"
+    steps = "".join(f'<ds:Transform Algorithm="{t}"/>' for t in transforms)
     signature = etree.fromstring(
         (
-            f'<ds:Signature xmlns:ds="{ds}"><ds:SignedInfo>'
-            '<ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>'
-            f'<ds:SignatureMethod Algorithm="{ds}rsa-sha1"/>'
-            f'<ds:Reference URI="#{answer.assertion_id}"><ds:Transforms>'
-            f'<ds:Transform Algorithm="{ds}enveloped-signature"/>'
-            '<ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>'
-            f'</ds:Transforms><ds:DigestMethod Algorithm="{ds}sha1"/>'
+            f'<ds:Signature xmlns:ds="{DS}"><ds:SignedInfo>'
+            f'<ds:CanonicalizationMethod Algorithm="{EXC_C14N}"/>'
+            f'<ds:SignatureMethod Algorithm="{method or algorithm}"/>'
+            f'<ds:Reference URI="{uri}"><ds:Transforms>{steps}</ds:Transforms>'
+            f'<ds:DigestMethod Algorithm="{digest_uri}"/>'
             f"<ds:DigestValue>{b64(digest)}</ds:DigestValue></ds:Reference></ds:SignedInfo>"
             "<ds:SignatureValue/></ds:Signature>"
         ).encode()
     )
     assertion.append(signature)
-    signed_info = signature[0]
-    value = signer.key.sign(
-        etree.tostring(signed_info, method="c14n", exclusive=True),
+    signed = signer.key.sign(
+        etree.tostring(signature[0], method="c14n", exclusive=True),
         padding.PKCS1v15(),
-        hashes.SHA1(),  # noqa: S303
+        hashes.SHA1() if sha1 else hashes.SHA256(),  # noqa: S303
     )
-    signature[1].text = b64(value)
+    signature[1].text = b64(signed) if value is None else value
     return etree.tostring(root)
+
+
+def sha1_signed(answer: Answer, signer: Signer) -> bytes:
+    """``answer`` signed with RSA-SHA1 and a SHA-1 digest (signxml refuses to make one)."""
+    return hand_signed(answer, signer, sha1=True)

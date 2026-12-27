@@ -22,6 +22,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import logging
 import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -67,6 +68,8 @@ _SUCCESS: Final = "urn:oasis:names:tc:SAML:2.0:status:Success"
 _POST: Final = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
 _REDIRECT: Final = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
 _PROTOCOL: Final = "urn:oasis:names:tc:SAML:2.0:protocol"
+
+_LOG: Final = logging.getLogger("tlo_api.auth")
 
 #: Clock difference tolerated between TLO and the provider.
 LEEWAY: Final = timedelta(seconds=60)
@@ -235,8 +238,8 @@ def parse_idp_metadata(data: bytes, *, allow_http: bool = False) -> IdpMetadata:
         allow_http: Accept an ``http://`` sign-in URL (development only).
 
     Raises:
-        MetadataError: For aggregates, a provider without SAML 2.0 or the redirect binding, one
-            that wants signed requests, or one without a usable signing certificate.
+        MetadataError: For aggregates, a provider without SAML 2.0 or the redirect binding, or
+            one without a usable signing certificate.
     """
     try:
         root = parse(data, MAX_METADATA)
@@ -344,6 +347,11 @@ def _signed_assertion(root: etree._Element, certificates: tuple[bytes, ...]) -> 
                 root, x509_cert=certificate, expect_config=config, id_attribute="ID"
             )
         except (InvalidSignature, InvalidInput, SignXMLException, etree.DocumentInvalid):
+            continue
+        except (ValueError, TypeError, KeyError, NotImplementedError) as error:
+            # signxml lets these through for unknown algorithm URIs, a bad SignatureValue or an
+            # unknown curve: a refusal like any other, never a 500 (T35).
+            _LOG.info("signature unreadable", extra={"error_type": type(error).__name__})
             continue
         if isinstance(result, list):  # pragma: no cover - expect_references=1 returns one
             raise SamlError("references")

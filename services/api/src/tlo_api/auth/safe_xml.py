@@ -62,9 +62,13 @@ def parse(data: bytes, max_bytes: int = MAX_XML) -> etree._Element:
     if len(data) > max_bytes:
         raise UnsafeXmlError("the XML document is too large")
     try:
-        data.decode("utf-8")
+        text = data.decode("utf-8")
     except UnicodeDecodeError:
         raise UnsafeXmlError("the XML document is not UTF-8") from None
+    # Refused before libxml2 sees it: no DTD code runs at all, whatever its flags (defence in
+    # depth; the parser below would neither load nor expand one).
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        raise UnsafeXmlError("an XML document with a DOCTYPE is refused")
     try:
         tree = etree.fromstring(data, parser=_parser())
     except etree.XMLSyntaxError:

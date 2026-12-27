@@ -89,6 +89,12 @@ LOGIN_TTL: Final = timedelta(minutes=10)
 MAX_OPEN_LOGINS: Final = 1000
 
 
+def _one_kind(error: IntegrityError) -> bool:
+    """Whether ``error`` comes from the one-provider-kind trigger ``tlo_sso_one_kind``."""
+    diag = getattr(error.orig, "diag", None)
+    return getattr(diag, "constraint_name", None) == "tlo_sso_one_kind"
+
+
 class SsoUnavailableError(Exception):
     """Single sign-on is not configured on this server (no ``TLO_OIDC_REDIRECT_URI``)."""
 
@@ -149,7 +155,8 @@ class OidcService:
 
     def __init__(self, engine: Engine, client: OidcClient, *, redirect_uri: str | None,
                  secret_key: str | None, ttl_s: int, rate_per_min: int = 30,
-                 max_concurrent: int = 4, budget_s: float = 12.0) -> None:  # fmt: skip
+                 max_concurrent: int = 4, budget_s: float = 12.0,
+                 slots: threading.BoundedSemaphore | None = None) -> None:  # fmt: skip
         """Use ``engine`` (the API login) and ``client``.
 
         Args:
@@ -162,13 +169,14 @@ class OidcService:
             rate_per_min: Login starts per tenant and minute.
             max_concurrent: Callbacks handled at once (each makes outbound requests).
             budget_s: Time all provider requests of one start or callback may take (s).
+            slots: Sign-in slots shared with SAML; a new one of ``max_concurrent`` when ``None``.
         """
         self.engine, self.client, self.redirect_uri = engine, client, redirect_uri
         self.box = SecretBox(secret_key) if secret_key else None
         self.ttl_s, self.budget_s = ttl_s, budget_s
         self._starts = StartWindow(rate_per_min)
         self.accounts = SsoAccounts(engine, ttl_s)
-        self._slots = threading.BoundedSemaphore(max_concurrent)
+        self._slots = slots or threading.BoundedSemaphore(max_concurrent)
 
     # --- login ------------------------------------------------------------------------------
 
@@ -379,7 +387,7 @@ class OidcService:
             try:
                 session.flush()
             except IntegrityError as error:  # tlo_sso_one_kind: a SAML provider was saved now
-                if "tlo_sso_one_kind" in str(error.orig):
+                if _one_kind(error):
                     raise OtherKindError("the company signs in with SAML: remove that first"
                                          ) from None  # fmt: skip
                 raise

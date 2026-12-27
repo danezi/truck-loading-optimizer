@@ -354,7 +354,7 @@ export interface paths {
      *
      *     The web app gets a one-time code (2 minutes) that only the browser that started the login
      *     can redeem (PKCE), at ``/v1/auth/sso/callback``. A refused answer sends
-     *     ``error=access_denied`` (the provider refused), ``busy`` or ``invalid``.
+     *     ``error=denied`` (the provider refused), ``busy`` or ``invalid``.
      */
     post: operations["acs_v1_auth_saml_acs__tenant__post"];
     delete?: never;
@@ -380,7 +380,7 @@ export interface paths {
      * @description Create or replace the tenant's SAML provider (audited).
      *
      *     The metadata is checked at once: one provider (no federation), the HTTP-Redirect sign-in
-     *     address, at least one strong signing certificate, and no demand for signed requests.
+     *     address and at least one strong signing certificate (TLO's requests are not signed).
      *     Refused with 422 otherwise, and with 409 when the company signs in with OpenID Connect.
      */
     put: operations["put_config_v1_auth_saml_config_put"];

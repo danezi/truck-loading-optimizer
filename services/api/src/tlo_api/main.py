@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Final, Literal
@@ -261,12 +262,14 @@ def create_app(
                                        allow_http=settings.oidc_allow_http,
                                        private_hosts=settings.oidc_hosts)  # fmt: skip
     oidc_key = settings.oidc_secret_key
+    # One limit for sign-ins of both kinds (ADR-0055): callbacks and SAML answers share it.
+    sso_slots = threading.BoundedSemaphore(settings.max_concurrent_logins)
     app.state.oidc = (OidcService(engine, client, redirect_uri=settings.oidc_redirect_uri,
                                   secret_key=oidc_key.get_secret_value() if oidc_key else None,
                                   ttl_s=settings.session_ttl_s,
                                   rate_per_min=settings.login_rate_per_min,
                                   max_concurrent=settings.max_concurrent_logins,
-                                  budget_s=settings.oidc_budget)
+                                  budget_s=settings.oidc_budget, slots=sso_slots)
                       if engine is not None else None)  # fmt: skip
     # SAML (ADR-0055): on when the server also knows its own public address.
     app.state.saml = (SamlService(engine, client, base_url=settings.saml_base_url,
@@ -274,7 +277,7 @@ def create_app(
                                   ttl_s=settings.session_ttl_s,
                                   rate_per_min=settings.login_rate_per_min,
                                   max_concurrent=settings.max_concurrent_logins,
-                                  budget_s=settings.oidc_budget)
+                                  budget_s=settings.oidc_budget, slots=sso_slots)
                       if engine is not None else None)  # fmt: skip
 
     @app.get("/health", tags=["system"], summary="Report that the API is up")

@@ -9999,7 +9999,7 @@
     },
     "/v1/auth/saml/acs/{tenant}": {
       "post": {
-        "description": "Check the provider's answer and send the browser on to the web app.\n\nThe web app gets a one-time code (2 minutes) that only the browser that started the login\ncan redeem (PKCE), at ``/v1/auth/sso/callback``. A refused answer sends\n``error=access_denied`` (the provider refused), ``busy`` or ``invalid``.",
+        "description": "Check the provider's answer and send the browser on to the web app.\n\nThe web app gets a one-time code (2 minutes) that only the browser that started the login\ncan redeem (PKCE), at ``/v1/auth/sso/callback``. A refused answer sends\n``error=denied`` (the provider refused), ``busy`` or ``invalid``.",
         "operationId": "acs_v1_auth_saml_acs__tenant__post",
         "parameters": [
           {
@@ -10429,7 +10429,7 @@
         ]
       },
       "put": {
-        "description": "Create or replace the tenant's SAML provider (audited).\n\nThe metadata is checked at once: one provider (no federation), the HTTP-Redirect sign-in\naddress, at least one strong signing certificate, and no demand for signed requests.\nRefused with 422 otherwise, and with 409 when the company signs in with OpenID Connect.",
+        "description": "Create or replace the tenant's SAML provider (audited).\n\nThe metadata is checked at once: one provider (no federation), the HTTP-Redirect sign-in\naddress and at least one strong signing certificate (TLO's requests are not signed).\nRefused with 422 otherwise, and with 409 when the company signs in with OpenID Connect.",
         "operationId": "put_config_v1_auth_saml_config_put",
         "requestBody": {
           "content": {

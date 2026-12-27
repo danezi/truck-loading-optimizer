@@ -46,6 +46,7 @@ const running = new Map<string, Promise<Finished>>();
 // (it refused the answer) or "busy" (ADR-0055). "server_error" is a passing fault: retryable.
 const ERRORS: ReadonlyMap<string, SsoProblem> = new Map([
   ["access_denied", "cancelled"],
+  ["denied", "refusedByProvider"],
   ["invalid", "refused"],
   ["busy", "busy"],
   ["temporarily_unavailable", "busy"],

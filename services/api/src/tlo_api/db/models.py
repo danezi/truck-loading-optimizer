@@ -361,6 +361,7 @@ class SamlLoginRow(_TenantOwned, Base):
     code_hash: Mapped[str | None] = mapped_column(String(64))
     code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sso_key: Mapped[str | None] = mapped_column(String(64))
+    idp_entity_hash: Mapped[str | None] = mapped_column(String(64))
     grants: Mapped[list[list[str | None]] | None] = mapped_column(JSONB)
 
 

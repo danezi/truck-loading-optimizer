@@ -42,6 +42,7 @@ from cryptography import x509
 from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from tlo_api.auth.errors import AuthError
 from tlo_api.auth.oidc import OidcClient, ProviderError, RoleRule, digest, map_roles, pkce_challenge
@@ -109,6 +110,12 @@ RELAY_PATTERN: Final = r"^[A-Za-z0-9_-]{43}$"
 _RELAY: Final = re.compile(RELAY_PATTERN)
 
 
+def _one_kind(error: IntegrityError) -> bool:
+    """Whether ``error`` comes from the one-provider-kind trigger ``tlo_sso_one_kind``."""
+    diag = getattr(error.orig, "diag", None)
+    return getattr(diag, "constraint_name", None) == "tlo_sso_one_kind"
+
+
 @dataclass(frozen=True)
 class Certificate:
     """What administrators see of a stored signing certificate."""
@@ -167,7 +174,8 @@ class SamlService:
 
     def __init__(self, engine: Engine, client: OidcClient, *, base_url: str | None,
                  redirect_uri: str | None, ttl_s: int, rate_per_min: int = 30,
-                 max_concurrent: int = 4, budget_s: float = 12.0) -> None:  # fmt: skip
+                 max_concurrent: int = 4, budget_s: float = 12.0,
+                 slots: threading.BoundedSemaphore | None = None) -> None:  # fmt: skip
         """Use ``engine`` (the API login) and ``client`` (outbound requests for metadata).
 
         Args:
@@ -180,13 +188,15 @@ class SamlService:
             rate_per_min: Login starts per tenant and minute.
             max_concurrent: Answers and callbacks handled at once.
             budget_s: Time a metadata refresh may take (s).
+            slots: The sign-in slots shared with OpenID Connect (``TLO_MAX_CONCURRENT_LOGINS``
+                counts both kinds); a new one of ``max_concurrent`` when ``None``.
         """
         self.engine, self.client = engine, client
         self.base_url, self.redirect_uri = base_url, redirect_uri
         self.budget_s = budget_s
         self.accounts = SsoAccounts(engine, ttl_s)
         self._starts = StartWindow(rate_per_min)
-        self._slots = threading.BoundedSemaphore(max_concurrent)
+        self._slots = slots or threading.BoundedSemaphore(max_concurrent)
         self._refresh_lock = threading.Lock()
         self._refreshing: dict[uuid.UUID, float] = {}
 
@@ -314,7 +324,7 @@ class SamlService:
             SsoUnavailableError: If SAML is not configured on the server.
         """
         sp_entity, acs = self.entity_id(tenant_id), self.acs_url(tenant_id)
-        if relay_state is None or not _RELAY.match(relay_state) or not saml_response:
+        if relay_state is None or not _RELAY.fullmatch(relay_state) or not saml_response:
             _LOG.info("sso refused", extra={"reason": "bad_post"})
             return self._back(error="invalid")
         state = f"{tenant_id}.{relay_state}"
@@ -322,6 +332,11 @@ class SamlService:
             data = base64.b64decode("".join(saml_response.split()), validate=True)
         except (binascii.Error, ValueError):
             _LOG.info("sso refused", extra={"reason": "not_base64"})
+            return self._back(error="invalid", state=state)
+        # The cheap indexed lookup first: posts for no open login never take one of the sign-in
+        # slots every tenant shares, so garbage cannot make real answers "busy" (T34).
+        if not self._open(tenant_id, state):
+            _LOG.info("sso refused", extra={"reason": "unknown_state"})
             return self._back(error="invalid", state=state)
         if not self._slots.acquire(blocking=False):
             return self._back(error="busy", state=state)
@@ -337,48 +352,72 @@ class SamlService:
             self._slots.release()
         return self._back(code=code, state=state)
 
+    def _open(self, tenant_id: uuid.UUID, state: str) -> bool:
+        """Whether a login waits for an answer under ``state`` (no lock taken)."""
+        with tenant_session(self.engine, tenant_id, ACTOR) as session:
+            return session.scalar(select(SamlLoginRow.id).where(
+                SamlLoginRow.tenant_id == tenant_id, SamlLoginRow.state_hash == digest(state),
+                SamlLoginRow.code_hash.is_(None))) is not None  # fmt: skip
+
     def _answer(self, tenant_id: uuid.UUID, state: str, data: bytes, sp_entity: str,
                 acs: str) -> str:  # fmt: skip
-        """The one-time code of a checked answer (raises :class:`SamlError` otherwise)."""
+        """The one-time code of a checked answer (raises :class:`SamlError` otherwise).
+
+        A refused answer ends the login: the request is deleted in a transaction that commits,
+        and only then is the refusal raised (raising inside it would roll the delete back).
+        """
         now = datetime.now(UTC)
+        failure: SamlError | None = None
+        code = ""
         with tenant_session(self.engine, tenant_id, ACTOR) as session:
+            # Answered logins nobody redeemed keep an account key: never past their expiry.
+            session.execute(delete(SamlLoginRow).where(
+                SamlLoginRow.tenant_id == tenant_id, SamlLoginRow.expires_at <= now))  # fmt: skip
             request = session.scalars(select(SamlLoginRow).where(
                 SamlLoginRow.tenant_id == tenant_id, SamlLoginRow.state_hash == digest(state),
                 SamlLoginRow.code_hash.is_(None)).with_for_update()).first()  # fmt: skip
             if request is None:
-                raise SamlError("unknown_state")
+                raise SamlError("unknown_state")  # nothing to end
             provider = session.scalars(select(SamlProviderRow).where(
                 SamlProviderRow.tenant_id == tenant_id)).first()  # fmt: skip
             try:
-                if request.expires_at <= now:
-                    raise SamlError("expired")
-                if provider is None or not provider.enabled:
-                    raise SamlError("not_set_up")
-                idp = IdpMetadata(provider.idp_entity_id, provider.sso_url,
-                                  tuple(provider.certificates))  # fmt: skip
-                assertion = verify_response(data, idp=idp, sp_entity_id=sp_entity,
-                                            acs_url=acs, request_id_hash=request.request_id_hash,
-                                            now=now)  # fmt: skip
-            except SamlError:
+                code = self._checked(session, request, provider, data, sp_entity, acs, now)
+            except SamlError as error:
                 session.delete(request)  # a refused answer ends the login: start again
-                raise
-            session.execute(delete(SamlAssertionIdRow).where(
-                SamlAssertionIdRow.tenant_id == tenant_id,
-                SamlAssertionIdRow.expires_at <= now))  # fmt: skip
-            recorded = session.execute(insert(SamlAssertionIdRow).values(
-                id=uuid.uuid4(), tenant_id=tenant_id, id_hash=digest(assertion.assertion_id),
-                expires_at=assertion.valid_until).on_conflict_do_nothing(
-                index_elements=["tenant_id", "id_hash"]).returning(
-                SamlAssertionIdRow.id)).first()  # fmt: skip
-            if recorded is None:
-                session.delete(request)
-                raise SamlError("replayed")
-            values = assertion.attributes.get(provider.role_attribute, [])
-            grants = map_roles(values, rules_from_json(provider.role_rules))
-            code = secrets.token_urlsafe(32)
-            request.code_hash, request.code_expires_at = digest(code), now + CODE_TTL
-            request.sso_key = saml_key(provider.idp_entity_id, assertion.name_id)
-            request.grants = grants_to_json(grants)
+                failure = error
+        if failure is not None:
+            raise failure
+        return code
+
+    def _checked(self, session: Session, request: SamlLoginRow,
+                 provider: SamlProviderRow | None, data: bytes, sp_entity: str, acs: str,
+                 now: datetime) -> str:  # fmt: skip
+        """Check the answer, record its assertion ID and store the one-time code on ``request``."""
+        if request.expires_at <= now:
+            raise SamlError("expired")
+        if provider is None or not provider.enabled:
+            raise SamlError("not_set_up")
+        idp = IdpMetadata(provider.idp_entity_id, provider.sso_url, tuple(provider.certificates))
+        assertion = verify_response(data, idp=idp, sp_entity_id=sp_entity, acs_url=acs,
+                                    request_id_hash=request.request_id_hash, now=now)  # fmt: skip
+        tenant_id = request.tenant_id
+        session.execute(delete(SamlAssertionIdRow).where(
+            SamlAssertionIdRow.tenant_id == tenant_id,
+            SamlAssertionIdRow.expires_at <= now))  # fmt: skip
+        recorded = session.execute(insert(SamlAssertionIdRow).values(
+            id=uuid.uuid4(), tenant_id=tenant_id, id_hash=digest(assertion.assertion_id),
+            expires_at=assertion.valid_until).on_conflict_do_nothing(
+            index_elements=["tenant_id", "id_hash"]).returning(
+            SamlAssertionIdRow.id)).first()  # fmt: skip
+        if recorded is None:
+            raise SamlError("replayed")
+        values = assertion.attributes.get(provider.role_attribute, [])
+        grants = map_roles(values, rules_from_json(provider.role_rules))
+        code = secrets.token_urlsafe(32)
+        request.code_hash, request.code_expires_at = digest(code), now + CODE_TTL
+        request.sso_key = saml_key(provider.idp_entity_id, assertion.name_id)
+        request.idp_entity_hash = digest(provider.idp_entity_id)
+        request.grants = grants_to_json(grants)
         return code
 
     def finish(self, state: str, code: str, verifier: str) -> LoginResult:
@@ -396,7 +435,7 @@ class SamlService:
             tenant_id = uuid.UUID(tenant_part)
         except ValueError:
             raise AuthError("invalid sign-in") from None
-        if not _RELAY.match(random_part):
+        if not _RELAY.fullmatch(random_part):
             raise AuthError("invalid sign-in")
         if not self._slots.acquire(blocking=False):
             raise LoginBusyError("too many logins at once, retry shortly")
@@ -414,14 +453,15 @@ class SamlService:
                 SamlLoginRow.tenant_id == tenant_id,
                 SamlLoginRow.state_hash == digest(state)).returning(
                 SamlLoginRow.code_hash, SamlLoginRow.code_expires_at,
-                SamlLoginRow.code_challenge, SamlLoginRow.sso_key,
-                SamlLoginRow.grants)).first()  # fmt: skip
-            enabled = session.scalar(select(SamlProviderRow.enabled).where(
-                SamlProviderRow.tenant_id == tenant_id))  # fmt: skip
+                SamlLoginRow.code_challenge, SamlLoginRow.sso_key, SamlLoginRow.grants,
+                SamlLoginRow.idp_entity_hash)).first()  # fmt: skip
+            provider = session.execute(select(SamlProviderRow.enabled,
+                                              SamlProviderRow.idp_entity_id).where(
+                SamlProviderRow.tenant_id == tenant_id)).first()  # fmt: skip
         # The request is gone now, whatever happens next: a state works once.
         if request is None:
             raise refuse("unknown_state")
-        code_hash, code_expires, challenge, key, grants = request
+        code_hash, code_expires, challenge, key, grants, entity_hash = request
         if code_hash is None or code_expires is None or key is None or grants is None:
             raise refuse("no_answer")
         if not secrets.compare_digest(digest(code), code_hash):
@@ -430,8 +470,13 @@ class SamlService:
             raise refuse("expired")
         if not secrets.compare_digest(pkce_challenge(verifier), challenge):
             raise refuse("pkce_mismatch")
-        if not enabled:
+        # The provider must still be enabled and the same one that answered: an administrator
+        # who replaced it in the meantime has withdrawn its answers (ADR-0055).
+        if provider is None or not provider.enabled:
             raise refuse("not_set_up")
+        if entity_hash is None or not secrets.compare_digest(
+                digest(provider.idp_entity_id), entity_hash):  # fmt: skip
+            raise refuse("provider_changed")
         return self.accounts.sign_in(tenant_id, key, grants_from_json(grants), now)
 
     # --- configuration ----------------------------------------------------------------------
@@ -490,6 +535,9 @@ class SamlService:
                     raise ConfigError("rules", "a rule names an unknown site")
             row = session.scalars(select(SamlProviderRow).where(
                 SamlProviderRow.tenant_id == tenant_id).with_for_update()).first()  # fmt: skip
+            if fresh is not None:  # new metadata withdraws the logins in progress
+                session.execute(delete(SamlLoginRow).where(
+                    SamlLoginRow.tenant_id == tenant_id))  # fmt: skip
             if row is None:
                 if fresh is None:
                     raise ConfigError("metadata_xml", "give the provider's metadata")
@@ -509,7 +557,7 @@ class SamlService:
             try:
                 session.flush()
             except IntegrityError as error:  # tlo_sso_one_kind: an OIDC provider was saved now
-                if "tlo_sso_one_kind" in str(error.orig):
+                if _one_kind(error):
                     raise OtherKindError("the company signs in with OpenID Connect: remove "
                                          "that first") from None  # fmt: skip
                 raise

@@ -9,7 +9,8 @@ Revises: 0007
 - ``saml_login_requests``: logins started with the provider, used once within 10 minutes.
   Only hashes of the state, the request ID and the one-time code are stored, with the PKCE
   challenge; after the provider's answer also the account key and roles for the callback.
-  Not audited. The API role may update a row (the answer adds the code).
+  Not audited. The API role may update a row (the answer adds the code and the hash of the
+  provider's entity ID, so a provider replaced before the callback voids the code).
 - ``saml_assertion_ids``: hashes of the assertion IDs used, kept until the assertion could no
   longer be accepted, so an answer works once.
 
@@ -100,6 +101,7 @@ def upgrade() -> None:
         Column("code_hash", String(64)),
         Column("code_expires_at", DateTime(timezone=True)),
         Column("sso_key", String(64)),
+        Column("idp_entity_hash", String(64)),
         Column("grants", JSONB),
         UniqueConstraint("state_hash", name="uq_saml_login_requests_state_hash"),
         UniqueConstraint("code_hash", name="uq_saml_login_requests_code_hash"),

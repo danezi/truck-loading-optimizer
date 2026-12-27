@@ -19,7 +19,10 @@ from hypothesis import strategies as st
 from lxml import etree
 from saml_support import (
     ACS,
+    DS,
+    EXC_C14N,
     IDP,
+    INCL_C14N,
     NOW,
     REQUEST_HASH,
     REQUEST_ID,
@@ -28,6 +31,7 @@ from saml_support import (
     Answer,
     deep_copy,
     ec_signer,
+    hand_signed,
     idp_metadata,
     metadata_xml,
     rsa_signer,
@@ -103,6 +107,64 @@ def test_an_ec_key_and_a_rotated_key_pass() -> None:
 @pytest.mark.req("IN-10")
 def test_sha1_is_refused() -> None:
     _refused(sha1_signed(Answer(), rsa_signer()), "signature")
+
+
+@pytest.mark.req("IN-10")
+def test_a_correct_hand_made_signature_passes() -> None:
+    # The baseline of the cases below: the helper itself makes valid signatures.
+    assert _verify(hand_signed(Answer(), rsa_signer())).name_id == "person-0001"
+
+
+@pytest.mark.req("IN-10")
+@pytest.mark.parametrize(
+    ("options", "code"),
+    [
+        # The whole document is signed, not the assertion by its ID (the reference must be
+        # "#<assertion ID>"): what is read must be what is signed.
+        ({"uri": ""}, "signed_part"),
+        # The signature in the assertion covers the response, not the assertion.
+        ({"uri": "#_response1"}, "signed_part"),
+        # A transform outside SAML's two (here inclusive c14n): refused.
+        ({"transforms": (f"{DS}enveloped-signature", INCL_C14N)}, "signed_part"),
+        ({"transforms": (EXC_C14N,)}, "signature"),  # no enveloped transform: digest differs
+    ],
+)
+def test_a_signature_over_anything_but_the_assertion_is_refused(
+    options: dict[str, object], code: str
+) -> None:
+    _refused(hand_signed(Answer(), rsa_signer(), **options), code)  # type: ignore[arg-type]
+
+
+@pytest.mark.req("IN-10")
+def test_a_signed_response_with_an_unsigned_assertion_is_refused() -> None:
+    from signxml.algorithms import CanonicalizationMethod
+    from signxml.signer import XMLSigner
+
+    root = Answer().response(sign=False)
+    signed = XMLSigner(
+        c14n_algorithm=CanonicalizationMethod.EXCLUSIVE_XML_CANONICALIZATION_1_0
+    ).sign(
+        root,
+        key=rsa_signer().key,
+        cert=[rsa_signer().certificate],
+        reference_uri="#_response1",
+        id_attribute="ID",
+    )
+    _refused(etree.tostring(signed), "signature")
+
+
+@pytest.mark.req("IN-10")
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"method": "http://example.test/unknown-signature-method"},
+        {"value": ""},
+        {"value": "not base64 !"},
+        {"transforms": (f"{DS}enveloped-signature", "http://example.test/unknown-c14n")},
+    ],
+)
+def test_broken_signatures_are_refused_never_an_error(options: dict[str, object]) -> None:
+    _refused(hand_signed(Answer(), rsa_signer(), **options), "signature")  # type: ignore[arg-type]
 
 
 @pytest.mark.req("IN-10")
@@ -344,6 +406,12 @@ def test_metadata_gives_entity_sso_url_and_certificates() -> None:
     new = rsa_signer(seed=1)
     metadata = parse_idp_metadata(metadata_xml((rsa_signer(), new, rsa_signer())))
     assert metadata == IdpMetadata(IDP, SSO_URL, (rsa_signer().der, new.der))
+
+
+@pytest.mark.req("IN-10")
+def test_metadata_that_asks_for_signed_requests_is_accepted() -> None:
+    # Keycloak says so in every realm's metadata (ADR-0055 implementation notes).
+    assert parse_idp_metadata(metadata_xml(want_signed=True)).entity_id == IDP
 
 
 @pytest.mark.req("IN-10")

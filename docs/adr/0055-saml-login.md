@@ -87,18 +87,21 @@ tested against the attack catalogue.
    and a `NameIDPolicy` with the persistent format. It is not signed (see below).
 3. The provider posts `SAMLResponse` and `RelayState` to the API at
    `POST /v1/auth/saml/acs/{tenant}`. The API finds the open request by tenant and relay
-   value **before** it decodes or parses any XML, so a post without a live request costs one
-   database lookup. It runs every check below, records the assertion ID against replay, and
+   value **before** it parses any XML and before it takes one of the shared sign-in slots, so a
+   post without a live request costs one database lookup (only a cheap base64 check comes
+   first). It runs every check below, records the assertion ID against replay, and
    stores a one-time code (32 random bytes, hash only, valid 2 minutes) with the person's
    `sso_key` and mapped roles on the request. It answers `303 See Other` to the web app's
-   `/auth/callback?code=...&state=<tenant>.<relay>`. Any failure deletes the request and
+   `/auth/callback?code=...&state=<tenant>.<relay>`. Any refused answer deletes the request (a
+   malformed or busy post leaves it to expire) and
    answers `303` to `/auth/callback?error=...` (`denied` when the provider answers with a
    failure status, `invalid` for every failed check, `busy` when too many
    logins run). The ACS never renders a page and never puts a session token in a URL.
 4. The web app checks that the returned state is the one it kept, removes code and state from
    the address, and calls `POST /v1/auth/sso/callback` with state, code and verifier. The API
    deletes the request (one use only), checks the code, its expiry and `S256(verifier)`, and
-   that the provider is still enabled with the same entity ID. Only then does it replace the
+   that the provider is still enabled with the same entity ID (its hash is stored with the code;
+   saving new metadata also deletes the logins in progress). Only then does it replace the
    person's roles and open the session, or answer 403 `no_role`, exactly as in ADR-0054.
 
 No cookie is involved, so the cross-site POST from the provider carries nothing a forger could
@@ -138,7 +141,7 @@ refused (one `invalid` for all reasons; the log gets a short reason code, never 
 - **Audience.** Every `AudienceRestriction` contains our entity ID for the tenant.
 - **Recipient and request.** A bearer `SubjectConfirmation` whose data has `Recipient` equal to
   our ACS URL, `InResponseTo` equal to the stored request ID (compared by hash) and
-  `NotOnOrAfter` in the future. The unsigned `Destination` and `InResponseTo` of the response
+  `NotOnOrAfter` in the future (with the same 60 s leeway as the conditions). The unsigned `Destination` and `InResponseTo` of the response
   must match too when present.
 - **Time.** `NotBefore` and `NotOnOrAfter` of the conditions with 60 s leeway; the assertion's
   `IssueInstant` not in the future and at most 10 minutes old.
@@ -201,7 +204,8 @@ implementation notes below). The parsing rules are those of the assertion; the s
   same `TLO_OIDC_PRIVATE_HOSTS` and `TLO_OIDC_ALLOW_HTTP` rules, same deadline). It is fetched
   at save, and again when a start finds it older than 24 hours. Only one request refreshes at a
   time, and at most once per 10 minutes after a failure. A failed refresh, or one whose entity
-  ID changed, keeps the stored values; the configuration view shows when and why. This is how
+  ID changed, keeps the stored values; the configuration view shows why
+  (`refresh_error`) next to the time of the last success (`metadata_refreshed_at`). This is how
   a provider's announced certificate rotation reaches TLO.
 - **XML.** Stored once. On a rotation the administrator uploads the new metadata; providers
   usually publish the next certificate beside the current one ahead of time.
@@ -269,7 +273,16 @@ The owner approved three points of this design:
 - **Refusal reasons reach the JSON log** (`reason` was not among the logged fields; this also
   fixes the OpenID Connect log lines of ADR-0054).
 - **The one-kind trigger takes the advisory lock itself**, so the guard holds for any writer,
-  not only for the service.
+  not only for the service; the service recognises it by the constraint name the trigger sets.
+- **One limit for both kinds.** OpenID Connect and SAML share one semaphore of
+  `TLO_MAX_CONCURRENT_LOGINS`.
+- **Unexpected errors of the signature library** (unknown algorithm URIs, an unreadable
+  signature value) are refusals like any other, never a 500.
+- **Dependencies.** signxml 5.6.1 brings tsp-client 1.3.0 and with it requests, urllib3,
+  charset-normalizer, idna and certifi into the API's environment. The API never calls them:
+  an import-linter contract forbids `requests`, `urllib3` and `tsp_client` in `tlo_api`, so
+  every outbound call stays on the pinned client (T32). Both releases were a week old when
+  adopted; they are pinned in `uv.lock` and scanned like every dependency.
 
 ## More Information
 

@@ -225,7 +225,7 @@ def put_config(body: SamlProviderBody, principal: Admin, service: Service) -> Sa
     """Create or replace the tenant's SAML provider (audited).
 
     The metadata is checked at once: one provider (no federation), the HTTP-Redirect sign-in
-    address, at least one strong signing certificate, and no demand for signed requests.
+    address and at least one strong signing certificate (TLO's requests are not signed).
     Refused with 422 otherwise, and with 409 when the company signs in with OpenID Connect.
     """
     _available(service)

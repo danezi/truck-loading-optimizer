@@ -9,6 +9,7 @@ once; one provider kind per tenant.
 from __future__ import annotations
 
 import base64
+import hashlib
 import secrets
 import uuid
 import zlib
@@ -314,6 +315,14 @@ def test_the_answer_post_is_checked(engines: tuple[Engine, Engine]) -> None:
     relay = started["state"].split(".")[1]
     attacker = saml.answer(request_id).xml(signer=rsa_signer(seed=2))
     assert saml.post(attacker, relay)["error"] == "invalid"
+    # A refused answer ends the login: even the right answer cannot complete it afterwards.
+    state_hash = hashlib.sha256(started["state"].encode()).hexdigest()
+    with saml.owner.begin() as connection:
+        left = connection.execute(
+            text("SELECT id FROM saml_login_requests WHERE state_hash = :h"), {"h": state_hash}
+        ).all()
+    assert left == []
+    assert saml.post(saml.answer(request_id).xml(), relay)["error"] == "invalid"
     assert saml.post(b"<x/>", "short") == {"error": "invalid"}
     url = f"/v1/auth/saml/acs/{saml.tenant.id}"
     as_json = saml.client.post(url, json={"SAMLResponse": "x"}, follow_redirects=False)
