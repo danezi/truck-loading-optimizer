@@ -77,11 +77,41 @@ describe("[IN-10] starting a company sign-in", () => {
       target: { value: ADMIN.company },
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
-    expect(await screen.findByText("You will continue at idp.example.com")).toBeDefined();
+    const host = await screen.findByText("idp.example.com");
+    // The focus is on the address (read first), not on Continue (a second Enter cannot leave).
+    expect(document.activeElement?.textContent).toBe("You will continue at idp.example.com");
+    expect(host.className).toContain("font-mono");
     expect(leaveTo).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "Sign in with your company account" })).toBeDefined();
+    const button = screen.getByRole("button", { name: "Sign in with your company account" });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button);
+    });
+    fireEvent.click(button);
+    await screen.findByText("idp.example.com");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Continue" }), { key: "Escape" });
+    expect(screen.queryByText("idp.example.com")).toBeNull();
     expect(leaveTo).not.toHaveBeenCalled();
+  });
+
+  it("starts afresh when the address check stayed open too long", async () => {
+    const sent: SentRequest[] = [];
+    renderApp({ account: null, fetch: dataServer(SSO, sent) });
+    fireEvent.change(screen.getByLabelText("Company number"), {
+      target: { value: ADMIN.company },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
+    const continued = await screen.findByRole("button", { name: "Continue" });
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + PENDING_MS + 1);
+    try {
+      fireEvent.click(continued);
+    } finally {
+      now.mockRestore();
+    }
+    expect(leaveTo).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(sent.filter(({ path }) => path === "/v1/auth/oidc/start")).toHaveLength(2);
+    });
   });
 
   it("does not leave when this browser cannot keep the login", async () => {
@@ -95,9 +125,7 @@ describe("[IN-10] starting a company sign-in", () => {
         target: { value: ADMIN.company },
       });
       fireEvent.click(screen.getByRole("button", { name: "Sign in with your company account" }));
-      expect(
-        await screen.findByText(/This browser blocks what company sign-in needs/),
-      ).toBeDefined();
+      expect(await screen.findByText(/This browser blocks site storage/)).toBeDefined();
     } finally {
       blocked.mockRestore();
     }
@@ -204,9 +232,9 @@ describe("[IN-10] coming back from the provider", () => {
         "POST /v1/auth/oidc/callback": () => problem(503),
       });
       fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-      await waitFor(() => {
-        expect(leaveTo).toHaveBeenCalledWith(PROVIDER);
-      });
+      // The provider may have changed since: its address is shown again before leaving.
+      fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+      expect(leaveTo).toHaveBeenCalledWith(PROVIDER);
     } finally {
       localStorage.removeItem("tlo.company");
     }

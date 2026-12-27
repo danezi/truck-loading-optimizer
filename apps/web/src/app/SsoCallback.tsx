@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, LogIn, RotateCw } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 
@@ -12,8 +12,8 @@ import { Card } from "../components/ui/card";
 import type { Tone } from "../components/ui/tone";
 import { rememberCompany, rememberedCompany, type Account } from "../stores/session";
 import { useServices } from "./context";
-import { leaveTo } from "./leave";
-import { finishSso, startSso, takePending, type ProviderAnswer } from "./sso";
+import { ProviderCheck, type ProviderTarget } from "./ProviderCheck";
+import { finishSso, providerHost, startSso, takePending, type ProviderAnswer } from "./sso";
 import { usePageTitle } from "./usePageTitle";
 
 /** Why a company sign-in did not complete. */
@@ -129,18 +129,29 @@ export function SsoCallback() {
     "problem" in read ? read.problem : null,
   );
   const [retrying, setRetrying] = useState(false);
+  const [target, setTarget] = useState<ProviderTarget | null>(null);
+  const tryAgain = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
   const company = rememberedCompany();
-  // A new sign-in for the company remembered when the person confirmed its provider's address
-  // (CompanySignIn): the same provider, so it is not asked again.
+  // A new sign-in for the remembered company. Its provider may have changed since, so the
+  // address is shown again before leaving (T34). It returns to the start page: the page the
+  // person came from was kept with the login that failed.
   const retry = async () => {
     setRetrying(true);
     try {
-      leaveTo(await startSso(api, company, "/"));
+      const url = await startSso(api, company, "/");
+      setTarget({ url, host: providerHost(url), startedAt: Date.now() });
     } catch (error) {
-      setRetrying(false);
       setProblem(error instanceof ApiProblem && error.status === 404 ? "failed" : problemOf(error));
     }
+    setRetrying(false);
   };
+  useEffect(() => {
+    if (target === null && cancelled.current) {
+      cancelled.current = false;
+      tryAgain.current?.focus();
+    }
+  }, [target]);
   usePageTitle(t("sso.title"));
 
   useEffect(() => {
@@ -182,13 +193,25 @@ export function SsoCallback() {
       </h1>
       <Card className="space-y-4 p-4 shadow-panel sm:p-6">
         {problem === null ? (
-          <div role="status" aria-busy="true" className="flex items-center gap-3">
+          <div role="status" className="flex items-center gap-3">
             <LoaderCircle
               aria-hidden="true"
               className="size-5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
             />
             <p>{t("sso.finishing")}</p>
           </div>
+        ) : target !== null ? (
+          <ProviderCheck
+            target={target}
+            onCancel={() => {
+              cancelled.current = true;
+              setTarget(null);
+            }}
+            onExpired={() => {
+              setTarget(null);
+              void retry();
+            }}
+          />
         ) : (
           <>
             <Alert tone={toneOf(problem)} title={t(`sso.${problem}`)}>
@@ -196,7 +219,12 @@ export function SsoCallback() {
             </Alert>
             <div className="flex flex-col gap-2">
               {RETRYABLE.has(problem) && company !== "" && (
-                <Button className="w-full" loading={retrying} onClick={() => void retry()}>
+                <Button
+                  ref={tryAgain}
+                  className="w-full"
+                  loading={retrying}
+                  onClick={() => void retry()}
+                >
                   <RotateCw aria-hidden="true" />
                   {t("sso.tryAgain")}
                 </Button>

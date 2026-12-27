@@ -156,6 +156,42 @@ export const SignInSsoNotSetUp: Story = {
   args: { path: "/", account: null, fetch: ssoServer(() => problem(404)) },
   play: company,
 };
+// A long host on the narrowest phone, in French: the address breaks, nothing overflows.
+export const SignInSsoLeavingPhone: Story = {
+  args: {
+    path: "/",
+    account: null,
+    language: "fr",
+    width: 320,
+    fetch: ssoServer(() =>
+      json({
+        authorization_url: "https://login.microsoftonline.com:8443/organizations/oauth2/authorize",
+        state: "story",
+        expires_at: "2026-12-27T10:10:00Z",
+      }),
+    ),
+  },
+  play: company,
+};
+// A browser that refuses site storage: said before leaving.
+export const SignInSsoStorage: Story = {
+  beforeEach: () => {
+    const original = Object.getOwnPropertyDescriptor(window, "sessionStorage");
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    return () => {
+      if (original) {
+        Object.defineProperty(window, "sessionStorage", original);
+      }
+    };
+  },
+  args: { path: "/", account: null, fetch: ssoServer(() => problem(500)) },
+  play: company,
+};
 // The longest labels (French) on the narrowest phone: the buttons wrap, nothing overflows.
 export const SignInFrenchPhone: Story = {
   args: { path: "/", fetch: signedOutServer, account: null, language: "fr", width: 320 },

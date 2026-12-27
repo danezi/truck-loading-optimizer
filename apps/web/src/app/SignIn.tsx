@@ -1,5 +1,5 @@
-import { ArrowRight, Building2, LogIn, UserX } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { Building2, LogIn, UserX } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { z } from "../lib/zod";
 import type { ApiClient } from "../api/client";
 import { answered, ApiProblem, problemKind } from "../api/problem";
 import { Alert } from "../components/ui/alert";
+import type { Tone } from "../components/ui/tone";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Checkbox } from "../components/ui/checkbox";
@@ -18,7 +19,7 @@ import { rememberCompany, rememberedCompany, type Account } from "../stores/sess
 import { useServices, useSession } from "./context";
 import { useOnline } from "./online";
 import { revoke } from "./revoke";
-import { leaveTo } from "./leave";
+import { ProviderCheck, type ProviderTarget } from "./ProviderCheck";
 import { providerHost, startSso, StorageBlockedError } from "./sso";
 import { usePageTitle } from "./usePageTitle";
 
@@ -251,11 +252,10 @@ export function CompanySignIn({
   const { api } = useServices();
   const location = useLocation();
   const [starting, setStarting] = useState(false);
-  const [target, setTarget] = useState<{ url: string; host: string; company: string } | null>(null);
-  const [problem, setProblem] = useState<{
-    key: ReturnType<typeof ssoRefusal>;
-    company: string;
-  } | null>(null);
+  const [target, setTarget] = useState<(ProviderTarget & { company: string }) | null>(null);
+  const [problem, setProblem] = useState<(Refusal & { company: string }) | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
   const number = company.trim();
   const running = (busy: boolean) => {
     setStarting(busy);
@@ -271,16 +271,23 @@ export function CompanySignIn({
     running(true);
     try {
       const url = await startSso(api, number, `${location.pathname}${location.search}`);
-      setTarget({ url, host: providerHost(url), company: number });
+      setTarget({ url, host: providerHost(url), startedAt: Date.now(), company: number });
       running(false);
     } catch (error) {
       running(false);
-      setProblem({ key: ssoRefusal(error), company: number });
+      setProblem({ ...ssoRefusal(error), company: number });
     }
   };
   // Shown only for the number it was found for: another number starts afresh.
-  const shownProblem = problem?.company === number ? problem.key : null;
+  const shownProblem = problem?.company === number ? problem : null;
   const shownTarget = target?.company === number ? target : null;
+  useEffect(() => {
+    // After Cancel the check disappears: the focus goes back to the button (WCAG 2.4.3).
+    if (shownTarget === null && cancelled.current) {
+      cancelled.current = false;
+      button.current?.focus();
+    }
+  }, [shownTarget]);
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
@@ -288,10 +295,11 @@ export function CompanySignIn({
         <span className="shrink-0">{t("signIn.or")}</span>
         <span className="h-px flex-1 bg-border" />
       </div>
-      {shownProblem !== null && <Alert tone="danger" title={t(shownProblem)} />}
+      {shownProblem !== null && <Alert tone={shownProblem.tone} title={t(shownProblem.key)} />}
       {shownTarget === null ? (
         <>
           <Button
+            ref={button}
             type="button"
             variant="secondary"
             loading={starting}
@@ -305,56 +313,56 @@ export function CompanySignIn({
           <p className="text-sm text-muted-foreground">{t("signIn.ssoHint")}</p>
         </>
       ) : (
-        <Alert
-          tone="info"
-          title={t("signIn.ssoLeaving", { host: shownTarget.host })}
-          action={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                autoFocus
-                onClick={() => {
-                  rememberCompany(shownTarget.company);
-                  leaveTo(shownTarget.url);
-                }}
-              >
-                {t("signIn.ssoContinue")}
-                <ArrowRight aria-hidden="true" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setTarget(null);
-                }}
-              >
-                {t("signIn.ssoCancel")}
-              </Button>
-            </div>
-          }
-        >
-          {t("signIn.ssoLeavingBody")}
-        </Alert>
+        <ProviderCheck
+          target={shownTarget}
+          onLeave={() => {
+            rememberCompany(shownTarget.company);
+          }}
+          onCancel={() => {
+            cancelled.current = true;
+            setTarget(null);
+          }}
+          onExpired={() => {
+            setTarget(null);
+            void begin();
+          }}
+        />
       )}
     </div>
   );
 }
 
+type Refusal = ReturnType<typeof ssoRefusal>;
+
+// Not set up is no error (use the password); passing problems warn; the rest is an error.
 function ssoRefusal(error: unknown) {
+  const as = (key: SsoRefusalKey, tone: Tone) => ({ key, tone });
   if (error instanceof StorageBlockedError) {
-    return "signIn.ssoStorage";
+    return as("signIn.ssoStorage", "danger");
   }
   if (error instanceof ApiProblem) {
     if (error.status === 404) {
-      return "signIn.ssoNotSetUp";
+      return as("signIn.ssoNotSetUp", "info");
     }
     if (error.status === 429) {
-      return "signIn.tooMany";
+      return as("signIn.tooMany", "warning");
     }
-    return error.status === 503 ? "signIn.ssoUnavailable" : "signIn.failed";
+    return error.status === 503
+      ? as("signIn.ssoUnavailable", "warning")
+      : as("signIn.failed", "danger");
   }
-  return problemKind(error) === "offline" ? "signIn.offline" : "signIn.failed";
+  return problemKind(error) === "offline"
+    ? as("signIn.offline", "warning")
+    : as("signIn.failed", "danger");
 }
+
+type SsoRefusalKey =
+  | "signIn.ssoStorage"
+  | "signIn.ssoNotSetUp"
+  | "signIn.tooMany"
+  | "signIn.ssoUnavailable"
+  | "signIn.failed"
+  | "signIn.offline";
 
 function refusal(error: unknown) {
   if (error instanceof ApiProblem) {

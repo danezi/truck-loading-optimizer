@@ -378,8 +378,8 @@
     "ssoCompanyFirst": "Saisissez d'abord votre numéro d'entreprise",
     "ssoNotSetUp": "Votre entreprise n'a pas configuré la connexion d'entreprise. Utilisez votre nom d'utilisateur et votre mot de passe.",
     "ssoUnavailable": "La connexion d'entreprise n'est pas disponible pour le moment. Réessayez dans un instant.",
-    "ssoStorage": "Ce navigateur bloque ce dont la connexion d'entreprise a besoin. Autorisez les données de site pour TLO, ou utilisez votre nom d'utilisateur et votre mot de passe.",
-    "ssoLeaving": "Vous allez continuer sur {{host}}",
+    "ssoStorage": "Ce navigateur bloque le stockage du site, nécessaire à la connexion d'entreprise. Autorisez les données de site pour TLO, ou utilisez votre nom d'utilisateur et votre mot de passe.",
+    "ssoLeaving": "Vous allez continuer sur <host>{{host}}</host>",
     "ssoLeavingBody": "La page de connexion de votre entreprise s'y ouvre. Continuez seulement si votre entreprise utilise cette adresse.",
     "ssoContinue": "Continuer",
     "ssoCancel": "Annuler"

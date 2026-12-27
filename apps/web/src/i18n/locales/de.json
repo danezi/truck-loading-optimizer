@@ -378,8 +378,8 @@
     "ssoCompanyFirst": "Geben Sie zuerst Ihre Firmennummer ein",
     "ssoNotSetUp": "Ihre Firma hat die Firmenanmeldung nicht eingerichtet. Melden Sie sich mit Benutzername und Passwort an.",
     "ssoUnavailable": "Die Firmenanmeldung ist gerade nicht verfügbar. Versuchen Sie es gleich noch einmal.",
-    "ssoStorage": "Dieser Browser blockiert, was die Firmenanmeldung braucht. Erlauben Sie Websitedaten für TLO oder melden Sie sich mit Benutzername und Passwort an.",
-    "ssoLeaving": "Sie werden zu {{host}} weitergeleitet",
+    "ssoStorage": "Dieser Browser blockiert den Websitespeicher, den die Firmenanmeldung braucht. Erlauben Sie Websitedaten für TLO oder melden Sie sich mit Benutzername und Passwort an.",
+    "ssoLeaving": "Sie werden zu <host>{{host}}</host> weitergeleitet",
     "ssoLeavingBody": "Dort öffnet sich die Anmeldeseite Ihrer Firma. Fahren Sie nur fort, wenn Ihre Firma diese Adresse nutzt.",
     "ssoContinue": "Weiter",
     "ssoCancel": "Abbrechen"

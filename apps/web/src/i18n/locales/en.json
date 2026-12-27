@@ -378,8 +378,8 @@
     "ssoCompanyFirst": "Enter your company number first",
     "ssoNotSetUp": "Your company has not set up company sign-in. Use your user name and password.",
     "ssoUnavailable": "Company sign-in is not available right now. Try again in a moment.",
-    "ssoStorage": "This browser blocks what company sign-in needs. Allow site data for TLO, or use your user name and password.",
-    "ssoLeaving": "You will continue at {{host}}",
+    "ssoStorage": "This browser blocks site storage, which company sign-in needs. Allow site data for TLO, or use your user name and password.",
+    "ssoLeaving": "You will continue at <host>{{host}}</host>",
     "ssoLeavingBody": "Your company's sign-in page opens there. Continue only if your company uses this address.",
     "ssoContinue": "Continue",
     "ssoCancel": "Cancel"
