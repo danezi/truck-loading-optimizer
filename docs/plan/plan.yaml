@@ -1679,7 +1679,7 @@ steps:
       - Same input and seed give byte-identical results
     requirement_ids: [CA-03, CA-02]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
