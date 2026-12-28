@@ -426,6 +426,7 @@ class LoadCapacity:
     nothing_on_top: bool
 
 
+@with_compartments
 def load_capacities(
     plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData
 ) -> tuple[LoadCapacity, ...]:

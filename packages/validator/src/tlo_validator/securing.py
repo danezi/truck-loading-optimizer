@@ -520,6 +520,7 @@ def _check_walls(plan: LoadPlan, placed: list[_Placed], chains: _Chains, rules: 
 # --- voids (AR-03, RP-04) -------------------------------------------------------------------
 
 
+@with_compartments
 def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     """Every horizontal void larger than ``min_gap_cm`` next to a placed unit (AR-03, RP-04).
 

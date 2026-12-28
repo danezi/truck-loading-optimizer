@@ -1061,6 +1061,7 @@ class SupportLoad:
     limit_kg: float | None
 
 
+@with_compartments
 def support_loads(plan: LoadPlan, rules: RuleSet) -> tuple[SupportLoad, ...]:
     """The loads of the full vehicle with the limits they are checked against (RE-01, RE-02).
 
@@ -1120,6 +1121,7 @@ class LoadingStep:
     lowest_kg: tuple[float, ...] = ()
 
 
+@with_compartments
 def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep, ...]:
     """Mass, centre of gravity and support loads after each unit, in loading order (SI-05).
 
