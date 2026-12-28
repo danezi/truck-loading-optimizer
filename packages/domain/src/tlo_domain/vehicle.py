@@ -60,6 +60,7 @@ __all__ = [
     "LoadCurvePoint",
     "Opening",
     "OperatingMass",
+    "RoofOpening",
     "Support",
     "SupportKind",
     "TareSource",
@@ -112,7 +113,7 @@ class BodyType(StrEnum):
 class Wall(StrEnum):
     """Wall of the cargo space that carries an opening.
 
-    Top loading (ST-05) is added with the step that implements it.
+    Top loading (ST-05) uses :attr:`Vehicle.roof_openings`, not a wall (ADR-0061).
     """
 
     REAR = "rear"
@@ -125,7 +126,9 @@ class Opening(DomainModel):
 
     ``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from
     the headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the
-    cargo floor. An open side of a flatbed is an opening as long as the body.
+    cargo floor. An open side of a flatbed is an opening as long as the body. A side opening is
+    the clear span between fixed posts: a curtainsider with a fixed middle post has two side
+    openings (ADR-0061).
     """
 
     wall: Wall
@@ -133,6 +136,26 @@ class Opening(DomainModel):
     sill_cm: NonNegativeCm = 0.0
     width_cm: PositiveCm
     height_cm: PositiveCm
+
+
+class RoofOpening(DomainModel):
+    """A rectangle of the roof through which units are lowered from above (ST-05, ADR-0061).
+
+    The sliding roof of a curtainsider or the open top of a container. ``offset_x_cm`` is the
+    front edge from the headboard, ``offset_y_cm`` the left edge from the left wall;
+    ``length_cm`` runs along x and ``width_cm`` along y. A unit passes when its footprint, turned
+    about the vertical axis if needed, fits inside the rectangle; its height is limited by the
+    interior only.
+
+    Example:
+        >>> RoofOpening(length_cm=590, width_cm=235).offset_x_cm
+        0.0
+    """
+
+    offset_x_cm: NonNegativeCm = 0.0
+    offset_y_cm: NonNegativeCm = 0.0
+    length_cm: PositiveCm
+    width_cm: PositiveCm
 
 
 class SupportKind(StrEnum):
@@ -469,6 +492,8 @@ class Vehicle(DomainModel):
     interior: Dimensions
     # Limits far above any real vehicle: every check and the 3D scene go through these lists (T17).
     openings: tuple[Opening, ...] = Field(min_length=1, max_length=20)
+    # Separate from the wall openings: code that does not know them ignores them (ADR-0061).
+    roof_openings: tuple[RoofOpening, ...] = Field(default=(), max_length=4)
     weights: VehicleWeights
     supports: tuple[Support, ...] = Field(default=(), max_length=8)
     operating_masses: tuple[OperatingMass, ...] = ()
@@ -488,6 +513,11 @@ class Vehicle(DomainModel):
             raise ValueError("body type container goes with vehicle kind container, and only it")
         for index, opening in enumerate(self.openings):
             self._check_opening(index, opening)
+        length, width, _ = self.interior.as_tuple()
+        for index, roof in enumerate(self.roof_openings):
+            beyond_x = roof.offset_x_cm + roof.length_cm > length
+            if beyond_x or roof.offset_y_cm + roof.width_cm > width:
+                raise ValueError(f"roof opening {index} lies outside the roof")
         self._check_zones()
         for point in self.equipment.lashing_points:
             if not self._holds_lashing_point(point.position):

@@ -503,6 +503,37 @@ def test_openings_and_zones_are_limited_in_number() -> None:
             v.Vehicle.model_validate(van_data(**{field: [entry] * (limit + 1)}))
 
 
+@pytest.mark.req("ST-05")
+@given(
+    offset_x=st.floats(min_value=0, max_value=400),
+    offset_y=st.floats(min_value=0, max_value=300),
+    length=st.floats(min_value=1, max_value=400),
+    width=st.floats(min_value=1, max_value=300),
+)
+def test_a_roof_opening_is_accepted_exactly_when_it_lies_within_the_roof(
+    offset_x: float, offset_y: float, length: float, width: float
+) -> None:
+    data = container_data(interior={"length_cm": 300, "width_cm": 200, "height_cm": 220})
+    data["openings"] = [{"wall": "rear", "width_cm": 100, "height_cm": 100}]
+    data["roof_openings"] = [{"offset_x_cm": offset_x, "offset_y_cm": offset_y,
+                              "length_cm": length, "width_cm": width}]  # fmt: skip
+    if offset_x + length <= 300 and offset_y + width <= 200:
+        assert len(v.Vehicle.model_validate(data).roof_openings) == 1
+    else:
+        with pytest.raises(ValidationError, match="roof opening 0 lies outside the roof"):
+            v.Vehicle.model_validate(data)
+
+
+@pytest.mark.req("ST-05")
+def test_a_vehicle_without_roof_openings_keeps_its_stored_form() -> None:
+    """Stored vehicles have no ``roof_openings``: they stay valid, with none (ADR-0061)."""
+    vehicle = v.Vehicle.model_validate(van_data())
+    assert vehicle.roof_openings == ()
+    roof = {"length_cm": 100, "width_cm": 100}
+    with pytest.raises(ValidationError, match="at most 4"):
+        v.Vehicle.model_validate(van_data(roof_openings=[roof] * 5))
+
+
 def test_a_vehicle_needs_an_opening() -> None:
     with pytest.raises(ValidationError, match="at least 1 item"):
         v.Vehicle.model_validate(van_data(openings=[]))
