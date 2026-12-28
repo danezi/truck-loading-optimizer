@@ -1698,9 +1698,9 @@ steps:
       - ui-designer review; axe without serious issues
     requirement_ids: [CA-03, LO-03]
     depends_on: [P2.26]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-28
+    pr: 88
 
   - id: P2.28
     phase: 2
