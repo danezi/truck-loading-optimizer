@@ -199,6 +199,15 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page).toHaveScreenshot(`split-${theme}.png`, { fullPage: true });
     });
 
+    test("plan variants", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page, { variants: "three" });
+      await open(page, "/plans/variants");
+      await page.getByRole("button", { name: "Compare variants" }).click();
+      await expect(page.getByRole("heading", { level: 2, name: "Comparison" })).toBeFocused();
+      await expect(page).toHaveScreenshot(`variants-${theme}.png`, { fullPage: true });
+    });
+
     test("no connection", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);

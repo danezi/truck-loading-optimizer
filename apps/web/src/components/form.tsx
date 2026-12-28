@@ -225,7 +225,8 @@ export interface SendProblemNoteProps {
     | "import.problem"
     | "newPlan.problem"
     | "plan.recomputeProblem"
-    | "split.problem";
+    | "split.problem"
+    | "variants.problem";
 }
 
 /**

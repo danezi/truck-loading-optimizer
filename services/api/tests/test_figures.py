@@ -11,12 +11,16 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from tlo_api.documents.content import _summary
 from tlo_api.documents.texts import TEXTS, Language
-from tlo_api.figures import plan_figures, volume_share
+from tlo_api.figures import floor_share, handling_runs, plan_figures, volume_share
 from tlo_api.planning import Checked, PlanStatus
 from tlo_api.plans import PlanOut
-from tlo_domain.plan import ExcludedLine
+from tlo_api.variants import LeftOverOut, variant_figures
+from tlo_domain.load_list import Priority
+from tlo_domain.plan import ExcludedLine, LoadPlan, Placement
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "web"))
@@ -93,3 +97,93 @@ def test_an_empty_vehicle_has_zero_figures(stored: PlanOut) -> None:
     plan = stored.plan.model_copy(update={"placements": ()})
     figures = plan_figures(Checked(plan, PlanStatus.INCOMPLETE, ()))
     assert (figures.units_loaded, figures.mass_kg, figures.volume_share) == (0, 0, 0)
+
+
+# --- plan variant indicators (P2.28; CA-05, ADR-0058) ------------------------------------------
+
+
+def _key(plan: LoadPlan, placement: Placement) -> tuple[str, int | None, tuple[float, ...]]:
+    """What ``handling_runs`` groups by: article, stop and placed size."""
+    unit = plan.unit(placement.unit_id)
+    size = plan.placed_box(placement).size.as_tuple()
+    return (unit.article.model_dump_json(), unit.stop_sequence, size)
+
+
+def _reranked(plan: LoadPlan, order: list[int]) -> LoadPlan:
+    """The plan with its placements loaded in another order (ranks only, no move)."""
+    sequence = plan.loading_sequence()
+    placements = [sequence[i].model_copy(update={"loading_rank": rank})
+                  for rank, i in enumerate(order, start=1)]  # fmt: skip
+    return plan.model_copy(update={"placements": tuple(placements)})
+
+
+@pytest.mark.req("CA-05")
+def test_handling_runs_count_changes_of_article_or_orientation(stored: PlanOut) -> None:
+    plan = stored.plan
+    assert handling_runs(plan.model_copy(update={"placements": ()})) == 0
+    first = plan.loading_sequence()[0]
+    assert handling_runs(plan.model_copy(update={"placements": (first,)})) == 1
+    keys = {_key(plan, p) for p in plan.placements}
+    # Grouped by key, each kind of unit is one run: the fewest changes the load allows.
+    grouped = sorted(range(len(plan.placements)),
+                     key=lambda i: _key(plan, plan.loading_sequence()[i]))  # fmt: skip
+    assert handling_runs(_reranked(plan, grouped)) == len(keys)
+
+
+@pytest.mark.req("CA-05")
+@given(data=st.data())
+@settings(max_examples=40, deadline=None)
+def test_handling_runs_stay_between_the_kinds_and_the_units(data: st.DataObject) -> None:
+    plan = PlanOut.model_validate_json(plan_fixture.OUTPUT.read_text(encoding="utf-8")).plan
+    order = data.draw(st.permutations(range(len(plan.placements))))
+    runs = handling_runs(_reranked(plan, list(order)))
+    assert len({_key(plan, p) for p in plan.placements}) <= runs <= len(plan.placements)
+
+
+@pytest.mark.req("CA-05")
+def test_floor_share_counts_only_units_on_the_floor(stored: PlanOut) -> None:
+    plan = stored.plan
+    share = floor_share(plan)
+    assert 0 < share <= 1
+    assert floor_share(plan.model_copy(update={"placements": ()})) == 0
+    on_top = [p for p in plan.placements if plan.placed_box(p).origin.z_cm > 0]
+    assert on_top, "the reference plan stacks units"
+    floor_only = plan.model_copy(
+        update={"placements": tuple(p for p in plan.placements if p not in on_top)}
+    )
+    assert floor_share(floor_only) == pytest.approx(share)
+
+
+@pytest.mark.req("CA-05")
+@given(data=st.data())
+@settings(max_examples=40, deadline=None)
+def test_floor_share_stays_between_zero_and_one(data: st.DataObject) -> None:
+    plan = PlanOut.model_validate_json(plan_fixture.OUTPUT.read_text(encoding="utf-8")).plan
+    kept = data.draw(st.lists(st.sampled_from(plan.placements), unique_by=lambda p: p.unit_id))
+    share = floor_share(plan.model_copy(update={"placements": tuple(kept)}))
+    assert 0 <= share <= 1
+
+
+@pytest.mark.req("CA-05", "LO-03")
+def test_variant_figures_sum_over_the_vehicles(stored: PlanOut) -> None:
+    one = variant_figures([stored], [])
+    two = variant_figures([stored, stored], [])
+    assert (one.vehicles_used, two.vehicles_used) == (1, 2)
+    assert two.units_loaded == 2 * one.units_loaded == 100
+    assert two.mass_kg == pytest.approx(2 * one.mass_kg)
+    assert two.volume_share == pytest.approx(one.volume_share)
+    assert two.floor_share == pytest.approx(one.floor_share)
+    assert two.handling_runs == 2 * one.handling_runs
+    assert one.remaining_weight_kg == pytest.approx(10000 - 4790)
+    assert one.axle_highest_share is not None
+    assert 0 < one.axle_highest_share <= 1
+    assert one.remaining_volume_cm3 == stored.indicators.remaining_volume_cm3  # type: ignore[union-attr]
+    # Without the validator's confirmation for every vehicle, no free-space figure at all.
+    unconfirmed = stored.model_copy(update={"indicators": None})
+    assert variant_figures([stored, unconfirmed], []).remaining_volume_cm3 is None
+    left = [
+        LeftOverOut(line_id="A", designation="Crate", priority=Priority.MANDATORY, pieces=3),
+        LeftOverOut(line_id="B", designation="Box", priority=Priority.OPTIONAL, pieces=2),
+    ]
+    with_left = variant_figures([stored], left)
+    assert (with_left.units_total, with_left.mandatory_left) == (55, 3)

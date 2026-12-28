@@ -219,6 +219,7 @@ IDEMPOTENT = frozenset({
     ("POST", "/v1/plans"), ("POST", "/v1/plans/{plan_id}/recompute"),
     ("POST", "/v1/plans/{plan_id}/items"), ("POST", "/v1/customers"),
     ("POST", "/v1/splits"),
+    ("POST", "/v1/variants"),
 })  # fmt: skip
 
 

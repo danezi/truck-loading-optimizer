@@ -30,7 +30,8 @@
     "emptyBody": "Berechnen Sie Ihren ersten Plan aus einer Ladeliste und einem Fahrzeug: Er erscheint hier.",
     "total": "{{loaded}} von {{total}} eingeplant",
     "add": "Neuer Ladeplan",
-    "split": "Auf mehrere Fahrzeuge aufteilen"
+    "split": "Auf mehrere Fahrzeuge aufteilen",
+    "variants": "Varianten vergleichen"
   },
   "newPlan": {
     "title": "Neuer Ladeplan",
@@ -142,6 +143,91 @@
     "refusedNext": "Nicht beladen. Teilen Sie erneut auf; wird es wieder abgelehnt, informieren Sie Ihre Administration.",
     "pieces": "{{pieces}} × {{name}}",
     "incompletePlans": "Ein Fahrzeugplan ist unvollständig: Öffnen Sie ihn, um zu sehen, was fehlt."
+  },
+  "variants": {
+    "title": "Planvarianten vergleichen",
+    "name": "Name der Pläne",
+    "nameHint": "Der Plan jeder Variante wird unter diesem Namen mit der Variante gespeichert.",
+    "vehicles": "Fahrzeuge",
+    "vehicle": "Fahrzeug",
+    "vehicleHint": "Maximale Füllung und schnelles Beladen werden in diesem Fahrzeug geplant.",
+    "extra": "Weitere Fahrzeuge (optional)",
+    "extraHint": "Wählen Sie mindestens eines, um auch die Ladung auf möglichst wenigen Fahrzeugen zu sehen.",
+    "computing": "Varianten werden berechnet und jeder Plan geprüft",
+    "wait": "Jede Variante wird geplant und geprüft: Das kann einige Minuten dauern.",
+    "submit": "Varianten vergleichen",
+    "problem": {
+      "signedOut": "Nicht verglichen: Ihre Sitzung war beendet. Jetzt erneut vergleichen.",
+      "forbidden": "Nicht verglichen: Ihre Rolle darf für diese Fahrzeuge keine Pläne berechnen",
+      "gone": "Nicht verglichen: Die Liste oder ein Fahrzeug gibt es nicht mehr. Wählen Sie neu.",
+      "refused": "Nicht verglichen: Der Server kann diese Auswahl nicht verwenden. Prüfen Sie sie und versuchen Sie es erneut.",
+      "offline": "Nicht verglichen: keine Verbindung zum Server. Versuchen Sie es erneut.",
+      "failed": "Nicht verglichen: Der Server konnte nicht antworten. Versuchen Sie es erneut."
+    },
+    "result": "Vergleich",
+    "compareNote": "Jede Variante wurde einzeln geprüft. Vergleichen Sie sie, öffnen Sie eine und nutzen Sie den Plan, der passt.",
+    "caption": "Planvarianten nebeneinander mit denselben Kennzahlen",
+    "indicator": "Kennzahl",
+    "kinds": {
+      "max_fill": "Maximale Füllung",
+      "fast_loading": "Schnelles Beladen",
+      "fewest_vehicles": "Wenigste Fahrzeuge"
+    },
+    "about": {
+      "max_fill": "Größtes Volumen im gewählten Fahrzeug",
+      "fast_loading": "Gleiche Stücke in Wänden und Lagen",
+      "fewest_vehicles": "Auf möglichst wenige Fahrzeuge"
+    },
+    "rows": {
+      "vehicles_used": "Genutzte Fahrzeuge",
+      "units_loaded": "Geladene Stücke",
+      "mandatory_left": "Übrige Pflichtstücke",
+      "volume_share": "Genutzter Raum",
+      "floor_share": "Belegte Ladefläche",
+      "mass_kg": "Geladenes Gewicht",
+      "remaining_weight_kg": "Restliche Nutzlast",
+      "remaining_volume_cm3": "Nutzbarer Restraum",
+      "unusable_volume_cm3": "Nicht nutzbarer Raum",
+      "axle_highest_share": "Höchste Achslast",
+      "handling_runs": "Artikel- oder Lagewechsel",
+      "left_over": "Übrig",
+      "open": "Pläne"
+    },
+    "notes": {
+      "remaining_weight_kg": "Summe über die Fahrzeuge, siehe jeden Plan",
+      "remaining_volume_cm3": "Summe über die Fahrzeuge, siehe jeden Plan",
+      "unusable_volume_cm3": "Summe über die Fahrzeuge",
+      "axle_highest_share": "Anteil am Grenzwert, voll beladen",
+      "handling_runs": "Weniger lädt sich schneller; keine Zeitschätzung"
+    },
+    "of": "{{part}} / {{whole}}",
+    "kgOf": "{{part}} / {{whole}} kg",
+    "kg": "{{value}} kg",
+    "m3": "{{value}} m³",
+    "unknown": "Nicht bekannt",
+    "notConfirmed": "Nicht bestätigt",
+    "best": "Bester",
+    "nothingLeft": "Nichts",
+    "sameAs": "Gleicher Plan wie {{variant}}",
+    "refused": "{{variant}}: Die unabhängige Prüfung hat diese Variante abgelehnt. Für sie wurde kein Plan gespeichert.",
+    "refusedNext": "Nutzen Sie diese Variante nicht. Die anderen Varianten sind nicht betroffen.",
+    "problems": {
+      "plan_refused": "Die unabhängige Prüfung hat den Plan abgelehnt.",
+      "plan_list_changed": "Der Plan enthält eine andere Liste als die gewählte.",
+      "engine_refused": "Der Optimierer konnte diese Variante für diese Liste nicht berechnen."
+    },
+    "skippedTitle": "Nicht berechnet",
+    "skippedItem": "{{variant}}: {{reason}}",
+    "skipReasons": {
+      "needs_two_vehicles": "wählen Sie weitere Fahrzeuge, um sie zu sehen",
+      "time_limit": "die Rechengrenze wurde vorher erreicht"
+    },
+    "parameters": "Wie sie berechnet wurde",
+    "noneComputed": "Keine Variante konnte berechnet werden",
+    "again": "Prüfen Sie die Auswahl oben und vergleichen Sie erneut.",
+    "bestLegend": "★ Bester: der beste Wert unter den Varianten, die alle Pflichtstücke laden",
+    "noFigures": "Keine Werte: abgelehnt",
+    "tareNamed": "Das Leergewicht von {{vehicles}} ist geschätzt: Die Achslasten werden damit geprüft. Tragen Sie den echten Wert im Fuhrpark ein, damit die Prüfung verlässlich ist."
   },
   "api": {
     "checking": "Verbindung zum Server…",

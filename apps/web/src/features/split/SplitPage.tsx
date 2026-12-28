@@ -11,15 +11,14 @@ import { LoadedContent, Page } from "../../components/page";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
-import { Checkbox } from "../../components/ui/checkbox";
 import { EmptyState } from "../../components/ui/empty-state";
-import { FieldNotes } from "../../components/ui/field-notes";
 import { Progress } from "../../components/ui/progress";
 import { RadioGroup } from "../../components/ui/radio-group";
 import { FLEET_WRITERS, LIST_WRITERS, may, PLAN_WRITERS } from "../../lib/permissions";
 import { cn } from "../../lib/utils";
 import type { StoredVehicle } from "../fleet/queries";
 import { useVehicles } from "../fleet/queries";
+import { toggled, VehicleChecklist } from "../fleet/VehicleChecklist";
 import { useList, useLists } from "../lists/queries";
 import { PLAN_NAME_MAX } from "../plan/compute";
 import { PlanFigures } from "../plan/PlanFigures";
@@ -272,42 +271,17 @@ function SplitForm({
             {capped && (
               <Alert tone="info" title={t("split.vehiclesCapped", { max: MAX_SPLIT_VEHICLES })} />
             )}
-            <fieldset
+            <VehicleChecklist
               id={vehiclesId}
-              aria-invalid={attempted && vehicleError !== undefined ? true : undefined}
-              aria-describedby={
-                attempted && vehicleError !== undefined ? `${vehiclesId}-error` : undefined
-              }
-              className="grid gap-x-6 gap-y-1 sm:grid-cols-2"
-            >
-              <legend className="sr-only">{t("split.vehicles")}</legend>
-              {vehicles.map((stored) => {
-                // The axle checks of each plan rest on the empty weight (CLAUDE.md 2.5).
-                const estimated = stored.vehicle.weights.tare_source === "estimated";
-                return (
-                  <Checkbox
-                    key={stored.id}
-                    label={stored.vehicle.name}
-                    hint={estimated ? t("fleet.tareEstimated") : undefined}
-                    caution={estimated}
-                    checked={chosen.has(stored.id)}
-                    onCheckedChange={(checked) => {
-                      split.reset();
-                      setChosen((before) => {
-                        const next = new Set(before);
-                        if (checked === true) {
-                          next.add(stored.id);
-                        } else {
-                          next.delete(stored.id);
-                        }
-                        return next;
-                      });
-                    }}
-                  />
-                );
-              })}
-            </fieldset>
-            <FieldNotes id={vehiclesId} error={attempted ? vehicleError : undefined} />
+              legend={t("split.vehicles")}
+              vehicles={vehicles}
+              chosen={chosen}
+              onChange={(vehicleId, checked) => {
+                split.reset();
+                setChosen((before) => toggled(before, vehicleId, checked));
+              }}
+              error={attempted ? vehicleError : undefined}
+            />
             {tareEstimated && <Alert tone="warning" title={t("split.tareEstimated")} />}
           </FormSection>
           <FormSection title={t("split.together")}>

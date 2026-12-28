@@ -30,7 +30,8 @@
     "emptyBody": "Calculez votre premier plan à partir d'une liste de chargement et d'un véhicule : il apparaîtra ici.",
     "total": "{{loaded}} unités sur {{total}} planifiées",
     "add": "Nouveau plan de chargement",
-    "split": "Répartir sur plusieurs véhicules"
+    "split": "Répartir sur plusieurs véhicules",
+    "variants": "Comparer des variantes"
   },
   "newPlan": {
     "title": "Nouveau plan de chargement",
@@ -142,6 +143,91 @@
     "refusedNext": "Ne chargez pas. Répartissez à nouveau ; si c'est encore refusé, prévenez votre administrateur.",
     "pieces": "{{pieces}} × {{name}}",
     "incompletePlans": "Le plan d'un véhicule est incomplet : ouvrez-le pour voir ce qui manque."
+  },
+  "variants": {
+    "title": "Comparer des variantes de plan",
+    "name": "Nom des plans",
+    "nameHint": "Le plan de chaque variante est enregistré sous ce nom suivi de la variante.",
+    "vehicles": "Véhicules",
+    "vehicle": "Véhicule",
+    "vehicleHint": "Le remplissage maximal et le chargement rapide sont planifiés dans ce véhicule.",
+    "extra": "Autres véhicules (facultatif)",
+    "extraHint": "Choisissez-en au moins un pour voir aussi le chargement sur le moins de véhicules possible.",
+    "computing": "Calcul des variantes et contrôle de chaque plan",
+    "wait": "Chaque variante est planifiée et contrôlée : cela peut prendre quelques minutes.",
+    "submit": "Comparer les variantes",
+    "problem": {
+      "signedOut": "Pas de comparaison : votre session avait expiré. Comparez de nouveau.",
+      "forbidden": "Pas de comparaison : votre rôle ne permet pas de calculer des plans pour ces véhicules",
+      "gone": "Pas de comparaison : la liste ou un véhicule n’existe plus. Choisissez de nouveau.",
+      "refused": "Pas de comparaison : le serveur ne peut pas utiliser ce choix. Vérifiez-le et réessayez.",
+      "offline": "Pas de comparaison : pas de connexion au serveur. Réessayez.",
+      "failed": "Pas de comparaison : le serveur n’a pas pu répondre. Réessayez."
+    },
+    "result": "Comparaison",
+    "compareNote": "Chaque variante a été contrôlée séparément. Comparez-les, ouvrez-en une et utilisez le plan qui vous convient.",
+    "caption": "Variantes de plan côte à côte avec les mêmes indicateurs",
+    "indicator": "Indicateur",
+    "kinds": {
+      "max_fill": "Remplissage maximal",
+      "fast_loading": "Chargement rapide",
+      "fewest_vehicles": "Moins de véhicules"
+    },
+    "about": {
+      "max_fill": "Le plus de volume dans le véhicule choisi",
+      "fast_loading": "Colis identiques en murs et en couches",
+      "fewest_vehicles": "Sur le moins de véhicules possible"
+    },
+    "rows": {
+      "vehicles_used": "Véhicules utilisés",
+      "units_loaded": "Colis chargés",
+      "mandatory_left": "Colis obligatoires restants",
+      "volume_share": "Volume utilisé",
+      "floor_share": "Plancher occupé",
+      "mass_kg": "Poids chargé",
+      "remaining_weight_kg": "Charge utile restante",
+      "remaining_volume_cm3": "Volume utilisable restant",
+      "unusable_volume_cm3": "Volume inutilisable",
+      "axle_highest_share": "Charge à l’essieu la plus élevée",
+      "handling_runs": "Changements de référence ou d’orientation",
+      "left_over": "Restant",
+      "open": "Plans"
+    },
+    "notes": {
+      "remaining_weight_kg": "Somme sur les véhicules, voir chaque plan",
+      "remaining_volume_cm3": "Somme sur les véhicules, voir chaque plan",
+      "unusable_volume_cm3": "Somme sur les véhicules",
+      "axle_highest_share": "Part de la limite, à pleine charge",
+      "handling_runs": "Moins, c’est plus rapide à charger ; pas une estimation de temps"
+    },
+    "of": "{{part}} / {{whole}}",
+    "kgOf": "{{part}} / {{whole}} kg",
+    "kg": "{{value}} kg",
+    "m3": "{{value}} m³",
+    "unknown": "Inconnue",
+    "notConfirmed": "Non confirmé",
+    "best": "Meilleur",
+    "nothingLeft": "Rien",
+    "sameAs": "Même plan que {{variant}}",
+    "refused": "{{variant}} : le contrôle indépendant a refusé cette variante. Aucun plan n’a été enregistré pour elle.",
+    "refusedNext": "N’utilisez pas cette variante. Les autres variantes ne sont pas concernées.",
+    "problems": {
+      "plan_refused": "Le contrôle indépendant a refusé le plan.",
+      "plan_list_changed": "Le plan contient une autre liste que celle choisie.",
+      "engine_refused": "L’optimiseur n’a pas pu calculer cette variante pour cette liste."
+    },
+    "skippedTitle": "Non calculées",
+    "skippedItem": "{{variant}} : {{reason}}",
+    "skipReasons": {
+      "needs_two_vehicles": "choisissez d’autres véhicules pour la voir",
+      "time_limit": "la limite de calcul a été atteinte avant"
+    },
+    "parameters": "Comment elle a été calculée",
+    "noneComputed": "Aucune variante n’a pu être calculée",
+    "again": "Vérifiez le choix ci-dessus et comparez de nouveau.",
+    "bestLegend": "★ Meilleur : la meilleure valeur parmi les variantes qui chargent tous les colis obligatoires",
+    "noFigures": "Pas de valeurs : refusée",
+    "tareNamed": "Le poids à vide de {{vehicles}} est une estimation : les charges par essieu sont contrôlées avec lui. Saisissez la valeur réelle dans la flotte pour un contrôle fiable."
   },
   "api": {
     "checking": "Connexion au serveur…",

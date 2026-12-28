@@ -1715,9 +1715,9 @@ steps:
       - Each variant passes the validator; the comparison shows the same indicators for all
     requirement_ids: [CA-05, LO-03]
     depends_on: [P2.27]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-28
+    pr: 89
 
   - id: P2.06
     phase: 2
@@ -1732,9 +1732,9 @@ steps:
       - All its steps are done
     requirement_ids: [CA-02, CA-03, CA-05, LO-03]
     depends_on: [P2.26, P2.27, P2.28]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-28
+    pr: 89
 
   # --- P2.08 Extended physics and rules ---
 

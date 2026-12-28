@@ -60,6 +60,7 @@ from tlo_api.planning import Jobs, Planner
 from tlo_api.plans import router as plans_router
 from tlo_api.settings import Environment, Settings, load_settings
 from tlo_api.splits import router as splits_router
+from tlo_api.variants import router as variants_router
 from tlo_api.webhooks.delivery import Deliverer
 from tlo_api.webhooks.routes import router as webhooks_router
 
@@ -318,6 +319,7 @@ def create_app(
     app.include_router(lists_router)
     app.include_router(plans_router)
     app.include_router(splits_router)
+    app.include_router(variants_router)
     app.include_router(ai_router)
     app.include_router(webhooks_router)
 
