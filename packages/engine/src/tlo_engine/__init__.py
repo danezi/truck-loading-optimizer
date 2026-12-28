@@ -21,6 +21,7 @@ from tlo_engine.construct import (
     Scoring,
     build_plan,
     default_scoring,
+    ergonomic_excess,
 )
 from tlo_engine.fill import add_item, minimal_changes, suggest_positions, what_fits
 from tlo_engine.fleet import FleetSplit, FleetVehicle, split_load
@@ -39,6 +40,7 @@ __all__ = [
     "build_plan",
     "component_name",
     "default_scoring",
+    "ergonomic_excess",
     "minimal_changes",
     "recommend_vehicle",
     "split_load",

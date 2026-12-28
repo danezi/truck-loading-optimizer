@@ -28,6 +28,7 @@ from enum import StrEnum
 from typing import Final
 
 from tlo_domain.adr import AdrTables
+from tlo_domain.article import Article, BagShape, BoxShape, CylinderShape, LongGoodsShape
 from tlo_domain.compatibility import CompatibilityData
 from tlo_domain.data_quality import estimated_data_violations
 from tlo_domain.load_list import ExpandedUnit, LoadList, Priority
@@ -42,7 +43,7 @@ from tlo_domain.plan import (
     ViolationCode,
 )
 from tlo_domain.rotation import Rotation
-from tlo_domain.rules import RuleSet
+from tlo_domain.rules import ErgonomicLimits, RuleSet
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, ZoneKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
@@ -59,6 +60,7 @@ __all__ = [
     "Scoring",
     "build_plan",
     "default_scoring",
+    "ergonomic_excess",
 ]
 
 #: Version recorded in every plan's provenance (OP-05).
@@ -572,13 +574,51 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     return built
 
 
+def _hand_limit_cm(article: Article, limits: ErgonomicLimits) -> float | None:
+    """Highest hand height for a unit placed by hand, or ``None`` (equipment or no limit)."""
+    shape = article.shape
+    by_hand = (isinstance(shape, BoxShape | CylinderShape | LongGoodsShape)
+               or (isinstance(shape, BagShape) and not shape.big_bag))  # fmt: skip
+    manual_max = limits.manual_handling_max_kg
+    mass_kg = article.mass_band_kg[1]
+    if not by_hand or manual_max is None or mass_kg > manual_max.value:
+        return None
+    if mass_kg <= 5:
+        value = limits.max_hand_height_up_to_5kg_cm
+    elif mass_kg <= 10:
+        value = limits.max_hand_height_5_10kg_cm
+    elif mass_kg <= 15:
+        value = limits.max_hand_height_10_15kg_cm
+    else:
+        value = limits.max_hand_height_15_25kg_cm
+    return value.value if value is not None else None
+
+
+def ergonomic_excess(placed: Sequence[Placed], rules: RuleSet) -> float:
+    """Mass-weighted hand height above the limits, in kg·cm (ST-04, ADR-0060).
+
+    For each unit placed by hand, ``mass x max(0, H - limit)`` with the hand height
+    ``H = z + h / 2`` from the cargo floor. A secondary criterion of the search only: the engine
+    never refuses a position for it; the validator reports the warnings on its own.
+    """
+    total = []
+    for unit in placed:
+        limit = _hand_limit_cm(unit.article, rules.ergonomics)
+        if limit is not None:
+            hand_cm = unit.low[2] + unit.size[2] / 2
+            total.append(unit.mass_high_kg * max(0.0, hand_cm - limit))
+    return math.fsum(total)
+
+
 def _plan_score(built: _Built, setup: _Setup, by_id: dict[str, ExpandedUnit]) -> Score:
     """Score of a whole plan for the search: higher is better (CA-04, ADR-0021).
 
     In order: mandatory units loaded, then the objective over the mandatory, desired and
     optional units in turn (SA-06), then the secondary criteria: a low and laterally centred
-    centre of gravity, a short loading length (few gaps), and compact groups. Secondary figures
-    are rounded to the millimetre, so that rounding noise is never taken for an improvement.
+    centre of gravity, a short loading length (few gaps), compact groups, and last the
+    ergonomic excess of the units placed by hand (ST-04, ADR-0060: a soft rule, never above
+    the others). Secondary figures are rounded to the millimetre, so that rounding noise is
+    never taken for an improvement.
     """
     objective = setup.parameters.objective
     loaded = {p.unit_id: p for p in built.placed}
@@ -612,7 +652,7 @@ def _plan_score(built: _Built, setup: _Setup, by_id: dict[str, ExpandedUnit]) ->
     mandatory = sum(1 for i in loaded if by_id[i].priority is Priority.MANDATORY)
     return (float(mandatory), gain(Priority.MANDATORY), gain(Priority.DESIRED),
             gain(Priority.OPTIONAL), -round(cog_z, 1), -round(offset, 1), -round(length, 1),
-            -round(spread, 1))  # fmt: skip
+            -round(spread, 1), -round(ergonomic_excess(placed, setup.rules), 1))  # fmt: skip
 
 
 def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
