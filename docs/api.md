@@ -109,6 +109,7 @@ signed-in people only.
 | GET | `/v1/sites` | List the sites | `fleet:read` |
 | POST | `/v1/splits` | Split a load list over several vehicles | `plans:write` |
 | POST | `/v1/users` | Create an account (administrators) |  |
+| POST | `/v1/variants` | Compute and compare plan variants | `plans:write` |
 | GET | `/v1/vehicles` | List the vehicles | `fleet:read` |
 | POST | `/v1/vehicles` | Create a vehicle | `fleet:write` |
 | POST | `/v1/vehicles/from-catalogue` | Create a vehicle from a catalogue model | `fleet:write` |

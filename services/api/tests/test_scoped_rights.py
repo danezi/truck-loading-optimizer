@@ -416,6 +416,7 @@ NO_RECORD = {
     ("GET", "/v1/plan-jobs/{job_id}"),
     ("POST", "/v1/rental"),
     ("POST", "/v1/splits"),
+    ("POST", "/v1/variants"),
 }
 
 
@@ -451,7 +452,14 @@ def test_the_walk_covers_every_list_and_plan_route(company: Company) -> None:
         (method.upper(), path)
         for path, operations in paths.items()
         if path.startswith(
-            ("/v1/plans", "/v1/plan-jobs", "/v1/load-lists", "/v1/rental", "/v1/splits")
+            (
+                "/v1/plans",
+                "/v1/plan-jobs",
+                "/v1/load-lists",
+                "/v1/rental",
+                "/v1/splits",
+                "/v1/variants",
+            )
         )
         for method in operations
     }
@@ -501,6 +509,12 @@ def test_a_planner_of_one_customer_sees_and_changes_only_that_customer(company: 
             },
         )
         assert split.status_code == 404, split.text
+        variants = c.post(
+            "/v1/variants",
+            headers=planner,
+            json={"name": "x", "vehicle_id": company.vehicle, "load_list_id": ids["list"]},
+        )
+        assert variants.status_code == 404, variants.text
 
     # Creating: only for Alpha, never for another customer or none.
     mine = company.load_list(planner, alpha)
@@ -549,6 +563,7 @@ def test_reading_is_not_changing_and_roles_do_not_mix_across_grants(company: Com
             "/v1/splits",
             {"name": "x", "vehicles": [{"vehicle_id": company.vehicle}], "load_list_id": beta_list},
         ),
+        ("/v1/variants", {"name": "x", "vehicle_id": company.vehicle, "load_list_id": beta_list}),
     ):
         assert c.post(path, headers=loader, json=body).status_code == 404, path
 
@@ -639,6 +654,18 @@ def test_grants_combine_site_and_customer_in_one_grant(
         },
     )
     assert crossed_split.status_code == 403
+    # Likewise a comparison offering such a vehicle for the fewest-vehicles variant.
+    crossed_variants = c.post(
+        "/v1/variants",
+        headers=planner,
+        json={
+            "name": "x",
+            "vehicle_id": vehicles[north],
+            "extra_vehicle_ids": [vehicles[south]],
+            "load_list_id": company.lists[alpha],
+        },
+    )
+    assert crossed_variants.status_code == 403
     assert len(c.get("/v1/plans", headers=planner).json()) == before
     allowed = c.post(
         "/v1/plans",

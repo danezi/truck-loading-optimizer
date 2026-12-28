@@ -3156,6 +3156,34 @@
         "title": "LashingPoint",
         "type": "object"
       },
+      "LeftOverOut": {
+        "description": "Units of one line and priority in no plan of the variant.",
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "pieces": {
+            "title": "Pieces",
+            "type": "integer"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          }
+        },
+        "required": [
+          "line_id",
+          "designation",
+          "priority",
+          "pieces"
+        ],
+        "title": "LeftOverOut",
+        "type": "object"
+      },
       "LicenceCategory": {
         "description": "Driving licence categories of Directive 2006/126/EC (LO-05).",
         "enum": [
@@ -5486,6 +5514,32 @@
         "title": "SiteOut",
         "type": "object"
       },
+      "SkipReason": {
+        "description": "Why a variant was not computed.",
+        "enum": [
+          "needs_two_vehicles",
+          "time_limit"
+        ],
+        "title": "SkipReason",
+        "type": "string"
+      },
+      "SkippedOut": {
+        "description": "A variant that was not computed, and why.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/VariantKind"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SkipReason"
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "title": "SkippedOut",
+        "type": "object"
+      },
       "SpaceFloor": {
         "description": "What the bottom of a free space is.",
         "enum": [
@@ -6799,6 +6853,318 @@
         ],
         "title": "ValueStatus",
         "type": "string"
+      },
+      "VariantFiguresOut": {
+        "description": "The indicators of a variant: the same fields for every variant (CA-05, LO-03).\n\nComputed here from the checked plans, summed over the vehicles used.\n\nAttributes:\n    vehicles_used: Vehicles with a plan.\n    units_loaded: Units in a plan.\n    units_total: Units of the whole list, pieces of lines never planned included.\n    mandatory_left: Mandatory units in no plan.\n    mass_kg: Loaded mass, upper ends of mass ranges (kg).\n    payload_kg: Payload of the vehicles used (kg).\n    volume_share: Loaded bounding boxes over the cargo space of the vehicles used (0 to 1).\n    floor_share: Footprint of the units on the floor over the floor area (0 to 1).\n    remaining_volume_cm3: Usable empty space reachable from an opening, summed over the\n        vehicles (cm³); ``None`` when the validator does not confirm it for every vehicle.\n        Space left in one vehicle cannot take goods of another.\n    unusable_volume_cm3: Empty space that cannot be used, summed (cm³); ``None`` as above.\n    remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, summed (kg).\n    axle_highest_share: Highest load over limit of any axle group, kingpin or coupling with\n        the full load (departure state only); ``None`` when no support has a limit. The\n        validator checks every state and the minimum loads.\n    handling_runs: Article or orientation changes along the loading sequences, a proxy for\n        the loading effort and never a time (see :func:`tlo_api.figures.handling_runs`).",
+        "properties": {
+          "axle_highest_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axle Highest Share"
+          },
+          "floor_share": {
+            "title": "Floor Share",
+            "type": "number"
+          },
+          "handling_runs": {
+            "title": "Handling Runs",
+            "type": "integer"
+          },
+          "mandatory_left": {
+            "title": "Mandatory Left",
+            "type": "integer"
+          },
+          "mass_kg": {
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "payload_kg": {
+            "title": "Payload Kg",
+            "type": "number"
+          },
+          "remaining_volume_cm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Volume Cm3"
+          },
+          "remaining_weight_kg": {
+            "title": "Remaining Weight Kg",
+            "type": "number"
+          },
+          "units_loaded": {
+            "title": "Units Loaded",
+            "type": "integer"
+          },
+          "units_total": {
+            "title": "Units Total",
+            "type": "integer"
+          },
+          "unusable_volume_cm3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unusable Volume Cm3"
+          },
+          "vehicles_used": {
+            "title": "Vehicles Used",
+            "type": "integer"
+          },
+          "volume_share": {
+            "title": "Volume Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "vehicles_used",
+          "units_loaded",
+          "units_total",
+          "mandatory_left",
+          "mass_kg",
+          "payload_kg",
+          "volume_share",
+          "floor_share",
+          "remaining_volume_cm3",
+          "unusable_volume_cm3",
+          "remaining_weight_kg",
+          "axle_highest_share",
+          "handling_runs"
+        ],
+        "title": "VariantFiguresOut",
+        "type": "object"
+      },
+      "VariantKind": {
+        "description": "The variants, in the order they are computed and shown (ADR-0058).",
+        "enum": [
+          "max_fill",
+          "fast_loading",
+          "fewest_vehicles"
+        ],
+        "title": "VariantKind",
+        "type": "string"
+      },
+      "VariantOut": {
+        "description": "One variant: how it was computed, its stored plans and its indicators.\n\nA refused variant has no plans, figures or left-over units, only its ``problems``\n(``plan_refused``, ``vehicle_plan_refused`` or a split bookkeeping code); nothing of it was\nstored. ``same_as`` names an earlier variant with the same plans, which are stored once.",
+        "properties": {
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantFiguresOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VariantKind"
+          },
+          "left_over": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOverOut"
+            },
+            "title": "Left Over",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/Parameter"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/VariantPlanOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "same_as": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          }
+        },
+        "required": [
+          "kind",
+          "status",
+          "same_as",
+          "parameters",
+          "plans",
+          "figures",
+          "left_over",
+          "problems"
+        ],
+        "title": "VariantOut",
+        "type": "object"
+      },
+      "VariantPlanOut": {
+        "description": "One stored plan of a variant, with its own status and figures.",
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/PlanFigures"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "vehicle_name": {
+            "title": "Vehicle Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "vehicle_id",
+          "vehicle_name",
+          "status",
+          "figures"
+        ],
+        "title": "VariantPlanOut",
+        "type": "object"
+      },
+      "VariantsOut": {
+        "description": "The variants side by side, in the fixed order, and those not computed.",
+        "properties": {
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedOut"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variants",
+          "skipped"
+        ],
+        "title": "VariantsOut",
+        "type": "object"
+      },
+      "VariantsRequest": {
+        "additionalProperties": false,
+        "description": "A stored load list to plan in several ways and compare (CA-05).\n\n``vehicle_id`` is the vehicle of the single-vehicle variants; ``extra_vehicle_ids`` are\noffered, with it, to ``fewest_vehicles``. ``search_iterations`` applies to ``max_fill`` only.",
+        "properties": {
+          "extra_vehicle_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 99,
+            "title": "Extra Vehicle Ids",
+            "type": "array"
+          },
+          "keep_together": {
+            "$ref": "#/components/schemas/KeepTogether",
+            "default": "stop_and_group"
+          },
+          "load_list_id": {
+            "format": "uuid",
+            "title": "Load List Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "rule_sets": {
+            "default": [
+              "EU-96-53",
+              "TLO-DEFAULTS",
+              "EN-12195-1",
+              "VDI-2700",
+              "EN-12642",
+              "ISO-1496"
+            ],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rule Sets",
+            "type": "array"
+          },
+          "search_iterations": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Search Iterations",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "load_list_id",
+          "vehicle_id"
+        ],
+        "title": "VariantsRequest",
+        "type": "object"
       },
       "Vehicle": {
         "additionalProperties": false,
@@ -16785,6 +17151,179 @@
         "tags": [
           "accounts"
         ]
+      }
+    },
+    "/v1/variants": {
+      "post": {
+        "description": "Plan a stored list for maximum fill, fast loading and fewest vehicles (CA-05, LO-03).\n\nEvery variant is validated before any is stored; each accepted one is stored with its\nstatus and opens like any other plan. The answer gives the same indicators for each.",
+        "operationId": "variants_v1_variants_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compute and compare plan variants",
+        "tags": [
+          "plans"
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/vehicles": {

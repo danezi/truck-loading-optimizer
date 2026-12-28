@@ -16,7 +16,18 @@ from tlo_validator.axles import load_states, support_loads
 
 from tlo_api.planning import Checked
 
-__all__ = ["AxleFigure", "PlanFigures", "plan_figures", "units_total", "volume_share"]
+__all__ = [
+    "AxleFigure",
+    "PlanFigures",
+    "floor_share",
+    "handling_runs",
+    "plan_figures",
+    "units_total",
+    "volume_share",
+]
+
+#: Height up to which a placed unit counts as standing on the floor (cm): a rounding margin.
+_ON_FLOOR_CM = 1e-6
 
 Kilograms = Annotated[float, Field(ge=0)]
 
@@ -79,6 +90,51 @@ def volume_share(plan: LoadPlan) -> float:
     boxes = [plan.placed_box(p).size.as_tuple() for p in plan.placements]
     length, width, height = plan.vehicle.interior.as_tuple()
     return fsum(x * y * z for x, y, z in boxes) / (length * width * height)
+
+
+def floor_share(plan: LoadPlan) -> float:
+    """Footprint of the units standing on the floor over the floor area of the vehicle (CA-05).
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        The share, 0 for an empty vehicle. Units on top of others are not counted, so a stacked
+        load shows a lower share than its volume share; wheel arches are not taken off the
+        floor, so the share is never too high.
+    """
+    boxes = [plan.placed_box(p) for p in plan.placements]
+    footprints = [b.size.as_tuple() for b in boxes if b.origin.z_cm <= _ON_FLOOR_CM]
+    length, width, _ = plan.vehicle.interior.as_tuple()
+    return fsum(x * y for x, y, _ in footprints) / (length * width)
+
+
+def handling_runs(plan: LoadPlan) -> int:
+    """Article or orientation changes along the loading sequence (CA-05, ADR-0058).
+
+    Counts the runs of consecutive loading steps with the same article, the same stop and the
+    same placed size, the key the walls builder groups by. A proxy for the effort of loading,
+    never a time: each new run is a change of article or of orientation for the loader
+    (specification sections 6.1 and 6.3: identical parcels grouped, walls and layers load
+    faster). Two rotations that give the same box are no change. It ignores how the units are
+    handled (fork-lift or by hand) and the loading height.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        0 for an empty plan, otherwise between 1 and the number of loaded units.
+    """
+    runs = 0
+    previous: tuple[str, int | None, tuple[float, float, float]] | None = None
+    for placement in plan.loading_sequence():
+        unit = plan.unit(placement.unit_id)
+        key = (unit.article.model_dump_json(), unit.stop_sequence,
+               plan.placed_box(placement).size.as_tuple())  # fmt: skip
+        if key != previous:
+            runs += 1
+        previous = key
+    return runs
 
 
 def plan_figures(checked: Checked) -> PlanFigures:

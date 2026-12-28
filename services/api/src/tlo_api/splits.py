@@ -35,6 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from tlo_domain.base import Label
 from tlo_domain.load_list import LoadList, Priority
 from tlo_domain.plan import UnplacedReason
+from tlo_domain.rules import RuleSet
 from tlo_engine.fleet import (
     MAX_FLEET_VEHICLES,
     FleetObjective,
@@ -42,12 +43,20 @@ from tlo_engine.fleet import (
     FleetVehicle,
     KeepTogether,
     UnassignedReason,
+    VehicleLoad,
 )
 
 from tlo_api.db.repository import LoadListRecord, VehicleRecord
 from tlo_api.errors import ApiError
 from tlo_api.figures import PlanFigures, plan_figures
-from tlo_api.planning import DEFAULT_RULE_SETS, PlanStatus, check, rules_for, with_rule_sets
+from tlo_api.planning import (
+    DEFAULT_RULE_SETS,
+    Checked,
+    PlanStatus,
+    check,
+    rules_for,
+    with_rule_sets,
+)
 from tlo_api.plans import (
     _JOB,
     Creator,
@@ -65,7 +74,16 @@ from tlo_api.plans import (
     _vehicle,
 )
 
-__all__ = ["SplitOut", "SplitRequest", "router", "split_problems"]
+__all__ = [
+    "SplitOut",
+    "SplitRequest",
+    "check_split",
+    "mandatory_left",
+    "plan_name",
+    "router",
+    "split_problems",
+    "split_status",
+]
 
 router = APIRouter(prefix="/v1")
 
@@ -174,6 +192,10 @@ class SplitOut(BaseModel):
 # --- the independent bookkeeping check ---------------------------------------------------------
 
 
+#: The checked vehicle plans of a split: the engine's load, the fleet vehicle and the verdict.
+_Checks = list[tuple[VehicleLoad, VehicleRecord, Checked]]
+
+
 def mandatory_left(load_list: LoadList, split: FleetSplit) -> int:
     """Mandatory units of the list the split leaves in no vehicle, counted here (not trusted)."""
     original = {u.id: u for u in load_list.expand()}
@@ -238,7 +260,45 @@ def plan_name(split_name: str, vehicle_name: str) -> str:
     return split_name[:room].rstrip() + suffix
 
 
-def _status(statuses: list[PlanStatus], split: FleetSplit, missing: int) -> PlanStatus:
+def check_split(
+    load_list: LoadList,
+    answer: FleetSplit,
+    offered: dict[str, VehicleRecord],
+    *,
+    name: str,
+    names: tuple[str, ...],
+    rules: RuleSet,
+) -> tuple[list[str], _Checks]:
+    """Check an engine's split and validate every vehicle plan, storing nothing (ADR-0057).
+
+    Args:
+        load_list: The list that was split.
+        answer: The engine's split.
+        offered: The offered fleet vehicles by their identifier in the split.
+        name: The name of the split; each plan is named ``"<name> - <vehicle>"``.
+        names: The rule sets the plans are checked with.
+        rules: Those rule sets, merged.
+
+    Returns:
+        The problem codes (see :func:`split_problems`, plus ``vehicle_plan_refused`` when the
+        validator refused a vehicle plan) and the checked vehicle plans. The caller stores
+        nothing when there is a problem: every plan is checked before any is stored.
+    """
+    problems = split_problems(load_list, answer, offered)
+    checked: _Checks = []
+    if problems:
+        return problems, checked
+    for load in answer.loads:
+        record = offered[load.fleet_id]
+        named = load.plan.model_copy(update={"name": plan_name(name, record.vehicle.name)})
+        checked.append((load, record, check(with_rule_sets(named, names), rules)))
+    if any(plan.status is PlanStatus.REFUSED for _, _, plan in checked):
+        return ["vehicle_plan_refused"], checked
+    return [], checked
+
+
+def split_status(statuses: list[PlanStatus], split: FleetSplit, missing: int) -> PlanStatus:
+    """``incomplete`` when a plan is, a mandatory unit is left over or the split was stopped."""
     if PlanStatus.INCOMPLETE in statuses or missing or split.budget_reached or not split.loads:
         return PlanStatus.INCOMPLETE
     return PlanStatus.VALIDATED
@@ -299,18 +359,9 @@ async def split(body: SplitRequest, request: Request, principal: Creator) -> Any
                                    time_limit_s=time_limit_s)  # fmt: skip
         except ValueError as error:
             raise _engine_refused(error) from None
-        problems = split_problems(load_list, answer, offered)
-        checked = []
-        if not problems:
-            # Every plan is checked before any is stored: a refused plan stores nothing.
-            for load in answer.loads:
-                record = offered[load.fleet_id]
-                named = load.plan.model_copy(
-                    update={"name": plan_name(body.name, record.vehicle.name)}
-                )
-                checked.append((load, record, check(with_rule_sets(named, names), rules)))
-            if any(plan.status is PlanStatus.REFUSED for _, _, plan in checked):
-                problems = ["vehicle_plan_refused"]
+        # Every plan is checked before any is stored: a refused plan stores nothing.
+        problems, checked = check_split(load_list, answer, offered, name=body.name, names=names,
+                                        rules=rules)  # fmt: skip
         if problems:
             # Nothing of an answer that failed its check is passed on (CLAUDE.md 2.2).
             return SplitOut(status=PlanStatus.REFUSED, objective=answer.objective,
@@ -326,7 +377,7 @@ async def split(body: SplitRequest, request: Request, principal: Creator) -> Any
                 status=plan.status, figures=plan_figures(plan), cost=load.cost))  # fmt: skip
         missing = mandatory_left(load_list, answer)
         return SplitOut(
-            status=_status([v.status for v in vehicles], answer, missing),
+            status=split_status([v.status for v in vehicles], answer, missing),
             objective=answer.objective,
             keep_together=answer.keep_together,
             vehicles=vehicles,

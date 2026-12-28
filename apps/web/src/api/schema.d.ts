@@ -1033,6 +1033,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/variants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Compute and compare plan variants
+     * @description Plan a stored list for maximum fill, fast loading and fewest vehicles (CA-05, LO-03).
+     *
+     *     Every variant is validated before any is stored; each accepted one is stored with its
+     *     status and opens like any other plan. The answer gives the same indicators for each.
+     */
+    post: operations["variants_v1_variants_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/vehicles": {
     parameters: {
       query?: never;
@@ -2656,6 +2679,19 @@ export interface components {
       position: components["schemas"]["Point3"];
     };
     /**
+     * LeftOverOut
+     * @description Units of one line and priority in no plan of the variant.
+     */
+    LeftOverOut: {
+      /** Designation */
+      designation: string;
+      /** Line Id */
+      line_id: string;
+      /** Pieces */
+      pieces: number;
+      priority: components["schemas"]["Priority"];
+    };
+    /**
      * LicenceCategory
      * @description Driving licence categories of Directive 2006/126/EC (LO-05).
      * @enum {string}
@@ -3800,6 +3836,20 @@ export interface components {
       name: string;
     };
     /**
+     * SkipReason
+     * @description Why a variant was not computed.
+     * @enum {string}
+     */
+    SkipReason: "needs_two_vehicles" | "time_limit";
+    /**
+     * SkippedOut
+     * @description A variant that was not computed, and why.
+     */
+    SkippedOut: {
+      kind: components["schemas"]["VariantKind"];
+      reason: components["schemas"]["SkipReason"];
+    };
+    /**
      * SpaceFloor
      * @description What the bottom of a free space is.
      * @enum {string}
@@ -4418,6 +4468,168 @@ export interface components {
      * @enum {string}
      */
     ValueStatus: "verified" | "unverified" | "derived" | "user" | "missing";
+    /**
+     * VariantFiguresOut
+     * @description The indicators of a variant: the same fields for every variant (CA-05, LO-03).
+     *
+     *     Computed here from the checked plans, summed over the vehicles used.
+     *
+     *     Attributes:
+     *         vehicles_used: Vehicles with a plan.
+     *         units_loaded: Units in a plan.
+     *         units_total: Units of the whole list, pieces of lines never planned included.
+     *         mandatory_left: Mandatory units in no plan.
+     *         mass_kg: Loaded mass, upper ends of mass ranges (kg).
+     *         payload_kg: Payload of the vehicles used (kg).
+     *         volume_share: Loaded bounding boxes over the cargo space of the vehicles used (0 to 1).
+     *         floor_share: Footprint of the units on the floor over the floor area (0 to 1).
+     *         remaining_volume_cm3: Usable empty space reachable from an opening, summed over the
+     *             vehicles (cm³); ``None`` when the validator does not confirm it for every vehicle.
+     *             Space left in one vehicle cannot take goods of another.
+     *         unusable_volume_cm3: Empty space that cannot be used, summed (cm³); ``None`` as above.
+     *         remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, summed (kg).
+     *         axle_highest_share: Highest load over limit of any axle group, kingpin or coupling with
+     *             the full load (departure state only); ``None`` when no support has a limit. The
+     *             validator checks every state and the minimum loads.
+     *         handling_runs: Article or orientation changes along the loading sequences, a proxy for
+     *             the loading effort and never a time (see :func:`tlo_api.figures.handling_runs`).
+     */
+    VariantFiguresOut: {
+      /** Axle Highest Share */
+      axle_highest_share: number | null;
+      /** Floor Share */
+      floor_share: number;
+      /** Handling Runs */
+      handling_runs: number;
+      /** Mandatory Left */
+      mandatory_left: number;
+      /** Mass Kg */
+      mass_kg: number;
+      /** Payload Kg */
+      payload_kg: number;
+      /** Remaining Volume Cm3 */
+      remaining_volume_cm3: number | null;
+      /** Remaining Weight Kg */
+      remaining_weight_kg: number;
+      /** Units Loaded */
+      units_loaded: number;
+      /** Units Total */
+      units_total: number;
+      /** Unusable Volume Cm3 */
+      unusable_volume_cm3: number | null;
+      /** Vehicles Used */
+      vehicles_used: number;
+      /** Volume Share */
+      volume_share: number;
+    };
+    /**
+     * VariantKind
+     * @description The variants, in the order they are computed and shown (ADR-0058).
+     * @enum {string}
+     */
+    VariantKind: "max_fill" | "fast_loading" | "fewest_vehicles";
+    /**
+     * VariantOut
+     * @description One variant: how it was computed, its stored plans and its indicators.
+     *
+     *     A refused variant has no plans, figures or left-over units, only its ``problems``
+     *     (``plan_refused``, ``vehicle_plan_refused`` or a split bookkeeping code); nothing of it was
+     *     stored. ``same_as`` names an earlier variant with the same plans, which are stored once.
+     */
+    VariantOut: {
+      figures: components["schemas"]["VariantFiguresOut"] | null;
+      kind: components["schemas"]["VariantKind"];
+      /** Left Over */
+      left_over: components["schemas"]["LeftOverOut"][];
+      /** Parameters */
+      parameters: components["schemas"]["Parameter"][];
+      /** Plans */
+      plans: components["schemas"]["VariantPlanOut"][];
+      /** Problems */
+      problems: string[];
+      same_as: components["schemas"]["VariantKind"] | null;
+      status: components["schemas"]["PlanStatus"];
+    };
+    /**
+     * VariantPlanOut
+     * @description One stored plan of a variant, with its own status and figures.
+     */
+    VariantPlanOut: {
+      figures: components["schemas"]["PlanFigures"];
+      /**
+       * Plan Id
+       * Format: uuid
+       */
+      plan_id: string;
+      status: components["schemas"]["PlanStatus"];
+      /**
+       * Vehicle Id
+       * Format: uuid
+       */
+      vehicle_id: string;
+      /** Vehicle Name */
+      vehicle_name: string;
+    };
+    /**
+     * VariantsOut
+     * @description The variants side by side, in the fixed order, and those not computed.
+     */
+    VariantsOut: {
+      /** Skipped */
+      skipped: components["schemas"]["SkippedOut"][];
+      /** Variants */
+      variants: components["schemas"]["VariantOut"][];
+    };
+    /**
+     * VariantsRequest
+     * @description A stored load list to plan in several ways and compare (CA-05).
+     *
+     *     ``vehicle_id`` is the vehicle of the single-vehicle variants; ``extra_vehicle_ids`` are
+     *     offered, with it, to ``fewest_vehicles``. ``search_iterations`` applies to ``max_fill`` only.
+     */
+    VariantsRequest: {
+      /**
+       * Extra Vehicle Ids
+       * @default []
+       */
+      extra_vehicle_ids: string[];
+      /** @default stop_and_group */
+      keep_together: components["schemas"]["KeepTogether"];
+      /**
+       * Load List Id
+       * Format: uuid
+       */
+      load_list_id: string;
+      /** Name */
+      name: string;
+      /**
+       * Rule Sets
+       * @default [
+       *       "EU-96-53",
+       *       "TLO-DEFAULTS",
+       *       "EN-12195-1",
+       *       "VDI-2700",
+       *       "EN-12642",
+       *       "ISO-1496"
+       *     ]
+       */
+      rule_sets: string[];
+      /**
+       * Search Iterations
+       * @default 0
+       */
+      search_iterations: number;
+      /**
+       * Seed
+       * @default 0
+       */
+      seed: number;
+      /**
+       * Vehicle Id
+       * Format: uuid
+       */
+      vehicle_id: string;
+    };
     /**
      * Vehicle
      * @description A load carrier with everything the optimizer and the validator need (FL-01 to FL-07).
@@ -12213,6 +12425,150 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Created"];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  variants_v1_variants_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VariantsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VariantsOut"];
+        };
+      };
+      /** @description Still computing: poll the job */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobOut"];
         };
       };
       /** @description An invalid header (Content-Length, Idempotency-Key) */
