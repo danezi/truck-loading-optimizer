@@ -82,6 +82,7 @@ class UnplacedReason(StrEnum):
     ZONE = "zone"
     MISSING_DATA = "missing_data"
     LOWER_PRIORITY = "lower_priority"
+    ADR_DECLARATION = "adr_declaration"
 
 
 class ViolationCode(StrEnum):
@@ -114,6 +115,9 @@ class ViolationCode(StrEnum):
     VOID = "void"
     BLOCKING_CAPACITY = "blocking_capacity"
     DISMANTLING_NEEDED = "dismantling_needed"
+    ADR_DECLARATION = "adr_declaration"
+    ADR_TABLE_A_ADJUSTED = "adr_table_a_adjusted"
+    ADR_UNKNOWN_UN = "adr_unknown_un"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -135,6 +139,7 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
         UnplacedReason.ZONE: ("FL-07",),
         UnplacedReason.MISSING_DATA: ("DM-01", "SA-05"),
         UnplacedReason.LOWER_PRIORITY: ("SA-06", "CA-04"),
+        UnplacedReason.ADR_DECLARATION: ("AD-01", "MA-07"),
     }
 )
 
@@ -168,6 +173,9 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.VOID: ("AR-03", "RP-04"),
         ViolationCode.BLOCKING_CAPACITY: ("AR-01", "AR-02"),
         ViolationCode.DISMANTLING_NEEDED: ("LI-05",),
+        ViolationCode.ADR_DECLARATION: ("AD-01", "AD-02", "MA-07"),
+        ViolationCode.ADR_TABLE_A_ADJUSTED: ("AD-01", "AD-03"),
+        ViolationCode.ADR_UNKNOWN_UN: ("AD-01", "DM-03"),
     }
 )
 
@@ -202,6 +210,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.FOOD_SEPARATION,
         ViolationCode.TEMPERATURE,
         ViolationCode.MANDATORY_NOT_LOADED,
+        ViolationCode.ADR_DECLARATION,
     }
 )
 

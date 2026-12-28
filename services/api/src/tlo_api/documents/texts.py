@@ -165,6 +165,7 @@ _EN: Final = {
     "reason.zone": "loading zone",
     "reason.missing_data": "data missing",
     "reason.lower_priority": "lower priority",
+    "reason.adr_declaration": "ADR declaration contradicts table A",
 }
 
 _DE: Final = {
@@ -314,6 +315,7 @@ _DE: Final = {
     "reason.zone": "Ladezone",
     "reason.missing_data": "Daten fehlen",
     "reason.lower_priority": "niedrigere Priorität",
+    "reason.adr_declaration": "Gefahrgutangabe widerspricht Tabelle A",
 }
 
 _FR: Final = {
@@ -465,6 +467,7 @@ _FR: Final = {
     "reason.zone": "zone de chargement",
     "reason.missing_data": "données manquantes",
     "reason.lower_priority": "priorité inférieure",
+    "reason.adr_declaration": "déclaration ADR contraire au tableau A",
 }
 
 #: Every text by language and key.

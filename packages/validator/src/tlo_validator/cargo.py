@@ -19,8 +19,12 @@ The validator re-checks the plan with its own code (ADR-0004):
   UN numbers of 7.5.4, are kept at least 0.8 m (horizontal distance) from food-like goods
   (food, animal feed, pharmaceuticals, unknown contents), unless a wall of packages that are
   neither toxic nor food-like, or a forbidden bulkhead, fills the gap between them. Stacking is
-  always reported. Since ADR table A (special provision CV28) is not in the data yet, every
-  6.1 and 6.2 entry is treated as CV28: conservative.
+  always reported. Whether goods are toxic for food comes from CV28 of ADR table A once the
+  table is verified; before that, and for a UN number the table does not list, every 6.1 and
+  6.2 entry is treated as CV28: conservative.
+- **Table A (AD-01, ADR-0059).** Every dangerous-goods unit's declaration is looked up in ADR
+  table A by :mod:`tlo_validator.table_a`: a contradiction is an error, completed values and an
+  unknown UN number are warnings; the checks above use the completed labels.
 - **Compatibility (CO-01, CO-02).** Content tags forbidden together, separated tags closer than
   their distance without a wall the rule allows, and "never above" pairs (shared definition of
   "a above b"); a pair already reported under ADR 7.5.4 is not reported twice.
@@ -41,6 +45,7 @@ from math import hypot
 from typing import Final
 
 from tlo_domain.adr import AdrTables
+from tlo_domain.adr_table_a import TableAFinding, TableAFindingCode
 from tlo_domain.article import AdrClass, Article, DangerousGoods
 from tlo_domain.compatibility import (
     CompatibilityData,
@@ -54,6 +59,7 @@ from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.vehicle import Vehicle, Wall, Zone, ZoneKind
 
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
+from tlo_validator.table_a import lookup
 
 __all__ = ["check_cargo", "horizontal_distance_cm"]
 
@@ -461,17 +467,17 @@ def _is_food(article: Article) -> bool:
     return article.dangerous_goods is None and bool(_FOOD_TAGS & set(tags_of(article)))
 
 
-def _check_food(plan: LoadPlan, units: list[_Unit], tables: AdrTables) -> list[Violation]:
+def _check_food(plan: LoadPlan, units: list[_Unit], tables: AdrTables,
+                toxic_ids: frozenset[str]) -> list[Violation]:  # fmt: skip
     """ADR 7.5.4: 0.8 m, a partition, or unlabelled packages between toxic goods and food."""
     found: list[Violation] = []
-    toxic = [u for u in units if _toxic_for_food(u.article.dangerous_goods, tables)]
+    toxic = [u for u in units if u.id in toxic_ids]
     food = [u for u in units if _is_food(u.article)]
     if not toxic or not food:
         return found
     partitions = _partitions(plan.vehicle.zones)
     neutral = [u.box for u in units
-               if not _toxic_for_food(u.article.dangerous_goods, tables)
-               and not _is_food(u.article)]  # fmt: skip
+               if u.id not in toxic_ids and not _is_food(u.article)]  # fmt: skip
     minimum = tables.food_min_distance_cm
     for t in toxic:
         for f in food:
@@ -487,6 +493,84 @@ def _check_food(plan: LoadPlan, units: list[_Unit], tables: AdrTables) -> list[V
                                 f"{f.id}: ADR 7.5.4 needs {minimum:g} cm, a partition or "
                                 "unlabelled packages in between", (t.id, f.id)))  # fmt: skip
     return found
+
+
+_FINDING_TEXT: Final = {
+    TableAFindingCode.CLASS_MISMATCH: "class",
+    TableAFindingCode.CLASSIFICATION_CODE_MISMATCH: "classification code",
+    TableAFindingCode.PACKING_GROUP_MISMATCH: "packing group",
+    TableAFindingCode.LABEL_MISSING: "danger labels missing",
+    TableAFindingCode.LIMITED_QUANTITY_NOT_ALLOWED: "no limited quantity allowed",
+    TableAFindingCode.EXCEPTED_QUANTITY_NOT_ALLOWED: "no excepted quantity allowed",
+    TableAFindingCode.CARRIAGE_PROHIBITED: "carriage prohibited",
+    TableAFindingCode.SEVERAL_ROWS_MERGED: "several entries, the most severe values used",
+    TableAFindingCode.LABEL_EXTRA: "more labels than the table lists",
+    TableAFindingCode.LABEL_DERIVED: "danger labels taken from the table",
+    TableAFindingCode.TUNNEL_CODE_STRICTER: "stricter tunnel code of the table used",
+    TableAFindingCode.FIELD_DERIVED: "value taken from the table",
+    TableAFindingCode.NOT_SUBJECT_TO_ADR: "the table says not subject to ADR",
+    TableAFindingCode.UNKNOWN_UN: "UN number not in the table; conservative defaults kept",
+    TableAFindingCode.NO_TABLE: "no table A loaded; conservative defaults kept",
+}
+_UNKNOWN: Final = frozenset({TableAFindingCode.UNKNOWN_UN, TableAFindingCode.NO_TABLE})
+
+
+def _finding_text(finding: TableAFinding) -> str:
+    text = _FINDING_TEXT[finding.code]
+    details = []
+    if finding.declared is not None:
+        details.append(f"declared {finding.declared}")
+    if finding.table is not None:
+        details.append(f"table {finding.table}")
+    if finding.field is not None:
+        return f"{text} ({finding.field}{': ' if details else ''}{'; '.join(details)})"
+    return f"{text} ({'; '.join(details)})" if details else text
+
+
+def _table_a(units: list[_Unit], tables: AdrTables
+             ) -> tuple[list[_Unit], frozenset[str], list[Violation]]:  # fmt: skip
+    """Look up every dangerous-goods unit in table A (AD-01, ADR-0059).
+
+    Returns the units with their completed declarations, the ids of the units ADR 7.5.4 keeps
+    apart from food, and the violations: ``adr_declaration`` errors first, then the warnings
+    ``adr_unknown_un`` and ``adr_table_a_adjusted``.
+    """
+    completed: list[_Unit] = []
+    toxic: set[str] = set()
+    errors: list[Violation] = []
+    warnings: list[Violation] = []
+    for unit in units:
+        goods = unit.article.dangerous_goods
+        if goods is None:
+            completed.append(unit)
+            continue
+        found = lookup(goods, tables.table_a,
+                       fallback_food_toxic=_toxic_for_food(goods, tables))  # fmt: skip
+        if found.food_toxic:
+            toxic.add(unit.id)
+        effective = goods.model_copy(update={"labels": found.labels,
+                                             "packing_group": found.packing_group,
+                                             "tunnel_code": found.tunnel_code})  # fmt: skip
+        article = unit.article.model_copy(update={"dangerous_goods": effective})
+        completed.append(_Unit(unit.box, article, unit.stop, unit.stop_id))
+        cite = found.citation.text() if found.citation is not None else "no table A"
+        head = f"{unit.id} (UN {goods.un_number}, {cite})"
+        bad = [f for f in found.findings if f.severity is Severity.ERROR]
+        if bad:
+            errors.append(_error(ViolationCode.ADR_DECLARATION,
+                                 f"{head}: the declaration contradicts ADR table A: "
+                                 + "; ".join(map(_finding_text, bad)), (unit.id,)))  # fmt: skip
+        notes = [f for f in found.findings if f.severity is Severity.WARNING]
+        for code, items in (
+            (ViolationCode.ADR_UNKNOWN_UN, [f for f in notes if f.code in _UNKNOWN]),
+            (ViolationCode.ADR_TABLE_A_ADJUSTED, [f for f in notes if f.code not in _UNKNOWN]),
+        ):
+            if items:
+                warnings.append(Violation.model_validate({
+                    "code": code, "severity": Severity.WARNING,
+                    "message": f"{head}: " + "; ".join(map(_finding_text, items)),
+                    "unit_ids": (unit.id,)}))  # fmt: skip
+    return completed, frozenset(toxic), errors + warnings
 
 
 def _check_compatibility(plan: LoadPlan, units: list[_Unit], data: CompatibilityData,
@@ -667,9 +751,9 @@ def _review_reminder(units: list[_Unit]) -> list[Violation]:
     return [Violation.model_validate({
         "code": ViolationCode.ADR_REVIEW_REQUIRED, "severity": Severity.WARNING,
         "message": "dangerous goods on board: the plan must be validated by the safety adviser "
-                   "or an authorised person (AD-05); not checked: ADR table A per UN number "
-                   "(special provisions such as CV28), quantity limits of 7.5.5, the exemption "
-                   "of 1.1.3.6, tunnel codes and vehicle approvals",
+                   "or an authorised person (AD-05); not checked: the stowage codes of ADR "
+                   "table A column 18 other than CV28, quantity limits of 7.5.5, the exemption "
+                   "of 1.1.3.6, tunnel restrictions on the route and vehicle approvals",
         "unit_ids": tuple(goods),
     })]  # fmt: skip
 
@@ -686,16 +770,19 @@ def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables
         adr: The ADR tables of the edition in force (AD-01, AD-02).
 
     Returns:
-        Violations in a deterministic order: errors ``delivery_order``, ``dangerous_goods``
+        Violations in a deterministic order: the table A findings (``adr_declaration``
+        errors, ``adr_table_a_adjusted`` and ``adr_unknown_un`` warnings, ADR-0059), errors
+        ``delivery_order``, ``dangerous_goods``
         (mixed loading and AD-04), ``food_separation`` (ADR 7.5.4 and content compatibility),
         ``temperature``; and the ``adr_review_required`` warning when dangerous goods are on
         board (AD-05).
     """
-    units = _units(plan)
-    food = _check_food(plan, units, adr)
+    units, toxic_ids, table_a = _table_a(_units(plan), adr)
+    food = _check_food(plan, units, adr, toxic_ids)
     reported = {frozenset(v.unit_ids) for v in food}
     return tuple(
-        _check_delivery_order(plan, units)
+        table_a
+        + _check_delivery_order(plan, units)
         + _check_mixed_loading(units, adr)
         + _check_accessible(plan, units, compatibility)
         + food

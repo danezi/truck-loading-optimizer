@@ -492,7 +492,10 @@
     "adr_review_required": "Le conseiller à la sécurité doit vérifier",
     "void": "Vides dans le chargement : les combler ou arrimer la charge",
     "blocking_capacity": "Les parois risquent de ne pas retenir le chargement",
-    "dismantling_needed": "Un objet doit être démonté"
+    "dismantling_needed": "Un objet doit être démonté",
+    "adr_declaration": "La déclaration de marchandise dangereuse contredit le tableau A de l'ADR",
+    "adr_table_a_adjusted": "Données de marchandise dangereuse complétées par le tableau A de l'ADR",
+    "adr_unknown_un": "Numéro ONU absent du tableau A de l'ADR"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -510,7 +513,8 @@
     "temperature": "Zone de température",
     "zone": "Zone de chargement",
     "missing_data": "Données manquantes",
-    "lower_priority": "Priorité inférieure"
+    "lower_priority": "Priorité inférieure",
+    "adr_declaration": "Déclaration ADR contraire au tableau A"
   },
   "signIn": {
     "title": "Connexion",

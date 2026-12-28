@@ -34,6 +34,7 @@ from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
 
 from tlo_engine.axles import AxleModel
+from tlo_engine.dangerous import resolve
 from tlo_engine.geometry import (
     TOLERANCE_CM,
     Placed,
@@ -87,6 +88,10 @@ class _Info:
     strength_n: float | None
     toxic: bool
     food_like: bool
+    #: The declaration completed from ADR table A (ADR-0059); ``None`` for other goods.
+    goods: DangerousGoods | None = None
+    #: The declaration contradicts table A: the unit is not placed.
+    adr_contradicted: bool = False
 
 
 @dataclass
@@ -200,12 +205,20 @@ class Hold:
             strength = admissible_n(article, self.rules.packaging)
         tags = frozenset(tags_of(article))
         goods = article.dangerous_goods
+        toxic, contradicted = self._toxic(goods), False
+        if goods is not None:
+            resolved = resolve(goods, self.adr.table_a, fallback_food_toxic=toxic)
+            toxic, contradicted = resolved.food_toxic, bool(resolved.errors)
+            goods = goods.model_copy(update={"labels": resolved.labels,
+                                             "packing_group": resolved.packing_group,
+                                             "tunnel_code": resolved.tunnel_code})  # fmt: skip
         info = _Info(
             unit=unit, tags=tags, accessible=handling.accessible,
             nothing_on_top=limits.nothing_on_top or handling.nothing_on_top,
             may_rest_on_others=limits.may_rest_on_others is not False,
             max_levels=limits.max_levels, mass_limit_kg=mass_limit, strength_n=strength,
-            toxic=self._toxic(goods), food_like=goods is None and bool(_FOOD_TAGS & tags),
+            toxic=toxic, food_like=goods is None and bool(_FOOD_TAGS & tags),
+            goods=goods, adr_contradicted=contradicted,
         )  # fmt: skip
         self._info[unit.id] = info
         self._articles[id(article)] = (article, info)
@@ -686,10 +699,12 @@ class Hold:
         return keys
 
     def _dangerous_goods(self, c: Placed, info: _Info) -> UnplacedReason | None:
-        goods = c.article.dangerous_goods
+        goods = info.goods
+        if info.adr_contradicted:
+            return UnplacedReason.ADR_DECLARATION
         if goods is None or goods.excepted_quantity:
             return None
-        others = [p.article.dangerous_goods for p in self.placed]
+        others = [self._info[p.unit_id].goods for p in self.placed]
         others_dg = [g for g in others if g is not None and not g.excepted_quantity]
         if goods.limited_quantity:
             # Stricter than 7.5.2.4: limited quantities never travel with any explosive.

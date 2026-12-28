@@ -25,6 +25,7 @@ from typing import Annotated, Self
 
 from pydantic import Field, Strict, model_validator
 
+from tlo_domain.adr_table_a import AdrTableA
 from tlo_domain.base import DomainModel, Flag, Label, PositiveCm
 from tlo_domain.rules import IsoDate
 
@@ -77,6 +78,8 @@ class AdrTables(DomainModel):
         food_toxic_labels: Labels that 7.5.4 keeps apart from food.
         food_class_9_un: Class 9 UN numbers that 7.5.4 keeps apart from food.
         food_min_distance_cm: The free space of 7.5.4 (c).
+        table_a: ADR table A of the same edition (ADR-0059), or ``None`` when not loaded; the
+            engine and the validator then keep their conservative fallback and flag it.
     """
 
     id: Annotated[str, Strict(), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")]
@@ -99,6 +102,7 @@ class AdrTables(DomainModel):
     food_toxic_labels: tuple[Key, ...]
     food_class_9_un: tuple[UnNumber, ...]
     food_min_distance_cm: PositiveCm
+    table_a: AdrTableA | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -114,6 +118,10 @@ class AdrTables(DomainModel):
                       self.notes["compatibility_groups"])  # fmt: skip
         if not set(self.food_toxic_labels) <= set(LABEL_KEYS):
             raise ValueError("food_toxic_labels must be label groups of the table")
+        if self.table_a is not None and self.table_a.edition != self.edition:
+            raise ValueError(
+                f"table A is of {self.table_a.edition}, the other tables of {self.edition}"
+            )
         class_1 = set(self.class_1_labels)
         for row in class_1:
             if class_1 & set(self.mixed_loading[row]):

@@ -492,7 +492,10 @@
     "adr_review_required": "Der Gefahrgutbeauftragte muss prüfen",
     "void": "Lücken in der Ladung: ausfüllen oder die Ladung verzurren",
     "blocking_capacity": "Die Wände halten die Ladung vielleicht nicht",
-    "dismantling_needed": "Ein Teil muss zerlegt werden"
+    "dismantling_needed": "Ein Teil muss zerlegt werden",
+    "adr_declaration": "Gefahrgutangabe widerspricht ADR-Tabelle A",
+    "adr_table_a_adjusted": "Gefahrgutdaten aus ADR-Tabelle A ergänzt",
+    "adr_unknown_un": "UN-Nummer nicht in ADR-Tabelle A"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -510,7 +513,8 @@
     "temperature": "Temperaturzone",
     "zone": "Ladezone",
     "missing_data": "Daten fehlen",
-    "lower_priority": "Niedrigere Priorität"
+    "lower_priority": "Niedrigere Priorität",
+    "adr_declaration": "Gefahrgutangabe widerspricht Tabelle A"
   },
   "signIn": {
     "title": "Anmelden",

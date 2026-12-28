@@ -492,7 +492,10 @@
     "adr_review_required": "The dangerous goods safety adviser must check",
     "void": "Gaps between the goods: fill them or lash the load",
     "blocking_capacity": "The walls may not hold the load",
-    "dismantling_needed": "An item must be taken apart"
+    "dismantling_needed": "An item must be taken apart",
+    "adr_declaration": "Dangerous-goods declaration contradicts ADR table A",
+    "adr_table_a_adjusted": "Dangerous-goods data completed from ADR table A",
+    "adr_unknown_un": "UN number not found in ADR table A"
   },
   "reason": {
     "no_space": "No space left",
@@ -510,7 +513,8 @@
     "temperature": "Temperature zone",
     "zone": "Loading zone",
     "missing_data": "Data missing",
-    "lower_priority": "Lower priority"
+    "lower_priority": "Lower priority",
+    "adr_declaration": "ADR declaration contradicts table A"
   },
   "signIn": {
     "title": "Sign in",
