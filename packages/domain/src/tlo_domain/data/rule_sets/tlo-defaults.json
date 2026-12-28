@@ -254,5 +254,32 @@
       "source": "Project assumption, about P10/P90 of assembled to flat-packed furniture; to be calibrated on the pilot's data",
       "verified": false
     }
+  },
+  "ergonomics": {
+    "manual_handling_max_kg": {
+      "value": 25,
+      "source": "Project assumption (secondary source: reference mass of ISO 11228-1 and EN 1005-2, UK HSE L23 guide figure for men; NIOSH 1991 uses 23 kg, and about 16 kg covers a mixed workforce); set by the client and the occupational physician (ST-04, ADR-0060)",
+      "verified": false
+    },
+    "max_hand_height_up_to_5kg_cm": {
+      "value": 175,
+      "source": "Project assumption (secondary source: NIOSH 1991 lifting equation, vertical factor 0 above 175 cm); set by the client and the occupational physician (ST-04, ADR-0060)",
+      "verified": false
+    },
+    "max_hand_height_5_10kg_cm": {
+      "value": 150,
+      "source": "Project assumption (secondary source: about shoulder height, UK HSE L23 guide figures for men; lower for a mixed workforce); set by the client and the occupational physician (ST-04, ADR-0060)",
+      "verified": false
+    },
+    "max_hand_height_10_15kg_cm": {
+      "value": 130,
+      "source": "Project assumption (secondary source: below shoulder height, UK HSE L23 guide figures for men; lower for a mixed workforce); set by the client and the occupational physician (ST-04, ADR-0060)",
+      "verified": false
+    },
+    "max_hand_height_15_25kg_cm": {
+      "value": 110,
+      "source": "Project assumption (secondary source: about elbow height, UK HSE L23 guide figures for men; lower for a mixed workforce); set by the client and the occupational physician (ST-04, ADR-0060)",
+      "verified": false
+    }
   }
 }

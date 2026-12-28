@@ -1573,6 +1573,26 @@
         "unit_of_measure": null
       },
       {
+        "code": "ergonomic_height",
+        "severity": "warning",
+        "message": "units up to the manual maximum placed with the hands above 110 cm from the cargo floor (highest 130 cm): place them lower or use a step or a platform (ST-04)",
+        "unit_ids": [
+          "FR-330/1",
+          "FR-330/10",
+          "FR-330/11",
+          "FR-330/12",
+          "FR-330/2",
+          "FR-330/3",
+          "FR-330/4",
+          "FR-330/5",
+          "FR-330/6"
+        ],
+        "line_ids": [],
+        "measured": 130.0,
+        "limit": 110.0,
+        "unit_of_measure": "cm"
+      },
+      {
         "code": "void",
         "severity": "warning",
         "message": "a 160 cm void rearward of FR-330/4 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
@@ -1881,7 +1901,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1062.0,
             "centre_of_gravity": {
@@ -1925,7 +1945,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1084.0,
             "centre_of_gravity": {
@@ -1969,7 +1989,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1106.0,
             "centre_of_gravity": {
@@ -2013,7 +2033,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1128.0,
             "centre_of_gravity": {
@@ -2057,7 +2077,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1150.0,
             "centre_of_gravity": {
@@ -2101,7 +2121,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1172.0,
             "centre_of_gravity": {
@@ -2145,7 +2165,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [22],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1194.0,
             "centre_of_gravity": {
@@ -2189,7 +2209,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [24],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1216.0,
             "centre_of_gravity": {
@@ -2233,7 +2253,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [26],
-          "findings": [],
+          "findings": [2],
           "load": {
             "mass_kg": 1238.0,
             "centre_of_gravity": {

@@ -4850,7 +4850,9 @@ export interface components {
       | "dismantling_needed"
       | "floor_load"
       | "floor_not_checked"
-      | "forklift_floor_load";
+      | "forklift_floor_load"
+      | "ergonomic_height"
+      | "ergonomics_not_checked";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

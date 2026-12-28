@@ -131,8 +131,13 @@ worse. Every neighbour is rebuilt by the constructive builder, so it passes ever
 
 The score compares, in order: mandatory units loaded; the objective over the mandatory,
 desired and optional units in turn; then the secondary criteria, rounded to the millimetre: a low centre of
-gravity, a laterally centred one, a short loading length (few gaps) and compact groups (the
-sum of the length each group spans).
+gravity, a laterally centred one, a short loading length (few gaps), compact groups (the
+sum of the length each group spans) and last the ergonomic excess: the sum over the units
+placed by hand of `mass × max(0, H − limit)` in kg·cm, with the hand height `H = z + h / 2`
+(`ergonomic_excess`, ST-04, ADR-0060); a unit above the manual handling reference takes the
+heaviest band's limit. It only breaks the last ties of the search (the low centre of gravity
+already pushes heavy units down), and the engine never refuses a position for the placing
+height.
 
 Randomness comes from a generator seeded with the run's seed. A time budget
 (`time_budget_s`) needs a clock passed to `build_plan` (no hidden I/O); the plan records the
@@ -488,6 +493,23 @@ colours the units by this ratio (SI-04).
 
 The pressure under each unit bounds the average over any window of the floor, so no window
 average is computed: averaging could only dilute a concentrated load (property test).
+
+## Validator: ergonomic placing height (P2.34, ADR-0060)
+
+`tlo_validator.check_ergonomics(plan, rules)` reports units placed higher than is comfortable
+for their weight (ST-04). It is a soft rule (spec §6.2): warnings only, never a refusal, and it
+describes the load, never the worker (no personal data, CLAUDE.md §2.7).
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Units placed by hand | boxes, bags (not big bags), cylinders and long goods; pallets, IBCs, roll cages, machines and big bags are moved with equipment and not checked, a carton on top of a pallet is | |
+| Hand height | `H = z + h / 2` from the cargo floor (the worker stands in the cargo space or on a dock level with it; loading from the ground comes with ST-05), with the placed height `h` of the rotation; the band from the high end of the mass (an estimated band takes its high value): up to 5, 10, 15 kg, else 25 kg, inclusive at the top | one `ergonomic_height` warning per band, with the highest hand height and the band's limit in cm |
+| Manual handling reference | high mass above `manual_handling_max_kg` (25 kg) and at most twice it; heavier units are moved with equipment and not checked | one `ergonomic_height` warning in kg: handling aids, equipment or a team lift |
+| Missing limits | no default value (DM-03); without the reference mass the bands up to 15 kg are still checked | one `ergonomics_not_checked` warning naming the units not checked |
+
+The shipped limits (`TLO-DEFAULTS`) come from secondary sources (the UK HSE figures for men)
+and are flagged unverified. A customer or site sets its own in a sourced rule set; a plan
+override may only make them stricter.
 
 ## Validator: payload, axle loads, load curve and centre of gravity (P1.13, ADR-0015)
 

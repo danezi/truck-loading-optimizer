@@ -495,7 +495,9 @@
     "dismantling_needed": "Ein Teil muss zerlegt werden",
     "floor_load": "Der Boden trägt zu viel pro Quadratmeter",
     "floor_not_checked": "Bodenlast nicht geprüft: die zulässige Bodenlast ist unbekannt",
-    "forklift_floor_load": "Nicht mit dem Gabelstapler in den Laderaum fahren"
+    "forklift_floor_load": "Nicht mit dem Gabelstapler in den Laderaum fahren",
+    "ergonomic_height": "Für sein Gewicht zu hoch abgesetzt",
+    "ergonomics_not_checked": "Absetzhöhen nicht geprüft: Grenzwerte fehlen"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -1041,6 +1043,10 @@
     "rent": "Mieten"
   },
   "steps": {
+    "severity": {
+      "warning": "Warnung",
+      "error": "Fehler"
+    },
     "play": "Ladeschritte abspielen",
     "pause": "Pause",
     "next": "Nächster Schritt",

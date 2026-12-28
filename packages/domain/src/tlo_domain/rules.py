@@ -32,6 +32,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from importlib import resources
+from itertools import pairwise
 from typing import Annotated, Any, Final, Self
 
 from pydantic import BeforeValidator, Field, Strict, model_validator
@@ -44,6 +45,7 @@ __all__ = [
     "OVERRIDE_PREFIX",
     "AccelerationCoefficients",
     "DensityBands",
+    "ErgonomicLimits",
     "LegalWeights",
     "PackagingFactors",
     "Policy",
@@ -179,6 +181,9 @@ class _Section(DomainModel):
 
     def combine(self, others: Iterable[Self]) -> Self:
         """Value by value, the most conservative of ``self`` and ``others``."""
+        return type(self).model_validate(self._combined(others))
+
+    def _combined(self, others: Iterable[Self]) -> dict[str, SourcedValue | None]:
         sections = [self, *others]
         combined: dict[str, SourcedValue | None] = {}
         for name in type(self).model_fields:
@@ -190,7 +195,7 @@ class _Section(DomainModel):
             # Ties keep the first set's value, so the result does not depend on hashing.
             best = pick(v.value for v in present)
             combined[name] = next(v for v in present if v.value == best)
-        return type(self).model_validate(combined)
+        return combined
 
 
 _L, _H = Stricter.LOWER, Stricter.HIGHER
@@ -440,6 +445,71 @@ class SecuringFactors(_Section):
     )
 
 
+class ErgonomicLimits(_Section):
+    """Manual placing heights by mass band (ST-04, ADR-0060), in cm from the cargo floor.
+
+    The bands are fixed and inclusive at the top: up to 5, 10, 15 kg and up to
+    ``manual_handling_max_kg``. The thresholds belong to a customer or site rule set (set with
+    the occupational physician), never to a person: no worker attribute is stored (GDPR, AI Act
+    Annex III, IA-02). Within a set the height must not rise with the mass. Like the
+    other thresholds, a client override may only make them stricter (ADR-0060).
+    """
+
+    manual_handling_max_kg: SourcedValue | None = _field(
+        _L, "Heaviest unit assumed to be placed by hand", high=50.0, low_open=True,
+    )  # fmt: skip
+    max_hand_height_up_to_5kg_cm: SourcedValue | None = _field(
+        _L, "Highest hand height when placing a unit up to 5 kg", high=175.0, low_open=True,
+    )  # fmt: skip
+    max_hand_height_5_10kg_cm: SourcedValue | None = _field(
+        _L, "Highest hand height when placing a unit above 5 kg up to 10 kg", high=175.0,
+        low_open=True,
+    )  # fmt: skip
+    max_hand_height_10_15kg_cm: SourcedValue | None = _field(
+        _L, "Highest hand height when placing a unit above 10 kg up to 15 kg", high=175.0,
+        low_open=True,
+    )  # fmt: skip
+    max_hand_height_15_25kg_cm: SourcedValue | None = _field(
+        _L, "Highest hand height when placing a unit above 15 kg up to the manual maximum",
+        high=175.0, low_open=True,
+    )  # fmt: skip
+
+    def combine(self, others: Iterable[Self]) -> Self:
+        """Band by band the lowest height; a heavier band also keeps a lighter band's lower one.
+
+        Sets that define different bands could otherwise give a height rising with the mass;
+        taking the lower one is the conservative reading (ADR-0060). A band no set defines stays
+        undefined (DM-03).
+        """
+        combined = self._combined(others)
+        lowest: SourcedValue | None = None
+        for name in _ERGONOMIC_BANDS:
+            value = combined[name]
+            if value is None:
+                continue
+            if lowest is not None and value.value > lowest.value:
+                combined[name] = lowest.model_copy(
+                    update={"source": f"clamped to a lighter band: {lowest.source}"[:500]}
+                )
+            else:
+                lowest = value
+        return type(self).model_validate(combined)
+
+    @model_validator(mode="after")
+    def _height_falls_with_mass(self) -> Self:
+        heights = [(name, value.value) for name in _ERGONOMIC_BANDS
+                   if (value := getattr(self, name)) is not None]  # fmt: skip
+        for (lighter, low), (heavier, high) in pairwise(heights):
+            if high > low:
+                raise ValueError(f"{heavier} is above {lighter}: heavier units go lower")
+        return self
+
+
+#: The height fields of :class:`ErgonomicLimits`, from the lightest band to the heaviest.
+_ERGONOMIC_BANDS: Final = ("max_hand_height_up_to_5kg_cm", "max_hand_height_5_10kg_cm",
+                           "max_hand_height_10_15kg_cm", "max_hand_height_15_25kg_cm")  # fmt: skip
+
+
 class DensityBands(_Section):
     """Densities per content category in kg/m³, to estimate a missing weight (DM-02).
 
@@ -606,7 +676,8 @@ class DensityBands(_Section):
 
 
 #: The sections of a rule set, in order.
-_SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing", "densities")
+_SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing", "densities",
+                    "ergonomics")  # fmt: skip
 
 
 class RuleSetKind(StrEnum):
@@ -641,6 +712,7 @@ class RuleSet(DomainModel):
     stowage: StowageParameters = StowageParameters()
     securing: SecuringFactors = SecuringFactors()
     densities: DensityBands = DensityBands()
+    ergonomics: ErgonomicLimits = ErgonomicLimits()
     components: tuple[Annotated[str, Strict(), Field(max_length=120)], ...] = ()
 
     @model_validator(mode="after")
@@ -739,10 +811,10 @@ def with_overrides(rule_set: RuleSet, overrides: Mapping[str, SourcedValue]) -> 
 
     Apply overrides to the result of :func:`strictest`, never before it. Keys are
     ``section.field`` names. Tunable values (packaging factors, minimum support) may move within
-    their bounds; all other values (legal weights, accelerations, gaps, securing factors) may
-    only become stricter, and only when a selected rule set defines them: a fixed value enters
-    only through a versioned, sourced rule set. Overridden values are marked ``client
-    override:`` in their source and are never ``verified``.
+    their bounds; all other values (legal weights, accelerations, gaps, securing factors,
+    ergonomic limits) may only become stricter, and only when a selected rule set defines them:
+    a fixed value enters only through a versioned, sourced rule set. Overridden values are
+    marked ``client override:`` in their source and are never ``verified``.
 
     Raises:
         RuleSetError: For an unknown key, a value outside its bounds, a fixed value that would

@@ -1987,6 +1987,16 @@
               "unit_of_measure": "kg/m²"
             },
             {
+              "code": "ergonomic_height",
+              "severity": "warning",
+              "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
+              "unit_ids": ["dining-table/1"],
+              "line_ids": [],
+              "measured": null,
+              "limit": 25.0,
+              "unit_of_measure": "kg"
+            },
+            {
               "code": "estimated_data",
               "severity": "warning",
               "message": "the vehicle's tare is estimated: its axle loads and weights rest on an estimate (DM-02)",
@@ -3833,6 +3843,16 @@
               "unit_of_measure": "kg/m²"
             },
             {
+              "code": "ergonomic_height",
+              "severity": "warning",
+              "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
+              "unit_ids": ["dining-table/1"],
+              "line_ids": [],
+              "measured": null,
+              "limit": 25.0,
+              "unit_of_measure": "kg"
+            },
+            {
               "code": "estimated_data",
               "severity": "warning",
               "message": "the vehicle's tare is estimated: its axle loads and weights rest on an estimate (DM-02)",
@@ -5013,6 +5033,16 @@
         "unit_of_measure": "kg/m²"
       },
       {
+        "code": "ergonomic_height",
+        "severity": "warning",
+        "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
+        "unit_ids": ["dining-table/1"],
+        "line_ids": [],
+        "measured": null,
+        "limit": 25.0,
+        "unit_of_measure": "kg"
+      },
+      {
         "code": "estimated_data",
         "severity": "warning",
         "message": "the vehicle's tare is estimated: its axle loads and weights rest on an estimate (DM-02)",
@@ -5212,7 +5242,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 60.0,
             "centre_of_gravity": {
@@ -5256,7 +5286,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 75.0,
             "centre_of_gravity": {
@@ -5300,7 +5330,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [1, 4, 5],
           "load": {
             "mass_kg": 115.0,
             "centre_of_gravity": {
@@ -5344,7 +5374,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 185.0,
             "centre_of_gravity": {
@@ -5388,7 +5418,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 210.0,
             "centre_of_gravity": {
@@ -5432,7 +5462,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [0, 3, 4],
+          "findings": [0, 4, 5],
           "load": {
             "mass_kg": 280.0,
             "centre_of_gravity": {
@@ -5476,7 +5506,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 300.0,
             "centre_of_gravity": {
@@ -5528,7 +5558,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 315.0,
             "centre_of_gravity": {
@@ -5580,7 +5610,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 330.0,
             "centre_of_gravity": {
@@ -5632,7 +5662,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 345.0,
             "centre_of_gravity": {
@@ -5684,7 +5714,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3],
+          "findings": [4],
           "load": {
             "mass_kg": 360.0,
             "centre_of_gravity": {
@@ -5728,7 +5758,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 375.0,
             "centre_of_gravity": {
@@ -5772,7 +5802,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 390.0,
             "centre_of_gravity": {
@@ -5831,7 +5861,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3],
+          "findings": [4],
           "load": {
             "mass_kg": 405.0,
             "centre_of_gravity": {
@@ -5883,7 +5913,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 420.0,
             "centre_of_gravity": {
@@ -5927,7 +5957,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 435.0,
             "centre_of_gravity": {
@@ -5971,7 +6001,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 450.0,
             "centre_of_gravity": {
@@ -6023,7 +6053,7 @@
             }
           ],
           "later_hints": [19],
-          "findings": [3, 4],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 465.0,
             "centre_of_gravity": {
@@ -6089,7 +6119,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [3],
+          "findings": [4],
           "load": {
             "mass_kg": 480.0,
             "centre_of_gravity": {

@@ -7,11 +7,15 @@ import { usePreferences } from "../../app/context";
 import { Button } from "../../components/ui/button";
 import { Slider } from "../../components/ui/slider";
 import { StopMark } from "../../components/ui/stop-mark";
+import { TONES } from "../../components/ui/tone";
 import { Tooltip } from "../../components/ui/tooltip";
 import { cn } from "../../lib/utils";
 import { formatLength, formatMass, formatSize } from "../../lib/units";
 import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
 import { placeText, WALLS, type LoadingStep, type Simulation } from "./steps";
+
+/** Finding codes shown under "Handling" rather than "Securing" (ST-04, ADR-0060). */
+const HANDLING_CODES: ReadonlySet<string> = new Set(["ergonomic_height", "ergonomics_not_checked"]);
 
 /** Props of {@link PlaybackBar}. */
 export interface PlaybackBarProps {
@@ -274,9 +278,30 @@ export function StepCard({
           }),
         ]),
   ];
-  // "No void" only when the check ran and nothing at all concerns this unit (AR-03, DM-03).
+  // Ergonomic findings describe handling, not securing (ST-04, ADR-0060).
+  const securingFindings = step.findings.filter((finding) => !HANDLING_CODES.has(finding.code));
+  const handlingFindings = step.findings.filter((finding) => HANDLING_CODES.has(finding.code));
+  // "No void" only when the check ran and nothing concerns how this unit is secured (AR-03, DM-03).
   const quiet =
-    step.hints.length === 0 && step.findings.length === 0 && step.laterHints.length === 0;
+    step.hints.length === 0 && securingFindings.length === 0 && step.laterHints.length === 0;
+  const findingItem = (finding: (typeof step.findings)[number], index: number) => {
+    // An icon and a hidden word carry the severity too, not the colour alone (ER-04).
+    const tone = TONES[finding.severity === "error" ? "danger" : "warning"];
+    const Icon = tone.icon;
+    return (
+      <li key={`${finding.code} ${String(index)}`}>
+        <span className={cn("font-medium", tone.text)}>
+          <Icon
+            aria-hidden="true"
+            className={cn("mr-1 inline align-[-2px]", size === "dock" ? "size-5" : "size-4")}
+          />
+          <span className="sr-only">{t(`steps.severity.${finding.severity}`)}: </span>
+          {t(`finding.${finding.code}`)}
+        </span>
+        <span className={cn("block", look.small)}>{finding.message}</span>
+      </li>
+    );
+  };
   const { handling } = step;
   const flags = [
     ...(handling.thisSideUp ? [t("steps.thisSideUp")] : []),
@@ -361,19 +386,7 @@ export function StepCard({
             {securing.map((text, index) => (
               <li key={index}>{text}</li>
             ))}
-            {step.findings.map((finding, index) => (
-              <li key={`${finding.code} ${String(index)}`}>
-                <span
-                  className={cn(
-                    "font-medium",
-                    finding.severity === "error" ? "text-danger" : "text-warning",
-                  )}
-                >
-                  {t(`finding.${finding.code}`)}
-                </span>
-                <span className={cn("block", look.small)}>{finding.message}</span>
-              </li>
-            ))}
+            {securingFindings.map(findingItem)}
             {quiet && (
               <li>
                 {simulation.voidsChecked && simulation.maxGapCm !== null
@@ -384,7 +397,9 @@ export function StepCard({
           </ul>
         </Entry>
         <Entry term={t("steps.handling")} termClass={look.term}>
-          <ul className="grid gap-0.5">
+          <ul className="grid gap-1">
+            {/* The warning first: at the bay it must show without scrolling (ST-04, ER-01). */}
+            {handlingFindings.map(findingItem)}
             {step.estimated && <li className="font-medium">{t("steps.estimated")}</li>}
             {flags.map((flag) => (
               <li key={flag}>{flag}</li>
