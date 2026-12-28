@@ -75,7 +75,8 @@ and flagged defaults make the risk visible from the first plan without claiming 
   plan step P2.35, once the loading mode is an input.
 - Mass: the high end of the unit's mass range (conservative).
 - Bands, inclusive at the top: `<= 5`, `<= 10`, `<= 15`, `<= 25 kg` (25 kg is the default
-  `manual_handling_max_kg`). The validator warns when `H > limit * (1 + 1e-9)`.
+  `manual_handling_max_kg`). Both the validator and the engine count a height only when
+  `H > limit * (1 + 1e-9)`.
 
 ### 2. Scope
 
@@ -84,7 +85,9 @@ and flagged defaults make the risk visible from the first plan without claiming 
 - Never applies to pallets, IBCs, roll cages, machines or big bags: they are handled with
   equipment.
 - A manually handled type above `manual_handling_max_kg` gets an `ERGONOMIC_HEIGHT` warning "above
-  the manual handling reference mass: use handling aids or a team lift", whatever its height.
+  the manual handling reference mass: move it with handling aids or equipment, or as a team
+  lift, and place it low", whatever its height. The engine counts its excess against the
+  heaviest band's limit.
 - Warnings are grouped per band: one warning per band listing all unit ids, with `measured` the
   highest `H` and `limit` the band limit, in cm.
 
@@ -92,27 +95,33 @@ and flagged defaults make the risk visible from the first plan without claiming 
 
 | Field | Default | Bounds | Source |
 | --- | --- | --- | --- |
-| `manual_handling_max_kg` | 25 kg | (0, 50] kg | UK HSE L23 guide figure |
+| `manual_handling_max_kg` | 25 kg | (0, 50] kg | ISO 11228-1, EN 1005-2, UK HSE L23 guide figure |
 | `max_hand_height_up_to_5kg_cm` | 175 cm | (0, 175] cm | NIOSH 1991, V <= 175 cm |
 | `max_hand_height_5_10kg_cm` | 150 cm | (0, 175] cm | HSE L23, shoulder height |
 | `max_hand_height_10_15kg_cm` | 130 cm | (0, 175] cm | HSE L23, shoulder height |
 | `max_hand_height_15_25kg_cm` | 110 cm | (0, 175] cm | HSE L23, elbow height |
 
-- Stricter direction LOWER, policy TUNABLE: customer and site rule sets and plan overrides may set
-  them (ADR-0008).
+- Stricter direction LOWER, policy FIXED like every other threshold: a customer or site rule
+  set (versioned and sourced) sets them, and a plan override may only make them stricter
+  (ADR-0008). Within one override, lower the heavier bands too, or the order check refuses it.
 - Within one set, heights must not increase with mass; the strictest merge takes the per-field
   minimum, which keeps this order.
 - Defaults live in TLO-DEFAULTS as a project assumption, `verified=false`, "secondary source; set
-  by the client and the occupational physician". The NIOSH recommended weight limit of 23 kg is
-  named as a stricter alternative for `manual_handling_max_kg`.
+  by the client and the occupational physician". The HSE figures are those for men; the
+  NIOSH recommended weight limit of 23 kg and about two thirds of the HSE figures (16 kg) for
+  a mixed workforce are named as stricter alternatives, for the owner to choose.
+- Without `manual_handling_max_kg`, the bands up to 15 kg are still checked; the heavier units
+  are not, since the last band ends at that mass.
 - When a manually handled unit is placed and the combined rule set lacks a needed value, one
   `ERGONOMICS_NOT_CHECKED` warning per plan (DM-03), never a default and never an error.
 
 ### 4. Engine
 
-- Secondary criterion only, never above the loaded count or the objective: among candidate
-  positions with equal primary score, prefer the lower ergonomic excess
-  `sum(m * max(0, H - limit))`. Ties keep the existing deterministic order.
+- The last tie-break of the plan score of the improvement search (ADR-0021), after the loaded
+  count, the objective, the low and centred centre of gravity, the loading length and the
+  group spread: the lower ergonomic excess `sum(m * max(0, H - limit))` in kg·cm wins. It acts
+  only when the search runs and rarely decides alone: the mass-weighted low centre of gravity
+  already pushes heavy units down. Ties keep the existing deterministic order.
 - The engine never refuses a position for ergonomics; `ERGONOMIC_HEIGHT` is never an unplaced
   reason.
 - Validator: its own band lookup and height computation (N-version, ADR-0004), no engine import.
@@ -141,8 +150,8 @@ change is additive (ADR-0052).
   height.
 - Good, because thresholds are tunable per customer and site and merge with the strictest-wins
   rule, without any personal data.
-- Good, because the engine prefers lower positions for heavy manual units at no cost to the fill
-  rate.
+- Good, because the search breaks its last ties toward lower positions for heavy manual units,
+  at no cost to the fill rate; the low centre of gravity criterion does most of that work.
 - Bad, because the defaults may be wrong for a given workforce; they are flagged as unverified.
 - Bad, because high layers of carton loads produce warnings on most plans (grouped per band to
   keep them readable).
@@ -157,8 +166,9 @@ change is additive (ADR-0052).
   above `manual_handling_max_kg`, grouping per band.
 - Rule-set tests: bounds, monotonic heights within a set, strictest merge keeps the order.
 - Missing-data test (DM-03): one `ERGONOMICS_NOT_CHECKED` warning, no error.
-- Property test (Hypothesis): the ergonomic criterion never lowers the loaded count or changes
-  validity; same seed, same plan.
+- Property tests (Hypothesis): with the criterion the search never loads fewer units than the
+  constructive run and its plan stays valid; same seed, same plan; the engine's excess and the
+  validator's warnings name the same units.
 - Golden scenarios: loaded counts unchanged; OpenAPI and web schema tests include the new codes;
   fr, de and en texts present.
 

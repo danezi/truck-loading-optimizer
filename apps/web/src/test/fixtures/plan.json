@@ -1244,7 +1244,7 @@
     {
       "code": "ergonomic_height",
       "severity": "warning",
-      "message": "units up to the manual maximum placed with the hands above 110 cm (highest 130 cm): place them lower or use a step or a platform (ST-04)",
+      "message": "units up to the manual maximum placed with the hands above 110 cm from the cargo floor (highest 130 cm): place them lower or use a step or a platform (ST-04)",
       "unit_ids": [
         "FR-330/1",
         "FR-330/10",
@@ -1264,7 +1264,7 @@
     {
       "code": "ergonomic_height",
       "severity": "warning",
-      "message": "units above the manual handling reference of 25 kg: use handling aids or a team lift (ST-04)",
+      "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
       "unit_ids": [
         "FR-310/1",
         "FR-310/2",

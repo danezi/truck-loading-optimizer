@@ -451,28 +451,27 @@ class ErgonomicLimits(_Section):
     The bands are fixed and inclusive at the top: up to 5, 10, 15 kg and up to
     ``manual_handling_max_kg``. The thresholds belong to a customer or site rule set (set with
     the occupational physician), never to a person: no worker attribute is stored (GDPR, AI Act
-    Annex III, IA-02). Within a set the height must not rise with the mass.
+    Annex III, IA-02). Within a set the height must not rise with the mass. Like the
+    other thresholds, a client override may only make them stricter (ADR-0060).
     """
 
     manual_handling_max_kg: SourcedValue | None = _field(
         _L, "Heaviest unit assumed to be placed by hand", high=50.0, low_open=True,
-        policy=Policy.TUNABLE,
     )  # fmt: skip
     max_hand_height_up_to_5kg_cm: SourcedValue | None = _field(
         _L, "Highest hand height when placing a unit up to 5 kg", high=175.0, low_open=True,
-        policy=Policy.TUNABLE,
     )  # fmt: skip
     max_hand_height_5_10kg_cm: SourcedValue | None = _field(
         _L, "Highest hand height when placing a unit above 5 kg up to 10 kg", high=175.0,
-        low_open=True, policy=Policy.TUNABLE,
+        low_open=True,
     )  # fmt: skip
     max_hand_height_10_15kg_cm: SourcedValue | None = _field(
         _L, "Highest hand height when placing a unit above 10 kg up to 15 kg", high=175.0,
-        low_open=True, policy=Policy.TUNABLE,
+        low_open=True,
     )  # fmt: skip
     max_hand_height_15_25kg_cm: SourcedValue | None = _field(
         _L, "Highest hand height when placing a unit above 15 kg up to the manual maximum",
-        high=175.0, low_open=True, policy=Policy.TUNABLE,
+        high=175.0, low_open=True,
     )  # fmt: skip
 
     def combine(self, others: Iterable[Self]) -> Self:
@@ -489,7 +488,9 @@ class ErgonomicLimits(_Section):
             if value is None:
                 continue
             if lowest is not None and value.value > lowest.value:
-                combined[name] = lowest
+                combined[name] = lowest.model_copy(
+                    update={"source": f"clamped to a lighter band: {lowest.source}"[:500]}
+                )
             else:
                 lowest = value
         return type(self).model_validate(combined)
@@ -810,10 +811,10 @@ def with_overrides(rule_set: RuleSet, overrides: Mapping[str, SourcedValue]) -> 
 
     Apply overrides to the result of :func:`strictest`, never before it. Keys are
     ``section.field`` names. Tunable values (packaging factors, minimum support) may move within
-    their bounds; all other values (legal weights, accelerations, gaps, securing factors) may
-    only become stricter, and only when a selected rule set defines them: a fixed value enters
-    only through a versioned, sourced rule set. Overridden values are marked ``client
-    override:`` in their source and are never ``verified``.
+    their bounds; all other values (legal weights, accelerations, gaps, securing factors,
+    ergonomic limits) may only become stricter, and only when a selected rule set defines them:
+    a fixed value enters only through a versioned, sourced rule set. Overridden values are
+    marked ``client override:`` in their source and are never ``verified``.
 
     Raises:
         RuleSetError: For an unknown key, a value outside its bounds, a fixed value that would

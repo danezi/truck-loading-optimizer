@@ -300,7 +300,7 @@ combination) and up to six sections of sourced values:
 | `packaging` | safety factor S and the reduction factors k (humidity, humidity in a reefer, duration, overhang, stacking) |
 | `stowage` | minimum support ratio, largest accepted gap, largest gap at the front wall |
 | `securing` | friction factor fμ, anti-slip mat friction, vertical acceleration cz |
-| `ergonomics` | reference mass for manual handling and the highest hand height per mass band (up to 5, 5–10, 10–15, 15–25 kg); heavier bands never higher (ST-04, ADR-0060) |
+| `ergonomics` | reference mass for manual handling and the highest hand height per mass band (up to 5, 5–10, 10–15, 15–25 kg); heavier bands never higher, so an override lowering one band must lower the heavier ones too (ST-04, ADR-0060) |
 
 Every value carries its source and a `verified` flag. All shipped values come from secondary
 sources or are project assumptions, so all are flagged unverified (Phase 0 gate, risk R1).
@@ -325,8 +325,7 @@ international transport.
 
 **Client parameters (EM-02).** `with_overrides` is applied to the result of `strictest`. It lets
 a client tune the packaging factors and the minimum support within safe bounds (S ≥ 1,
-0 < k ≤ 1, support ≥ 70 %) and a site the ergonomic limits (at most 50 kg and 175 cm, heavier
-units never higher). Legal weights, accelerations, gaps and securing factors may only
+0 < k ≤ 1, support ≥ 70 %). Legal weights, accelerations, gaps, securing factors and ergonomic limits may only
 become stricter, and only when a selected set defines them: a fixed value enters only through a
 versioned, sourced rule set. Overridden values are marked `client override:` and never count as
 verified.

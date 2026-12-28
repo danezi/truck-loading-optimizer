@@ -12,7 +12,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from tlo_domain.plan import HARD_CONSTRAINT_CODES, LoadPlan, Severity, ViolationCode
-from tlo_domain.rules import RuleSet, load_default_rule_sets, with_overrides
+from tlo_domain.rules import RuleSet, RuleSetError, load_default_rule_sets, with_overrides
 from tlo_domain.rules import SourcedValue as V
 from tlo_validator.ergonomics import check_ergonomics
 
@@ -149,6 +149,46 @@ def test_warnings_are_grouped_per_band() -> None:
 
 
 @pytest.mark.req("ST-04")
+@pytest.mark.parametrize(("mass", "heavy"), [(25.0, False), (25.0001, True)])
+def test_the_manual_reference_is_inclusive(mass: float, heavy: bool) -> None:
+    found = check_ergonomics(plan([at(box((40, 30, 20), mass), 0)]), DEFAULTS)
+    assert bool(found) is heavy
+
+
+@pytest.mark.req("ST-04")
+def test_a_site_reference_moves_the_heavy_warning() -> None:
+    site = with_overrides(DEFAULTS, {"ergonomics.manual_handling_max_kg": V(value=12, source="s")})
+    found = check_ergonomics(plan([at(box((40, 30, 20), 13), 0), at(box((40, 30, 20), 11), 125,
+                                                                    x=50)]), site)  # fmt: skip
+    assert [(v.unit_ids, v.unit_of_measure) for v in found] == [
+        (("L1/1",), "cm"),
+        (("L0/1",), "kg"),
+    ]
+
+
+@pytest.mark.req("ST-04")
+@pytest.mark.req("DM-02")
+def test_an_estimate_across_a_band_edge_takes_the_heavier_band() -> None:
+    # 4 to 6 kg: the 150 cm band; hands at 160 cm.
+    estimated = box((40, 30, 20), 6, mass_source="estimated", mass_low_kg=4)
+    assert warned([at(estimated, 150)]) == {"L0/1"}
+
+
+@pytest.mark.req("ST-04")
+@pytest.mark.req("DM-03")
+def test_without_a_reference_mass_the_light_bands_are_still_checked() -> None:
+    bands = DEFAULTS.ergonomics.model_dump(exclude={"manual_handling_max_kg"})
+    rules = DEFAULTS.model_copy(update={"ergonomics": type(DEFAULTS.ergonomics).model_validate(
+        bands)})  # fmt: skip
+    found = check_ergonomics(plan([at(box((40, 30, 20), 8), 200), at(box((40, 30, 20), 20), 0,
+                                                                     x=50)]), rules)  # fmt: skip
+    assert [(v.code, v.unit_ids) for v in found] == [
+        (ViolationCode.ERGONOMIC_HEIGHT, ("L0/1",)),
+        (ViolationCode.ERGONOMICS_NOT_CHECKED, ("L1/1",)),
+    ]
+
+
+@pytest.mark.req("ST-04")
 @pytest.mark.req("DM-03")
 def test_missing_limits_are_flagged_once_never_guessed() -> None:
     found = check_ergonomics(plan([at(box((40, 30, 30), 8), 0), at(box((40, 30, 30), 3), 200)]),
@@ -223,3 +263,12 @@ def test_a_stricter_site_limit_never_removes_a_warning(units: Units, cut: float)
              if name.startswith("max_hand_height")}  # fmt: skip
     site = with_overrides(DEFAULTS, {f"ergonomics.{k}": v for k, v in lower.items()})
     assert warned(units) <= warned(units, site)
+
+
+@pytest.mark.req("ST-04")
+def test_a_client_override_never_relaxes_an_ergonomic_limit() -> None:
+    with pytest.raises(RuleSetError, match="stricter"):
+        with_overrides(DEFAULTS, {"ergonomics.manual_handling_max_kg": V(value=40, source="s")})
+    higher = V(value=120, source="s")
+    with pytest.raises(RuleSetError, match="stricter"):
+        with_overrides(DEFAULTS, {"ergonomics.max_hand_height_15_25kg_cm": higher})

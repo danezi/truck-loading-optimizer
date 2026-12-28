@@ -574,14 +574,21 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     return built
 
 
+#: Relative margin: a hand height equal to the limit counts as no excess (rounding only).
+_ERGONOMIC_TOLERANCE = 1e-9
+
+
 def _hand_limit_cm(article: Article, limits: ErgonomicLimits) -> float | None:
-    """Highest hand height for a unit placed by hand, or ``None`` (equipment or no limit)."""
+    """Highest hand height for a unit placed by hand, or ``None`` (equipment or no limit).
+
+    A unit above the manual handling reference takes the heaviest band's limit: it should go
+    low most of all. Without the reference, only the bands up to 15 kg are known.
+    """
     shape = article.shape
     by_hand = (isinstance(shape, BoxShape | CylinderShape | LongGoodsShape)
                or (isinstance(shape, BagShape) and not shape.big_bag))  # fmt: skip
-    manual_max = limits.manual_handling_max_kg
     mass_kg = article.mass_band_kg[1]
-    if not by_hand or manual_max is None or mass_kg > manual_max.value:
+    if not by_hand or (limits.manual_handling_max_kg is None and mass_kg > 15):
         return None
     if mass_kg <= 5:
         value = limits.max_hand_height_up_to_5kg_cm
@@ -598,7 +605,8 @@ def ergonomic_excess(placed: Sequence[Placed], rules: RuleSet) -> float:
     """Mass-weighted hand height above the limits, in kg·cm (ST-04, ADR-0060).
 
     For each unit placed by hand, ``mass x max(0, H - limit)`` with the hand height
-    ``H = z + h / 2`` from the cargo floor. A secondary criterion of the search only: the engine
+    ``H = z + h / 2`` from the cargo floor; a height within the validator's rounding margin of
+    the limit counts as none. The last tie-break of the improvement search only: the engine
     never refuses a position for it; the validator reports the warnings on its own.
     """
     total = []
@@ -606,7 +614,8 @@ def ergonomic_excess(placed: Sequence[Placed], rules: RuleSet) -> float:
         limit = _hand_limit_cm(unit.article, rules.ergonomics)
         if limit is not None:
             hand_cm = unit.low[2] + unit.size[2] / 2
-            total.append(unit.mass_high_kg * max(0.0, hand_cm - limit))
+            if hand_cm > limit * (1 + _ERGONOMIC_TOLERANCE):
+                total.append(unit.mass_high_kg * (hand_cm - limit))
     return math.fsum(total)
 
 
@@ -617,8 +626,8 @@ def _plan_score(built: _Built, setup: _Setup, by_id: dict[str, ExpandedUnit]) ->
     optional units in turn (SA-06), then the secondary criteria: a low and laterally centred
     centre of gravity, a short loading length (few gaps), compact groups, and last the
     ergonomic excess of the units placed by hand (ST-04, ADR-0060: a soft rule, never above
-    the others). Secondary figures are rounded to the millimetre, so that rounding noise is
-    never taken for an improvement.
+    the others). Secondary figures are rounded to the millimetre (the ergonomic excess to
+    0.1 kg·cm), so that rounding noise is never taken for an improvement.
     """
     objective = setup.parameters.objective
     loaded = {p.unit_id: p for p in built.placed}

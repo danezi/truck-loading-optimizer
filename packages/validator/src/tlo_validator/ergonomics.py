@@ -12,10 +12,11 @@ The validator's own check, from the geometry of the plan and the rule set (ADR-0
   per band with every unit concerned and the highest hand height.
 - **Which units.** Boxes, bags (not big bags), cylinders and long goods: units placed by hand.
   Pallets, IBCs, roll cages, machines and big bags are moved with equipment. A unit of a manual
-  kind above ``manual_handling_max_kg`` gets one ``ergonomic_height`` warning: handling aids or
-  a team lift.
+  kind above ``manual_handling_max_kg`` gets one ``ergonomic_height`` warning: handling aids,
+  equipment or a team lift.
 - **Missing limits.** No default value (DM-03): units whose limit is missing are listed in one
-  ``ergonomics_not_checked`` warning.
+  ``ergonomics_not_checked`` warning. Without ``manual_handling_max_kg`` the bands up to 15 kg
+  are still checked; heavier units are not, since the last band ends at that mass.
 
 The thresholds belong to a customer or site rule set, never to a person; no data about
 individual workers is used (GDPR, AI Act Annex III, IA-02). Never an error: specification §6.2
@@ -94,13 +95,13 @@ def check_ergonomics(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
         if not _manual(article):
             continue
         mass_kg = article.mass_band_kg[1]
-        if manual_max is None:
+        band = _band(mass_kg)
+        if manual_max is None and _BANDS[band][0] is None:
             unchecked.append(box.label)
             continue
-        if mass_kg > manual_max.value:
+        if manual_max is not None and mass_kg > manual_max.value:
             heavy.append(box.label)
             continue
-        band = _band(mass_kg)
         limit: SourcedValue | None = getattr(limits, _BANDS[band][1])
         if limit is None:
             unchecked.append(box.label)
@@ -117,16 +118,16 @@ def check_ergonomics(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
         span = f"up to {upper:g} kg" if upper is not None else "up to the manual maximum"
         found.append(_warning(
             ViolationCode.ERGONOMIC_HEIGHT,
-            f"units {span} placed with the hands above {limit_cm:g} cm (highest {highest:.0f} "
-            "cm): place them lower or use a step or a platform (ST-04)",
+            f"units {span} placed with the hands above {limit_cm:g} cm from the cargo floor "
+            f"(highest {highest:.0f} cm): place them lower or use a step or a platform (ST-04)",
             [label for label, _ in units], measured=highest, limit=limit_cm,
             unit_of_measure="cm"))  # fmt: skip
     if heavy and manual_max is not None:
         found.append(_warning(
             ViolationCode.ERGONOMIC_HEIGHT,
-            f"units above the manual handling reference of {manual_max.value:g} kg: use handling "
-            "aids or a team lift (ST-04)", heavy, limit=manual_max.value,
-            unit_of_measure="kg"))  # fmt: skip
+            f"units above the manual handling reference of {manual_max.value:g} kg: move them "
+            "with handling aids or equipment, or as a team lift, and place them low (ST-04)",
+            heavy, limit=manual_max.value, unit_of_measure="kg"))  # fmt: skip
     if unchecked:
         found.append(_warning(
             ViolationCode.ERGONOMICS_NOT_CHECKED,

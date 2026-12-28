@@ -1989,7 +1989,7 @@
             {
               "code": "ergonomic_height",
               "severity": "warning",
-              "message": "units above the manual handling reference of 25 kg: use handling aids or a team lift (ST-04)",
+              "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
               "unit_ids": [
                 "dining-table/1",
                 "fridge-freezer/1",
@@ -3187,7 +3187,7 @@
             {
               "code": "ergonomic_height",
               "severity": "warning",
-              "message": "units above the manual handling reference of 25 kg: use handling aids or a team lift (ST-04)",
+              "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
               "unit_ids": ["fridge-freezer/1", "sofa-3-seat/1", "washing-machine/1"],
               "line_ids": [],
               "measured": null,
@@ -3860,7 +3860,7 @@
             {
               "code": "ergonomic_height",
               "severity": "warning",
-              "message": "units above the manual handling reference of 25 kg: use handling aids or a team lift (ST-04)",
+              "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
               "unit_ids": ["dining-table/1"],
               "line_ids": [],
               "measured": null,
@@ -5050,7 +5050,7 @@
       {
         "code": "ergonomic_height",
         "severity": "warning",
-        "message": "units above the manual handling reference of 25 kg: use handling aids or a team lift (ST-04)",
+        "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
         "unit_ids": ["dining-table/1", "fridge-freezer/1", "sofa-3-seat/1", "washing-machine/1"],
         "line_ids": [],
         "measured": null,

@@ -481,4 +481,7 @@ def test_combined_sets_never_let_a_heavier_band_go_higher() -> None:
                       jurisdiction="EU", title="B",
                       ergonomics={"max_hand_height_5_10kg_cm": value(150)})  # fmt: skip
     combined = r.strictest([light, heavy]).ergonomics
-    assert combined.max_hand_height_5_10kg_cm == value(100)
+    clamped = combined.max_hand_height_5_10kg_cm
+    assert clamped is not None
+    assert clamped.value == 100
+    assert clamped.source.startswith("clamped to a lighter band: ")
