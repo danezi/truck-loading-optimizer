@@ -230,7 +230,7 @@ Plan. Die Tabelle zeigt für jede Variante dieselben Kennzahlen: genutzte Fahrze
 Stücke, übrige Pflichtstücke, genutzter Raum, belegte Ladefläche, Gewicht, was übrig bleibt und
 die höchste Achslast. **Artikel- oder Lagewechsel** zählt, wie oft entlang der Ladefolge zu einem
 anderen Artikel gewechselt oder die Stücke gedreht werden: Weniger lädt sich schneller, ist aber
-keine Zeitschätzung. **Bester Wert** markiert den besten Wert einer Zeile, nur unter den Varianten,
+keine Zeitschätzung. **Bester** markiert den besten Wert einer Zeile, nur unter den Varianten,
 die alle Pflichtstücke laden; die Achslast bekommt keine Markierung, weil jeder geprüfte Plan
 innerhalb der Grenzen liegt. Restliche Nutzlast und Restraum sind Summen über die Fahrzeuge:
 Platz in einem Fahrzeug nimmt keine Ware eines anderen auf. Eine Variante, die die Prüfung
