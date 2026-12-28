@@ -1043,6 +1043,10 @@
     "rent": "Rent"
   },
   "steps": {
+    "severity": {
+      "warning": "Warning",
+      "error": "Error"
+    },
     "play": "Play the loading steps",
     "pause": "Pause",
     "next": "Next step",

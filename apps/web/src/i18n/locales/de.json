@@ -1043,6 +1043,10 @@
     "rent": "Mieten"
   },
   "steps": {
+    "severity": {
+      "warning": "Warnung",
+      "error": "Fehler"
+    },
     "play": "Ladeschritte abspielen",
     "pause": "Pause",
     "next": "Nächster Schritt",

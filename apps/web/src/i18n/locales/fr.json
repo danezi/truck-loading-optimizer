@@ -1043,6 +1043,10 @@
     "rent": "Louer"
   },
   "steps": {
+    "severity": {
+      "warning": "Avertissement",
+      "error": "Erreur"
+    },
     "play": "Lire les étapes de chargement",
     "pause": "Pause",
     "next": "Étape suivante",
