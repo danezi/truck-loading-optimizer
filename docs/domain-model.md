@@ -291,7 +291,7 @@ its space and goes with a positive load.
 The numbers the rules use are data, so that they can change without redeployment. A `RuleSet`
 has an id, a version (`YYYY.N`), a validity period, a kind (law, standard, practice, project
 assumption), a jurisdiction (`EU`, a country, `ANY` for standards and practices, `MULTI` for a
-combination) and up to five sections of sourced values:
+combination) and up to six sections of sourced values:
 
 | Section | Values |
 | --- | --- |
@@ -300,6 +300,7 @@ combination) and up to five sections of sourced values:
 | `packaging` | safety factor S and the reduction factors k (humidity, humidity in a reefer, duration, overhang, stacking) |
 | `stowage` | minimum support ratio, largest accepted gap, largest gap at the front wall |
 | `securing` | friction factor fμ, anti-slip mat friction, vertical acceleration cz |
+| `ergonomics` | reference mass for manual handling and the highest hand height per mass band (up to 5, 5–10, 10–15, 15–25 kg); heavier bands never higher (ST-04, ADR-0060) |
 
 Every value carries its source and a `verified` flag. All shipped values come from secondary
 sources or are project assumptions, so all are flagged unverified (Phase 0 gate, risk R1).
@@ -312,18 +313,20 @@ sources or are project assumptions, so all are flagged unverified (Phase 0 gate,
 | `EN-12195-1` | standard | 0.8 / 0.5 / 0.5 g, 0.6 g for tipping, fμ 0.75, anti-slip mat 0.6, cz 1.0 |
 | `VDI-2700` | practice | 0.8 / 0.5 / 0.5 g (no tipping value) |
 | `FORWARD-1G` | practice | 1.0 g forward |
-| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.2 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands |
+| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.2 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands; manual handling up to 25 kg, hand heights 175 / 150 / 130 / 110 cm |
 
 **Combining.** `strictest(sets, on=date)` takes, value by value, the most conservative one: the
 lowest maximum, the highest minimum, the highest acceleration, the highest safety factor, the
-lowest reduction factor and the smallest gap. Ties keep the source of the first set. Every set
+lowest reduction factor and the smallest gap. Ties keep the source of the first set. The
+ergonomic bands are then clamped so that a heavier band is never higher than a lighter one. Every set
 must be valid on the transport date. A plan combines the crossed countries, the chosen
 acceleration set (AR-01) and `TLO-DEFAULTS`; the French 44 t therefore never applies to an
 international transport.
 
 **Client parameters (EM-02).** `with_overrides` is applied to the result of `strictest`. It lets
 a client tune the packaging factors and the minimum support within safe bounds (S ≥ 1,
-0 < k ≤ 1, support ≥ 70 %). Legal weights, accelerations, gaps and securing factors may only
+0 < k ≤ 1, support ≥ 70 %) and a site the ergonomic limits (at most 50 kg and 175 cm, heavier
+units never higher). Legal weights, accelerations, gaps and securing factors may only
 become stricter, and only when a selected set defines them: a fixed value enters only through a
 versioned, sourced rule set. Overridden values are marked `client override:` and never count as
 verified.

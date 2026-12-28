@@ -495,7 +495,9 @@
     "dismantling_needed": "Un objet doit être démonté",
     "floor_load": "Le plancher porte trop par mètre carré",
     "floor_not_checked": "Charge au sol non vérifiée : la charge admissible du plancher est inconnue",
-    "forklift_floor_load": "Ne pas entrer dans l’espace de chargement avec un chariot élévateur"
+    "forklift_floor_load": "Ne pas entrer dans l’espace de chargement avec un chariot élévateur",
+    "ergonomic_height": "Posé trop haut pour son poids",
+    "ergonomics_not_checked": "Hauteurs de pose non vérifiées : seuils manquants"
   },
   "reason": {
     "no_space": "Plus de place",

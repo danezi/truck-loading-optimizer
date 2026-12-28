@@ -52,6 +52,7 @@ from tlo_engine.rental import Candidate, RentalAnswer, recommend_vehicle
 from tlo_validator import (
     check_axles,
     check_cargo,
+    check_ergonomics,
     check_floor,
     check_geometry,
     check_loads,
@@ -174,6 +175,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         *check_stacking(plan, rules, data.compatibility),
         *check_loads(plan, rules, data.compatibility),
         *check_floor(plan),
+        *check_ergonomics(plan, rules),
         *check_axles(plan, rules),
         *check_cargo(plan, data.compatibility, data.adr),
         *securing.violations,
