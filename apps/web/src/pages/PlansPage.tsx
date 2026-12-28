@@ -1,4 +1,4 @@
-import { ChevronRight, PackageOpen, Plus, Split } from "lucide-react";
+import { ChevronRight, Columns3, PackageOpen, Plus, Split } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -24,6 +24,12 @@ export function PlansPage() {
   // Planners compute new plans here (P1.51); the others only read them.
   const add = mayPlan ? (
     <>
+      <Button asChild variant="secondary">
+        <Link to="/plans/variants">
+          <Columns3 aria-hidden="true" />
+          {t("plans.variants")}
+        </Link>
+      </Button>
       <Button asChild variant="secondary">
         <Link to="/plans/split">
           <Split aria-hidden="true" />

@@ -312,6 +312,39 @@ vehicle, while the split's own status tells whether the whole list is carried. T
 comparison screen (`/plans/split`) shows the plans side by side with what is left over. The
 whole split stops at `TLO_PLAN_SPLIT_LIMIT_S` (default 120 s) and then says so.
 
+### Plan variants (P2.28, ADR-0058)
+
+`POST /v1/variants` plans one stored list in up to three fixed ways and compares them (CA-05,
+LO-03). No engine change: each variant is an ordinary engine call through the `Planner` port.
+
+| Variant | Engine settings |
+| --- | --- |
+| `max_fill` | `build_plan`, objective volume, builder `best`, the request's search iterations |
+| `fast_loading` | `build_plan`, objective volume, builder `walls` (runs of identical units as walls and layers, spec §6.1 item 4 and §6.3), no search |
+| `fewest_vehicles` | `split_load` with objective vehicle count over the main and the further vehicles; each vehicle plan with the engine defaults (volume, `best`, no search). Only when a further vehicle is offered. |
+
+Every variant is checked before any is stored: a single plan by the validator, the split by the
+same bookkeeping check and validation as `POST /v1/splits`. A refused variant stores nothing and
+shows only its problem codes; the other variants are still stored. Two variants with the same
+vehicles, placements and unplaced units are stored once (`same_as`). The whole request stops at
+`TLO_PLAN_SPLIT_LIMIT_S`; a variant not started is listed in `skipped`.
+
+The indicators are computed by the API from the checked plans and are the same for every
+variant: vehicles used, units loaded and total, mandatory units left over, mass and payload,
+volume share, floor share (footprint of the units standing on the floor over the floor area),
+the CF-06 remaining and unusable space (only when the validator confirms them for every
+vehicle), remaining payload (upper ends of mass ranges), the highest axle load over its limit
+with the full load, and `handling_runs`. Sums run over the vehicles used.
+
+`handling_runs` (`tlo_api.figures.handling_runs`) is a proxy for the loading effort, never a
+time: along each vehicle's loading sequence it counts the runs of consecutive steps with the same
+article, stop and placed size, the key the walls builder groups by, and sums them over the
+vehicles. Two rotations that give the same box are no change. The specification gives no time
+model (estimated loading time is only a soft criterion, §6.2), so a time in minutes would need
+a sourced model and an ADR of its own. The web app (`/plans/variants`) shows one column per
+variant, marks the best value of a row only among variants that load every mandatory unit, and
+never marks the axle row.
+
 ### Recalculation after a change (P1.30, ADR-0030)
 
 `tlo_engine.recompute.recompute(previous, load_list, ...)` answers a change of the list

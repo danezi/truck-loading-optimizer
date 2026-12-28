@@ -198,6 +198,28 @@ vehicle could carry whole, and **Left over** lists what no vehicle takes, with t
 that fails its check saves no plan. As for every plan, a trained person must approve each plan
 before loading.
 
+## Compare plan variants
+
+To see several ways of loading the same list, open **Load plans** and select **Compare
+variants**. Choose the **Load list** and the **Vehicle**. To also see the load over the fewest
+vehicles, tick one or more vehicles under **Further vehicles (optional)** and choose what stays
+together, as for a split. Then select **Compare variants**.
+
+TLO plans the list in up to three ways: **Maximum fill** (the most volume in the chosen
+vehicle), **Fast loading** (identical pieces in walls and layers) and **Fewest vehicles** (over
+as few of the chosen vehicles as possible). Each variant is checked independently and saved as a
+plan under the name you gave followed by the variant; **Open plan** opens it like any other plan.
+The table shows the same figures for every variant: vehicles used, pieces loaded, mandatory
+pieces left over, space used, floor covered, weight, what is left and the highest axle load.
+**Article or orientation changes** counts how often the loader changes to another article or turns
+the pieces along the loading sequence: fewer is quicker to load, but it is not a time estimate.
+**Best** marks the best value of a row, only among the variants that load every mandatory piece;
+the axle row gets no mark, as every checked plan is within the limits. The payload and space left
+are sums over the vehicles: space left in one vehicle cannot take goods of another. A variant the
+check refuses saves no plan and is shown as refused; the others are kept. **Not computed** lists
+the variants not computed, with the reason. As for every plan, a trained person must approve the
+plan you choose before loading.
+
 ## Axle loads, centre of gravity and colours
 
 During the steps, the details panel shows the axle loads, the load on board and the centre of

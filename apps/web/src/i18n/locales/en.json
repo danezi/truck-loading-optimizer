@@ -30,7 +30,8 @@
     "emptyBody": "Compute your first plan from a load list and a vehicle: it appears here.",
     "total": "{{loaded}} of {{total}} planned",
     "add": "New load plan",
-    "split": "Split over several vehicles"
+    "split": "Split over several vehicles",
+    "variants": "Compare variants"
   },
   "newPlan": {
     "title": "New load plan",
@@ -142,6 +143,83 @@
     "refusedNext": "Do not load. Split again; if it is refused again, tell your administrator.",
     "pieces": "{{pieces}} × {{name}}",
     "incompletePlans": "A vehicle plan is incomplete: open it to see what is missing."
+  },
+  "variants": {
+    "title": "Compare plan variants",
+    "name": "Name of the plans",
+    "nameHint": "Each variant's plan is saved as this name followed by the variant.",
+    "vehicles": "Vehicles",
+    "vehicle": "Vehicle",
+    "vehicleHint": "Maximum fill and fast loading are planned in this vehicle.",
+    "extra": "Further vehicles (optional)",
+    "extraHint": "Choose at least one to also see the load over the fewest vehicles.",
+    "computing": "Computing the variants and checking each plan",
+    "wait": "Each variant is planned and checked: this can take a few minutes.",
+    "submit": "Compare variants",
+    "problem": {
+      "signedOut": "Not compared: your session had ended. Compare again now.",
+      "forbidden": "Not compared: your role may not compute plans for these vehicles",
+      "gone": "Not compared: the list or a vehicle no longer exists. Choose again.",
+      "refused": "Not compared: the server cannot use this choice. Check it and try again.",
+      "offline": "Not compared: no connection to the server. Try again.",
+      "failed": "Not compared: the server could not answer. Try again."
+    },
+    "result": "Comparison",
+    "compareNote": "Each variant was checked on its own. Compare them, open one and use the plan that suits you.",
+    "caption": "Plan variants side by side with the same indicators",
+    "indicator": "Indicator",
+    "kinds": {
+      "max_fill": "Maximum fill",
+      "fast_loading": "Fast loading",
+      "fewest_vehicles": "Fewest vehicles"
+    },
+    "about": {
+      "max_fill": "Most volume in the chosen vehicle",
+      "fast_loading": "Identical pieces in walls and layers",
+      "fewest_vehicles": "Over as few vehicles as possible"
+    },
+    "rows": {
+      "vehicles_used": "Vehicles used",
+      "units_loaded": "Pieces loaded",
+      "mandatory_left": "Mandatory pieces left over",
+      "volume_share": "Space used",
+      "floor_share": "Floor covered",
+      "mass_kg": "Weight loaded",
+      "remaining_weight_kg": "Payload left",
+      "remaining_volume_cm3": "Usable space left",
+      "unusable_volume_cm3": "Space that cannot be used",
+      "axle_highest_share": "Highest axle load",
+      "handling_runs": "Article or orientation changes",
+      "left_over": "Left over"
+    },
+    "notes": {
+      "remaining_weight_kg": "Sum over the vehicles, see each plan",
+      "remaining_volume_cm3": "Sum over the vehicles, see each plan",
+      "unusable_volume_cm3": "Sum over the vehicles",
+      "axle_highest_share": "Share of the limit, full load",
+      "handling_runs": "Fewer is quicker to load; not a time estimate"
+    },
+    "of": "{{part}} / {{whole}}",
+    "kgOf": "{{part}} / {{whole}} kg",
+    "kg": "{{value}} kg",
+    "m3": "{{value}} m³",
+    "unknown": "Not known",
+    "notConfirmed": "Not confirmed",
+    "none": "—",
+    "best": "Best",
+    "nothingLeft": "Nothing",
+    "sameAs": "Same plan as {{variant}}",
+    "refused": "{{variant}}: the independent check refused this variant. No plan was saved for it.",
+    "refusedNext": "Do not use this variant. The other variants are not affected.",
+    "problems": {
+      "plan_refused": "The independent check refused the plan."
+    },
+    "skippedTitle": "Not computed",
+    "skippedItem": "{{variant}}: {{reason}}",
+    "skipReasons": {
+      "needs_two_vehicles": "choose further vehicles to see it",
+      "time_limit": "the computing limit was reached first"
+    }
   },
   "api": {
     "checking": "Connecting to the server…",

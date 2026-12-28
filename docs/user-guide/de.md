@@ -214,6 +214,30 @@ aufnimmt, mit dem Grund. Eine Aufteilung, die ihre Prüfung nicht besteht, speic
 Wie jeder Plan muss jeder dieser Pläne vor dem Beladen von einer geschulten Person freigegeben
 werden.
 
+## Planvarianten vergleichen
+
+Um mehrere Arten zu sehen, dieselbe Liste zu laden, öffnen Sie **Ladepläne** und wählen
+**Varianten vergleichen**. Wählen Sie die **Ladeliste** und das **Fahrzeug**. Um auch die
+Ladung auf möglichst wenigen Fahrzeugen zu sehen, haken Sie unter **Weitere Fahrzeuge
+(optional)** ein oder mehrere Fahrzeuge an und wählen wie bei einer Aufteilung, was
+zusammenbleibt. Wählen Sie dann **Varianten vergleichen**.
+
+TLO plant die Liste auf bis zu drei Arten: **Maximale Füllung** (das größte Volumen im gewählten
+Fahrzeug), **Schnelles Beladen** (gleiche Stücke in Wänden und Lagen) und **Wenigste Fahrzeuge**
+(auf möglichst wenige der gewählten Fahrzeuge). Jede Variante wird unabhängig geprüft und als
+Plan unter Ihrem Namen mit der Variante gespeichert; **Plan öffnen** öffnet ihn wie jeden anderen
+Plan. Die Tabelle zeigt für jede Variante dieselben Kennzahlen: genutzte Fahrzeuge, geladene
+Stücke, übrige Pflichtstücke, genutzter Raum, belegte Ladefläche, Gewicht, was übrig bleibt und
+die höchste Achslast. **Artikel- oder Lagewechsel** zählt, wie oft entlang der Ladefolge zu einem
+anderen Artikel gewechselt oder die Stücke gedreht werden: Weniger lädt sich schneller, ist aber
+keine Zeitschätzung. **Bester Wert** markiert den besten Wert einer Zeile, nur unter den Varianten,
+die alle Pflichtstücke laden; die Achslast bekommt keine Markierung, weil jeder geprüfte Plan
+innerhalb der Grenzen liegt. Restliche Nutzlast und Restraum sind Summen über die Fahrzeuge:
+Platz in einem Fahrzeug nimmt keine Ware eines anderen auf. Eine Variante, die die Prüfung
+ablehnt, speichert keinen Plan und wird als abgelehnt gezeigt; die anderen bleiben erhalten.
+**Nicht berechnet** listet die Varianten, die nicht berechnet wurden, mit dem Grund. Wie jeder
+Plan muss der gewählte Plan vor dem Beladen von einer geschulten Person freigegeben werden.
+
 ## Achslasten, Schwerpunkt und Farben
 
 Während der Schritte zeigt der Detailbereich die Achslasten, die Ladung an Bord und den Schwerpunkt

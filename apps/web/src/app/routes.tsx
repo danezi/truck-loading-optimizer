@@ -67,6 +67,13 @@ export const ROUTES: RouteObject[] = [
                       Component: (await import("../features/split/SplitPage")).SplitPage,
                     }),
                   },
+                  // A planner compares variants of one plan (P2.28).
+                  {
+                    path: "plans/variants",
+                    lazy: async () => ({
+                      Component: (await import("../features/variants/VariantsPage")).VariantsPage,
+                    }),
+                  },
                   {
                     path: "rent",
                     lazy: async () => ({

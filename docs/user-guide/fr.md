@@ -216,6 +216,31 @@ entier, et **Restant** liste ce qu'aucun véhicule ne prend, avec la raison. Une
 échoue à son contrôle n'enregistre aucun plan. Comme pour tout plan, une personne formée doit
 valider chaque plan avant le chargement.
 
+## Comparer des variantes de plan
+
+Pour voir plusieurs façons de charger la même liste, ouvrez **Plans de chargement** et
+choisissez **Comparer des variantes**. Choisissez la **Liste de chargement** et le
+**Véhicule**. Pour voir aussi le chargement sur le moins de véhicules possible, cochez un ou
+plusieurs véhicules sous **Autres véhicules (facultatif)** et choisissez ce qui reste ensemble,
+comme pour une répartition. Choisissez ensuite **Comparer les variantes**.
+
+TLO planifie la liste de trois façons au plus : **Remplissage maximal** (le plus de volume dans
+le véhicule choisi), **Chargement rapide** (colis identiques en murs et en couches) et **Moins de
+véhicules** (sur le moins possible des véhicules choisis). Chaque variante est contrôlée de façon
+indépendante et enregistrée comme plan sous votre nom suivi de la variante ; **Ouvrir le plan**
+l'ouvre comme tout autre plan. Le tableau montre les mêmes indicateurs pour chaque variante :
+véhicules utilisés, colis chargés, colis obligatoires restants, volume utilisé, plancher occupé,
+poids, ce qui reste et la charge à l'essieu la plus élevée. **Changements de référence ou
+d’orientation** compte combien de fois, le long de la séquence de chargement, on passe à une autre
+référence ou on tourne les colis : moins, c'est plus rapide à charger, mais ce n'est pas une
+estimation de temps. **Meilleur** marque la meilleure valeur d'une ligne, seulement parmi les
+variantes qui chargent tous les colis obligatoires ; la charge à l'essieu n'est pas marquée, car
+tout plan contrôlé reste dans les limites. La charge utile et le volume restants sont des sommes
+sur les véhicules : la place libre d'un véhicule ne peut pas prendre les marchandises d'un autre.
+Une variante refusée par le contrôle n'enregistre aucun plan et apparaît comme refusée ; les
+autres sont conservées. **Non calculées** liste les variantes non calculées, avec la raison. Comme
+pour tout plan, une personne formée doit valider le plan choisi avant le chargement.
+
 ## Charges par essieu, centre de gravité et couleurs
 
 Pendant les étapes, le panneau de détails affiche les charges par essieu, la charge à bord et le

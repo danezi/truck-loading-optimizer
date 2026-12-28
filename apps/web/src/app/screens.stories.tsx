@@ -16,6 +16,7 @@ import { IDS, integrationsState } from "../test/integrations";
 import { integrationsServer } from "../test/integrations-server";
 import { splitAnswer, splitFleet, type SplitKind } from "../test/split";
 import { ssoState } from "../test/sso";
+import { variantsAnswer, type VariantsKind } from "../test/variants";
 import {
   EMPTY,
   INCOMPLETE,
@@ -282,6 +283,30 @@ export const Split: Story = { args: { path: "/plans/split", fetch: splitData("va
 export const SplitValidated = splitResult("validated");
 export const SplitIncomplete = splitResult("incomplete");
 export const SplitRefused = splitResult("refused");
+// Comparing plan variants (P2.28): the form and the three kinds of result.
+const variantsData = (kind: VariantsKind) =>
+  dataServer({
+    "GET /v1/vehicles": () => json(splitFleet(DATA.vehicles)),
+    "POST /v1/variants": () =>
+      json(
+        variantsAnswer(kind, splitFleet(DATA.vehicles), [
+          PLAN,
+          { ...PLAN, id: "00000000-0000-4000-8000-000000000779" },
+        ]),
+        201,
+      ),
+  });
+const variantsResult = (kind: VariantsKind): Story => ({
+  args: { path: "/plans/variants", fetch: variantsData(kind) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Compare variants" }));
+    await canvas.findByRole("heading", { name: "Comparison" });
+  },
+});
+export const Variants: Story = { args: { path: "/plans/variants", fetch: variantsData("three") } };
+export const VariantsCompared = variantsResult("three");
+export const VariantsOneVehicle = variantsResult("one_vehicle");
+export const VariantsRefused = variantsResult("refused");
 export const Fleet: Story = { args: { path: "/fleet", fetch: data } };
 export const FleetEmpty: Story = { args: { path: "/fleet", fetch: none("/v1/vehicles") } };
 export const Catalogue: Story = {
