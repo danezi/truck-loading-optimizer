@@ -15,10 +15,11 @@ from typing import Any
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from tlo_domain.adr import LABEL_KEYS, load_default_adr_tables
+from tlo_domain.adr import LABEL_KEYS, AdrTables, load_default_adr_tables
+from tlo_domain.adr_table_a import AdrTableA, TableARow, row_key
 from tlo_domain.compatibility import CompatibilityData, load_default_compatibility
 from tlo_domain.load_list import LoadList
-from tlo_domain.plan import LoadPlan, Severity, ViolationCode
+from tlo_domain.plan import HARD_CONSTRAINT_CODES, LoadPlan, Severity, ViolationCode
 from tlo_validator.cargo import check_cargo
 
 ADR = load_default_adr_tables()
@@ -690,3 +691,87 @@ def test_five_hundred_units_are_checked_in_time() -> None:
     start = time.perf_counter()
     check_cargo(p, COMPAT, ADR)
     assert time.perf_counter() - start < 15.0  # under 1 s normally; coverage slows it down
+
+
+# --- AD-01, AD-02: ADR table A (ADR-0059) ---------------------------------------------------
+# Made-up rows, not copied from ADR table A.
+
+
+def _row(un: str, adr_class: str, code: str, group: str, labels: tuple[str, ...],
+         **extra: Any) -> TableARow:  # fmt: skip
+    return TableARow.model_validate({
+        "un_number": un, "adr_class": adr_class, "classification_code": code,
+        "packing_group": group, "labels": labels, "page": 3, "transport_category": 2,
+        **extra})  # fmt: skip
+
+
+_ROWS = (
+    _row("1203", "3", "F1", "II", ("3",), tunnel_code="D/E"),
+    _row("2810", "6.1", "T1", "III", ("6.1",)),
+    _row("3077", "9", "M7", "III", ("9",), stowage_codes=("CV28",)),
+    _row("3241", "4.1", "SR1", "III", ("4.1", "1")),
+)
+
+
+def _with_table(verified: bool = False) -> AdrTables:
+    data = AdrTableA.model_validate({
+        "id": "TEST-TABLE-A", "edition": ADR.edition, "version": "2025.1",
+        "valid_from": "2025-01-01", "source": "made-up rows for tests", "source_sha256": "c" * 64,
+        "verified": verified, "rows": sorted(_ROWS, key=row_key)})  # fmt: skip
+    return ADR.model_copy(update={"table_a": data})
+
+
+def _check_a(units: list[dict[str, Any]], verified: bool = False) -> Any:
+    return check_cargo(plan(units), COMPAT, _with_table(verified))
+
+
+@pytest.mark.req("AD-01")
+def test_a_declaration_contradicting_table_a_is_a_hard_error_citing_the_table() -> None:
+    wrong = dg("1203", "3", ("3",), "F1", packing_group="I")
+    errors = of(_check_a([unit(wrong, 0)]), ViolationCode.ADR_DECLARATION)
+    assert len(errors) == 1
+    assert errors[0].severity is Severity.ERROR
+    assert ViolationCode.ADR_DECLARATION in HARD_CONSTRAINT_CODES
+    assert "TEST-TABLE-A 2025.1, ADR 2025, not verified, page 3" in errors[0].message
+    assert "packing group (packing_group: declared I; table II)" in errors[0].message
+    right = dg("1203", "3", ("3",), "F1", packing_group="II", tunnel_code="D/E")
+    assert of(_check_a([unit(right, 0)]), ViolationCode.ADR_DECLARATION) == []
+
+
+@pytest.mark.req("AD-01")
+@pytest.mark.req("DM-03")
+def test_an_unknown_un_number_or_a_missing_table_is_flagged_as_a_warning() -> None:
+    unknown = dg("1830", "8", ("8",), packing_group="II")
+    found = of(_check_a([unit(unknown, 0)]), ViolationCode.ADR_UNKNOWN_UN)
+    assert [v.severity for v in found] == [Severity.WARNING]
+    assert "UN number not in the table; conservative defaults kept" in found[0].message
+    without = of(check([unit(unknown, 0)]), ViolationCode.ADR_UNKNOWN_UN)
+    assert "no table A loaded" in without[0].message
+
+
+@pytest.mark.req("AD-01")
+def test_labels_derived_from_a_verified_table_drive_the_mixed_loading_check() -> None:
+    bare = dg("3241", "4.1", (), "SR1", packing_group="III")
+    flammable = dg("1203", "3", ("3",), "F1", packing_group="II", tunnel_code="D/E")
+    found = check_cargo(plan([unit(bare, 0), unit(flammable, 300)]), COMPAT, _with_table(True))
+    assert of(found, ViolationCode.ADR_TABLE_A_ADJUSTED, "danger labels taken from the table")
+    assert of(found, ViolationCode.ADR_DECLARATION) == []
+    assert [v for v in of(found, ViolationCode.DANGEROUS_GOODS) if "(AD-04)" not in v.message]
+    unverified = of(_check_a([unit(bare, 0)]), ViolationCode.ADR_DECLARATION)
+    assert unverified  # unverified data never fill in labels (ADR-0059 rule 5)
+
+
+@pytest.mark.req("AD-02")
+@pytest.mark.parametrize(
+    ("goods", "verified", "rejected"),
+    [
+        (dg("3077", "9", ("9",), "M7", packing_group="III"), True, True),
+        (dg("3077", "9", ("9",), "M7", packing_group="III"), False, True),
+        (dg("2810", "6.1", ("6.1",), "T1", packing_group="III"), False, True),
+        (dg("2810", "6.1", ("6.1",), "T1", packing_group="III"), True, False),
+    ],
+)  # fmt: skip
+def test_cv28_of_table_a_decides_the_food_separation(goods: dict[str, Any], verified: bool,
+                                                     rejected: bool) -> None:  # fmt: skip
+    found = _check_a([unit(goods, 0), unit(FOOD, 60)], verified)
+    assert bool(_food(found)) is rejected
