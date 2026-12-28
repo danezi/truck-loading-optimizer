@@ -88,6 +88,9 @@ and flagged defaults make the risk visible from the first plan without claiming 
   the manual handling reference mass: move it with handling aids or equipment, or as a team
   lift, and place it low", whatever its height. The engine counts its excess against the
   heaviest band's limit.
+- Above twice `manual_handling_max_kg` (more than a team of two can lift; project assumption)
+  a unit of a manual kind is moved with equipment like a pallet: no warning, no excess. Without
+  this cut a 260 kg crate would get the team-lift warning on every plan.
 - Warnings are grouped per band: one warning per band listing all unit ids, with `measured` the
   highest `H` and `limit` the band limit, in cm.
 

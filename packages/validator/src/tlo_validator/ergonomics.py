@@ -13,7 +13,8 @@ The validator's own check, from the geometry of the plan and the rule set (ADR-0
 - **Which units.** Boxes, bags (not big bags), cylinders and long goods: units placed by hand.
   Pallets, IBCs, roll cages, machines and big bags are moved with equipment. A unit of a manual
   kind above ``manual_handling_max_kg`` gets one ``ergonomic_height`` warning: handling aids,
-  equipment or a team lift.
+  equipment or a team lift. Above twice that mass (more than two people can lift) a unit is
+  moved with equipment too and not checked (project assumption, ADR-0060).
 - **Missing limits.** No default value (DM-03): units whose limit is missing are listed in one
   ``ergonomics_not_checked`` warning. Without ``manual_handling_max_kg`` the bands up to 15 kg
   are still checked; heavier units are not, since the last band ends at that mass.
@@ -42,6 +43,10 @@ _BANDS: Final = (
     (15.0, "max_hand_height_10_15kg_cm"),
     (None, "max_hand_height_15_25kg_cm"),
 )
+
+#: Above this multiple of the manual reference a unit is moved with equipment: more than a team
+#: of two can lift (project assumption, ADR-0060).
+_TEAM_LIFT_FACTOR: Final = 2.0
 
 #: Relative margin: a hand height equal to the limit passes (rounding only).
 _RELATIVE_TOLERANCE: Final = 1e-9
@@ -98,6 +103,8 @@ def check_ergonomics(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
         band = _band(mass_kg)
         if manual_max is None and _BANDS[band][0] is None:
             unchecked.append(box.label)
+            continue
+        if manual_max is not None and mass_kg > manual_max.value * _TEAM_LIFT_FACTOR:
             continue
         if manual_max is not None and mass_kg > manual_max.value:
             heavy.append(box.label)

@@ -577,18 +577,25 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
 #: Relative margin: a hand height equal to the limit counts as no excess (rounding only).
 _ERGONOMIC_TOLERANCE = 1e-9
 
+#: Above this multiple of the manual reference a unit is moved with equipment (ADR-0060).
+_TEAM_LIFT_FACTOR = 2.0
+
 
 def _hand_limit_cm(article: Article, limits: ErgonomicLimits) -> float | None:
     """Highest hand height for a unit placed by hand, or ``None`` (equipment or no limit).
 
     A unit above the manual handling reference takes the heaviest band's limit: it should go
-    low most of all. Without the reference, only the bands up to 15 kg are known.
+    low most of all. Above twice the reference it is moved with equipment. Without the
+    reference, only the bands up to 15 kg are known.
     """
     shape = article.shape
     by_hand = (isinstance(shape, BoxShape | CylinderShape | LongGoodsShape)
                or (isinstance(shape, BagShape) and not shape.big_bag))  # fmt: skip
     mass_kg = article.mass_band_kg[1]
-    if not by_hand or (limits.manual_handling_max_kg is None and mass_kg > 15):
+    reference = limits.manual_handling_max_kg
+    if not by_hand or (reference is None and mass_kg > 15):
+        return None
+    if reference is not None and mass_kg > reference.value * _TEAM_LIFT_FACTOR:
         return None
     if mass_kg <= 5:
         value = limits.max_hand_height_up_to_5kg_cm

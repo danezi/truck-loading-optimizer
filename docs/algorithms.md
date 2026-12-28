@@ -504,7 +504,7 @@ describes the load, never the worker (no personal data, CLAUDE.md §2.7).
 | --- | --- | --- |
 | Units placed by hand | boxes, bags (not big bags), cylinders and long goods; pallets, IBCs, roll cages, machines and big bags are moved with equipment and not checked, a carton on top of a pallet is | |
 | Hand height | `H = z + h / 2` from the cargo floor (the worker stands in the cargo space or on a dock level with it; loading from the ground comes with ST-05), with the placed height `h` of the rotation; the band from the high end of the mass (an estimated band takes its high value): up to 5, 10, 15 kg, else 25 kg, inclusive at the top | one `ergonomic_height` warning per band, with the highest hand height and the band's limit in cm |
-| Manual handling reference | high mass above `manual_handling_max_kg` (25 kg) | one `ergonomic_height` warning in kg: team lift or handling aids |
+| Manual handling reference | high mass above `manual_handling_max_kg` (25 kg) and at most twice it; heavier units are moved with equipment and not checked | one `ergonomic_height` warning in kg: handling aids, equipment or a team lift |
 | Missing limits | no default value (DM-03); without the reference mass the bands up to 15 kg are still checked | one `ergonomics_not_checked` warning naming the units not checked |
 
 The shipped limits (`TLO-DEFAULTS`) come from secondary sources (the UK HSE figures for men)

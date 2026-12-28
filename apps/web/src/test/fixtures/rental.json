@@ -1990,12 +1990,7 @@
               "code": "ergonomic_height",
               "severity": "warning",
               "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
-              "unit_ids": [
-                "dining-table/1",
-                "fridge-freezer/1",
-                "sofa-3-seat/1",
-                "washing-machine/1"
-              ],
+              "unit_ids": ["dining-table/1"],
               "line_ids": [],
               "measured": null,
               "limit": 25.0,
@@ -3183,16 +3178,6 @@
               "measured": 137.2549019607843,
               "limit": null,
               "unit_of_measure": "kg/m²"
-            },
-            {
-              "code": "ergonomic_height",
-              "severity": "warning",
-              "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
-              "unit_ids": ["fridge-freezer/1", "sofa-3-seat/1", "washing-machine/1"],
-              "line_ids": [],
-              "measured": null,
-              "limit": 25.0,
-              "unit_of_measure": "kg"
             },
             {
               "code": "estimated_data",
@@ -5051,7 +5036,7 @@
         "code": "ergonomic_height",
         "severity": "warning",
         "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
-        "unit_ids": ["dining-table/1", "fridge-freezer/1", "sofa-3-seat/1", "washing-machine/1"],
+        "unit_ids": ["dining-table/1"],
         "line_ids": [],
         "measured": null,
         "limit": 25.0,
@@ -5257,7 +5242,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [1, 4, 5],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 60.0,
             "centre_of_gravity": {
@@ -5389,7 +5374,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [1, 4, 5],
+          "findings": [4, 5],
           "load": {
             "mass_kg": 185.0,
             "centre_of_gravity": {
@@ -5477,7 +5462,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [0, 1, 4, 5],
+          "findings": [0, 4, 5],
           "load": {
             "mass_kg": 280.0,
             "centre_of_gravity": {

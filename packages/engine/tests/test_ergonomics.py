@@ -52,6 +52,8 @@ def test_equipment_and_missing_limits_add_nothing() -> None:
 def test_a_unit_above_the_manual_reference_should_go_lowest() -> None:
     # 30 kg with hands at 215 cm takes the heaviest band (110 cm): 30 x 105 kg·cm.
     assert ergonomic_excess([placed(box((40, 30, 30), 30), 200, 30)], RULES) == 3150
+    # Above twice the reference it is moved with equipment.
+    assert ergonomic_excess([placed(box((40, 30, 30), 51), 200, 30)], RULES) == 0
 
 
 @pytest.mark.req("ST-04")

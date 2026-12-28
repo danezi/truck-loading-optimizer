@@ -1593,24 +1593,6 @@
         "unit_of_measure": "cm"
       },
       {
-        "code": "ergonomic_height",
-        "severity": "warning",
-        "message": "units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)",
-        "unit_ids": [
-          "FR-310/1",
-          "FR-310/2",
-          "FR-310/3",
-          "FR-310/4",
-          "OF-220/1",
-          "OF-220/2",
-          "OF-220/3"
-        ],
-        "line_ids": [],
-        "measured": null,
-        "limit": 25.0,
-        "unit_of_measure": "kg"
-      },
-      {
         "code": "void",
         "severity": "warning",
         "message": "a 160 cm void rearward of FR-330/4 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
@@ -1743,7 +1725,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 260.0,
             "centre_of_gravity": {
@@ -1787,7 +1769,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 520.0,
             "centre_of_gravity": {
@@ -1831,7 +1813,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 780.0,
             "centre_of_gravity": {
@@ -1875,7 +1857,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 1040.0,
             "centre_of_gravity": {
@@ -2535,7 +2517,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 2724.0,
             "centre_of_gravity": {
@@ -2579,7 +2561,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 2904.0,
             "centre_of_gravity": {
@@ -2623,7 +2605,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [3],
+          "findings": [],
           "load": {
             "mass_kg": 3084.0,
             "centre_of_gravity": {

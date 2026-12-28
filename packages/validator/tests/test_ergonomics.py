@@ -149,7 +149,9 @@ def test_warnings_are_grouped_per_band() -> None:
 
 
 @pytest.mark.req("ST-04")
-@pytest.mark.parametrize(("mass", "heavy"), [(25.0, False), (25.0001, True)])
+@pytest.mark.parametrize(
+    ("mass", "heavy"), [(25.0, False), (25.0001, True), (50.0, True), (50.01, False), (260, False)]
+)
 def test_the_manual_reference_is_inclusive(mass: float, heavy: bool) -> None:
     found = check_ergonomics(plan([at(box((40, 30, 20), mass), 0)]), DEFAULTS)
     assert bool(found) is heavy
