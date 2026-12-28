@@ -48,6 +48,8 @@ from tlo_domain.geometry import Dimensions, Point3
 from tlo_domain.orientation import Orientation
 
 __all__ = [
+    "CLASSES_WITHOUT_PACKING_GROUP",
+    "DANGER_LABEL_PATTERN",
     "AdrClass",
     "Article",
     "ArticleLashingPoint",
@@ -80,6 +82,7 @@ __all__ = [
     "TunnelCode",
     "UndersideMaterial",
     "flute_thickness_range_cm",
+    "primary_label_fits",
 ]
 
 _ALL = frozenset(Orientation)
@@ -612,7 +615,7 @@ class AdrClass(StrEnum):
 
 
 #: Classes that never carry a packing group in ADR (secondary source; verify).
-_CLASSES_WITHOUT_PACKING_GROUP = frozenset({AdrClass.CLASS_1, AdrClass.CLASS_2, AdrClass.CLASS_7})
+CLASSES_WITHOUT_PACKING_GROUP = frozenset({AdrClass.CLASS_1, AdrClass.CLASS_2, AdrClass.CLASS_7})
 
 
 class PackingGroup(StrEnum):
@@ -651,7 +654,7 @@ class PhysicalState(StrEnum):
 
 #: Danger labels of ADR 5.2.2.2 (one label for divisions 1.1 to 1.3; radioactive 7A to 7E;
 #: 9A lithium batteries). Secondary source; verify.
-_LABEL_PATTERN = r"^(1(\.[4-6])?|2\.[1-3]|3|4\.[1-3]|5\.[12]|6\.[12]|7[ABCE]|8|9A?)$"
+DANGER_LABEL_PATTERN = r"^(1(\.[4-6])?|2\.[1-3]|3|4\.[1-3]|5\.[12]|6\.[12]|7[ABCE]|8|9A?)$"
 
 #: Prefix of the primary label for classes whose labels differ from the class number.
 _LABEL_PREFIX = {
@@ -662,7 +665,7 @@ _LABEL_PREFIX = {
 }
 
 
-def _primary_label_fits(label: str, adr_class: AdrClass) -> bool:
+def primary_label_fits(label: str, adr_class: AdrClass) -> bool:
     """True if ``label`` can be the primary danger label of ``adr_class``."""
     prefix = _LABEL_PREFIX.get(adr_class)
     return label.startswith(prefix) if prefix is not None else label == adr_class.value
@@ -673,15 +676,15 @@ class DangerousGoods(DomainModel):
 
     The UN number and the class are required. Classes 1, 2 and 7 never carry a packing group;
     for the other classes it is required by most entries but not all (some class 9 entries such
-    as lithium batteries have none), so it is optional here. The per-UN check against a
-    versioned copy of ADR table A comes with plan step P2.08; until then a missing packing
-    group is treated as the most severe case. ``labels`` are the danger labels (primary first,
-    e.g. ``3``, ``6.1``); mixed-loading rules work on labels, not classes.
+    as lithium batteries have none), so it is optional here. The engine and the validator check
+    the declaration against the versioned copy of ADR table A (P2.31, ADR-0059); a missing
+    packing group is treated as the most severe case of the matching rows. ``labels`` are the
+    danger labels (primary first, e.g. ``3``, ``6.1``); mixed-loading rules work on labels, not
+    classes.
 
     Quantities are per load unit: net mass for solids, volume for liquids, gross mass for
     articles; ``net_explosive_mass_kg`` for class 1. ``environmentally_hazardous`` defaults to
-    ``False`` because it is part of the shipper's declaration; the table A lookup (P2.08) will
-    flag entries where it is missing.
+    ``False`` because it is part of the shipper's declaration; table A has no column for it.
     """
 
     un_number: Annotated[str, Strict(), Field(pattern=r"^[0-9]{4}$")]
@@ -692,7 +695,7 @@ class DangerousGoods(DomainModel):
         Annotated[
             str,
             Strict(),
-            Field(pattern=_LABEL_PATTERN),
+            Field(pattern=DANGER_LABEL_PATTERN),
         ],
         ...,
     ] = ()
@@ -708,7 +711,7 @@ class DangerousGoods(DomainModel):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        if self.adr_class in _CLASSES_WITHOUT_PACKING_GROUP and self.packing_group is not None:
+        if self.adr_class in CLASSES_WITHOUT_PACKING_GROUP and self.packing_group is not None:
             raise ValueError(f"class {self.adr_class} has no packing group")
         if self.net_explosive_mass_kg is not None and self.adr_class is not AdrClass.CLASS_1:
             raise ValueError("net_explosive_mass_kg applies to class 1 only")
@@ -716,7 +719,7 @@ class DangerousGoods(DomainModel):
             raise ValueError("a load unit is either a limited or an excepted quantity, not both")
         if len(set(self.labels)) != len(self.labels):
             raise ValueError("danger labels must not repeat")
-        if self.labels and not _primary_label_fits(self.labels[0], self.adr_class):
+        if self.labels and not primary_label_fits(self.labels[0], self.adr_class):
             raise ValueError(
                 f"primary label {self.labels[0]} does not belong to class {self.adr_class}"
             )
