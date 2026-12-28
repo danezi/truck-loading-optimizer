@@ -166,6 +166,12 @@ suppose que toutes les ouvertures du véhicule peuvent être utilisées. Si un c
 peut pas être ouvert là où vous chargez, ne suivez pas le plan : modifiez les ouvertures du
 véhicule et calculez-le à nouveau.
 
+Une unité chargée par le toit a aussi besoin d'un engin de levage là où elle est chargée et, si
+elle est livrée par le toit, à son arrêt. Le passage est un chemin droit à la hauteur de
+l'unité : le plan ne vérifie ni jusqu'où vous pouvez atteindre ni où vous vous tenez. Un carton
+prévu au fond, au-dessus d'une couche inférieure pleine, peut donc demander un marchepied ou une
+deuxième personne.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

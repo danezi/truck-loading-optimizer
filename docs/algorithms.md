@@ -70,7 +70,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059); a unit too heavy for the floor in every rotation is left out with `floor_load`; a free space on the floor takes at most the rating times its floor area |
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports, semi-trailer without tractor) gets no units at all |
 | Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
-| Loading access (ST-03, ST-05) | a candidate needs a free way in against every unit already on board (its rank is the next one); otherwise `no_way_in` (ADR-0061). The extreme points also start at the front edge of each side and roof opening, so a unit can sit within its span |
+| Loading access (ST-03, ST-05) | a candidate needs a free way in against every unit already on board (its rank is the next one); otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. The extreme points also start at the front edge of each side and roof opening, so a unit can sit within its span |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come |
 | Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
 | Separation | distances only, no credit for walls of units |
@@ -690,8 +690,10 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   `[x0, x1] × [y0, y1] × [z0, z1]` of placed size `(sx, sy, sz)` in a body `L × W × H`:
   **rear**, when a rear opening is at least `sz` high and `min(sx, sy)` wide:
   `[x1, L] × [y0, y1] × [zr, z1]`, with `zr = z0` for a unit carried by hand (box, cylinder,
-  long goods, bag) and `zr = 0` for one moved with equipment (pallet, IBC, machine, roll cage,
-  big bag: the forklift's mast needs the full height); **left** or **right**, when the unit lies
+  long goods or bag up to twice `manual_handling_max_kg`, or up to 15 kg without it) and
+  `zr = 0` for one moved with equipment (pallet, IBC, machine, roll cage, big bag, or a heavier
+  unit: the forklift's mast needs the full height), which also needs its top at most the top of
+  the rear opening (the raised mast passes under the frame); **left** or **right**, when the unit lies
   within the opening's span along x and between its sill and its top:
   `[x0, x1] × [0, y0] × [z0, z1]` or `[x0, x1] × [y1, W] × [z0, z1]`; **top**, when its
   footprint lies within a roof opening: `[x0, x1] × [y0, y1] × [z1, H]`. A unit is **blocked**
@@ -700,7 +702,8 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   stops for the delivery order, all other units for AD-04, where the top way never counts. A
   unit without any way out cannot be verified and is reported when a later stop is on board.
   Every opening of the vehicle counts, at loading and at every stop: there is no input yet
-  for the openings in use (assumption U1).
+  for the openings in use (assumption U1). Known limits: the loader's reach and standing space,
+  a sideways shift and a lift over low units are not modelled, nor the side reach of forks.
 - **passing an opening** (LO-04, ST-05): through a wall opening turned only about the vertical
   axis (`sz` within its height, `min(sx, sy)` within its width); through a roof opening lowered,
   `min(sx, sy)` within the shorter and `max(sx, sy)` within the longer side of the rectangle.

@@ -617,6 +617,7 @@
       "payload": "La charge utile dépasse le poids total autorisé moins le poids à vide.",
       "confirm": "Vérifiez et confirmez les valeurs, ou saisissez les vôtres.",
       "sideDoor": "Une porte latérale enregistrée ne tiendrait plus. Vérifiez la valeur.",
+      "roofOpening": "Une ouverture de toit enregistrée ne tiendrait plus. Vérifiez la valeur.",
       "upright": "Cela contredit les positions enregistrées pour cette marchandise : aucune n'est debout.",
       "systemLabel": "Utilisez seulement des lettres, des chiffres, des espaces et . _ -. Nommez le système, pas une personne.",
       "chooseOne": "Choisissez-en au moins un.",

@@ -153,6 +153,11 @@ loaded before it stands in that way. The plan assumes that every opening of the 
 used. If a side or the roof cannot be opened where you load, do not follow the plan: change the
 vehicle's openings and compute it again.
 
+A unit shown as loaded through the roof also needs lifting gear where it is loaded and, if it
+is delivered from the roof, at its stop. The way in is a straight path at the unit's height:
+the plan does not check how far you can reach or where you stand, so a box planned deep inside
+over a full lower layer may still need a step or a second person.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

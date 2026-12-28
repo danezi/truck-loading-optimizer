@@ -617,6 +617,7 @@
       "payload": "Die Nutzlast ist größer als zulässiges Gesamtgewicht minus Leergewicht.",
       "confirm": "Prüfen und bestätigen Sie die Werte, oder geben Sie eigene ein.",
       "sideDoor": "Eine gespeicherte Seitentür würde nicht mehr passen. Prüfen Sie die Angabe.",
+      "roofOpening": "Eine gespeicherte Dachöffnung würde nicht mehr passen. Prüfen Sie die Angabe.",
       "upright": "Das widerspricht den gespeicherten Lagen dieser Ware: Keine davon ist aufrecht.",
       "systemLabel": "Nur Buchstaben, Ziffern, Leerzeichen und . _ - verwenden. Nennen Sie das System, keine Person.",
       "chooseOne": "Wählen Sie mindestens eins aus.",

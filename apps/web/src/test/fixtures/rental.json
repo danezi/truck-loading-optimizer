@@ -2929,57 +2929,57 @@
               {
                 "unit_id": "moving-box/1",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/2",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/3",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/4",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/5",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/6",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/7",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "moving-box/8",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 3"
+                "detail": "candidate positions refused: no_space 9, packaging_strength 9, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "book-box/3",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 17, packaging_strength 13, no_way_in 3"
+                "detail": "candidate positions refused: no_space 17, packaging_strength 13, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "book-box/4",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 17, packaging_strength 13, no_way_in 3"
+                "detail": "candidate positions refused: no_space 17, packaging_strength 13, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "washing-machine/1",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 10, packaging_strength 8, no_way_in 3"
+                "detail": "candidate positions refused: no_space 10, packaging_strength 8, no_way_in 2, tipping 1"
               },
               {
                 "unit_id": "armchair/1",
@@ -2994,7 +2994,7 @@
               {
                 "unit_id": "tv-boxed/1",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: no_space 28, packaging_strength 7, no_way_in 4, support 2, tipping 1"
+                "detail": "candidate positions refused: no_space 28, packaging_strength 7, tipping 4, support 2, no_way_in 1"
               }
             ],
             "violations": [

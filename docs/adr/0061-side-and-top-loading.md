@@ -135,9 +135,14 @@ For a placed box `[x0, x1] x [y0, y1] x [z0, z1]` with placed size `(sx, sy, sz)
 | `top` | a roof opening containing the footprint `[x0, x1] x [y0, y1]` | `[x0, x1] x [y0, y1] x [z1, H]` |
 
 - `zr = 0` for units handled with equipment: shape kinds `pallet`, `ibc`, `machine`,
-  `roll_cage` and big bags (the same set ADR-0060 excludes from manual handling); the forklift's
-  mast and forks need the full height under the unit when it drives in from the rear.
-  `zr = z0` for every other unit (hand loading). Each package classifies on its own.
+  `roll_cage` and big bags, and every other unit heavier than twice `manual_handling_max_kg`
+  (more than a team of two lifts), or heavier than 15 kg when the rule set has no reference
+  (DM-03): the same set ADR-0060 excludes from manual handling. The forklift's mast and forks
+  need the full height under the unit when it drives in from the rear, and the raised mast and
+  load pass under the door frame: such a unit has a rear way only when its top is at most the
+  top of the rear opening. `zr = z0` for a unit carried by hand. Each package classifies on its
+  own; the validator's `check_cargo` takes the rule set for it (without one, the 15 kg bound).
+  (Amended after the domain and code reviews, 2026-12-28.)
 - All comparisons with the validator's tolerance as today; a unit blocks a corridor when it
   shares a volume with it (strict overlap on all three axes).
 - A way is free for a set of units when no unit of the set is above the unit (shared definition
@@ -171,7 +176,9 @@ For a placed box `[x0, x1] x [y0, y1] x [z0, z1]` with placed size `(sx, sy, sz)
   delivery-order check inherit them.
 - `Hold` refuses a candidate without a free way in against the units already placed (its rank is
   the next one): `UnplacedReason.NO_WAY_IN`, requirements `("ST-03", "ST-05")`. The check runs
-  after the size, door and overlap checks; the x-index limits the scan.
+  after the physical checks (zones, temperature, support and stacking, floor, tipping) and
+  before the delivery order, so that a spot that is full or cannot be stacked keeps its reason
+  (OP-06) and the costly scan runs only for otherwise feasible spots; the x-index limits it.
 - The fill pass (`fill.py`) reports `NO_WAY_IN` instead of `NO_SPACE` for the same case.
 - Engine blocking is at least as strict as the validator's (tolerance not larger), so a plan the
   engine returns never gets `LOADING_ACCESS`.
@@ -245,13 +252,22 @@ ADR):
 - **Sequencing pass** (option E2) if the ordering preference leaves units out, and filling a
   vehicle that opens only on the left from the right wall. In the rental comparison fixture a
   private move now leaves more boxes in the larger van (the extreme points put some units near
-  the doors before the space in front of them is full); the golden scenarios are unchanged.
+  the doors before the space in front of them is full). In the golden scenario `multi-stop` one
+  more 150 kg box (two instead of one) stays behind: above twice the manual reference it is
+  moved with equipment, and the forklift needs its rear way free down to the floor. The other
+  golden metrics and the golden document text are unchanged.
 - Golden scenario for an open-top container loaded by crane (optional).
 
 ### Consequences
 
-- Good, because every plan now has a loading sequence that can be carried out through the
-  openings it names, for rear, side and top loading alike.
+- Good, because every plan now has a loading sequence in which each unit has a straight way in
+  through an opening, for rear, side and top loading alike.
+- Known limits: for units carried by hand the way in is a straight corridor at the unit's own
+  height; the loader's reach and standing space are not modelled (a box may be planned deep
+  inside over a full lower layer), and neither is a sideways shift or a lift over low units,
+  which costs fill only. The rear way of a narrow door accepts a small sideways move. The side
+  reach of forks (about 120 cm) is not checked, and a top way out at a stop assumes lifting gear
+  there. A reach model and the sequencing pass are planned together (section 8).
 - Good, because code that does not know roof openings ignores them, which only refuses more.
 - Good, because each step names its way in without trusting the engine, which makes the "all
   openings count" assumption visible to the loader.

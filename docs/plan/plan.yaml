@@ -1936,6 +1936,49 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.73
+    phase: 2
+    title: Openings in use per plan and per stop
+    description: >-
+      Split from P2.35 (ADR-0061, option U2). Which openings (rear, left, right, roof) can be used
+      at loading and at each stop, with the lifting gear there, as an input of the plan; the ways
+      in and out, the delivery order and AD-04 use only those. The default is an owner decision
+      (the domain expert recommends the rear only); until then every opening counts (assumption
+      U1).
+    deliverables:
+      - Plan input and API field with an ADR for the default
+      - Engine and validator rules, web app field, user guide update
+    acceptance_criteria:
+      - A plan without a declared side or roof never uses it (property test in engine and
+        validator)
+      - Existing scenarios keep their results or the change is explained
+    requirement_ids: [ST-05, ST-03, LI-04]
+    depends_on: [P2.35]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.74
+    phase: 2
+    title: Hand-loading reach model and loading sequence pass
+    description: >-
+      Split from P2.35 (ADR-0061, section 8). A loader's standing space and reach for units carried
+      by hand (sideways shift in a free lane, lift over low units within the ADR-0060 hand-height
+      band), the side reach of forks, and a pass that reorders loading ranks into a feasible order
+      after construction, so a rear-door van is filled from the front again (rental private-move
+      fill rates before P2.35).
+    deliverables:
+      - ADR, engine and validator rules
+      - Golden scenario of a private move in a rear-door van
+    acceptance_criteria:
+      - Property tests in engine and validator; the rental fixture fill rate is at least that
+        before P2.35 without a loading-access error
+    requirement_ids: [ST-03, ST-05, ST-04]
+    depends_on: [P2.35]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic
@@ -1950,7 +1993,8 @@ steps:
     acceptance_criteria:
       - All its steps are done
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
-    depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40]
+    depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40,
+                 P2.73, P2.74]
     status: todo
     completed_on: null
     pr: null
