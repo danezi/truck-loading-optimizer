@@ -1987,7 +1987,10 @@ steps:
       compartment must contain the evaporator that cools it, no bulkhead may cross it), the mass
       of each movable bulkhead with whether the registered tare includes it (its shift with the
       position in the axle loads, minimum steering-axle load included), and ATP classes per
-      compartment configuration. Until then every multi-temperature plan carries a warning.
+      compartment configuration. Also from the P2.36 domain review: the void between the last
+      unit of a compartment and the bulkhead face (a bulkhead does not hold the load), and a
+      bulkhead crossing an airflow clearance only under the ceiling. Until then every
+      multi-temperature plan carries a warning.
     deliverables:
       - ADR, vehicle fields, engine and validator rules
       - Catalogue data of a multi-temperature reefer, user guide update
@@ -1995,6 +1998,7 @@ steps:
       - Property tests in engine and validator; moving a bulkhead shifts the axle loads without
         changing the gross mass when the tare includes it
       - The cooling warning disappears only when every compartment's evaporator is known
+      - A void at a bulkhead face is reported like any other longitudinal void (blocking needed)
     requirement_ids: [TE-02, TE-03, RE-01]
     depends_on: [P2.36]
     status: todo

@@ -202,8 +202,13 @@ New `ViolationCode.BULKHEAD_POSITION`, severity error, in `HARD_CONSTRAINT_CODES
 `("TE-02", "FL-07")`, reported by `check_geometry`, one violation per faulty bulkhead (no unit
 ids; the message names the bulkhead label and the values in cm):
 
-- the number of positions matches the bulkheads (re-checked though the domain enforces it);
-- each position lies within `[min_x_cm, max_x_cm]` and on the grid (tolerance as today);
+- the number of positions matches the bulkheads (re-checked though the domain enforces it):
+  a mismatch, or derived zones on the vehicle that differ from the ones its positions define,
+  raises the typed `BulkheadDataError` (fail closed: the plan is not checked, never shown as
+  valid). A plan that records no positions and places nothing is the engine's answer when no
+  layout is admissible: it gets no bulkhead finding (its units carry `ZONE`);
+- each position lies within `[min_x_cm, max_x_cm]` and on the grid (0.01 cm tolerance; the
+  validator has its own grid test, independent of the domain's);
 - slabs in order without overlap;
 - no slab shares a volume with a solid forbidden zone of the vehicle (a wheel arch or the
   refrigeration unit leaves no room for a full-height bulkhead), with a `DOOR_CLEARANCE` zone,
@@ -212,10 +217,12 @@ ids; the message names the bulkhead label and the values in cm):
 
 Warnings (`ESTIMATED_DATA`, DM-02):
 
-- one per plan with a layout: "the cooling of each compartment at these positions and the
-  shift of the bulkheads' mass are not verified" (sections 6 and 8);
+- one per plan with a layout: it says where and when to set each bulkhead ("set bulkhead B1
+  at 560 cm before loading step 14", or "after loading" when nothing is behind it), until the
+  web app shows the bulkheads (P2.76), and that "the cooling of each compartment at these
+  positions and the shift of the bulkheads' mass are not verified" (sections 6 and 8);
 - one listing the units without a declared temperature range that travel in a compartment
-  whose band lies below 0 °C: freezing can destroy goods (drinks, eggs, liquids) and TE-01
+  whose band can go below 0 °C (lower limit below 0 °C): freezing can destroy goods (drinks, eggs, liquids) and TE-01
   expects every article to carry a range.
 
 Units overlapping a bulkhead get `ZONE`, units outside their band get `TEMPERATURE`, from the
@@ -244,8 +251,9 @@ Reading:
 - **Accessibility (AD-04)** (set: all other units): a dangerous-goods unit in front of a
   bulkhead with any unit behind it has no rear way out; it needs a side opening.
 - Messages and `unit_ids`: a bulkhead is not a unit; `LOADING_ACCESS` and `DELIVERY_ORDER`
-  messages name it by label ("... blocked by bulkhead B1, set before step 14"), `unit_ids`
-  keep the units only.
+  messages name it by label ("... blocked by bulkhead B1 placed or set earlier"; the step at
+  which it is set is in the warning of section 3 and in the steps), `unit_ids` keep the units
+  only.
 
 Consequence, stated in the user guide: a rear-loaded multi-temperature body serving several
 stops needs side doors for the front compartment, or the front compartment holds the last
@@ -277,25 +285,34 @@ plan with the shared definition above (no engine claim).
 - **Candidates.** Per bulkhead, the grid positions within `R` steps of the one nearest its
   ideal; their product, keeping only admissible layouts; ranked by the sum of distances to the
   ideals, then by the positions (lowest first, lexicographic). The admissible layout nearest the
-  ideals (each bulkhead at its nearest grid position, pushed back as far as order needs) is
-  always a candidate. The first `K` are built.
+  ideals is always a candidate: a depth-first search, front to back, that tries each
+  bulkhead's grid positions nearest its ideal and moves an earlier bulkhead when a later one has
+  no room. The work is bounded (T17): at most 500 grid positions per bulkhead
+  (`MAX_POSITION_TRIES`) and 3000 prefix checks in all (`MAX_LAYOUT_PROBES`); the domain caps
+  each rail at 2000 grid positions. When the bounded search finds nothing, a complete scan
+  places each bulkhead at its foremost admissible position behind the previous one; it is
+  complete because a bulkhead's admissible positions depend on the others only through their
+  order. The first `K` are built.
 - **Choice.** Each candidate is built constructively on its effective vehicle; the best by the
   existing plan score (`_plan_score`: mandatory units, then the objective per priority class,
   then the secondary criteria) wins, ties by the lowest positions. The improvement search
   (ADR-0021) then runs on the chosen layout only. With a time budget the clock is read between
-  candidate builds; at least one candidate is always built.
+  candidate builds and the improvement search shares the same deadline (one budget for the
+  whole call); at least one candidate is always built. Without a budget all `K` are built, so
+  a call costs up to `K` constructive builds plus the search (and as many more for each split
+  or variant the caller runs).
 - **Parameters.** `EngineParameters.bulkhead_candidates` (`K`, default 4, 1 to 20) and
   `bulkhead_radius_steps` (`R`, default 2, 0 to 10), both tuning values to confirm on the golden
   scenario. They and `bulkhead_candidates_run` are recorded in the provenance **only** for a
   vehicle with a layout, so that every existing plan keeps its bytes.
 - **Unit order.** With a layout, units are ordered by the index of the frontmost compartment
   whose band they fit (units without a range: the warmest compartment, the highest lower
-  limit, ties to the rearmost; rearmost is not always warmest), then units that fit fewer
-  bands first, then as today (later stops first, objective, ties). With rear doors only this
+  limit, ties to the rearmost; rearmost is not always warmest), then later stops first, then
+  units that fit fewer bands first, then as today (objective, ties). With rear doors only this
   loads compartment by compartment; units whose stop order conflicts are left out by the
   delivery-order check. The demand estimate counts a unit without a range in the warmest band.
-- **Freezing.** The engine keeps a unit without a range out of a compartment below 0 °C
-  whenever the layout has a band reaching 0 °C or more (stricter than the validator, which only
+- **Freezing.** The engine keeps a unit without a range out of a compartment whose band can
+  go below 0 °C whenever the layout has a band reaching 0 °C or more (stricter than the validator, which only
   warns).
 - `Hold` applies section 4: the way-in check adds bulkheads behind which a placed unit lies;
   the delivery-order and accessibility checks add bulkheads behind which a unit of the relevant
@@ -306,7 +323,9 @@ plan with the shared definition above (no engine claim).
   bulkhead. No new `UnplacedReason`: `TEMPERATURE`, `ZONE`, `NO_WAY_IN` and `DELIVERY_ORDER`
   cover the cases; their `detail` names the compartment or bulkhead. If no admissible layout
   avoids the forbidden zones, every unit is unplaced with `ZONE` and the detail "no admissible
-  bulkhead layout".
+  bulkhead layout", and the plan records **no** positions (none is invented). A `Hold` on a
+  vehicle with a layout and no positions refuses every unit with `ZONE`; `recompute` refuses
+  such a plan (`ValueError`: compute a new plan); the steps list no bulkhead.
 
 ### 6. Bulkhead mass (axle loads, RE-01)
 

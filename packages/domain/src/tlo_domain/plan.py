@@ -477,6 +477,8 @@ class LoadPlan(DomainModel):
     def _check_bulkheads(self) -> None:
         layout = self.vehicle.multi_temperature
         bulkheads = layout.bulkheads if layout is not None else ()
+        if not self.bulkhead_positions_cm and not self.placements:
+            return  # nothing placed: no layout was chosen (none admissible, ADR-0062)
         if len(self.bulkhead_positions_cm) != len(bulkheads):
             raise ValueError(f"the plan gives {len(self.bulkhead_positions_cm)} bulkhead "
                              f"positions for {len(bulkheads)} movable bulkheads")  # fmt: skip

@@ -19,6 +19,7 @@ from tlo_domain.vehicle import Vehicle
 from tlo_engine import build_plan
 from tlo_engine.compartments import admissible, candidate_layouts, effective_vehicle
 from tlo_engine.construct import EngineParameters
+from tlo_engine.free_space import analyse_free_space
 from tlo_engine.recompute import recompute
 
 
@@ -31,7 +32,8 @@ def reefer(step: float = 10, rigid: bool = True, bulkheads: int = 1,
                  "openings": [{"wall": "rear", "width_cm": 245, "height_cm": 260}]})  # fmt: skip
     bands = [{"label": "frozen", "temperature_min_c": -20, "temperature_max_c": -18},
              {"label": "chilled", "temperature_min_c": 2, "temperature_max_c": 6},
-             {"label": "fresh", "temperature_min_c": 8, "temperature_max_c": 12}]  # fmt: skip
+             {"label": "fresh", "temperature_min_c": 8, "temperature_max_c": 10},
+             {"label": "cool", "temperature_min_c": 10, "temperature_max_c": 12}]  # fmt: skip
     data["multi_temperature"] = {
         "bulkheads": [{"label": f"B{k + 1}", "min_x_cm": 100, "max_x_cm": 600, "step_cm": step,
                        "thickness_cm": 6, "rigid": rigid} for k in range(bulkheads)],
@@ -160,6 +162,36 @@ def test_no_admissible_layout_leaves_every_unit_out() -> None:
     assert {(u.reason, u.detail) for u in plan.unplaced} == {
         (UnplacedReason.ZONE, "no admissible bulkhead layout")
     }
+    # No positions are invented: the plan records none, and every consumer copes with that.
+    assert plan.bulkhead_positions_cm == ()
+    assert errors(plan) == []
+    assert analyse_free_space(plan, RULES, COMPAT, ADR).spaces
+    with pytest.raises(ValueError, match="no bulkhead layout"):
+        recompute(plan, load_list([{"article": FROZEN, "quantity": 1}]), RULES, COMPAT, ADR)
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_the_complete_scan_finds_a_layout_the_bounded_search_misses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tlo_engine import compartments
+
+    vehicle = Vehicle.model_validate(reefer(bulkheads=2))
+    units = load_list([{"article": FROZEN, "quantity": 2}]).expand()
+    monkeypatch.setattr(compartments, "MAX_LAYOUT_PROBES", 0)
+    monkeypatch.setattr(compartments, "MAX_POSITION_TRIES", 1)
+    layouts = candidate_layouts(vehicle, units, 4, 0)
+    assert layouts[0] == (100.0, 110.0)
+    assert all(admissible(vehicle, xs) is None for xs in layouts)
+
+
+@pytest.mark.req("TE-02")
+def test_empty_pinned_positions_on_a_vehicle_without_bulkheads_pin_nothing() -> None:
+    lines = [{"article": box((50, 50, 50)), "quantity": 2}]
+    plan = build_plan(load_list(lines), Vehicle.model_validate(TRUCK), RULES, COMPAT, ADR, seed=7,
+                      bulkhead_positions_cm=())  # fmt: skip
+    assert plan.bulkhead_positions_cm == ()
+    assert len(plan.placements) == 2
 
 
 @pytest.mark.req("TE-02", "CA-07")
@@ -188,8 +220,8 @@ def test_candidate_layouts_are_admissible_and_ranked() -> None:
 @settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(
     frozen=st.integers(0, 5), chilled=st.integers(0, 5), dry=st.integers(0, 3),
-    bulkheads=st.integers(1, 2), step=st.sampled_from([10, 25, 50]), rigid=st.booleans(),
-    stops=st.integers(1, 2), seed=st.integers(0, 3),
+    bulkheads=st.integers(1, 3), step=st.sampled_from([10, 25, 50]), rigid=st.booleans(),
+    stops=st.integers(1, 2), seed=st.integers(0, 3), side_door=st.booleans(),
 )  # fmt: skip
 def test_every_plan_with_bulkheads_passes_the_validator(
     frozen: int,
@@ -200,6 +232,7 @@ def test_every_plan_with_bulkheads_passes_the_validator(
     rigid: bool,
     stops: int,
     seed: int,
+    side_door: bool,
 ) -> None:
     small = (60, 40, 50)
     lines = [
@@ -209,6 +242,10 @@ def test_every_plan_with_bulkheads_passes_the_validator(
     ]
     lines = [line for line in lines if line["quantity"]] or [lines[0] | {"quantity": 1}]
     vehicle = reefer(step=step, rigid=rigid, bulkheads=bulkheads)
+    if side_door:
+        # A side door over the front compartment: a second way in, in front of every bulkhead.
+        vehicle["openings"].append({"wall": "left", "offset_cm": 0, "width_cm": 90,
+                                    "height_cm": 200})  # fmt: skip
     plan = build(lines, vehicle, stops=stops, seed=seed)
     assert errors(plan) == []
     for p in plan.placements:
@@ -237,3 +274,18 @@ def test_a_fine_grid_on_a_long_rail_tries_a_bounded_number_of_positions() -> Non
     layouts = candidate_layouts(vehicle, units, 4, 10)
     assert len(layouts) == 4
     assert all(admissible(vehicle, xs) is None for xs in layouts)
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_the_layout_search_moves_an_earlier_bulkhead_back_when_a_later_one_has_no_room() -> None:
+    from tlo_engine.compartments import _nearest_admissible
+
+    door = {"label": "door", "kind": "door_clearance", "forbidden": False, "max_load_kg": 0,
+            "region": {"origin": {"x_cm": 610, "y_cm": 0, "z_cm": 0},
+                       "size": {"length_cm": 110, "width_cm": 245, "height_cm": 260}}}  # fmt: skip
+    data = reefer(step=50, bulkheads=2, zones=[door])
+    for b in data["multi_temperature"]["bulkheads"]:
+        b["max_x_cm"] = 650
+    vehicle = Vehicle.model_validate(data)
+    # Greedy, B1 at 600 leaves B2 nowhere to stand (650 is in the door clearance).
+    assert _nearest_admissible(vehicle, [600.0, 650.0]) == (550.0, 600.0)

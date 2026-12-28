@@ -81,10 +81,11 @@ def effective_vehicle(vehicle: Vehicle, positions: Sequence[float]) -> Vehicle:
             (:func:`admissible`).
 
     Returns:
-        A copy with the derived zones appended, or ``vehicle`` itself.
+        A copy with the derived zones appended, or ``vehicle`` itself (also without
+        positions: no layout was chosen).
     """
     layout = vehicle.multi_temperature
-    if layout is None:
+    if layout is None or not positions:
         return vehicle
     zones = list(vehicle.zones)
     front = 0.0
@@ -101,9 +102,9 @@ def effective_vehicle(vehicle: Vehicle, positions: Sequence[float]) -> Vehicle:
 
 
 def slabs(vehicle: Vehicle, positions: Sequence[float]) -> tuple[Slab, ...]:
-    """The bulkhead slabs at ``positions``, front to back; empty without a layout."""
+    """The bulkhead slabs at ``positions``, front to back; empty without a layout or positions."""
     layout = vehicle.multi_temperature
-    if layout is None:
+    if layout is None or not positions:
         return ()
     _, width, height = vehicle.interior.as_tuple()
     return tuple(((x, 0.0, 0.0), (x + b.thickness_cm, width, height), x + b.thickness_cm)
@@ -268,7 +269,8 @@ def candidate_layouts(vehicle: Vehicle, units: Sequence[ExpandedUnit], count: in
         radius: Grid steps around each ideal position.
 
     Returns:
-        Up to ``count`` layouts; empty if no admissible layout exists.
+        Up to ``count`` layouts; empty only if no admissible layout exists (a complete scan
+        confirms it when the search near the ideals finds none).
     """
     layout = _layout(vehicle)
     ideal = _ideal(vehicle, units)
@@ -282,28 +284,67 @@ def candidate_layouts(vehicle: Vehicle, units: Sequence[ExpandedUnit], count: in
 
     ranked = sorted((xs for xs in itertools.product(*options) if admissible(vehicle, xs) is None),
                     key=lambda xs: (round(distance(xs), 6), xs))  # fmt: skip
-    first = _nearest_admissible(vehicle, ideal)
+    # The bounded search near the ideals first; if it finds nothing, the complete scan.
+    first = _nearest_admissible(vehicle, ideal) or _foremost_admissible(vehicle)
     result = [first] if first is not None else []
     result += [xs for xs in ranked if xs != first]
     return result[:count]
 
 
+#: Prefix checks of the depth-first search for an admissible layout, in all (T17).
+MAX_LAYOUT_PROBES: Final = 3000
+
+
 def _nearest_admissible(vehicle: Vehicle, ideal: list[float]) -> tuple[float, ...] | None:
-    """Each bulkhead at the admissible grid position nearest its ideal, behind the previous."""
+    """An admissible layout near the ideals, found depth first, front to back.
+
+    Each bulkhead tries its grid positions nearest its ideal (from the previous bulkhead on);
+    when a later bulkhead finds no room, the search goes back and moves the earlier one. The
+    search stops after :data:`MAX_LAYOUT_PROBES` checks: a layout is then reported as not found,
+    never guessed.
+    """
     layout = _layout(vehicle)
-    chosen: list[float] = []
-    for bulkhead, target in zip(layout.bulkheads, ideal, strict=True):
-        # Not behind the previous bulkhead: the nearest positions from there on.
-        floor = max(target, chosen[-1] + 1e-9 if chosen else target)
-        for x in _outward(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm, floor):
-            trial = (*chosen, x)
-            if _prefix_ok(vehicle, trial):
-                chosen.append(x)
-                break
-        else:
+    probes = 0
+
+    def place(chosen: tuple[float, ...]) -> tuple[float, ...] | None:
+        nonlocal probes
+        k = len(chosen)
+        if k == len(layout.bulkheads):
+            return chosen
+        bulkhead = layout.bulkheads[k]
+        start = max(ideal[k], chosen[-1]) if chosen else ideal[k]
+        for x in _outward(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm, start):
+            if probes >= MAX_LAYOUT_PROBES:
+                return None
+            probes += 1
+            if _prefix_ok(vehicle, (*chosen, x)):
+                found = place((*chosen, x))
+                if found is not None:
+                    return found
+        return None
+
+    result = place(())
+    return result if result is not None and admissible(vehicle, result) is None else None
+
+
+def _foremost_admissible(vehicle: Vehicle) -> tuple[float, ...] | None:
+    """Each bulkhead at its foremost admissible grid position behind the previous one.
+
+    Complete: where a bulkhead may stand depends on the others only through their order, so
+    setting each one as far forward as it can go leaves the most room for those behind it. If
+    this finds nothing, no admissible layout exists. The domain caps each rail at 2000 grid
+    positions, which bounds the scan (T17).
+    """
+    layout = _layout(vehicle)
+    chosen: tuple[float, ...] = ()
+    for bulkhead in layout.bulkheads:
+        last = _last_index(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm)
+        grid = (bulkhead.min_x_cm + k * bulkhead.step_cm for k in range(last + 1))
+        x = next((x for x in grid if _prefix_ok(vehicle, (*chosen, x))), None)
+        if x is None:
             return None
-    result = tuple(chosen)
-    return result if admissible(vehicle, result) is None else None
+        chosen = (*chosen, x)
+    return chosen if admissible(vehicle, chosen) is None else None
 
 
 def _prefix_ok(vehicle: Vehicle, prefix: tuple[float, ...]) -> bool:

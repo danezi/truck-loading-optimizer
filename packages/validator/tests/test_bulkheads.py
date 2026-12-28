@@ -66,6 +66,15 @@ def test_an_admissible_position_gives_only_the_unverified_cooling_warning() -> N
         (ViolationCode.ESTIMATED_DATA, Severity.WARNING)
     ]
     assert "cooling of each compartment" in found[0].message
+    assert "set bulkhead B1 at 350 cm after loading" in found[0].message
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_the_warning_tells_the_loader_before_which_step_to_set_the_bulkhead() -> None:
+    # Ranks follow the list: the unit at 0 cm is step 1, the one behind the bulkhead step 2.
+    found = of(check_geometry(bplan([unit(box(), 0), unit(box(), 300)])),
+               ViolationCode.ESTIMATED_DATA)  # fmt: skip
+    assert "set bulkhead B1 at 200 cm before loading step 2" in found[0].message
 
 
 @pytest.mark.req("TE-02", "FL-07")
@@ -148,7 +157,7 @@ def test_a_bulkhead_set_behind_the_front_compartment_closes_the_rear_way_to_it()
     behind, front = unit(box(), 300, 150), unit(box(), 0)
     found = of(cargo([behind, front]), ViolationCode.LOADING_ACCESS)
     assert [v.unit_ids for v in found] == [("L1/1",)]
-    assert "blocked by bulkhead B1 placed earlier" in found[0].message
+    assert "blocked by bulkhead B1 placed or set earlier" in found[0].message
     # Front compartment first, then the bulkhead, then the rear compartment.
     assert of(cargo([front, behind]), ViolationCode.LOADING_ACCESS) == []
     # A side door over the front compartment is still a way in.
@@ -217,3 +226,58 @@ def test_any_bulkhead_position_and_unit_are_judged_consistently(
     shifted = at + data.draw(st.sampled_from([-50, 50]))
     if 200 <= shifted <= 400:
         check_geometry(bplan([unit_], at=shifted))
+
+
+@pytest.mark.req("TE-02", "TE-01")
+def test_a_band_reaching_below_freezing_is_flagged_too() -> None:
+    cold = reefer()
+    cold["multi_temperature"]["bands"][1] = {"label": "chilled", "temperature_min_c": -2,
+                                             "temperature_max_c": 2}  # fmt: skip
+    found = of(cargo([unit(box(), 300)], cold), ViolationCode.ESTIMATED_DATA, "freezing")
+    assert [v.unit_ids for v in found] == [("L0/1",)]
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_a_plan_with_the_wrong_number_of_positions_is_refused() -> None:
+    # Fail closed: only a plan built around the domain's checks gets here.
+    broken = bplan([unit(box(), 0)]).model_copy(update={"bulkhead_positions_cm": ()})
+    with pytest.raises(compartments.BulkheadDataError, match="0 bulkhead positions for 1"):
+        check_geometry(broken)
+    with pytest.raises(compartments.BulkheadDataError):
+        compartments.check_bulkheads(broken)
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_derived_zones_that_do_not_match_the_positions_are_refused() -> None:
+    effective = compartments.effective_plan(bplan([unit(box(), 0)], at=200))
+    moved = effective.model_copy(update={"bulkhead_positions_cm": (300.0,)})
+    with pytest.raises(compartments.BulkheadDataError, match="do not match"):
+        check_geometry(moved)
+    assert compartments.effective_plan(effective) is effective
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_a_plan_without_a_layout_and_without_units_is_not_an_error() -> None:
+    # No admissible layout: the engine records no positions and places nothing (ADR-0062).
+    data = bplan([unit(box(), 0)]).model_dump(mode="json")
+    data.update(
+        {
+            "placements": [],
+            "bulkhead_positions_cm": [],
+            "unplaced": [
+                {"unit_id": "L0/1", "reason": "zone", "detail": "no admissible bulkhead layout"}
+            ],
+            "violations": [
+                {
+                    "code": "mandatory_not_loaded",
+                    "severity": "error",
+                    "message": "not loaded",
+                    "unit_ids": ["L0/1"],
+                }
+            ],
+        }
+    )
+    empty = LoadPlan.model_validate(data)
+    assert compartments.effective_plan(empty) is empty
+    assert list(check_geometry(empty)) == []
+    assert list(check_cargo(empty, COMPAT, ADR, DEFAULTS)) == []

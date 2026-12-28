@@ -70,6 +70,9 @@ __all__ = [
     "ergonomic_excess",
 ]
 
+#: Detail of every unit when no bulkhead layout is admissible (ADR-0062).
+NO_LAYOUT: Final = "no admissible bulkhead layout"
+
 #: Version recorded in every plan's provenance (OP-05).
 ENGINE_VERSION: Final = "0.5.0"
 
@@ -214,23 +217,27 @@ def _order(units: list[ExpandedUnit], objective: Objective, per_kg: bool,
 
     A unit without a stop stays on board to the end, so it goes deepest of all. With movable
     bulkheads, the compartment comes first, front to back (ADR-0062): a rear door loads one
-    compartment after the other; within it, units that fit only this band go first.
+    compartment after the other; within it, later stops first as always, then units that fit
+    only this band before units that fit several (they could go elsewhere).
     """
     draws = {
         u.id: ties.random() if ties is not None else 0.0 for u in sorted(units, key=lambda u: u.id)
     }
     layout = vehicle.multi_temperature if vehicle is not None else None
 
-    def compartment(u: ExpandedUnit) -> tuple[int, int]:
-        if vehicle is None or layout is None:
-            return (0, 0)
-        return (compartment_rank(vehicle, u), band_count(vehicle, u))
+    def compartment(u: ExpandedUnit) -> int:
+        return compartment_rank(vehicle, u) if vehicle is not None and layout is not None else 0
+
+    def bands(u: ExpandedUnit) -> int:
+        return band_count(vehicle, u) if vehicle is not None and layout is not None else 0
 
     def stop(u: ExpandedUnit) -> float:
         return u.stop_sequence if u.stop_sequence is not None else math.inf
 
-    return sorted(units, key=lambda u: (compartment(u), -stop(u), -_gain(u, objective, per_kg),
-                                        draws[u.id], u.id))  # fmt: skip
+    def key(u: ExpandedUnit) -> tuple[float, ...]:
+        return (compartment(u), -stop(u), bands(u), -_gain(u, objective, per_kg), draws[u.id])
+
+    return sorted(units, key=lambda u: (key(u), u.id))
 
 
 class _Points:
@@ -710,8 +717,8 @@ def _plan_score(built: _Built, setup: _Setup, by_id: dict[str, ExpandedUnit]) ->
             -round(spread, 1), -round(ergonomic_excess(placed, setup.rules), 1))  # fmt: skip
 
 
-def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
-             ) -> tuple[_Built, list[Parameter]]:  # fmt: skip
+def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None,
+             started: float = 0.0) -> tuple[_Built, list[Parameter]]:  # fmt: skip
     """Run the multi-start ALNS from the constructive run and return the best run (ADR-0021)."""
     parameters = setup.parameters
     by_id = {u.id: u for u in setup.units}
@@ -733,7 +740,8 @@ def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
         built = first if candidate == initial else _construct(setup, candidate)
         return _plan_score(built, setup, by_id), [u.unit_id for u in built.unplaced]
 
-    budget, started = parameters.time_budget_s, clock() if clock is not None else 0.0
+    # The budget counts from the start of build_plan: choosing a bulkhead layout uses it too.
+    budget = parameters.time_budget_s
 
     def out_of_time() -> bool:
         if budget is None or clock is None:
@@ -750,37 +758,37 @@ def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
 
 
 def _choose_layout(
-    setup: _Setup, layouts: list[tuple[float, ...]], clock: Callable[[], float] | None
+    setup: _Setup,
+    layouts: list[tuple[float, ...]],
+    clock: Callable[[], float] | None,
+    started: float = 0.0,
 ) -> tuple[_Setup, _Built, int]:
     """Build each bulkhead layout and keep the best plan (TE-02, ADR-0062 section 5).
 
     The layouts come best first; a later one wins only with a strictly better plan score, then
-    with lower positions. With a time budget the clock is read between builds; the first layout
-    is always built.
+    with lower positions. With a time budget (counted from ``started``, shared with the search)
+    the clock is read between builds; the first layout is always built. Without a budget every
+    layout is built.
 
     Returns:
         The setup of the chosen layout, its constructive run and how many layouts were built.
     """
     by_id = {u.id: u for u in setup.units}
-    budget, started = setup.parameters.time_budget_s, clock() if clock is not None else 0.0
-    best: tuple[Score, tuple[float, ...], _Setup, _Built] | None = None
-    runs = 0
-    for positions in layouts:
-        if (
-            best is not None
-            and budget is not None
-            and clock is not None
-            and (clock() - started >= budget)
-        ):
+    budget = setup.parameters.time_budget_s
+    first = replace(setup, bulkheads=layouts[0])
+    built = _construct(first, None)
+    best = (_plan_score(built, first, by_id), layouts[0], first, built)
+    runs = 1
+    for positions in layouts[1:]:
+        if budget is not None and clock is not None and clock() - started >= budget:
             break
         trial = replace(setup, bulkheads=positions)
         built = _construct(trial, None)
         runs += 1
         score = _plan_score(built, trial, by_id)
         # Higher score first; among equal scores the lower positions.
-        if best is None or score > best[0] or (score == best[0] and positions < best[1]):
+        if score > best[0] or (score == best[0] and positions < best[1]):
             best = (score, positions, trial, built)
-    assert best is not None  # noqa: S101 - layouts is never empty
     return best[2], best[3], runs
 
 
@@ -834,6 +842,8 @@ def build_plan(
     if parameters.time_budget_s is not None and clock is None:
         raise ValueError("a time budget needs a clock")
     layout = vehicle.multi_temperature
+    if bulkhead_positions_cm == () and layout is None:
+        bulkhead_positions_cm = None  # a plan's own empty positions: nothing to pin
     if bulkhead_positions_cm is not None:
         problem = admissible(vehicle, bulkhead_positions_cm) if layout is not None else (
             "the vehicle has no movable bulkheads"
@@ -861,27 +871,27 @@ def build_plan(
         layouts = ([bulkhead_positions_cm] if bulkhead_positions_cm is not None else
                    candidate_layouts(vehicle, units, parameters.bulkhead_candidates,
                                      parameters.bulkhead_radius_steps))  # fmt: skip
-        if not layouts and blocked is None:
-            blocked = "no admissible bulkhead layout"
-    positions: tuple[float, ...] = layouts[0] if layouts else (
-        layout.foremost() or () if layout is not None else ()
-    )  # fmt: skip
+    no_layout = layout is not None and not layouts
+    if no_layout and blocked is None:
+        blocked = NO_LAYOUT
+    # Without an admissible layout the plan records none: it places nothing (ADR-0062).
+    positions: tuple[float, ...] = layouts[0] if layouts else ()
     built_layouts = 0
     if axles is None or blocked is not None:
-        reason = (UnplacedReason.ZONE if blocked == "no admissible bulkhead layout"
-                  else UnplacedReason.MISSING_DATA)  # fmt: skip
+        reason = UnplacedReason.ZONE if blocked == NO_LAYOUT else UnplacedReason.MISSING_DATA
         unplaced = [UnplacedUnit(unit_id=u.id, reason=reason, detail=blocked)
                     for u in units]  # fmt: skip
         if parameters.searches:
             extra = [Parameter(name="starts_run", value="0"),
                      Parameter(name="iterations_run", value="0")]  # fmt: skip
     else:
+        started = clock() if clock is not None else 0.0
         setup, built, built_layouts = _choose_layout(
             _Setup(units, vehicle, tractor, rules, compatibility, adr, axles, seed, scoring,
-                   parameters), layouts or [()], clock)  # fmt: skip
+                   parameters), layouts or [()], clock, started)  # fmt: skip
         positions = setup.bulkheads
         if parameters.searches:
-            built, extra = _improve(setup, built, clock)
+            built, extra = _improve(setup, built, clock, started)
         placements, unplaced, used = built.placements, built.unplaced, built.used
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))

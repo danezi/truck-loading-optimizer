@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 from enum import StrEnum
 from itertools import pairwise
-from typing import Annotated, Self
+from typing import Annotated, Final, Self
 
 from pydantic import Field, Strict, model_validator
 
@@ -419,7 +419,15 @@ class Zone(DomainModel):
 
 # Grid positions are compared with this slack: a value read back from JSON or summed from a
 # step may differ from the exact multiple by rounding (ADR-0062).
-GRID_TOLERANCE_CM = 0.01
+GRID_TOLERANCE_CM: Final = 0.01
+
+#: Positions of one bulkhead's grid at most: a 13.6 m rail at 1 cm has 1,360; the bound keeps the
+#: engine's search for a layout small whatever the data (T17, ADR-0062).
+MAX_BULKHEAD_POSITIONS = 2000
+
+#: Longest bulkhead label: the derived zone is labelled "bulkhead {label}" and a zone label has
+#: at most 120 characters.
+MAX_BULKHEAD_LABEL = 111
 
 
 def on_grid(x_cm: float, start_cm: float, step_cm: float) -> bool:
@@ -463,6 +471,11 @@ class MovableBulkhead(DomainModel):
             raise ValueError(f"bulkhead {self.label}: min_x_cm is above max_x_cm")
         if not on_grid(self.max_x_cm, self.min_x_cm, self.step_cm):
             raise ValueError(f"bulkhead {self.label}: max_x_cm is not on its grid")
+        if (self.max_x_cm - self.min_x_cm) / self.step_cm >= MAX_BULKHEAD_POSITIONS:
+            raise ValueError(f"bulkhead {self.label}: more than {MAX_BULKHEAD_POSITIONS} "
+                             "positions; use a coarser step_cm")  # fmt: skip
+        if len(self.label) > MAX_BULKHEAD_LABEL:
+            raise ValueError(f"a bulkhead label has at most {MAX_BULKHEAD_LABEL} characters")
         return self
 
 
@@ -666,6 +679,15 @@ class Vehicle(DomainModel):
         for bulkhead in layout.bulkheads:
             if bulkhead.max_x_cm + bulkhead.thickness_cm >= self.interior.length_cm:
                 raise ValueError(f"bulkhead {bulkhead.label} can stand outside the cargo space")
+        # The derived zones are named after the bands and bulkheads: a fixed zone of the same
+        # name would make findings ambiguous (ADR-0062 section 2).
+        derived = {band.label for band in layout.bands} | {
+            f"bulkhead {bulkhead.label}" for bulkhead in layout.bulkheads
+        }
+        clash = sorted(derived & {zone.label for zone in self.zones})
+        if clash:
+            raise ValueError(f"zone {clash[0]} has the name of a compartment or bulkhead of "
+                             "the multi-temperature layout")  # fmt: skip
 
     def _check_opening(self, index: int, opening: Opening) -> None:
         length, width, height = self.interior.as_tuple()

@@ -174,14 +174,19 @@ daher einen Tritt oder eine zweite Person erfordern.
 
 In einem Mehrtemperatur-Fahrzeug mit verschiebbaren Trennwänden wählt der Plan die Position jeder
 Trennwand aus den Positionen, die ihre Schiene zulässt, und stellt jede Einheit in ein Abteil,
-dessen Temperatur zu ihr passt; Einheiten ohne Temperaturbereich kommen in das wärmste Abteil.
-Setzen Sie jede Trennwand kurz vor der ersten Einheit dahinter: Durch die Hecktüren wird das
-vordere Abteil zuerst geladen. Sobald eine Einheit hinter einer Trennwand steht, gilt die
+dessen Temperatur zu ihr passt. Einheiten ohne Temperaturbereich kommen nicht in Tiefkühlabteile,
+wenn ein anderes Abteil über 0 °C liegt: Geben Sie allem, was nicht gefrieren darf, einen
+Bereich. Bis die App die Trennwände zeigt, nennen die Warnungen des Plans, wo jede Trennwand
+steht und vor welchem Schritt sie gesetzt wird. Setzen Sie jede Trennwand kurz vor der ersten
+Einheit dahinter: Durch die Hecktüren wird das vordere Abteil zuerst geladen. Eine Trennwand
+hält die Ladung nicht: Sichern Sie die Einheiten in jedem Abteil für sich. Sobald eine Einheit hinter einer Trennwand steht, gilt die
 Trennwand im Plan als geschlossen; bei mehreren Haltestellen braucht das vordere Abteil daher eine
 eigene Seitentür oder die letzten Lieferungen. Der Plan prüft nicht, ob das Kühlaggregat jedes
 Abteils seine Temperatur an dieser Position halten kann, und auch nicht, wie das Gewicht der
 Trennwand die Achslasten verschiebt: Prüfen Sie beides am Fahrzeug. Nur eine feste Trennwand
-gilt als Trennung zwischen Gefahrgut und Lebensmitteln, ein Thermovorhang nicht.
+gilt als Trennung zwischen Gefahrgut und Lebensmitteln, ein Thermovorhang nicht. Kann im
+Fahrzeug keine Trennwand stehen (zum Beispiel wegen einer Seitentür über die ganze Schiene),
+lädt der Plan nichts und sagt, warum.
 
 ## An der Rampe mit dem Tablet laden
 

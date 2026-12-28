@@ -105,8 +105,11 @@ def recompute(
 
     Raises:
         ValueError: If the axle loads of the vehicle cannot be checked (compute a new plan,
-            which reports every unit as ``missing_data``).
+            which reports every unit as ``missing_data``), or if the vehicle has movable
+            bulkheads and the plan no positions (compute a new plan, ADR-0062).
     """
+    if previous.vehicle.multi_temperature is not None and not previous.bulkhead_positions_cm:
+        raise ValueError("the plan has no bulkhead layout: compute a new plan")
     try:
         axles = AxleModel(previous.vehicle, previous.tractor, rules)
     except NotComputableError as error:

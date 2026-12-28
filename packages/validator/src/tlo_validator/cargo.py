@@ -245,7 +245,7 @@ class _Access:
 def _bulkheads(plan: LoadPlan) -> list[tuple[Extent, float]]:
     """Each movable bulkhead's slab and the x from which a unit lies behind it (ADR-0062)."""
     layout = plan.vehicle.multi_temperature
-    if layout is None:
+    if layout is None or not plan.bulkhead_positions_cm:
         return []
     _, width, height = plan.vehicle.interior.as_tuple()
     result = []
@@ -262,7 +262,13 @@ def _active(bulkheads: list[tuple[Extent, float]], boxes: Iterable[Extent]) -> l
     A bulkhead is set before the first unit behind it is loaded and cannot be opened while a
     unit stays behind it: it blocks a set as soon as one unit of the set lies behind it.
     """
-    deepest = max((b.low[0] for b in boxes), default=-inf)
+    if not bulkheads:
+        return []
+    return _set_by(bulkheads, max((b.low[0] for b in boxes), default=-inf))
+
+
+def _set_by(bulkheads: list[tuple[Extent, float]], deepest: float) -> list[Extent]:
+    """The bulkheads set once a unit starting at ``deepest`` (low x) is on board."""
     return [slab for slab, back in bulkheads if deepest >= back - TOLERANCE_CM]
 
 
@@ -277,7 +283,7 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
     ordered = sorted(((ranks[u.id], u) for u in units), key=lambda pair: (pair[0], pair[1].id))
     slabs = _Slabs()
     bulkheads = _bulkheads(plan)
-    loaded: list[Extent] = []
+    deepest = -inf  # Low x of the loaded unit nearest the doors: a running maximum.
     result = []
     for rank, unit in ordered:
         box = unit.box
@@ -286,7 +292,7 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
         corridors = tuple(
             _corridors(box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules))
         )
-        set_bulkheads = _active(bulkheads, loaded)
+        set_bulkheads = _set_by(bulkheads, deepest) if bulkheads else []
         free: tuple[Way, ...] = ()
         if not on_top:
             free = tuple(
@@ -299,7 +305,7 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
             earlier = (*slabs.near(0.0, plan.vehicle.interior.length_cm), *set_bulkheads)
         result.append(_Access(rank, unit, on_top, corridors, free, earlier))
         slabs.add(box)
-        loaded.append(box)
+        deepest = max(deepest, box.low[0])
     return result
 
 
@@ -340,7 +346,10 @@ def _check_loading_access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
             reason = f"{_named(a.on_top)} placed earlier {verb} above it"
         elif a.corridors:
             ways = ", ".join(name for name, _ in a.corridors)
-            reason = f"every way in ({ways}) is blocked by {_named(blocked)} placed earlier"
+            # A bulkhead is not placed but set: name it apart from the units (ADR-0062).
+            when = ("placed or set earlier" if len(_units_only(blocked)) != len(blocked)
+                    else "placed earlier")  # fmt: skip
+            reason = f"every way in ({ways}) is blocked by {_named(blocked)} {when}"
         else:
             reason = "no opening lets it in at its place"
         ids = sorted({*a.on_top, *_units_only(blocked)})
@@ -836,7 +845,7 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
             if (
                 plan.vehicle.multi_temperature is not None
                 and band is not None
-                and (band[2] is not None and band[2] < 0)
+                and (band[1] is not None and band[1] < 0)
             ):
                 freezing.append(unit.id)
             continue
@@ -874,8 +883,9 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
         # to confirm, not an error (TE-01, ADR-0062).
         found.append(Violation.model_validate({
             "code": ViolationCode.ESTIMATED_DATA, "severity": Severity.WARNING,
-            "message": f"{_named(freezing)} travel below 0 °C without a declared temperature "
-                       "range: their tolerance to freezing is not declared (TE-01, TE-02)",
+            "message": f"{_named(freezing)} travel in a compartment that can go below 0 °C "
+                       "without a declared temperature range: their tolerance to freezing is not "
+                       "declared (TE-01, TE-02)",
             "unit_ids": tuple(freezing),
         }))  # fmt: skip
     return found

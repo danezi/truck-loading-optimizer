@@ -396,9 +396,18 @@ def bulkhead_steps(plan: LoadPlan, boxes: Mapping[str, Corners], rank: Mapping[s
 
     A unit lies behind a bulkhead when its front is at or behind the bulkhead's back face (the
     shared tolerance), the same definition the validator applies.
+
+    Args:
+        plan: The checked plan.
+        boxes: Low and high corner (cm) of each placed unit, by unit id.
+        rank: Loading step of each placed unit, by unit id.
+
+    Returns:
+        One entry per bulkhead, front to back; empty without a layout or when the plan records
+        no positions (no admissible layout, nothing placed).
     """
     layout = plan.vehicle.multi_temperature
-    if layout is None:
+    if layout is None or not plan.bulkhead_positions_cm:
         return []
     result = []
     for bulkhead, x in zip(layout.bulkheads, plan.bulkhead_positions_cm, strict=True):

@@ -69,6 +69,8 @@ def test_old_vehicle_json_without_a_layout_is_still_valid() -> None:
         ({"bulkheads": [bulkhead(min_x=0, max_x=0)]}, "no admissible bulkhead layout"),
         ({"bands": [FROZEN, band("hot", 2, 40)]}, "outside the body temperature range"),
         ({"bands": [FROZEN, band("odd", 6, 2)]}, "temperature_min_c is above"),
+        ({"bulkheads": [bulkhead(min_x=1, max_x=2001, step=1)]}, "more than 2000 positions"),
+        ({"bulkheads": [bulkhead("B" * 112)]}, "at most 111 characters"),
     ],
 )  # fmt: skip
 def test_inconsistent_layouts_are_rejected(layout: dict[str, Any], message: str) -> None:
@@ -81,6 +83,18 @@ def test_a_layout_does_not_coexist_with_fixed_compartments() -> None:
     data = reefer_data()
     data["multi_temperature"] = {"bulkheads": [bulkhead()], "bands": [FROZEN, CHILLED]}
     with pytest.raises(ValidationError, match="replaces compartment"):
+        v.Vehicle.model_validate(data)
+
+
+@pytest.mark.req("TE-02", "FL-07")
+@pytest.mark.parametrize("label", ["frozen", "bulkhead B1"])
+def test_a_fixed_zone_may_not_take_the_name_of_a_derived_one(label: str) -> None:
+    data = layered()
+    data["zones"] = [{"label": label, "kind": "other", "forbidden": True,
+                      "region": {"origin": {"x_cm": 0, "y_cm": 0, "z_cm": 0},
+                                 "size": {"length_cm": 10, "width_cm": 10,
+                                          "height_cm": 10}}}]  # fmt: skip
+    with pytest.raises(ValidationError, match=f"zone {label} has the name"):
         v.Vehicle.model_validate(data)
 
 
@@ -117,16 +131,21 @@ def test_a_plan_records_one_position_per_bulkhead() -> None:
                            "unit_ids": ["boxes/1", "boxes/2", "boxes/3", "bed/1"]}]  # fmt: skip
     data["violations"].append({"code": "estimated_data", "severity": "warning", "message": "m",
                                "unit_ids": ["boxes/2"]})  # fmt: skip
-    try:
-        plan = pl.LoadPlan.model_validate(data | {"bulkhead_positions_cm": [250]})
-    except ValidationError as error:  # the load list may make other demands; show them
-        raise AssertionError(str(error)) from error
+    plan = pl.LoadPlan.model_validate(data | {"bulkhead_positions_cm": [250]})
     assert plan.bulkhead_positions_cm == (250,)
-    cases = (([], "0 bulkhead positions for 1"), ([694], "no room"), ([0], "no room"),
-             ([250, 300], "2 bulkhead positions for 1"))  # fmt: skip
+    # Nothing placed and no positions: no admissible layout was found (ADR-0062).
+    assert pl.LoadPlan.model_validate(data | {"bulkhead_positions_cm": []}).placements == ()
+    cases = (([694], "no room"), ([0], "no room"), ([250, 300], "2 bulkhead positions for 1"))
     for positions, message in cases:
         with pytest.raises(ValidationError, match=message):
             pl.LoadPlan.model_validate(data | {"bulkhead_positions_cm": positions})
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_a_plan_that_places_units_records_every_position() -> None:
+    data = plan_data(vehicle=layered())
+    with pytest.raises(ValidationError, match="0 bulkhead positions for 1"):
+        pl.LoadPlan.model_validate(data | {"bulkhead_positions_cm": []})
 
 
 @pytest.mark.req("TE-02")

@@ -107,3 +107,8 @@ def test_the_reefer_splits_its_floor_between_frozen_and_chilled() -> None:
     assert all(fronts[u] >= back - 1e-4 for u in behind)
     ranks = {p.unit_id: p.loading_rank for p in plan.placements}
     assert max(ranks[u] for u in frozen) < min(ranks[u] for u in behind)
+    # The dry cartons travel above 0 °C: no freezing warning.
+    from tlo_validator import check_cargo
+
+    found = check_cargo(plan, golden.COMPATIBILITY, golden.ADR_TABLES, scenario.rules)
+    assert not [v for v in found if "below 0 °C" in v.message]

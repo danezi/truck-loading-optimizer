@@ -169,27 +169,32 @@ class Hold:
 
     def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet,
                  compatibility: CompatibilityData, adr: AdrTables, axles: AxleModel,
-                 later_stops: dict[int, bool], *, bulkheads: tuple[float, ...] = ()
-                 ) -> None:  # fmt: skip
+                 later_stops: dict[int, bool], *, bulkheads: tuple[float, ...] = (),
+                 check_positions: bool = True) -> None:  # fmt: skip
         """Start with an empty vehicle.
 
         ``later_stops`` tells, for each stop sequence, whether a later stop exists in the load
         list (a unit without a way out may then not be loaded). ``bulkheads`` gives the front
         face x of each movable bulkhead of the vehicle (TE-02, ADR-0062): the hold works on
-        the vehicle with their zones and compartments.
+        the vehicle with their zones and compartments. ``check_positions=False`` takes the
+        positions of a stored plan as they are: the validator judges them. A vehicle with
+        movable bulkheads and no positions (no admissible layout) refuses every unit.
 
         Raises:
             ValueError: If the positions do not match the vehicle's movable bulkheads or are
                 not admissible.
         """
-        if vehicle.multi_temperature is not None or bulkheads:
+        # No layout chosen: nothing may be loaded, the compartments are unknown (ADR-0062).
+        self._closed = vehicle.multi_temperature is not None and not bulkheads
+        if check_positions and bulkheads:
             problem = admissible(vehicle, bulkheads)
             if problem is not None:
                 raise ValueError(f"bulkhead positions not admissible: {problem}")
         self.bulkheads = bulkheads
         self._slabs = slabs(vehicle, bulkheads)
-        # The x of the deepest unit on board: a bulkhead it lies behind is set (ADR-0062).
-        self._deepest = -inf
+        # The low x of the unit on board nearest the doors: a bulkhead it lies behind is set
+        # (ADR-0062).
+        self._rearmost_low_x = -inf
         vehicle = effective_vehicle(vehicle, bulkheads)
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
@@ -301,6 +306,8 @@ class Hold:
         ``check_axles=False`` leaves out payload and axle loads, for a caller that checks them
         once for a whole set of units (:func:`tlo_engine.recompute.recompute`).
         """
+        if self._closed:
+            return UnplacedReason.ZONE
         article = unit.article
         size = placed_size(article, rotation)
         high = (low[0] + size[0], low[1] + size[1], low[2] + size[2])
@@ -369,7 +376,7 @@ class Hold:
         self._graph.link(placed, self._links(placed))
         self._placed.append(placed)
         self._index.add(placed)
-        self._deepest = max(self._deepest, placed.low[0])
+        self._rearmost_low_x = max(self._rearmost_low_x, placed.low[0])
         self._candidate = None
 
     def restore(self, placed: Sequence[Placed]) -> None:
@@ -382,7 +389,7 @@ class Hold:
         self._index.clear()
         self._graph = _Graph()
         self._candidate = None
-        self._deepest = -inf
+        self._rearmost_low_x = -inf
         for unit in units:
             self.place(unit)
 
@@ -738,14 +745,14 @@ class Hold:
             result.append(((x0, y0, z1), (x1, y1, max(height, z1))))
         return result
 
-    def _set_slabs(self, deepest: float) -> list[Slab]:
-        """The bulkheads set when the deepest unit of a set starts at ``deepest`` (ADR-0062).
+    def _set_slabs(self, rearmost: float) -> list[Slab]:
+        """The bulkheads set when the unit of a set nearest the doors starts at ``rearmost``.
 
         A bulkhead is set before the first unit behind it and cannot be opened while a unit of
         the set stays behind it. The engine counts a unit as behind a little earlier than the
         validator (tolerance on the safe side).
         """
-        return [s for s in self._slabs if deepest >= s[2] - 2 * TOLERANCE_CM]
+        return [s for s in self._slabs if rearmost >= s[2] - 2 * TOLERANCE_CM]
 
     def _in(self, corridor: tuple[tuple[float, float, float], tuple[float, float, float]],
             units: Sequence[Placed]) -> bool:  # fmt: skip
@@ -753,8 +760,10 @@ class Hold:
         lo, hi = corridor
         if any(overlaps(u, lo, hi) for u in units):
             return True
-        deepest = max((u.low[0] for u in units), default=-inf)
-        return any(_boxes_meet(s[0], s[1], lo, hi) for s in self._set_slabs(deepest))
+        if not self._slabs:
+            return False
+        rearmost = max((u.low[0] for u in units), default=-inf)
+        return any(_boxes_meet(s[0], s[1], lo, hi) for s in self._set_slabs(rearmost))
 
     def _blocked(self, target: Placed, blockers: Sequence[Placed]) -> bool:
         if any(is_above(b, target) for b in blockers):
@@ -783,7 +792,7 @@ class Hold:
         (x0, _, _), (x1, _, _) = c.low, c.high
         if any(is_above(p, c) for p in self._index.scan(x0, x1)):
             return UnplacedReason.NO_WAY_IN
-        set_slabs = self._set_slabs(self._deepest)
+        set_slabs = self._set_slabs(self._rearmost_low_x)
         for lo, hi in self._corridors(c):
             if not overlaps_any(self._index.scan(lo[0], hi[0]), lo, hi) and not any(
                 _boxes_meet(s[0], s[1], lo, hi) for s in set_slabs
@@ -943,7 +952,7 @@ def hold_for_plan(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityDa
     board against each new one (LI-04).
     """
     hold = Hold(plan.vehicle, plan.tractor, rules, compatibility, adr, axles, {},
-                bulkheads=plan.bulkhead_positions_cm)  # fmt: skip
+                bulkheads=plan.bulkhead_positions_cm, check_positions=False)  # fmt: skip
     for placed in placed_from_plan(plan):
         hold.info(plan.unit(placed.unit_id))
         hold.place(placed)

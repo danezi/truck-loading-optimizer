@@ -75,7 +75,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
 | Separation | distances only, no credit for walls of units |
 | Rounding | a relative margin inside every limit (tipping, mass limits, carton strength, axle loads) |
-| Temperature | the band and the ATP class, as the shared definitions; with movable bulkheads a unit without a range is kept out of a compartment below 0 °C when a band of 0 °C or more exists |
+| Temperature | the band and the ATP class, as the shared definitions; with movable bulkheads a unit without a range is kept out of a compartment whose band can go below 0 °C when a band reaching 0 °C or more exists |
 | Movable bulkheads (TE-02) | the compartments and slabs at the chosen positions, a bulkhead set in the way in once a unit on board lies behind it (ADR-0062) |
 
 A unit with no feasible candidate is left out with the rule that blocked most candidates (any
@@ -634,11 +634,15 @@ split equally between the bands it accepts; a unit without a range counted in th
 band); the bands share the free length in proportion. Per bulkhead, the grid positions within
 `bulkhead_radius_steps` (2) of the ideal are combined, the admissible layouts ranked by their
 distance to the ideals, and the first `bulkhead_candidates` (4) built; the best plan score wins,
-ties to the lowest positions, and the search then runs on that layout only. Units are ordered
-by compartment (the frontmost band they accept; without a range the warmest), so a rear door
-loads one compartment after the other. `build_plan(bulkhead_positions_cm=...)` pins the
-positions; a recompute and the fill pass keep the plan's positions. With no admissible layout,
-every unit is left out with `zone` and "no admissible bulkhead layout".
+ties to the lowest positions, and the search then runs on that layout only, within the same
+time budget. The admissible layout nearest the ideals always comes first: a bounded
+depth-first search (at most 500 positions per bulkhead, 3000 checks in all), then, if it finds
+nothing, a complete scan that sets each bulkhead at its foremost admissible position. Units are
+ordered by compartment (the frontmost band they accept; without a range the warmest), then
+later stops first, so a rear door loads one compartment after the other.
+`build_plan(bulkhead_positions_cm=...)` pins the positions; a recompute and the fill pass keep
+the plan's positions. With no admissible layout, every unit is left out with `zone` and "no
+admissible bulkhead layout", and the plan records no positions (a recompute of it is refused).
 
 **Validator.** Every public check runs on the plan with the derived zones
 (`tlo_validator.compartments.with_compartments`), so the existing zone, temperature, food and
@@ -647,10 +651,12 @@ free-space rules apply to the compartments. `check_geometry` adds:
 | Check | Rule | Violation |
 | --- | --- | --- |
 | Position (TE-02, FL-07) | one position per bulkhead, in its range, on its grid, every compartment of positive length, no slab in a solid forbidden zone, a door clearance or a side door | `bulkhead_position` |
-| Not verified | the cooling of each compartment at these positions and the shift of the bulkheads' mass | `estimated_data` warning |
+| Not verified | where and before which step to set each bulkhead; the cooling of each compartment at these positions and the shift of the bulkheads' mass are not verified | `estimated_data` warning |
 
-`check_cargo` adds an `estimated_data` warning for units without a temperature range in a
-compartment below 0 °C, and the conditional obstacle of the shared definitions to the way in,
+A wrong number of positions, or derived zones that do not match them, raise
+`BulkheadDataError` (fail closed). A plan with no positions and no placements (no admissible
+layout) gets no bulkhead finding. `check_cargo` adds an `estimated_data` warning for units
+without a temperature range in a compartment whose band can go below 0 °C, and the conditional obstacle of the shared definitions to the way in,
 the delivery order and AD-04. `InstructionsOut.bulkheads` tells the loader when to set each
 bulkhead: before the first unit behind it.
 
