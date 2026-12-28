@@ -345,6 +345,11 @@ def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: Compa
             return _record(unit, rotation, point, size, hold, points)
         counts[problem] += 1
     reason, detail = _reason(counts)
+    if counts[UnplacedReason.FLOOR_LOAD] and all(
+            hold.too_heavy_for_the_floor(unit, r) for r, _ in inside):  # fmt: skip
+        # Too heavy for the floor in every rotation: other refusals (support, stacking) at
+        # raised positions are consequences, the floor rating is the cause (ST-02).
+        reason = UnplacedReason.FLOOR_LOAD
     return UnplacedUnit(unit_id=unit.id, reason=reason, detail=detail)
 
 

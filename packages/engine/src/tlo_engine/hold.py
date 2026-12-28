@@ -514,10 +514,17 @@ class Hold:
             return UnplacedReason.SUPPORT
         if not covered(c.footprint(), [p.footprint() for p in below]):
             return UnplacedReason.SUPPORT
+        floor_limit = self._floor_limit()
         for lower in self._possible_carriers(c):
             carried = self._carried_by(lower, c)
             if not any(p is c for p in carried):
                 continue
+            if floor_limit is not None and lower.low[2] <= TOLERANCE_CM:
+                # Floor pressure under this floor unit (ST-02, ADR-0059), checked here so the
+                # load path is walked once per candidate (ADR-0050).
+                column_kg = lower.mass_high_kg + fsum(p.mass_high_kg for p in carried)
+                if column_kg / _contact_m2(lower) > floor_limit:
+                    return UnplacedReason.FLOOR_LOAD
             lower_info = self._info[lower.unit_id]
             if lower_info.nothing_on_top:
                 return UnplacedReason.STACKING
@@ -536,29 +543,34 @@ class Hold:
                     return UnplacedReason.PACKAGING_STRENGTH
         return None
 
-    def _floor(self, c: Placed, info: _Info) -> UnplacedReason | None:
-        """Floor pressure under every floor unit of the load path (ST-02, FL-05, ADR-0059).
-
-        Each floor unit counts its own high mass and the full mass of every unit it carries
-        (the engine's conservative reading), over its contact area; the margin keeps the engine
-        inside the validator's limit.
-        """
+    def _floor_limit(self) -> float | None:
+        """The floor rating in kg/m² with the engine's margin inside it, or ``None``."""
         rating = self.vehicle.floor.max_load_kg_per_m2
-        if rating is None:
+        return None if rating is None else rating * (1 - _CAPACITY_MARGIN)
+
+    def _floor(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Floor pressure of a unit placed on the floor (ST-02, FL-05, ADR-0059).
+
+        A unit on top is checked in :meth:`_support_and_stacking`, where every floor unit of
+        its load path counts its own high mass and the full mass of every unit it carries (the
+        engine's conservative reading); the margin keeps the engine inside the validator.
+        """
+        limit = self._floor_limit()
+        if limit is None or c.low[2] > TOLERANCE_CM:
             return None
-        limit = rating * (1 - _CAPACITY_MARGIN)
-        if c.low[2] <= TOLERANCE_CM:
-            return UnplacedReason.FLOOR_LOAD if c.mass_high_kg / _contact_m2(c) > limit else None
-        for lower in self._possible_carriers(c):
-            if lower.low[2] > TOLERANCE_CM:
-                continue
-            carried = self._carried_by(lower, c)
-            if not any(p is c for p in carried):
-                continue
-            column_kg = lower.mass_high_kg + fsum(p.mass_high_kg for p in carried)
-            if column_kg / _contact_m2(lower) > limit:
-                return UnplacedReason.FLOOR_LOAD
-        return None
+        return UnplacedReason.FLOOR_LOAD if c.mass_high_kg / _contact_m2(c) > limit else None
+
+    def too_heavy_for_the_floor(self, unit: ExpandedUnit, rotation: Rotation) -> bool:
+        """Whether the unit alone, standing on the floor in this rotation, exceeds the rating.
+
+        Used to name ``floor_load`` as the reason a unit was left out (explainability, §2.4).
+        """
+        limit = self._floor_limit()
+        if limit is None:
+            return False
+        size = placed_size(unit.article, rotation)
+        alone = Placed(unit.id, unit.article, rotation, (0.0, 0.0, 0.0), size, None, 0)
+        return alone.mass_high_kg / _contact_m2(alone) > limit
 
     def capacity_on_top_kg(self, c: Placed) -> float:
         """Most mass an item with the bottom and footprint of ``c`` may add to the units below.

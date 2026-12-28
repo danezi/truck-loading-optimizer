@@ -1555,12 +1555,12 @@
       {
         "code": "floor_not_checked",
         "severity": "warning",
-        "message": "permissible floor load unknown: floor pressure not checked (ST-02, FL-05)",
-        "unit_ids": [],
+        "message": "permissible floor load unknown: floor pressure not checked; the highest is 646 kg/m² under OF-210/1, compare it with the body plate (ST-02, FL-05)",
+        "unit_ids": ["OF-210/1"],
         "line_ids": [],
-        "measured": null,
+        "measured": 645.8333333333334,
         "limit": null,
-        "unit_of_measure": null
+        "unit_of_measure": "kg/m²"
       },
       {
         "code": "forklift_floor_load",
@@ -2409,7 +2409,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [1],
+          "findings": [0, 1],
           "load": {
             "mass_kg": 1924.0,
             "centre_of_gravity": {

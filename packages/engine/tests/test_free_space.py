@@ -145,6 +145,27 @@ def test_nothing_goes_on_a_unit_that_takes_nothing_on_top() -> None:
     assert (top.admissible_load_kg, top.load_area) == (0.0, None)
 
 
+@pytest.mark.req("CF-04", "ST-02")
+def test_the_floor_rating_limits_what_a_space_may_take() -> None:
+    # 100 kg/m² over the empty van's 7.35 m² floor is 735 kg, below the axle limit (~880 kg).
+    rated = copy.deepcopy(VAN)
+    rated["floor"] = {"max_load_kg_per_m2": 100}
+    report = analyse(plan_of([], rated))
+    (space,) = report.spaces
+    assert 734.9 <= space.admissible_load_kg <= 735
+    # On top of a 50 kg unit of 1 m²: the floor under it takes 100 kg, so 50 kg more.
+    loaded = analyse(plan_of([(crate((100, 100, 50), 50, 1000), (0, 0, 0))], rated))
+    top = next(s for s in loaded.spaces if s.floor is SpaceFloor.ON_TOP)
+    assert 49.9 <= top.admissible_load_kg <= 50
+    # The validator rejects a report that promises more than the rating on a floor space.
+    floor_space = next(s for s in loaded.spaces if s.floor is SpaceFloor.FLOOR and s.usable)
+    inflated = floor_space.model_copy(update={"admissible_load_kg": 1000.0})
+    spaces = tuple(inflated if s is floor_space else s for s in loaded.spaces)
+    problems = check_free_spaces(plan_of([(crate((100, 100, 50), 50, 1000), (0, 0, 0))], rated),
+                                 loaded.model_copy(update={"spaces": spaces}))  # fmt: skip
+    assert any("floor rating" in p for p in problems)
+
+
 @pytest.mark.req("CF-04", "EM-03")
 def test_the_load_on_top_counts_what_already_rests_on_the_unit() -> None:
     base = crate((100, 100, 50), 50, 100)

@@ -14,6 +14,7 @@ from tlo_engine import build_plan
 from tlo_validator import (
     check_axles,
     check_cargo,
+    check_floor,
     check_geometry,
     check_loads,
     check_securing,
@@ -92,6 +93,7 @@ def errors(plan: LoadPlan) -> list[str]:
         list(check_geometry(plan))
         + list(check_stacking(plan, RULES, COMPAT))
         + list(check_loads(plan, RULES, COMPAT))
+        + list(check_floor(plan))
         + list(check_axles(plan, RULES))
         + list(check_cargo(plan, COMPAT, ADR))
         + list(check_securing(plan, RULES).violations)

@@ -87,11 +87,13 @@ an assumption about the equipment.
 
 ### 2. Forklift point load (warning, `FORKLIFT_FLOOR_LOAD`)
 
-- For floor-standing pallets and IBCs, an estimated laden front-axle load
+- For every pallet and IBC on board (a stacked one is brought in by the same forklift), an
+  estimated laden front-axle load
   `F = a + b * m_high` with `a = 2000 kg` and `b = 1.5`. These are engineering estimates to
   verify against VDI 2198 type sheets (secondary source); the constants live in the validator
   and are documented there. The ISO 1496-1 container floor test (front axle 7260 kg) is a
-  secondary source to verify.
+  secondary source to verify. The estimate describes a 2.5 t truck: a unit above 2500 kg is
+  outside its basis and always gets the warning, asking for the truck's type sheet.
 - When `F > Floor.max_forklift_axle_load_kg`, a warning: "do not drive a forklift into the cargo
   space with this load; load from the dock with a pallet truck or from the side".
 - Later, once the equipment entering the cargo space is an input (ST-05, plan step P2.35), a
@@ -100,7 +102,8 @@ an assumption about the equipment.
 ### 3. Missing data (DM-03)
 
 - `max_load_kg_per_m2` is `None` and a unit stands on the floor: one plan warning
-  `FLOOR_NOT_CHECKED`.
+  `FLOOR_NOT_CHECKED` carrying the highest unit pressure and its unit, to compare with the body
+  plate.
 - `max_forklift_axle_load_kg` is `None` and a pallet or IBC stands on the floor: one warning
   `FORKLIFT_FLOOR_LOAD` with "rating unknown".
 - Never a default value, never an error.
@@ -128,6 +131,14 @@ field. The change is additive (ADR-0052).
 - Bad, because the pallet base area is not the strictest reading (deck boards cover about 43 %),
   and lying cylinders, machines and roll cages are checked with a lower bound only (flagged).
 - Bad, because the forklift constants are estimates until verified against type sheets.
+- Bad, because a standing steel drum rests on its chime ring and a mesh box pallet on four feet:
+  the disc and the base are not the strictest readings either.
+- Neutral: the free-space report (CF-04) caps a floor space's admissible load at the rating times
+  its floor area (an item smaller than the space has a lower limit, checked when placed), and the
+  validator checks that cap. The engine names `floor_load` as the reason when a unit is too
+  heavy for the floor in every rotation, even if raised positions were refused for other rules.
+- Neutral: the validator propagates the loads again for the floor check (a second pass after the
+  crush check); the cost is small next to the search, and it keeps the modules independent.
 - Neutral: the engine's conservative bound may refuse a few placements the validator would
   accept.
 

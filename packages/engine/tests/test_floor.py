@@ -76,3 +76,72 @@ def test_every_engine_plan_passes_the_validators_floor_check(
     plan = build(articles, vehicle=rated(per_m2))
     assert floor_errors(plan) == []
     assert errors(plan) == []
+
+
+def pallet(size: tuple[float, float, float], mass: float) -> dict[str, Any]:
+    length, width, height = size
+    return {"reference": "P", "designation": "Pallet", "gross_mass_kg": mass,
+            "shape": {"kind": "pallet", "pallet_type": "eur",
+                      "size": {"length_cm": length, "width_cm": width, "height_cm": height}},
+            "contents": {"fragility": "low", "categories": ["general"]}}  # fmt: skip
+
+
+def drum(mass: float) -> dict[str, Any]:
+    return {"reference": "D", "designation": "Drum", "gross_mass_kg": mass,
+            "shape": {"kind": "cylinder", "diameter_cm": 58.5, "length_cm": 40,
+                      "axis": "vertical"},
+            "contents": {"fragility": "low", "categories": ["general"]}}  # fmt: skip
+
+
+@pytest.mark.req("ST-02")
+@pytest.mark.req("QL-02")
+@pytest.mark.parametrize(
+    ("article", "placed"),
+    [
+        (pallet((120, 80, 60), 960 * (1 - 2e-9)), True),
+        (pallet((120, 80, 60), 960 * (1 + 2e-9)), False),
+        (pallet((130, 90, 60), 1100), False),  # on its 0.96 m² base, not the 1.17 m² load
+        (drum(268), True),
+        (drum(280), False),
+    ],
+)  # fmt: skip
+def test_the_engine_uses_the_same_contact_areas_as_the_validator(article: dict[str, Any],
+                                                                 placed: bool) -> None:  # fmt: skip
+    plan = build([{"article": article}], vehicle=rated(1000))
+    assert bool(plan.placements) is placed
+    if not placed:
+        assert reasons(plan) == {"L0/1": UnplacedReason.FLOOR_LOAD}
+    assert floor_errors(plan) == []
+
+
+@pytest.mark.req("ST-02")
+def test_a_unit_too_heavy_for_the_floor_is_named_so_in_a_loaded_vehicle() -> None:
+    # Raised positions on the light boxes refuse it for support or stacking; the cause is the
+    # floor rating, so that is the reason given (explainability).
+    lines = [{"article": box((60, 40, 40), 10, stacking={"max_levels": 4}), "quantity": 30},
+             {"article": box((50, 50, 50), 400)}]  # fmt: skip
+    plan = build(lines, vehicle=rated(1000))
+    assert reasons(plan)["L1/1"] is UnplacedReason.FLOOR_LOAD
+
+
+@pytest.mark.req("ST-02")
+@pytest.mark.req("QL-02")
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    per_m2=st.one_of(st.none(), st.floats(300, 3000)),
+    pallets=st.lists(st.floats(100, 1500), max_size=4),
+    drums=st.lists(st.floats(50, 400), max_size=4),
+    boxes=st.lists(st.floats(5, 300), max_size=6),
+)  # fmt: skip
+def test_mixed_loads_pass_the_validator(
+        per_m2: float | None, pallets: list[float], drums: list[float],
+        boxes: list[float]) -> None:  # fmt: skip
+    stackable = {"max_levels": 3}
+    lines = ([{"article": pallet((130, 90, 60), m)} for m in pallets]
+             + [{"article": drum(m)} for m in drums]
+             + [{"article": box((60, 40, 40), m, stacking=stackable)} for m in boxes])  # fmt: skip
+    if not lines:
+        return
+    vehicle = rated(per_m2) if per_m2 is not None else TRUCK
+    plan = build(lines, vehicle=vehicle)
+    assert errors(plan) == []
