@@ -51,6 +51,7 @@ from tlo_engine.geometry import (
     footprints_overlap,
     intersection,
     is_above,
+    moved_by_hand,
     overlaps,
     overlaps_any,
     placed_from_plan,
@@ -293,7 +294,7 @@ class Hold:
                            len(self.placed) + 1)  # fmt: skip
         info = self.info(unit)
         checks = (
-            self._zones, self._temperature, self._support_and_stacking, self._floor,
+            self._way_in, self._zones, self._temperature, self._support_and_stacking, self._floor,
             self._tipping, self._delivery_order, self._dangerous_goods, self._accessible,
             self._separation,
         )  # fmt: skip
@@ -310,10 +311,19 @@ class Hold:
         return None
 
     def fits_a_door(self, size: tuple[float, float, float]) -> bool:
-        """True if a placed size passes an opening, turned only about the vertical axis."""
-        return any(size[2] <= o.height_cm + TOLERANCE_CM
-                   and min(size[0], size[1]) <= o.width_cm + TOLERANCE_CM
-                   for o in self.vehicle.openings)  # fmt: skip
+        """True if a placed size passes an opening (LO-04, ST-05).
+
+        Through a wall opening turned only about the vertical axis; through a roof opening
+        lowered, with both sides of the footprint inside the rectangle, turned if needed
+        (ADR-0061).
+        """
+        short, long = sorted((size[0], size[1]))
+        return any(size[2] <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM
+                   for o in self.vehicle.openings) or any(
+            short <= min(r.length_cm, r.width_cm) + TOLERANCE_CM
+            and long <= max(r.length_cm, r.width_cm) + TOLERANCE_CM
+            for r in self.vehicle.roof_openings
+        )  # fmt: skip
 
     def set_later_stops(self, later_stops: dict[int, bool]) -> None:
         """Replace the look-ahead of later stops (one per priority class, ADR-0019).
@@ -653,14 +663,22 @@ class Hold:
     # --- delivery order (LI-04) and accessibility (AD-04) -----------------------------------
 
     def _corridors(
-        self, p: Placed
+        self, p: Placed, *, roof: bool = True
     ) -> list[tuple[tuple[float, float, float], tuple[float, float, float]]]:
-        """The ways out of a unit to the openings (shared definition)."""
-        length, width, _ = self._limits
+        """The ways in and out of a unit to the openings (shared definition, ADR-0061).
+
+        The rear way needs a rear opening the unit passes; it is free from the floor up for a
+        unit moved with equipment (the forklift's mast). The top way needs a roof opening
+        around the footprint; ``roof=False`` leaves it out (AD-04: no crane in an incident).
+        """
+        length, width, height = self._limits
         (x0, y0, z0), (x1, y1, z1) = p.low, p.high
+        short = min(p.size[0], p.size[1])
         result = []
-        if any(o.wall is Wall.REAR for o in self.vehicle.openings):
-            result.append(((x1, y0, z0), (max(length, x1), y1, z1)))
+        if any(o.wall is Wall.REAR and p.size[2] <= o.height_cm + TOLERANCE_CM
+               and short <= o.width_cm + TOLERANCE_CM for o in self.vehicle.openings):  # fmt: skip
+            bottom = z0 if moved_by_hand(p.article) else 0.0
+            result.append(((x1, y0, bottom), (max(length, x1), y1, z1)))
         for wall, lo, hi in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
                              (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
             if any(o.wall is wall and x0 >= o.offset_cm - TOLERANCE_CM
@@ -669,6 +687,12 @@ class Hold:
                    and z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM
                    for o in self.vehicle.openings):  # fmt: skip
                 result.append((lo, hi))
+        if roof and any(x0 >= r.offset_x_cm - TOLERANCE_CM
+                        and x1 <= r.offset_x_cm + r.length_cm + TOLERANCE_CM
+                        and y0 >= r.offset_y_cm - TOLERANCE_CM
+                        and y1 <= r.offset_y_cm + r.width_cm + TOLERANCE_CM
+                        for r in self.vehicle.roof_openings):  # fmt: skip
+            result.append(((x0, y0, z1), (x1, y1, max(height, z1))))
         return result
 
     @staticmethod
@@ -699,6 +723,20 @@ class Hold:
         """
         return not self._blocked(c, self.placed)
 
+    def _way_in(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """A free way in from an opening at the candidate's rank (ST-03, ST-05, ADR-0061).
+
+        Every unit on board is loaded before the candidate; the x-index limits the scan to the
+        units that can lie above the unit or in one of its corridors.
+        """
+        (x0, _, _), (x1, _, _) = c.low, c.high
+        if any(is_above(p, c) for p in self._index.scan(x0, x1)):
+            return UnplacedReason.NO_WAY_IN
+        for lo, hi in self._corridors(c):
+            if not overlaps_any(self._index.scan(lo[0], hi[0]), lo, hi):
+                return None
+        return UnplacedReason.NO_WAY_IN
+
     def _delivery_order(self, c: Placed, info: _Info) -> UnplacedReason | None:
         if c.stop is None and not any(p.stop is not None for p in self.placed):
             return None
@@ -727,7 +765,7 @@ class Hold:
             others = [u for u in units if u is not target]
             if any(is_above(o, target) for o in others):
                 return UnplacedReason.INCOMPATIBLE_GOODS
-            corridors = self._corridors(target)
+            corridors = self._corridors(target, roof=False)
             if not corridors or all(self._in(k, others) for k in corridors):
                 return UnplacedReason.INCOMPATIBLE_GOODS
         return None

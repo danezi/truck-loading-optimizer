@@ -12,7 +12,15 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Final
 
-from tlo_domain.article import Article, BoxShape, CylinderAxis, CylinderShape, PalletShape
+from tlo_domain.article import (
+    Article,
+    BagShape,
+    BoxShape,
+    CylinderAxis,
+    CylinderShape,
+    LongGoodsShape,
+    PalletShape,
+)
 from tlo_domain.compatibility import CompatibilityData, effective_handling
 from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
@@ -27,6 +35,7 @@ __all__ = [
     "footprints_overlap",
     "intersection",
     "is_above",
+    "moved_by_hand",
     "overlaps",
     "overlaps_any",
     "placed_from_plan",
@@ -180,6 +189,18 @@ def placed_from_plan(plan: LoadPlan) -> list[Placed]:
                              placed_size(unit.article, placement.rotation), unit.stop_sequence,
                              placement.loading_rank))  # fmt: skip
     return result
+
+
+def moved_by_hand(article: Article) -> bool:
+    """True for kinds of units carried by hand; the others are moved with equipment.
+
+    Boxes, cylinders, long goods and bags other than big bags (ADR-0060). It also decides how
+    high the rear way in of a unit must be free (ADR-0061).
+    """
+    shape = article.shape
+    return isinstance(shape, BoxShape | CylinderShape | LongGoodsShape) or (
+        isinstance(shape, BagShape) and not shape.big_bag
+    )
 
 
 def overlaps(a: Placed, low: tuple[float, float, float], high: tuple[float, float, float]
