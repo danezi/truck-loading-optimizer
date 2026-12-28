@@ -240,6 +240,34 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     expect(card.textContent).not.toMatch(/No void larger than/);
   });
 
+  it("lists placing-height findings under handling, not securing (ST-04)", async () => {
+    const plan = planWith((answer) => {
+      const first = answer.instructions?.steps[0];
+      if (first === undefined) {
+        throw new RangeError("the fixture has a first step");
+      }
+      // Only this finding names the unit, and it leaves no void to fill.
+      first.hints = [];
+      first.findings = [answer.validation.length];
+      answer.validation.push({
+        code: "ergonomic_height",
+        severity: "warning",
+        message: "placed too high",
+        unit_ids: [first.unit_id],
+        line_ids: [],
+      });
+    });
+    await open(plan);
+    fireEvent.change(screen.getByRole("slider", { name: "Loading step" }), {
+      target: { value: "1" },
+    });
+    const card = screen.getByRole("region", { name: /./ });
+    const text = card.textContent;
+    expect(within(card).getByText("placed too high")).toBeDefined();
+    expect(text.indexOf("placed too high")).toBeGreaterThan(text.indexOf("Handling"));
+    expect(text).toMatch(/No void larger than/);
+  });
+
   it("puts units in place without motion when the user prefers reduced motion", async () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query: string) =>

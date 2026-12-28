@@ -13,6 +13,9 @@ import { formatLength, formatMass, formatSize } from "../../lib/units";
 import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
 import { placeText, WALLS, type LoadingStep, type Simulation } from "./steps";
 
+/** Finding codes shown under "Handling" rather than "Securing" (ST-04, ADR-0060). */
+const HANDLING_CODES: ReadonlySet<string> = new Set(["ergonomic_height", "ergonomics_not_checked"]);
+
 /** Props of {@link PlaybackBar}. */
 export interface PlaybackBarProps {
   /** The playback. */
@@ -274,9 +277,22 @@ export function StepCard({
           }),
         ]),
   ];
+  // Ergonomic findings describe handling, not securing (ST-04, ADR-0060).
+  const securingFindings = step.findings.filter((finding) => !HANDLING_CODES.has(finding.code));
+  const handlingFindings = step.findings.filter((finding) => HANDLING_CODES.has(finding.code));
   // "No void" only when the check ran and nothing at all concerns this unit (AR-03, DM-03).
   const quiet =
-    step.hints.length === 0 && step.findings.length === 0 && step.laterHints.length === 0;
+    step.hints.length === 0 && securingFindings.length === 0 && step.laterHints.length === 0;
+  const findingItem = (finding: (typeof step.findings)[number], index: number) => (
+    <li key={`${finding.code} ${String(index)}`}>
+      <span
+        className={cn("font-medium", finding.severity === "error" ? "text-danger" : "text-warning")}
+      >
+        {t(`finding.${finding.code}`)}
+      </span>
+      <span className={cn("block", look.small)}>{finding.message}</span>
+    </li>
+  );
   const { handling } = step;
   const flags = [
     ...(handling.thisSideUp ? [t("steps.thisSideUp")] : []),
@@ -361,19 +377,7 @@ export function StepCard({
             {securing.map((text, index) => (
               <li key={index}>{text}</li>
             ))}
-            {step.findings.map((finding, index) => (
-              <li key={`${finding.code} ${String(index)}`}>
-                <span
-                  className={cn(
-                    "font-medium",
-                    finding.severity === "error" ? "text-danger" : "text-warning",
-                  )}
-                >
-                  {t(`finding.${finding.code}`)}
-                </span>
-                <span className={cn("block", look.small)}>{finding.message}</span>
-              </li>
-            ))}
+            {securingFindings.map(findingItem)}
             {quiet && (
               <li>
                 {simulation.voidsChecked && simulation.maxGapCm !== null
@@ -389,6 +393,7 @@ export function StepCard({
             {flags.map((flag) => (
               <li key={flag}>{flag}</li>
             ))}
+            {handlingFindings.map(findingItem)}
           </ul>
         </Entry>
       </dl>
