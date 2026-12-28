@@ -175,9 +175,13 @@ For a placed box `[x0, x1] x [y0, y1] x [z0, z1]` with placed size `(sx, sy, sz)
 - The fill pass (`fill.py`) reports `NO_WAY_IN` instead of `NO_SPACE` for the same case.
 - Engine blocking is at least as strict as the validator's (tolerance not larger), so a plan the
   engine returns never gets `LOADING_ACCESS`.
-- Ordering preference: with a rear opening the order stays front to back, as today. Without one,
-  each cross-section is filled from the side wall that has no opening; with both sides open, from
-  the left wall as today (the middle units then come in from the right).
+- Ordering preference: with a rear opening the order stays front to back, as today. The extreme
+  points also start at the front edge of each side and roof opening, so that a unit can sit
+  within the opening's span. Each cross-section is filled from the left wall as today: with both
+  sides open the middle units then come in from the right, and with only a right side opening
+  (the kerb side of a continental side-door van) the far side is loaded first. A vehicle that
+  opens only on the left would fill along that wall only; filling it from the right wall is
+  deferred with the sequencing pass (section 8).
 
 ### 5. Steps (`services/api`, I1)
 
@@ -238,7 +242,10 @@ ADR):
 - **Catalogue**: side and roof opening fields for curtainsider and open-top entries.
 - **Reachability and rental check**: roof openings in the free-space reachability (CF-05) and the
   rental door check (LO-04).
-- **Sequencing pass** (option E2) if the ordering preference leaves units out.
+- **Sequencing pass** (option E2) if the ordering preference leaves units out, and filling a
+  vehicle that opens only on the left from the right wall. In the rental comparison fixture a
+  private move now leaves more boxes in the larger van (the extreme points put some units near
+  the doors before the space in front of them is full); the golden scenarios are unchanged.
 - Golden scenario for an open-top container loaded by crane (optional).
 
 ### Consequences
@@ -269,7 +276,8 @@ ADR):
   - monotone: a unit of a later rank never creates an error for a unit of an earlier rank;
   - removing an opening never turns an error into a pass;
   - mirroring a plan in y and swapping left and right openings gives the same errors;
-  - swapping the ranks of a unit and its only blocker gives `LOADING_ACCESS`;
+  - a front-to-back, bottom-up order always loads through a rear door (and a unit loaded
+    behind an earlier one gives `LOADING_ACCESS`, a unit test);
   - same seed, same plan.
 - Golden scenario `curtainsider-side.json` as in section 6; existing scenarios keep their loaded
   counts and stay free of errors, or the change is explained in the PR.

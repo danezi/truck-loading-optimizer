@@ -70,6 +70,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059); a unit too heavy for the floor in every rotation is left out with `floor_load`; a free space on the floor takes at most the rating times its floor area |
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports, semi-trailer without tractor) gets no units at all |
 | Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
+| Loading access (ST-03, ST-05) | a candidate needs a free way in against every unit already on board (its rank is the next one); otherwise `no_way_in` (ADR-0061). The extreme points also start at the front edge of each side and roof opening, so a unit can sit within its span |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come |
 | Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
 | Separation | distances only, no credit for walls of units |
@@ -608,9 +609,10 @@ The PDF draws:
 
 | Check | Rule | Violation |
 | --- | --- | --- |
+| Loading access (ST-03, ST-05) | at its loading rank, nothing loaded before a unit is above it or in every way in; a unit that passes no opening is left to `door`; `tlo_validator.cargo.ways_in` lists the free ways (rear, left, right, top) and feeds `StepOut.ways_in` (ADR-0061) | `loading_access` |
 | Delivery order (LI-04) | no unit of a later stop above a unit or in every way out of it; units without a stop count as last | `delivery_order` |
 | Mixed loading (AD-01) | every pair of labelled units against ADR 7.5.2.1 by label group (4.1 or 5.2 with the subsidiary label 1 form 4.1+1 and 5.2+1) and, between class 1, ADR 7.5.2.2 by compatibility group; a note is accepted when its condition is in the data (1.4S, life-saving appliances, UN 0503 with UN 3268, the same UN for groups L and N), otherwise left to the safety adviser; limited quantities only against 7.5.2.4; excepted quantities exempt | `dangerous_goods` |
-| Accessible (AD-04) | dangerous goods and chemicals: nothing above and one way out empty | `dangerous_goods` |
+| Accessible (AD-04) | dangerous goods and chemicals: nothing above and one way out empty, never the roof | `dangerous_goods` |
 | Food (AD-02) | toxic goods at least 0.8 m from food-like goods, or a wall of packages that are neither toxic nor food-like, or a forbidden bulkhead, in between; never stacked; reported once per pair | `food_separation` |
 | Compatibility (CO-01, CO-02) | forbidden pairs anywhere; separated pairs at their distance or behind a wall the rule allows; "never above" pairs | `food_separation` |
 | Temperature (TE-01) | the band where the unit travels lies within its range; the ATP class can reach the band (F: A 0, B −10, C −20, D +2, E −10, F −20 °C; R: A +7, B −10, C −20, D 0 °C; heated C: at least +12 °C; insulated only: no band); without an ATP class the band is flagged as not verified | `temperature`, `estimated_data` warning |
@@ -684,11 +686,24 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   Staggered boxes that leave a diagonal line of sight are accepted (known limit). For ADR
   7.5.4 the wall units are packages not toxic for food and not food-like; for a compatibility
   rule that allows separator units, they share no tag with either unit.
-- **way out (corridor)**: the box swept from a unit to an opening: to the rear wall across the
-  unit's own width and height; to a side wall when the unit lies within the opening's span
-  along x and between its sill and its top. A unit is **blocked** by the boxes that share a
-  volume with every way out, or by any box above it. A unit without any way out cannot be
-  verified and is reported when a later stop is on board.
+- **way in or out (corridor)** (ADR-0061): the box swept from a unit to an opening. For a box
+  `[x0, x1] × [y0, y1] × [z0, z1]` of placed size `(sx, sy, sz)` in a body `L × W × H`:
+  **rear**, when a rear opening is at least `sz` high and `min(sx, sy)` wide:
+  `[x1, L] × [y0, y1] × [zr, z1]`, with `zr = z0` for a unit carried by hand (box, cylinder,
+  long goods, bag) and `zr = 0` for one moved with equipment (pallet, IBC, machine, roll cage,
+  big bag: the forklift's mast needs the full height); **left** or **right**, when the unit lies
+  within the opening's span along x and between its sill and its top:
+  `[x0, x1] × [0, y0] × [z0, z1]` or `[x0, x1] × [y1, W] × [z0, z1]`; **top**, when its
+  footprint lies within a roof opening: `[x0, x1] × [y0, y1] × [z1, H]`. A unit is **blocked**
+  by a set of boxes that share a volume with every corridor, or when one of them is above it.
+  The set is the units loaded before it for the way in (`loading_access`), the units of later
+  stops for the delivery order, all other units for AD-04, where the top way never counts. A
+  unit without any way out cannot be verified and is reported when a later stop is on board.
+  Every opening of the vehicle counts, at loading and at every stop: there is no input yet
+  for the openings in use (assumption U1).
+- **passing an opening** (LO-04, ST-05): through a wall opening turned only about the vertical
+  axis (`sz` within its height, `min(sx, sy)` within its width); through a roof opening lowered,
+  `min(sx, sy)` within the shorter and `max(sx, sy)` within the longer side of the rectangle.
 - **support (tipping)**: the bearing base on the floor (a pallet's blocks); on other units the
   bounding rectangle of the bearing base over the bearing faces below.
 - **blocked in a direction**: the unit touches (gap at most t; at the headboard

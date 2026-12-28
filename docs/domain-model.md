@@ -69,7 +69,8 @@ semi-trailer combination; the combination is composed per load plan. The design 
 | --- | --- | --- |
 | Identity | `name`, `make`, `model_designation`, `registration`, `kind`, `body_type`, `archived` | FL-01 |
 | Cargo space | `interior: Dimensions` (usable length × width × height) | FL-02 |
-| Openings | `wall` (`rear`, `left`, `right`), `offset_cm` along the wall, `sill_cm`, `width_cm`, `height_cm`; at least one | FL-02 |
+| Openings | `wall` (`rear`, `left`, `right`), `offset_cm` along the wall, `sill_cm`, `width_cm`, `height_cm`; at least one. A side opening is the clear span between fixed posts: a fixed middle post makes two openings | FL-02 |
+| Roof openings | `roof_openings`: `offset_x_cm`, `offset_y_cm`, `length_cm` (along x), `width_cm` (along y); at most four, none by default (sliding roof, open-top container; ADR-0061) | ST-05 |
 | Weights | `gross_vehicle_weight_kg`, `tare_kg`, `payload_kg`, `tare_source` (registration, weighed, estimated) | FL-03 |
 | Supports | ordered front to back: `kind` (`axle_group`, `kingpin`, `drawbar_coupling`), `x_cm`, `steering`, `driven`, `axle_count`, `axle_spacing_cm`, `air_suspension`, `twin_tyres`, `liftable`, `max_load_kg`, `min_load_kg`, `min_load_fraction`, `tare_load_kg` | FL-03, FL-04 |
 | Operating masses | fuel, driver, AdBlue: `mass_min_kg`, `mass_max_kg`, `x_cm` | RG-03 |
@@ -96,7 +97,7 @@ A vehicle is rejected when its data are inconsistent:
 - `payload_kg` above `gross_vehicle_weight_kg − tare_kg`, or a tare not below the gross vehicle
   weight;
 - body type `container` on another kind of vehicle, or another body type on a container;
-- an opening wider or higher than its wall;
+- an opening wider or higher than its wall, or a roof opening outside the roof;
 - a zone outside the cargo space, a forbidden zone with limits, a reduced zone without one, a
   temperature range on a zone that is not a temperature compartment (or a compartment without
   one), overlapping temperature compartments, or a compartment range outside the body range;

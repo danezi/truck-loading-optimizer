@@ -6,7 +6,9 @@ recommended mix (C with parts of A and B) was taken, see
 screen of Phase 1.
 
 All pictures show the same two loads: a round with 50 pieces for three stops on an 18 t truck, and
-a private move with 20 items. Each direction also brings ideas of its own, such as the dimensioned
+a private move with 20 items (the data now holds 19: since the loading-access rule of
+[ADR-0061](../adr/0061-side-and-top-loading.md) the engine leaves out one moving box that could
+only have gone in behind boxes loaded before it). Each direction also brings ideas of its own, such as the dimensioned
 views in A or the free space drawn in 3D in C. Both loads are made up. The figures are
 not: the engine planned both loads and the independent validator found no error in them. Its
 warnings are shown on the screens: gaps in the round, and in the move gaps, missing securing and
