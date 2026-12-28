@@ -56,6 +56,7 @@ def test_a_row_keeps_leading_zeros_and_its_codes() -> None:
                     packing_group=None, labels=("1.4",), stowage_codes=("CV1",))  # fmt: skip
     assert explosive.un_number == "0336"
     assert row_key(explosive) == ("0336", "1.4G", 0, 1)
+    assert row(special_provisions=("274", "640C")).special_provisions == ("274", "640C")
 
 
 @pytest.mark.req("AD-01")
@@ -67,7 +68,7 @@ def test_a_row_keeps_leading_zeros_and_its_codes() -> None:
         {"labels": ("8",)},  # primary label of another class
         {"labels": ("3", "3")},
         {"stowage_codes": ("C28",)},
-        {"special_provisions": ("640C",)},
+        {"special_provisions": ("SP640",)},
         {"excepted_quantity": "E6"},
         {"transport_category": 5},
         {"hazard_id": "3"},

@@ -58,7 +58,7 @@ __all__ = [
 UnNumber = Annotated[str, Strict(), Field(pattern=r"^[0-9]{4}$")]
 DangerLabel = Annotated[str, Strict(), Field(pattern=DANGER_LABEL_PATTERN)]
 ClassificationCode = Annotated[str, Strict(), Field(pattern=r"^[0-9A-Z.]{1,8}$")]
-SpecialProvision = Annotated[str, Strict(), Field(pattern=r"^[0-9]{1,3}$")]
+SpecialProvision = Annotated[str, Strict(), Field(pattern=r"^[0-9]{1,3}[A-Z]?$")]
 VehicleCode = Annotated[str, Strict(), Field(pattern=r"^V[0-9]{1,2}$")]
 StowageCode = Annotated[str, Strict(), Field(pattern=r"^CV[0-9]{1,2}$")]
 OperationCode = Annotated[str, Strict(), Field(pattern=r"^S[0-9]{1,2}$")]
