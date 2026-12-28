@@ -154,6 +154,16 @@ def test_floor_share_counts_only_units_on_the_floor(stored: PlanOut) -> None:
     assert floor_share(floor_only) == pytest.approx(share)
 
 
+@pytest.mark.req("CA-05")
+@given(data=st.data())
+@settings(max_examples=40, deadline=None)
+def test_floor_share_stays_between_zero_and_one(data: st.DataObject) -> None:
+    plan = PlanOut.model_validate_json(plan_fixture.OUTPUT.read_text(encoding="utf-8")).plan
+    kept = data.draw(st.lists(st.sampled_from(plan.placements), unique_by=lambda p: p.unit_id))
+    share = floor_share(plan.model_copy(update={"placements": tuple(kept)}))
+    assert 0 <= share <= 1
+
+
 @pytest.mark.req("CA-05", "LO-03")
 def test_variant_figures_sum_over_the_vehicles(stored: PlanOut) -> None:
     one = variant_figures([stored], [])

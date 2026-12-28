@@ -212,14 +212,17 @@
     "refused": "{{variant}}: Die unabhängige Prüfung hat diese Variante abgelehnt. Für sie wurde kein Plan gespeichert.",
     "refusedNext": "Nutzen Sie diese Variante nicht. Die anderen Varianten sind nicht betroffen.",
     "problems": {
-      "plan_refused": "Die unabhängige Prüfung hat den Plan abgelehnt."
+      "plan_refused": "Die unabhängige Prüfung hat den Plan abgelehnt.",
+      "plan_list_changed": "Der Plan enthält eine andere Liste als die gewählte.",
+      "engine_refused": "Der Optimierer konnte diese Variante für diese Liste nicht berechnen."
     },
     "skippedTitle": "Nicht berechnet",
     "skippedItem": "{{variant}}: {{reason}}",
     "skipReasons": {
       "needs_two_vehicles": "wählen Sie weitere Fahrzeuge, um sie zu sehen",
       "time_limit": "die Rechengrenze wurde vorher erreicht"
-    }
+    },
+    "parameters": "Wie sie berechnet wurde"
   },
   "api": {
     "checking": "Verbindung zum Server…",

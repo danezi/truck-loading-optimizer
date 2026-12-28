@@ -92,6 +92,9 @@ class SkipReason(StrEnum):
     TIME_LIMIT = "time_limit"
 
 
+Count = Annotated[int, Field(ge=0)]
+NonNegative = Annotated[float, Field(ge=0)]
+
 #: The suffix of the stored plans of each variant (plan names are free text).
 _SUFFIX: Final = {
     VariantKind.MAX_FILL: "max fill",
@@ -160,19 +163,19 @@ class VariantFiguresOut(BaseModel):
             the loading effort and never a time (see :func:`tlo_api.figures.handling_runs`).
     """
 
-    vehicles_used: int
-    units_loaded: int
-    units_total: int
-    mandatory_left: int
-    mass_kg: float
-    payload_kg: float
-    volume_share: float
-    floor_share: float
-    remaining_volume_cm3: float | None
-    unusable_volume_cm3: float | None
+    vehicles_used: Count
+    units_loaded: Count
+    units_total: Count
+    mandatory_left: Count
+    mass_kg: NonNegative
+    payload_kg: NonNegative
+    volume_share: NonNegative
+    floor_share: NonNegative
+    remaining_volume_cm3: NonNegative | None
+    unusable_volume_cm3: NonNegative | None
     remaining_weight_kg: float
     axle_highest_share: float | None
-    handling_runs: int
+    handling_runs: Count
 
 
 class LeftOverOut(BaseModel):
@@ -195,8 +198,10 @@ class VariantOut(BaseModel):
     """One variant: how it was computed, its stored plans and its indicators.
 
     A refused variant has no plans, figures or left-over units, only its ``problems``
-    (``plan_refused``, ``vehicle_plan_refused`` or a split bookkeeping code); nothing of it was
-    stored. ``same_as`` names an earlier variant with the same plans, which are stored once.
+    (``plan_refused``, ``plan_list_changed``, ``engine_refused``, ``vehicle_plan_refused`` or a
+    split bookkeeping code); nothing of it was stored. ``same_as`` names an earlier variant with
+    the same plans on the same fleet vehicles, which are stored once: the plans then record the
+    earlier variant's settings, while ``parameters`` are this variant's own.
     """
 
     kind: VariantKind
@@ -232,10 +237,14 @@ class _Variant:
     problems: list[str] = field(default_factory=list)
 
 
-def _left_over(left: list[ExpandedUnit], excluded: list[ExcludedLine]) -> list[LeftOverOut]:
-    """Units in no plan per line and priority, in list order; lines never planned after."""
+def _left_over(left: list[ExpandedUnit], excluded: list[ExcludedLine],
+               order: dict[str, int]) -> list[LeftOverOut]:  # fmt: skip
+    """Units in no plan per line in list order, then the lines never planned.
+
+    ``order`` gives the position of each unit identifier in the stored list.
+    """
     pieces: dict[str, LeftOverOut] = {}
-    for unit in left:
+    for unit in sorted(left, key=lambda u: order.get(u.id, len(order))):
         known = pieces.get(unit.line_id)
         if known is None:
             pieces[unit.line_id] = LeftOverOut(line_id=unit.line_id,
@@ -294,12 +303,17 @@ def _interior(plan: LoadPlan) -> tuple[float, float, float]:
 
 
 def _same_plans(first: _Variant, second: _Variant) -> bool:
-    """True when both variants hold the same vehicles, placements and unplaced units."""
+    """True when both variants hold the same fleet vehicles, placements and unplaced units.
 
-    def key(variant: _Variant) -> list[str]:
-        return [c.plan.model_dump_json(include={"vehicle", "placements", "unplaced",
-                                                "excluded_lines"})
-                for c, _ in variant.checked]  # fmt: skip
+    The fleet record is part of the key: two records with the same specification are different
+    trucks, and a stored plan stays linked to its own (ADR-0058).
+    """
+
+    def key(variant: _Variant) -> list[tuple[str, str]]:
+        return [(str(record.id),
+                 c.plan.model_dump_json(include={"vehicle", "placements", "unplaced",
+                                                 "excluded_lines"}))
+                for c, record in variant.checked]  # fmt: skip
 
     return key(first) == key(second)
 
@@ -342,8 +356,12 @@ async def variants(body: VariantsRequest, request: Request, principal: Creator) 
                                  parameters=parameters,
                                  name=plan_name(body.name, _SUFFIX[kind]))  # fmt: skip
         except ValueError as error:
-            raise _engine_refused(error) from None
+            refusals.append(error)
+            return _Variant(kind, PlanStatus.REFUSED, [], problems=["engine_refused"])
         checked = check(with_rule_sets(plan, names), rules)
+        # The left-over units are read from the plan's own list: it must be the stored one.
+        if plan.load_list != load_list:
+            return _Variant(kind, PlanStatus.REFUSED, [], problems=["plan_list_changed"])
         if checked.status is PlanStatus.REFUSED:
             return _Variant(kind, PlanStatus.REFUSED, [], problems=["plan_refused"])
         return _Variant(kind, checked.status, list(plan.provenance.parameters),
@@ -362,7 +380,8 @@ async def variants(body: VariantsRequest, request: Request, principal: Creator) 
                                    keep_together=body.keep_together,
                                    time_limit_s=left_s)  # fmt: skip
         except ValueError as error:
-            raise _engine_refused(error) from None
+            refusals.append(error)
+            return _Variant(kind, PlanStatus.REFUSED, [], problems=["engine_refused"])
         problems, checked = check_split(named, answer, offered, name=named.name, names=names,
                                         rules=rules)  # fmt: skip
         if problems:
@@ -376,6 +395,10 @@ async def variants(body: VariantsRequest, request: Request, principal: Creator) 
                         left=[original[u.unit_id] for u in answer.unassigned])  # fmt: skip
 
     rules = rules_for(names)
+    order = {u.id: i for i, u in enumerate(load_list.expand())}
+    #: The engine's refusals of the data: when it refuses every variant, the caller has data to
+    #: fix (409), as for a single plan.
+    refusals: list[ValueError] = []
 
     def work() -> VariantsOut:
         deadline = time.monotonic() + time_limit_s
@@ -398,6 +421,8 @@ async def variants(body: VariantsRequest, request: Request, principal: Creator) 
                     objective=Objective.VOLUME, builder=Builder.WALLS)))  # fmt: skip
             else:
                 computed.append(fewest(left_s))
+        if refusals and len(refusals) == len(computed):
+            raise _engine_refused(refusals[0])
         # Everything was checked above; only now is anything stored.
         out: list[VariantOut] = []
         done: list[tuple[_Variant, list[PlanOut]]] = []
@@ -417,7 +442,7 @@ async def variants(body: VariantsRequest, request: Request, principal: Creator) 
                 done.append((variant, plans))
             else:
                 plans = earlier[1]
-            left = _left_over(variant.left, variant.excluded)
+            left = _left_over(variant.left, variant.excluded, order)
             out.append(VariantOut(
                 kind=variant.kind, status=variant.status,
                 same_as=earlier[0].kind if earlier is not None else None,

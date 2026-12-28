@@ -4533,8 +4533,10 @@ export interface components {
      * @description One variant: how it was computed, its stored plans and its indicators.
      *
      *     A refused variant has no plans, figures or left-over units, only its ``problems``
-     *     (``plan_refused``, ``vehicle_plan_refused`` or a split bookkeeping code); nothing of it was
-     *     stored. ``same_as`` names an earlier variant with the same plans, which are stored once.
+     *     (``plan_refused``, ``plan_list_changed``, ``engine_refused``, ``vehicle_plan_refused`` or a
+     *     split bookkeeping code); nothing of it was stored. ``same_as`` names an earlier variant with
+     *     the same plans on the same fleet vehicles, which are stored once: the plans then record the
+     *     earlier variant's settings, while ``parameters`` are this variant's own.
      */
     VariantOut: {
       figures: components["schemas"]["VariantFiguresOut"] | null;

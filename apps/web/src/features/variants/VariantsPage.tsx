@@ -10,6 +10,7 @@ import { ChoiceField, FormSection, SendProblemNote, TextField } from "../../comp
 import { LoadedContent, Page } from "../../components/page";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
+import { Disclosure } from "../../components/ui/disclosure";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Progress } from "../../components/ui/progress";
 import { RadioGroup } from "../../components/ui/radio-group";
@@ -129,15 +130,23 @@ function Choose({
       />
     );
   }
-  return <VariantsForm lists={lists} vehicles={vehicles.slice(0, MAX_SPLIT_VEHICLES)} />;
+  return (
+    <VariantsForm
+      lists={lists}
+      vehicles={vehicles.slice(0, MAX_SPLIT_VEHICLES)}
+      capped={vehicles.length > MAX_SPLIT_VEHICLES}
+    />
+  );
 }
 
 function VariantsForm({
   lists,
   vehicles,
+  capped,
 }: {
   lists: readonly ListSummary[];
   vehicles: readonly StoredVehicle[];
+  capped: boolean;
 }) {
   const { t } = useTranslation();
   const { api } = useServices();
@@ -254,6 +263,9 @@ function VariantsForm({
             />
           </FormSection>
           <FormSection title={t("variants.vehicles")}>
+            {capped && (
+              <Alert tone="info" title={t("split.vehiclesCapped", { max: MAX_SPLIT_VEHICLES })} />
+            )}
             <ChoiceField
               label={t("variants.vehicle")}
               hint={t("variants.vehicleHint")}
@@ -448,7 +460,7 @@ export function VariantsResult({ answer }: { answer: VariantsAnswer }) {
         <p>{t("newPlan.notice")}</p>
       </Alert>
       {variants.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <caption className="sr-only">{t("variants.caption")}</caption>
             <thead className="border-b border-border">
@@ -559,23 +571,36 @@ function VariantHead({ variant }: { variant: Variant }) {
         </span>
       )}
       {variant.plans.length > 0 && (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {variant.plans.map((plan) => (
             <li key={plan.plan_id}>
-              <Link
-                to={`/plans/${encodeURIComponent(plan.plan_id)}`}
-                className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                {variant.plans.length === 1 ? t("split.open") : plan.vehicle_name}
-                {/* The name read out starts with the visible text (WCAG 2.5.3). */}
-                <span className="sr-only">
-                  {variant.plans.length === 1 ? `: ${label}` : `: ${t("split.open")}, ${label}`}
-                </span>
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
+              <Button asChild variant="secondary">
+                <Link to={`/plans/${encodeURIComponent(plan.plan_id)}`}>
+                  {variant.plans.length === 1 ? t("split.open") : plan.vehicle_name}
+                  {/* The name read out starts with the visible text (WCAG 2.5.3). */}
+                  <span className="sr-only">
+                    {variant.plans.length === 1 ? `: ${label}` : `: ${t("split.open")}, ${label}`}
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
             </li>
           ))}
         </ul>
+      )}
+      {variant.parameters.length > 0 && (
+        <Disclosure summary={t("variants.parameters")}>
+          {/* How the variant was computed (explainability, CLAUDE.md 2.4), as the plan records
+              it: engine setting names and values. */}
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+            {variant.parameters.map((parameter) => (
+              <div key={parameter.name} className="contents">
+                <dt className="text-muted-foreground">{parameter.name}</dt>
+                <dd className="font-mono break-all">{parameter.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Disclosure>
       )}
     </div>
   );

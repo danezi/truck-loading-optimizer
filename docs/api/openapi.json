@@ -6869,28 +6869,34 @@
             "title": "Axle Highest Share"
           },
           "floor_share": {
+            "minimum": 0.0,
             "title": "Floor Share",
             "type": "number"
           },
           "handling_runs": {
+            "minimum": 0.0,
             "title": "Handling Runs",
             "type": "integer"
           },
           "mandatory_left": {
+            "minimum": 0.0,
             "title": "Mandatory Left",
             "type": "integer"
           },
           "mass_kg": {
+            "minimum": 0.0,
             "title": "Mass Kg",
             "type": "number"
           },
           "payload_kg": {
+            "minimum": 0.0,
             "title": "Payload Kg",
             "type": "number"
           },
           "remaining_volume_cm3": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -6904,16 +6910,19 @@
             "type": "number"
           },
           "units_loaded": {
+            "minimum": 0.0,
             "title": "Units Loaded",
             "type": "integer"
           },
           "units_total": {
+            "minimum": 0.0,
             "title": "Units Total",
             "type": "integer"
           },
           "unusable_volume_cm3": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -6923,10 +6932,12 @@
             "title": "Unusable Volume Cm3"
           },
           "vehicles_used": {
+            "minimum": 0.0,
             "title": "Vehicles Used",
             "type": "integer"
           },
           "volume_share": {
+            "minimum": 0.0,
             "title": "Volume Share",
             "type": "number"
           }
@@ -6960,7 +6971,7 @@
         "type": "string"
       },
       "VariantOut": {
-        "description": "One variant: how it was computed, its stored plans and its indicators.\n\nA refused variant has no plans, figures or left-over units, only its ``problems``\n(``plan_refused``, ``vehicle_plan_refused`` or a split bookkeeping code); nothing of it was\nstored. ``same_as`` names an earlier variant with the same plans, which are stored once.",
+        "description": "One variant: how it was computed, its stored plans and its indicators.\n\nA refused variant has no plans, figures or left-over units, only its ``problems``\n(``plan_refused``, ``plan_list_changed``, ``engine_refused``, ``vehicle_plan_refused`` or a\nsplit bookkeeping code); nothing of it was stored. ``same_as`` names an earlier variant with\nthe same plans on the same fleet vehicles, which are stored once: the plans then record the\nearlier variant's settings, while ``parameters`` are this variant's own.",
         "properties": {
           "figures": {
             "anyOf": [

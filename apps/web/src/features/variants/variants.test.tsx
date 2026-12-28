@@ -96,6 +96,10 @@ describe("[CA-05, LO-03] a planner compares variants of one plan", () => {
     expect(
       screen.getByRole("link", { name: `${FIRST}: Open plan, Fewest vehicles` }),
     ).toBeDefined();
+    // How each variant was computed, as its plan records it (explainability).
+    const [, fast] = screen.getAllByText("How it was computed");
+    fireEvent.click(fast ?? document.body);
+    expect(screen.getByText("walls")).toBeDefined();
   });
 
   it("names a variant that gives the same plan and a variant not computed", async () => {

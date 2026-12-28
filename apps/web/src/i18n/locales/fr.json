@@ -212,14 +212,17 @@
     "refused": "{{variant}} : le contrôle indépendant a refusé cette variante. Aucun plan n’a été enregistré pour elle.",
     "refusedNext": "N’utilisez pas cette variante. Les autres variantes ne sont pas concernées.",
     "problems": {
-      "plan_refused": "Le contrôle indépendant a refusé le plan."
+      "plan_refused": "Le contrôle indépendant a refusé le plan.",
+      "plan_list_changed": "Le plan contient une autre liste que celle choisie.",
+      "engine_refused": "L’optimiseur n’a pas pu calculer cette variante pour cette liste."
     },
     "skippedTitle": "Non calculées",
     "skippedItem": "{{variant}} : {{reason}}",
     "skipReasons": {
       "needs_two_vehicles": "choisissez d’autres véhicules pour la voir",
       "time_limit": "la limite de calcul a été atteinte avant"
-    }
+    },
+    "parameters": "Comment elle a été calculée"
   },
   "api": {
     "checking": "Connexion au serveur…",

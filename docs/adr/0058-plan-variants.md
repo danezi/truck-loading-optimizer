@@ -163,12 +163,17 @@ existing plan view, keeps every indicator on the server side, and fits one step.
    when one fails, as `POST /v1/splits`). Only then are the accepted variants stored, in preset
    order. A refused variant stores nothing and passes on nothing but its problem codes
    (`plan_refused`, `vehicle_plan_refused` or a split bookkeeping code); the other variants are
-   still shown, since each is an independent alternative.
+   still shown, since each is an independent alternative. A single-vehicle variant whose plan
+   holds another list than the stored one is refused (`plan_list_changed`): its left-over units
+   are read from that list. When the engine refuses the data for one variant, only that variant
+   is refused (`engine_refused`); when it refuses every variant, the request answers 409 like
+   `POST /v1/plans`, since the data must be fixed.
 2. **Status.** `validated`, `incomplete` (a mandatory unit left out, a vehicle plan incomplete,
    or the split stopped at its budget or time limit) or `refused`, as `POST /v1/plans` and
    `POST /v1/splits`. The comparison never shows a refused variant as an option.
-3. **Identical variants.** Two variants are identical when their plans, in order, have the same
-   vehicle and the same placements and unplaced units (canonical JSON, names and provenance
+3. **Identical variants.** Two variants are identical when their plans, in order, are on the
+   same fleet vehicles (record identifiers: two trucks with the same specification are different
+   trucks) and have the same placements and unplaced units (canonical JSON, names and provenance
    excluded). The later one gets `same_as` the earlier kind and reuses its stored plans: one plan
    is stored once.
 4. **Stored plans.** Named `"<name> - max fill"`, `"<name> - fast loading"` and
@@ -211,8 +216,10 @@ existing plan view, keeps every indicator on the server side, and fits one step.
 - Good, because "fast loading" is explained by what the engine actually does (walls, runs of
   identical units) and measured by a countable proxy, not an invented time.
 - Bad, because one comparison stores up to two plans plus one per vehicle of the split, and the
-  API has no route to delete a plan; unused variants stay in the plan list. To be decided with
-  the owner (open question).
+  API has no route to delete a plan; unused variants stay in the plan list, as split plans do.
+  A delete route or a retention rule is left to the owner (threat model T17).
+- Bad, because variants are stored one transaction each: a database failure part-way keeps the
+  variants stored so far while the caller gets an error (threat model T04).
 - Bad, because `fast_loading` can load fewer units than `max_fill` (walls waste space on mixed
   loads), and the greedy split can use more vehicles than an optimal split (ADR-0057). The
   comparison shows both, which is the point of comparing.
@@ -221,20 +228,26 @@ existing plan view, keeps every indicator on the server side, and fits one step.
 
 ### Confirmation
 
-- API tests (`@pytest.mark.req("CA-05")`, `@pytest.mark.req("LO-03")`): every variant of the
-  golden scenarios in `tests/scenarios/` is checked by the validator without error;
-  `VariantFiguresOut` has the same fields with non-default values for each variant;
-  `fewest_vehicles` is skipped with one vehicle; identical variants give one stored plan and
-  `same_as`; a planner fake returning a bad plan for one variant refuses it, stores nothing for it
-  and still stores the others; a bad split refuses `fewest_vehicles` as a whole; the time limit
+- API tests (`services/api/tests/test_variants.py`, markers CA-05 and LO-03): every variant of
+  three golden scenarios (`truck-7t5-mixed`, `van-parcels`, `multi-stop`) is checked by the
+  validator with no error other than mandatory units left over; every variant carries the same
+  `VariantFiguresOut` fields; `fewest_vehicles` is skipped with one vehicle; identical variants
+  give one stored plan and `same_as`, while the same placements on another truck stay a plan of
+  their own; a planner fake returning a bad plan for one variant refuses it, stores nothing for it
+  and still stores the others; an engine refusing one variant refuses only that one, and refusing
+  every variant answers 409; a bad split refuses `fewest_vehicles` as a whole; the time limit
   skips the variants not started; rights (404, 403) as splits; a replayed idempotency key; the
-  202 job path; same request and seed give byte-identical plans.
-- Unit and property tests (hypothesis) of `handling_runs` (at least 1 and at most the units
-  loaded when one unit is loaded, 0 for an empty plan, one run for identical units in one
-  rotation) and `floor_share` (between 0 and 1).
-- Web: vitest for the table (same rows in every column, refused and same-as columns, skipped
-  list), axe without serious issues, one Playwright flow (compare, then open a variant), and the
-  ui-designer review.
+  202 job path; the same request and seed give byte-identical stored plans.
+- Unit and property tests (`test_figures.py`): `handling_runs` is 0 for an empty plan, 1 for one
+  unit, the number of kinds when the sequence is grouped, and between the kinds and the units
+  for any loading order (Hypothesis); `floor_share` counts only units on the floor and stays
+  between 0 and 1 for any subset of placements (Hypothesis).
+- Web: vitest for the table (same rows in every column, best markers, refused and same-as
+  columns, skipped list, engine settings on demand), axe without issues in Storybook, one
+  Playwright flow per theme (compare, then open a variant) and the ui-designer review.
+- The domain-expert agent reviewed the presets and the proxy (2026-12-28): grouping key and
+  wording of the proxy, the axle and remaining-capacity labels and the best markers follow its
+  remarks.
 
 ## More Information
 

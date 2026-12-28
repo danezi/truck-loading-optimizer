@@ -212,14 +212,17 @@
     "refused": "{{variant}}: the independent check refused this variant. No plan was saved for it.",
     "refusedNext": "Do not use this variant. The other variants are not affected.",
     "problems": {
-      "plan_refused": "The independent check refused the plan."
+      "plan_refused": "The independent check refused the plan.",
+      "plan_list_changed": "The plan holds another list than the one chosen.",
+      "engine_refused": "The optimizer could not compute this variant for this list."
     },
     "skippedTitle": "Not computed",
     "skippedItem": "{{variant}}: {{reason}}",
     "skipReasons": {
       "needs_two_vehicles": "choose further vehicles to see it",
       "time_limit": "the computing limit was reached first"
-    }
+    },
+    "parameters": "How it was computed"
   },
   "api": {
     "checking": "Connecting to the server…",

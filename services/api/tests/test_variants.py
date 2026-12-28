@@ -8,13 +8,14 @@ nothing, while the other variants are still stored.
 from __future__ import annotations
 
 import dataclasses
+import json
 import time
 from collections.abc import Iterator, Sequence
 from typing import Any
 
 import pytest
 from sqlalchemy import Engine
-from test_plans import VEHICLE, Tenant, overlapping, poll
+from test_plans import ROOT, VEHICLE, RefusingPlanner, Tenant, overlapping, poll
 from tlo_api.planning import Planner
 from tlo_api.variants import VariantFiguresOut
 from tlo_domain.load_list import LoadList
@@ -58,6 +59,32 @@ class WallBreakingPlanner(Planner):
         plan = super().build(load_list, vehicle, rules, seed=seed, tractor=tractor,
                              parameters=parameters, name=name)  # fmt: skip
         return overlapping(plan) if parameters.builder is Builder.WALLS else plan
+
+
+class WallRefusingPlanner(Planner):
+    """An engine that refuses the data for the walls builder only."""
+
+    def build(self, load_list: LoadList, vehicle: Vehicle, rules: RuleSet, *, seed: int,
+              tractor: Tractor | None, parameters: EngineParameters, name: str
+              ) -> LoadPlan:  # fmt: skip
+        if parameters.builder is Builder.WALLS:
+            raise ValueError("the walls builder cannot use this list")
+        return super().build(load_list, vehicle, rules, seed=seed, tractor=tractor,
+                             parameters=parameters, name=name)  # fmt: skip
+
+
+class ExtraTruckPlanner(Planner):
+    """An engine whose split puts the load on the extra one of two identical trucks."""
+
+    extra = ""
+
+    def split(self, load_list: LoadList, fleet: Sequence[FleetVehicle], rules: RuleSet, *,
+              seed: int, objective: FleetObjective | None, keep_together: KeepTogether,
+              time_limit_s: float | None = None) -> FleetSplit:  # fmt: skip
+        answer = super().split(load_list, fleet, rules, seed=seed, objective=objective,
+                               keep_together=keep_together, time_limit_s=time_limit_s)  # fmt: skip
+        loads = tuple(dataclasses.replace(x, fleet_id=self.extra) for x in answer.loads)
+        return dataclasses.replace(answer, loads=loads)
 
 
 class SlowPlanner(Planner):
@@ -152,9 +179,12 @@ def test_identical_variants_are_stored_once(engines: tuple[Engine, Engine]) -> N
     acme = Tenant(engines)
     planner = acme.user("planner-1", "planner")
     before = plan_count(acme, planner)
-    # Two equal trucks that each take everything: the split uses one with the same settings
-    # as max fill, so it gives the same plan.
-    main, extra = acme.vehicle(), acme.vehicle()
+    # The split opens the larger truck first, then moves the load to the smaller one that still
+    # takes everything: the main truck, planned with the settings of max fill.
+    larger = {
+        "interior": {**VEHICLE["interior"], "length_cm": VEHICLE["interior"]["length_cm"] + 100}
+    }
+    main, extra = acme.vehicle("Main"), acme.vehicle("Larger", **larger)
     body = ask(acme, planner, acme.load_list(), main, extra_vehicle_ids=[extra]).json()
     variants = by_kind(body)
     fewest = variants["fewest_vehicles"]
@@ -216,18 +246,98 @@ def test_the_same_request_gives_the_same_variant_plans(engines: tuple[Engine, En
     planner = acme.user("planner-1", "planner")
     truck, list_id = acme.vehicle(), acme.load_list()
 
-    def placements() -> list[Any]:
+    def plans() -> list[str]:
         body = ask(acme, planner, list_id, truck, seed=7).json()
         out = []
         for variant in body["variants"]:
             for plan in variant["plans"]:
                 opened = acme.client.get(f"/v1/plans/{plan['plan_id']}", headers=planner).json()
-                out.append(opened["plan"]["placements"])
+                # The whole stored plan, provenance included, compared as canonical JSON.
+                out.append(json.dumps(opened["plan"], sort_keys=True))
         return out
 
-    assert placements() == placements()
+    assert plans() == plans()
 
 
+@pytest.mark.req("CA-05")
+def test_a_repeated_idempotency_key_replays_the_first_comparison(
+    engines: tuple[Engine, Engine],
+) -> None:
+    acme = Tenant(engines)
+    planner = acme.user("planner-1", "planner")
+    truck, list_id = acme.vehicle(), acme.load_list()
+    headers = {**planner, "Idempotency-Key": "compare-monday"}
+    first = ask(acme, headers, list_id, truck)
+    count = plan_count(acme, planner)
+    again = ask(acme, headers, list_id, truck)
+    assert (first.status_code, again.status_code) == (201, 201)
+    assert again.json() == first.json()
+    assert plan_count(acme, planner) == count
+
+
+@pytest.mark.req("CA-05", "LO-03")
+@pytest.mark.parametrize("scenario", ["truck-7t5-mixed", "van-parcels", "multi-stop"])
+def test_every_variant_of_a_golden_scenario_passes_the_validator(
+    engines: tuple[Engine, Engine], scenario: str
+) -> None:
+    data = json.loads((ROOT / "tests" / "scenarios" / f"{scenario}.json").read_text("utf-8"))
+    acme = Tenant(engines)
+    planner = acme.user("planner-1", "planner")
+    vehicle = {k: v for k, v in data["vehicle"].items() if k != "name"}
+    main = acme.vehicle("Main", **vehicle)
+    extra = acme.vehicle("Extra", **vehicle)
+    body = ask(acme, planner, acme.load_list(data["load_list"]), main,
+               extra_vehicle_ids=[extra]).json()  # fmt: skip
+    assert [v["kind"] for v in body["variants"]] == ["max_fill", "fast_loading",
+                                                     "fewest_vehicles"]  # fmt: skip
+    for variant in body["variants"]:
+        assert variant["status"] != "refused", (scenario, variant["kind"], variant["problems"])
+        assert set(variant["figures"]) == FIELDS
+        for plan in variant["plans"]:
+            opened = acme.client.get(f"/v1/plans/{plan['plan_id']}", headers=planner).json()
+            errors = [v for v in opened["validation"] if v["severity"] == "error"]
+            assert opened["status"] != "refused"
+            assert all(v["code"] == "mandatory_not_loaded" for v in errors), errors
+
+
+@pytest.mark.req("CA-05")
+def test_identical_trucks_keep_their_own_plans(engines: tuple[Engine, Engine]) -> None:
+    acme = Tenant(engines, planner=ExtraTruckPlanner())
+    planner = acme.user("planner-1", "planner")
+    main, extra = acme.vehicle(), acme.vehicle()
+    ExtraTruckPlanner.extra = extra
+    body = ask(acme, planner, acme.load_list(), main, extra_vehicle_ids=[extra]).json()
+    variants = by_kind(body)
+    fewest = variants["fewest_vehicles"]
+    # The same placements on the other truck are another plan: never shown under a wrong truck.
+    assert fewest["status"] == "validated"
+    assert fewest["same_as"] is None
+    assert [p["vehicle_id"] for p in fewest["plans"]] == [extra]
+    assert fewest["plans"][0]["plan_id"] != variants["max_fill"]["plans"][0]["plan_id"]
+
+
+@pytest.mark.req("CA-05")
+def test_an_engine_refusing_one_variant_refuses_only_that_one(
+    engines: tuple[Engine, Engine],
+) -> None:
+    acme = Tenant(engines, planner=WallRefusingPlanner())
+    planner = acme.user("planner-1", "planner")
+    body = ask(acme, planner, acme.load_list(), acme.vehicle()).json()
+    variants = by_kind(body)
+    assert variants["fast_loading"]["problems"] == ["engine_refused"]
+    assert variants["max_fill"]["status"] == "validated"
+
+
+def test_an_engine_refusing_every_variant_answers_409(engines: tuple[Engine, Engine]) -> None:
+    acme = Tenant(engines, planner=RefusingPlanner())
+    planner = acme.user("planner-1", "planner")
+    before = plan_count(acme, planner)
+    answer = ask(acme, planner, acme.load_list(), acme.vehicle())
+    assert answer.status_code == 409
+    assert plan_count(acme, planner) == before
+
+
+@pytest.mark.req("CA-05")
 def test_the_request_is_checked_at_the_boundary(engines: tuple[Engine, Engine]) -> None:
     acme = Tenant(engines)
     planner = acme.user("planner-1", "planner")
