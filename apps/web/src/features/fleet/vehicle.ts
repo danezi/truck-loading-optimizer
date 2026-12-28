@@ -513,6 +513,8 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
           floor: {},
           operating_masses: [],
           zones: [],
+          // The form has no roof openings yet: an edited vehicle keeps its own (ADR-0061).
+          roof_openings: [],
           ...base,
           name: read.name,
           make: read.make,

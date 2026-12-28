@@ -166,6 +166,7 @@ _EN: Final = {
     "reason.floor_load": "floor load exceeded",
     "reason.missing_data": "data missing",
     "reason.lower_priority": "lower priority",
+    "reason.no_way_in": "no free way in through an opening",
 }
 
 _DE: Final = {
@@ -316,6 +317,7 @@ _DE: Final = {
     "reason.floor_load": "Bodenlast überschritten",
     "reason.missing_data": "Daten fehlen",
     "reason.lower_priority": "niedrigere Priorität",
+    "reason.no_way_in": "kein freier Weg durch eine Öffnung",
 }
 
 _FR: Final = {
@@ -468,6 +470,7 @@ _FR: Final = {
     "reason.floor_load": "charge au sol dépassée",
     "reason.missing_data": "données manquantes",
     "reason.lower_priority": "priorité inférieure",
+    "reason.no_way_in": "aucun accès libre par une ouverture",
 }
 
 #: Every text by language and key.

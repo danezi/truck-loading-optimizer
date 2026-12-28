@@ -497,7 +497,8 @@
     "floor_not_checked": "Floor load not checked: the floor rating is unknown",
     "forklift_floor_load": "Do not drive a forklift into the cargo space",
     "ergonomic_height": "Placed higher than is comfortable for its weight",
-    "ergonomics_not_checked": "Placing heights not checked: limits missing"
+    "ergonomics_not_checked": "Placing heights not checked: limits missing",
+    "loading_access": "Cannot be loaded in this order through the openings"
   },
   "reason": {
     "no_space": "No space left",
@@ -516,7 +517,8 @@
     "zone": "Loading zone",
     "floor_load": "Floor load exceeded",
     "missing_data": "Data missing",
-    "lower_priority": "Lower priority"
+    "lower_priority": "Lower priority",
+    "no_way_in": "No free way in through an opening"
   },
   "signIn": {
     "title": "Sign in",

@@ -21,6 +21,7 @@ from tlo_domain.article import DataSource
 from tlo_domain.geometry import Point3
 from tlo_domain.plan import LoadPlan, ViolationCode
 from tlo_validator.axles import loading_progress
+from tlo_validator.cargo import ways_in
 from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2, LoadCapacity, load_capacities
 from tlo_validator.securing import Direction, Hint, HintKind
@@ -35,6 +36,8 @@ __all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepAxleOut", "StepHint
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
+#: The opening a unit comes in through (ST-05, ADR-0061).
+WayIn = Literal["rear", "left", "right", "top"]
 
 
 #: Two faces closer than this touch (cm): the validator's own tolerance, so that "rests on"
@@ -142,6 +145,9 @@ class StepOut(BaseModel):
         load: Mass, centre of gravity and axle loads once this unit is in (SI-05).
         capacity: Load on this unit against its limit with the full load (SI-04); ``None``
             without a rule set.
+        ways_in: The openings it can come in through at this step, free of the units loaded
+            before it, as the validator finds them (ST-05, ADR-0061); every opening of the
+            vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).
     """
 
     rank: int
@@ -156,6 +162,7 @@ class StepOut(BaseModel):
     findings: list[int]
     load: StepLoadOut
     capacity: CapacityOut | None
+    ways_in: list[WayIn]
 
 
 class InstructionsOut(BaseModel):
@@ -343,6 +350,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
         capacities = {c.unit_id: c for c in found}
     dynamic = checked.rules.accelerations.vertical_dynamic_factor if checked.rules else None
     factor = dynamic.value if dynamic is not None else None
+    free_ways = ways_in(plan)
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
@@ -351,7 +359,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
                 later_hints=sorted(set(later.get(p.unit_id, []))),
                 findings=findings.get(p.unit_id, []), load=load,
                 walls=touched_walls(boxes[p.unit_id], plan),
-                capacity=_capacity(capacities.get(p.unit_id), factor))
+                capacity=_capacity(capacities.get(p.unit_id), factor),
+                ways_in=list(free_ways[p.unit_id]))  # type: ignore[arg-type]
         for p, load in zip(sequence, loads, strict=True)
     ]  # fmt: skip
     unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)

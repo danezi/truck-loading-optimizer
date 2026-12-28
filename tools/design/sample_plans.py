@@ -102,7 +102,7 @@ MOVE = {
             _line("CHAIR", "Armchair", (80, 80, 75), 22, 2, category="furniture"),
             _line("DESK", "Desk, taken apart", (140, 70, 20), 28, 1, category="furniture"),
             _line("MATT", "Mattress", (200, 90, 20), 18, 1, category="furniture"),
-            _line("BOX", "Moving box", (60, 35, 35), 14, 14, packaging="double_wall_carton"),
+            _line("BOX", "Moving box", (60, 35, 35), 14, 13, packaging="double_wall_carton"),
         ],
     },
 }  # fmt: skip

@@ -3021,7 +3021,9 @@ export interface components {
      *
      *     ``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from
      *     the headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the
-     *     cargo floor. An open side of a flatbed is an opening as long as the body.
+     *     cargo floor. An open side of a flatbed is an opening as long as the body. A side opening is
+     *     the clear span between fixed posts: a curtainsider with a fixed middle post has two side
+     *     openings (ADR-0061).
      */
     Opening: {
       /** Height Cm */
@@ -3673,6 +3675,36 @@ export interface components {
       size: components["schemas"]["Dimensions"];
     };
     /**
+     * RoofOpening
+     * @description A rectangle of the roof through which units are lowered from above (ST-05, ADR-0061).
+     *
+     *     The sliding roof of a curtainsider or the open top of a container. ``offset_x_cm`` is the
+     *     front edge from the headboard, ``offset_y_cm`` the left edge from the left wall;
+     *     ``length_cm`` runs along x and ``width_cm`` along y. A unit passes when its footprint, turned
+     *     about the vertical axis if needed, fits inside the rectangle; its height is limited by the
+     *     interior only.
+     *
+     *     Example:
+     *         >>> RoofOpening(length_cm=590, width_cm=235).offset_x_cm
+     *         0.0
+     */
+    RoofOpening: {
+      /** Length Cm */
+      length_cm: number;
+      /**
+       * Offset X Cm
+       * @default 0
+       */
+      offset_x_cm: number;
+      /**
+       * Offset Y Cm
+       * @default 0
+       */
+      offset_y_cm: number;
+      /** Width Cm */
+      width_cm: number;
+    };
+    /**
      * RotateRequest
      * @description How long the old key stays valid after the rotation (0 revokes it at once).
      */
@@ -4109,6 +4141,9 @@ export interface components {
      *         load: Mass, centre of gravity and axle loads once this unit is in (SI-05).
      *         capacity: Load on this unit against its limit with the full load (SI-04); ``None``
      *             without a rule set.
+     *         ways_in: The openings it can come in through at this step, free of the units loaded
+     *             before it, as the validator finds them (ST-05, ADR-0061); every opening of the
+     *             vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).
      */
     StepOut: {
       capacity: components["schemas"]["CapacityOut"] | null;
@@ -4133,6 +4168,8 @@ export interface components {
       unit_id: string;
       /** Walls */
       walls: ("headboard" | "rear wall" | "left wall" | "right wall")[];
+      /** Ways In */
+      ways_in: ("rear" | "left" | "right" | "top")[];
     };
     /**
      * Stop
@@ -4451,7 +4488,8 @@ export interface components {
       | "zone"
       | "floor_load"
       | "missing_data"
-      | "lower_priority";
+      | "lower_priority"
+      | "no_way_in";
     /**
      * UnplacedUnit
      * @description A unit left out, with its reason (CA-06, OP-06).
@@ -4711,6 +4749,11 @@ export interface components {
       /** Registration */
       registration?: string | null;
       /**
+       * Roof Openings
+       * @default []
+       */
+      roof_openings: components["schemas"]["RoofOpening"][];
+      /**
        * Supports
        * @default []
        */
@@ -4852,12 +4895,13 @@ export interface components {
       | "floor_not_checked"
       | "forklift_floor_load"
       | "ergonomic_height"
-      | "ergonomics_not_checked";
+      | "ergonomics_not_checked"
+      | "loading_access";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.
      *
-     *     Top loading (ST-05) is added with the step that implements it.
+     *     Top loading (ST-05) uses :attr:`Vehicle.roof_openings`, not a wall (ADR-0061).
      * @enum {string}
      */
     Wall: "rear" | "left" | "right";

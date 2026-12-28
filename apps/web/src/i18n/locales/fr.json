@@ -497,7 +497,8 @@
     "floor_not_checked": "Charge au sol non vérifiée : la charge admissible du plancher est inconnue",
     "forklift_floor_load": "Ne pas entrer dans l’espace de chargement avec un chariot élévateur",
     "ergonomic_height": "Posé trop haut pour son poids",
-    "ergonomics_not_checked": "Hauteurs de pose non vérifiées : seuils manquants"
+    "ergonomics_not_checked": "Hauteurs de pose non vérifiées : seuils manquants",
+    "loading_access": "Impossible à charger dans cet ordre par les ouvertures"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -516,7 +517,8 @@
     "zone": "Zone de chargement",
     "floor_load": "Charge au sol dépassée",
     "missing_data": "Données manquantes",
-    "lower_priority": "Priorité inférieure"
+    "lower_priority": "Priorité inférieure",
+    "no_way_in": "Aucun accès libre par une ouverture"
   },
   "signIn": {
     "title": "Connexion",

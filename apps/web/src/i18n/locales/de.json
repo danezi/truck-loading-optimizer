@@ -497,7 +497,8 @@
     "floor_not_checked": "Bodenlast nicht geprüft: die zulässige Bodenlast ist unbekannt",
     "forklift_floor_load": "Nicht mit dem Gabelstapler in den Laderaum fahren",
     "ergonomic_height": "Für sein Gewicht zu hoch abgesetzt",
-    "ergonomics_not_checked": "Absetzhöhen nicht geprüft: Grenzwerte fehlen"
+    "ergonomics_not_checked": "Absetzhöhen nicht geprüft: Grenzwerte fehlen",
+    "loading_access": "In dieser Reihenfolge nicht durch die Öffnungen ladbar"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -516,7 +517,8 @@
     "zone": "Ladezone",
     "floor_load": "Bodenlast überschritten",
     "missing_data": "Daten fehlen",
-    "lower_priority": "Niedrigere Priorität"
+    "lower_priority": "Niedrigere Priorität",
+    "no_way_in": "Kein freier Weg durch eine Öffnung"
   },
   "signIn": {
     "title": "Anmelden",

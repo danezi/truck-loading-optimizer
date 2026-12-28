@@ -75,6 +75,7 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
       hints: [],
       later_hints: [],
       findings: [],
+      ways_in: ["rear"],
       // Figures of a test only: the server computes them (ADR-0041).
       load: {
         mass_kg: p.loading_rank * 400,
