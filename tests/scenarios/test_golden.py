@@ -89,3 +89,21 @@ def test_the_curtainsider_is_loaded_from_both_sides() -> None:
     assert all(set(ways) <= {"left", "right"} for ways in free.values())
     # The first way of each pallet is the one a loader takes: both sides take some.
     assert {ways[0] for ways in free.values()} == {"left", "right"}
+
+
+@pytest.mark.req("TE-02", "FL-07", "TE-01")
+def test_the_reefer_splits_its_floor_between_frozen_and_chilled() -> None:
+    """Frozen pallets in front of the bulkhead, chilled behind, set before the first of them."""
+    scenario = golden.load_scenario(golden.SCENARIO_DIR / "multi-temperature.json")
+    plan = golden.run(scenario)
+    assert plan.unplaced == ()
+    (x,) = plan.bulkhead_positions_cm
+    back = x + 6
+    fronts = {p.unit_id: plan.placed_box(p).origin.x_cm for p in plan.placements}
+    ends = {p.unit_id: plan.placed_box(p).max_corner_cm[0] for p in plan.placements}
+    frozen = [u for u in fronts if u.startswith("F1/")]
+    behind = [u for u in fronts if not u.startswith("F1/")]
+    assert all(ends[u] <= x + 1e-4 for u in frozen)
+    assert all(fronts[u] >= back - 1e-4 for u in behind)
+    ranks = {p.unit_id: p.loading_rank for p in plan.placements}
+    assert max(ranks[u] for u in frozen) < min(ranks[u] for u in behind)
