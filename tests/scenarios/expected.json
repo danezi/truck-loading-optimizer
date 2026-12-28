@@ -1,4 +1,17 @@
 {
+  "curtainsider-side": {
+    "error_codes": [],
+    "fill_rate": 0.4175,
+    "loaded_kg": 14850.0,
+    "mandatory_unplaced": 0,
+    "placed": 33,
+    "unplaced": 0,
+    "violation_codes": [
+      "floor_not_checked",
+      "forklift_floor_load",
+      "void"
+    ]
+  },
   "mixed-adr": {
     "error_codes": [],
     "fill_rate": 0.2201,
@@ -16,11 +29,11 @@
   },
   "multi-stop": {
     "error_codes": [],
-    "fill_rate": 0.4141,
-    "loaded_kg": 3254.0,
-    "mandatory_unplaced": 1,
-    "placed": 41,
-    "unplaced": 1,
+    "fill_rate": 0.3973,
+    "loaded_kg": 3104.0,
+    "mandatory_unplaced": 2,
+    "placed": 40,
+    "unplaced": 2,
     "violation_codes": [
       "ergonomic_height",
       "floor_not_checked",

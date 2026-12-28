@@ -3827,7 +3827,7 @@
       },
       "Opening": {
         "additionalProperties": false,
-        "description": "A door or side opening through which items are loaded (FL-02).\n\n``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from\nthe headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the\ncargo floor. An open side of a flatbed is an opening as long as the body.",
+        "description": "A door or side opening through which items are loaded (FL-02).\n\n``offset_cm`` is measured along the wall: from the left wall (y) for the rear wall, from\nthe headboard (x) for the side walls. ``sill_cm`` is the height of the bottom edge above the\ncargo floor. An open side of a flatbed is an opening as long as the body. A side opening is\nthe clear span between fixed posts: a curtainsider with a fixed middle post has two side\nopenings (ADR-0061).",
         "properties": {
           "height_cm": {
             "exclusiveMinimum": 0.0,
@@ -5210,6 +5210,44 @@
         "title": "RollCageShape",
         "type": "object"
       },
+      "RoofOpening": {
+        "additionalProperties": false,
+        "description": "A rectangle of the roof through which units are lowered from above (ST-05, ADR-0061).\n\nThe sliding roof of a curtainsider or the open top of a container. ``offset_x_cm`` is the\nfront edge from the headboard, ``offset_y_cm`` the left edge from the left wall;\n``length_cm`` runs along x and ``width_cm`` along y. A unit passes when its footprint, turned\nabout the vertical axis if needed, fits inside the rectangle; its height is limited by the\ninterior only.\n\nExample:\n    >>> RoofOpening(length_cm=590, width_cm=235).offset_x_cm\n    0.0",
+        "properties": {
+          "length_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Length Cm",
+            "type": "number"
+          },
+          "offset_x_cm": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Offset X Cm",
+            "type": "number"
+          },
+          "offset_y_cm": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Offset Y Cm",
+            "type": "number"
+          },
+          "width_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Width Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "length_cm",
+          "width_cm"
+        ],
+        "title": "RoofOpening",
+        "type": "object"
+      },
       "RotateRequest": {
         "additionalProperties": false,
         "description": "How long the old key stays valid after the rotation (0 revokes it at once).",
@@ -6031,7 +6069,7 @@
         "type": "object"
       },
       "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.",
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).",
         "properties": {
           "capacity": {
             "anyOf": [
@@ -6109,6 +6147,19 @@
             },
             "title": "Walls",
             "type": "array"
+          },
+          "ways_in": {
+            "items": {
+              "enum": [
+                "rear",
+                "left",
+                "right",
+                "top"
+              ],
+              "type": "string"
+            },
+            "title": "Ways In",
+            "type": "array"
           }
         },
         "required": [
@@ -6123,7 +6174,8 @@
           "later_hints",
           "findings",
           "load",
-          "capacity"
+          "capacity",
+          "ways_in"
         ],
         "title": "StepOut",
         "type": "object"
@@ -6804,7 +6856,8 @@
           "zone",
           "floor_load",
           "missing_data",
-          "lower_priority"
+          "lower_priority",
+          "no_way_in"
         ],
         "title": "UnplacedReason",
         "type": "string"
@@ -7330,6 +7383,15 @@
             ],
             "title": "Registration"
           },
+          "roof_openings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RoofOpening"
+            },
+            "maxItems": 4,
+            "title": "Roof Openings",
+            "type": "array"
+          },
           "supports": {
             "default": [],
             "items": {
@@ -7613,13 +7675,14 @@
           "floor_not_checked",
           "forklift_floor_load",
           "ergonomic_height",
-          "ergonomics_not_checked"
+          "ergonomics_not_checked",
+          "loading_access"
         ],
         "title": "ViolationCode",
         "type": "string"
       },
       "Wall": {
-        "description": "Wall of the cargo space that carries an opening.\n\nTop loading (ST-05) is added with the step that implements it.",
+        "description": "Wall of the cargo space that carries an opening.\n\nTop loading (ST-05) uses :attr:`Vehicle.roof_openings`, not a wall (ADR-0061).",
         "enum": [
           "rear",
           "left",

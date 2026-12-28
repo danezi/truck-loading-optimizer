@@ -159,6 +159,19 @@ Pour chaque étape, le panneau de détails indique :
 
 Le mouvement n'est qu'une illustration : seule la position finale fait partie du plan.
 
+L'ordre de chargement peut être suivi par les ouvertures du véhicule : à chaque étape, l'unité a
+un passage libre par les portes arrière, une ouverture latérale (bâché coulissant) ou une
+ouverture de toit, et rien de ce qui a été chargé avant elle ne se trouve sur ce passage. Le plan
+suppose que toutes les ouvertures du véhicule peuvent être utilisées. Si un côté ou le toit ne
+peut pas être ouvert là où vous chargez, ne suivez pas le plan : modifiez les ouvertures du
+véhicule et calculez-le à nouveau.
+
+Une unité chargée par le toit a aussi besoin d'un engin de levage là où elle est chargée et, si
+elle est livrée par le toit, à son arrêt. Le passage est un chemin droit à la hauteur de
+l'unité : le plan ne vérifie ni jusqu'où vous pouvez atteindre ni où vous vous tenez. Un carton
+prévu au fond, au-dessus d'une couche inférieure pleine, peut donc demander un marchepied ou une
+deuxième personne.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

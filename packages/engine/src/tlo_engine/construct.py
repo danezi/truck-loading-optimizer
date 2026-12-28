@@ -28,7 +28,7 @@ from enum import StrEnum
 from typing import Final
 
 from tlo_domain.adr import AdrTables
-from tlo_domain.article import Article, BagShape, BoxShape, CylinderShape, LongGoodsShape
+from tlo_domain.article import Article
 from tlo_domain.compatibility import CompatibilityData
 from tlo_domain.data_quality import estimated_data_violations
 from tlo_domain.load_list import ExpandedUnit, LoadList, Priority
@@ -44,10 +44,16 @@ from tlo_domain.plan import (
 )
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import ErgonomicLimits, RuleSet
-from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, ZoneKind
+from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, Wall, ZoneKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
-from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
+from tlo_engine.geometry import (
+    TOLERANCE_CM,
+    Placed,
+    allowed_rotations,
+    moved_by_hand,
+    placed_size,
+)
 from tlo_engine.hold import Hold
 from tlo_engine.search import Candidate, Score, SearchSpace, search
 from tlo_engine.walls import WallLayout, choose_layout
@@ -209,9 +215,15 @@ class _Points:
 
         A temperature compartment starts at its own corner; a forbidden zone on the floor adds
         the corners beyond it, so that the cargo space behind it is reachable before any unit
-        is placed there.
+        is placed there. A side or roof opening adds the floor corner at its front edge: a unit
+        must lie within its span to come in through it (ST-05, ADR-0061).
         """
         self.points: set[Point] = {(0.0, 0.0, 0.0)}
+        for opening in vehicle.openings:
+            if opening.wall is not Wall.REAR and opening.offset_cm > TOLERANCE_CM:
+                self.points.add((opening.offset_cm, 0.0, 0.0))
+        for roof in vehicle.roof_openings:
+            self.points.add((roof.offset_x_cm, roof.offset_y_cm, 0.0))
         for zone in vehicle.zones:
             (x0, y0, z0), (x1, y1, _) = zone.region.origin.as_tuple(), zone.region.max_corner_cm
             if zone.kind is ZoneKind.TEMPERATURE_COMPARTMENT:
@@ -588,9 +600,7 @@ def _hand_limit_cm(article: Article, limits: ErgonomicLimits) -> float | None:
     low most of all. Above twice the reference it is moved with equipment. Without the
     reference, only the bands up to 15 kg are known.
     """
-    shape = article.shape
-    by_hand = (isinstance(shape, BoxShape | CylinderShape | LongGoodsShape)
-               or (isinstance(shape, BagShape) and not shape.big_bag))  # fmt: skip
+    by_hand = moved_by_hand(article)
     mass_kg = article.mass_band_kg[1]
     reference = limits.manual_handling_max_kg
     if not by_hand or (reference is None and mass_kg > 15):

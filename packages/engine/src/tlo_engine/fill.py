@@ -194,13 +194,8 @@ def _rotations(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData
 
 def _check(hold: Hold, unit: ExpandedUnit, rotation: Rotation, point: Point
            ) -> UnplacedReason | None:  # fmt: skip
-    """The engine's full check, plus a free way in from an opening for a unit added last."""
-    problem = hold.reason(unit, rotation, point)
-    if problem is not None:
-        return problem
-    candidate = Placed(unit.id, unit.article, rotation, point, placed_size(unit.article, rotation),
-                       unit.stop_sequence, len(hold.placed) + 1)  # fmt: skip
-    return None if hold.has_way_in(candidate) else UnplacedReason.NO_SPACE
+    """The engine's full check; it includes a free way in for a unit added last (ADR-0061)."""
+    return hold.reason(unit, rotation, point)
 
 
 def search_positions(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData, limit: int,

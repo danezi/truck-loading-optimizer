@@ -51,6 +51,7 @@ from tlo_engine.geometry import (
     footprints_overlap,
     intersection,
     is_above,
+    moved_by_hand,
     overlaps,
     overlaps_any,
     placed_from_plan,
@@ -199,6 +200,10 @@ class Hold:
         self.coefficients = (_v(accelerations.forward_g), _v(accelerations.rearward_g), side)
         self._f_dyn = _v(accelerations.vertical_dynamic_factor)
         self._min_support = _v(rules.stowage.min_support_ratio)
+        # People carry a unit in up to twice the manual handling reference (a team of two);
+        # without the reference only the light bands up to 15 kg are known (ADR-0060, 0061).
+        reference = rules.ergonomics.manual_handling_max_kg
+        self._carried_max_kg = 2 * reference.value if reference is not None else 15.0
 
     # --- unit information -------------------------------------------------------------------
 
@@ -294,8 +299,9 @@ class Hold:
         info = self.info(unit)
         checks = (
             self._zones, self._temperature, self._support_and_stacking, self._floor,
-            self._tipping, self._delivery_order, self._dangerous_goods, self._accessible,
-            self._separation,
+            # After the physical rules, so a full or unstackable spot keeps its reason (OP-06).
+            self._tipping, self._way_in, self._delivery_order, self._dangerous_goods,
+            self._accessible, self._separation,
         )  # fmt: skip
         for check in checks:
             problem = check(candidate, info)
@@ -310,10 +316,19 @@ class Hold:
         return None
 
     def fits_a_door(self, size: tuple[float, float, float]) -> bool:
-        """True if a placed size passes an opening, turned only about the vertical axis."""
-        return any(size[2] <= o.height_cm + TOLERANCE_CM
-                   and min(size[0], size[1]) <= o.width_cm + TOLERANCE_CM
-                   for o in self.vehicle.openings)  # fmt: skip
+        """True if a placed size passes an opening (LO-04, ST-05).
+
+        Through a wall opening turned only about the vertical axis; through a roof opening
+        lowered, with both sides of the footprint inside the rectangle, turned if needed
+        (ADR-0061).
+        """
+        short, long = sorted((size[0], size[1]))
+        return any(size[2] <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM
+                   for o in self.vehicle.openings) or any(
+            short <= min(r.length_cm, r.width_cm) + TOLERANCE_CM
+            and long <= max(r.length_cm, r.width_cm) + TOLERANCE_CM
+            for r in self.vehicle.roof_openings
+        )  # fmt: skip
 
     def set_later_stops(self, later_stops: dict[int, bool]) -> None:
         """Replace the look-ahead of later stops (one per priority class, ADR-0019).
@@ -653,14 +668,26 @@ class Hold:
     # --- delivery order (LI-04) and accessibility (AD-04) -----------------------------------
 
     def _corridors(
-        self, p: Placed
+        self, p: Placed, *, roof: bool = True
     ) -> list[tuple[tuple[float, float, float], tuple[float, float, float]]]:
-        """The ways out of a unit to the openings (shared definition)."""
-        length, width, _ = self._limits
+        """The ways in and out of a unit to the openings (shared definition, ADR-0061).
+
+        The rear way needs a rear opening the unit passes; it is free from the floor up for a
+        unit moved with equipment (the forklift's mast), which must also lie below the top of
+        the opening (the raised mast passes under its frame). The top way needs a roof opening
+        around the footprint; ``roof=False`` leaves it out (AD-04: no crane in an incident).
+        """
+        length, width, height = self._limits
         (x0, y0, z0), (x1, y1, z1) = p.low, p.high
+        short = min(p.size[0], p.size[1])
         result = []
-        if any(o.wall is Wall.REAR for o in self.vehicle.openings):
-            result.append(((x1, y0, z0), (max(length, x1), y1, z1)))
+        carried = self.carried_by_hand(p.article)
+        if any(o.wall is Wall.REAR and p.size[2] <= o.height_cm + TOLERANCE_CM
+               and short <= o.width_cm + TOLERANCE_CM
+               and (carried or z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM)
+               for o in self.vehicle.openings):  # fmt: skip
+            bottom = z0 if carried else 0.0
+            result.append(((x1, y0, bottom), (max(length, x1), y1, z1)))
         for wall, lo, hi in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
                              (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
             if any(o.wall is wall and x0 >= o.offset_cm - TOLERANCE_CM
@@ -669,6 +696,12 @@ class Hold:
                    and z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM
                    for o in self.vehicle.openings):  # fmt: skip
                 result.append((lo, hi))
+        if roof and any(x0 >= r.offset_x_cm - TOLERANCE_CM
+                        and x1 <= r.offset_x_cm + r.length_cm + TOLERANCE_CM
+                        and y0 >= r.offset_y_cm - TOLERANCE_CM
+                        and y1 <= r.offset_y_cm + r.width_cm + TOLERANCE_CM
+                        for r in self.vehicle.roof_openings):  # fmt: skip
+            result.append(((x0, y0, z1), (x1, y1, max(height, z1))))
         return result
 
     @staticmethod
@@ -691,13 +724,23 @@ class Hold:
         """
         return not self._blocked(unit, [p for p in self.placed if p is not unit])
 
-    def has_way_in(self, c: Placed) -> bool:
-        """True if nothing on board is above ``c`` and one way from an opening to it is free.
+    def carried_by_hand(self, article: Article) -> bool:
+        """True for a manual kind light enough for a team of two (ADR-0060, ADR-0061)."""
+        return moved_by_hand(article) and article.mass_band_kg[1] <= self._carried_max_kg
 
-        The corridors of :meth:`can_take_out`, for a unit that is not on board yet: an item
-        added after the computation must reach its place without moving others (RP-01).
+    def _way_in(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """A free way in from an opening at the candidate's rank (ST-03, ST-05, ADR-0061).
+
+        Every unit on board is loaded before the candidate; the x-index limits the scan to the
+        units that can lie above the unit or in one of its corridors.
         """
-        return not self._blocked(c, self.placed)
+        (x0, _, _), (x1, _, _) = c.low, c.high
+        if any(is_above(p, c) for p in self._index.scan(x0, x1)):
+            return UnplacedReason.NO_WAY_IN
+        for lo, hi in self._corridors(c):
+            if not overlaps_any(self._index.scan(lo[0], hi[0]), lo, hi):
+                return None
+        return UnplacedReason.NO_WAY_IN
 
     def _delivery_order(self, c: Placed, info: _Info) -> UnplacedReason | None:
         if c.stop is None and not any(p.stop is not None for p in self.placed):
@@ -727,7 +770,7 @@ class Hold:
             others = [u for u in units if u is not target]
             if any(is_above(o, target) for o in others):
                 return UnplacedReason.INCOMPATIBLE_GOODS
-            corridors = self._corridors(target)
+            corridors = self._corridors(target, roof=False)
             if not corridors or all(self._in(k, others) for k in corridors):
                 return UnplacedReason.INCOMPATIBLE_GOODS
         return None

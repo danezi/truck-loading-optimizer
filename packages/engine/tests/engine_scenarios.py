@@ -95,7 +95,7 @@ def errors(plan: LoadPlan) -> list[str]:
         + list(check_loads(plan, RULES, COMPAT))
         + list(check_floor(plan))
         + list(check_axles(plan, RULES))
-        + list(check_cargo(plan, COMPAT, ADR))
+        + list(check_cargo(plan, COMPAT, ADR, RULES))
         + list(check_securing(plan, RULES).violations)
     )
     return [f"{v.code}: {v.message}" for v in found if v.severity is Severity.ERROR]

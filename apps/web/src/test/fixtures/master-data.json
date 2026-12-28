@@ -342,6 +342,7 @@
             "height_cm": 230.0
           }
         ],
+        "roof_openings": [],
         "weights": {
           "gross_vehicle_weight_kg": 7490.0,
           "tare_kg": 4600.0,

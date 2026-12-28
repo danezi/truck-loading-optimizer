@@ -1,9 +1,13 @@
-"""Delivery order, dangerous goods, food separation, compatibility and temperature checks.
+"""Loading access, delivery order, dangerous goods, food separation, compatibility, temperature.
 
-Requirements: LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016).
+Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016,
+ADR-0061).
 
 The validator re-checks the plan with its own code (ADR-0004):
 
+- **Loading access (ST-03, ST-05).** At its loading rank, a unit has a free way in from an
+  opening (rear, left, right or roof): nothing loaded before it is above it or in that
+  corridor. Every opening of the vehicle counts (assumption U1 of ADR-0061).
 - **Delivery order (LI-04).** Stop 1 is unloaded first. A unit is blocked when a unit of a
   later stop is above it, or lies in every way out (corridor) to an opening; a unit without
   any way out cannot be verified and is reported when a later stop is on board.
@@ -14,7 +18,7 @@ The validator re-checks the plan with its own code (ADR-0004):
   UN 3268; the same UN number for groups L and N), otherwise reported for the safety adviser.
   Limited quantities only follow 7.5.2.4; excepted quantities are exempt.
 - **Accessible (AD-04).** Dangerous goods and chemicals have nothing above them and one empty
-  way out.
+  way out; the roof never counts, since an incident needs access without a crane.
 - **Food (AD-02, ADR 7.5.4).** Goods of class or label 6.1 or 6.2, and class 9 goods with the
   UN numbers of 7.5.4, are kept at least 0.8 m (horizontal distance) from food-like goods
   (food, animal feed, pharmaceuticals, unknown contents), unless a wall of packages that are
@@ -35,10 +39,10 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from math import hypot
-from typing import Final
+from typing import Final, Literal, cast
 
 from tlo_domain.adr import AdrTables
 from tlo_domain.article import AdrClass, Article, DangerousGoods
@@ -51,11 +55,13 @@ from tlo_domain.compatibility import (
     tags_of,
 )
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
+from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, Wall, Zone, ZoneKind
 
-from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
+from tlo_validator.ergonomics import carried_by_hand
+from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, passes_an_opening
 
-__all__ = ["check_cargo", "horizontal_distance_cm"]
+__all__ = ["Way", "check_cargo", "horizontal_distance_cm", "ways_in"]
 
 #: Tags that ADR 7.5.4 protects: foodstuffs, other consumables (pharmaceuticals), animal feed,
 #: and contents that could be any of them.
@@ -114,20 +120,39 @@ def horizontal_distance_cm(a: Extent, b: Extent) -> float:
 # --- delivery order (LI-04) -----------------------------------------------------------------
 
 
-def _corridors(unit: Extent, vehicle: Vehicle) -> list[tuple[str, Extent]]:
-    """The ways out of a unit, as boxes swept from it to an opening (shared definition).
+def _corridors(unit: Extent, vehicle: Vehicle, *, by_hand: bool, roof: bool = True
+               ) -> list[tuple[str, Extent]]:  # fmt: skip
+    """The ways in and out of a unit, as boxes swept from it to an opening (shared definition).
 
-    Rear: from the unit's back face to the end of the body, across its own width and height.
+    Rear: when the unit passes a rear opening, from its back face to the end of the body across
+    its own width, from its bottom (carried by hand) or from the floor (moved with equipment: the
+    forklift's mast needs the full height) up to its top; a unit moved with equipment must also
+    lie below the top of the opening, since the raised mast and load pass under its frame.
     Side: from the unit's side face to that wall, when the unit lies within the opening's span
-    along x and between its sill and its top. A unit far from a narrow rear door only needs a
-    small sideways move, which is accepted.
+    along x and between its sill and its top. Top: from its top to the roof, when its footprint
+    lies within a roof opening (ADR-0061).
+    A unit far from a narrow rear door only needs a small sideways move, which is accepted.
+
+    Args:
+        unit: The placed box.
+        vehicle: The vehicle with its openings.
+        by_hand: Whether people carry the unit in (manual kind, light enough; ADR-0060).
+        roof: Whether the roof way counts (not for AD-04).
     """
-    length, width, _ = vehicle.interior.as_tuple()
+    length, width, height = vehicle.interior.as_tuple()
     (x0, y0, z0), (x1, y1, z1) = unit.low, unit.high
+    short = min(x1 - x0, y1 - y0)
     result = []
-    walls = {o.wall for o in vehicle.openings}
-    if Wall.REAR in walls:
-        result.append(("rear", Extent("rear", (x1, y0, z0), (max(length, x1), y1, z1))))
+    rear = any(
+        o.wall is Wall.REAR
+        and z1 - z0 <= o.height_cm + TOLERANCE_CM
+        and short <= o.width_cm + TOLERANCE_CM
+        and (by_hand or z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM)
+        for o in vehicle.openings
+    )
+    if rear:
+        bottom = z0 if by_hand else 0.0
+        result.append(("rear", Extent("rear", (x1, y0, bottom), (max(length, x1), y1, z1))))
     for wall, low, high in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
                             (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
         fits = any(
@@ -140,6 +165,15 @@ def _corridors(unit: Extent, vehicle: Vehicle) -> list[tuple[str, Extent]]:
         )
         if fits:
             result.append((wall.value, Extent(wall.value, low, high)))
+    within_roof = any(
+        x0 >= r.offset_x_cm - TOLERANCE_CM
+        and x1 <= r.offset_x_cm + r.length_cm + TOLERANCE_CM
+        and y0 >= r.offset_y_cm - TOLERANCE_CM
+        and y1 <= r.offset_y_cm + r.width_cm + TOLERANCE_CM
+        for r in vehicle.roof_openings
+    )
+    if roof and within_roof:
+        result.append(("top", Extent("top", (x0, y0, z1), (x1, y1, max(height, z1)))))
     return result
 
 
@@ -148,7 +182,138 @@ def _in(corridor: Extent, others: Iterable[Extent]) -> list[str]:
     return [o.label for o in others if all(_overlap(corridor, o, i) for i in range(3))]
 
 
-def _check_delivery_order(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
+# --- loading access (ST-03, ST-05) ----------------------------------------------------------
+
+
+#: A way in or out of a unit, in the fixed order of ``ways_in`` (ADR-0061).
+Way = Literal["rear", "left", "right", "top"]
+
+#: Unit identifiers a message names before "and N more": a message stays within its 1000
+#: characters however many units block (T17); ``unit_ids`` keeps them all.
+_NAMED: Final = 5
+
+_SLAB_CM: Final = 50.0
+
+
+def _named(ids: Iterable[str]) -> str:
+    """Up to :data:`_NAMED` identifiers, then how many more."""
+    listed = list(ids)
+    shown = ", ".join(listed[:_NAMED])
+    rest = len(listed) - _NAMED
+    return f"{shown} and {rest} more" if rest > 0 else shown
+
+
+class _Slabs:
+    """Boxes bucketed in slabs along x: a query returns every box whose x range meets it.
+
+    The answer is a superset; callers still run the exact test, so the result is the same as a
+    scan of every box, in less time (T17, OP-01).
+    """
+
+    def __init__(self) -> None:
+        self._slabs: dict[int, list[Extent]] = {}
+
+    def _keys(self, x0: float, x1: float) -> range:
+        return range(int((x0 - TOLERANCE_CM) // _SLAB_CM), int((x1 + TOLERANCE_CM) // _SLAB_CM) + 1)
+
+    def add(self, box: Extent) -> None:
+        for key in self._keys(box.low[0], box.high[0]):
+            self._slabs.setdefault(key, []).append(box)
+
+    def near(self, x0: float, x1: float) -> list[Extent]:
+        found: dict[int, Extent] = {}
+        for key in self._keys(x0, x1):
+            for box in self._slabs.get(key, ()):
+                found.setdefault(id(box), box)
+        return list(found.values())
+
+
+@dataclass(frozen=True)
+class _Access:
+    """What one pass over the loading ranks found for a unit (ADR-0061)."""
+
+    rank: int
+    unit: _Unit
+    on_top: tuple[str, ...]
+    corridors: tuple[tuple[str, Extent], ...]
+    free: tuple[Way, ...]
+    #: The units loaded before it, for naming the blockers of a unit without a free way.
+    earlier: tuple[Extent, ...]
+
+
+def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_Access]:
+    """One pass over the units in loading order: who is above, which ways are free."""
+    ranks = {p.unit_id: p.loading_rank for p in plan.placements}
+    ordered = sorted(((ranks[u.id], u) for u in units), key=lambda pair: (pair[0], pair[1].id))
+    slabs = _Slabs()
+    result = []
+    for rank, unit in ordered:
+        box = unit.box
+        on_top = tuple(sorted(o.label for o in slabs.near(box.low[0], box.high[0])
+                              if _above(o, box)))  # fmt: skip
+        corridors = tuple(
+            _corridors(box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules))
+        )
+        free: tuple[Way, ...] = ()
+        if not on_top:
+            free = tuple(
+                cast("Way", name) for name, c in corridors
+                if not any(c.overlaps(o) for o in slabs.near(c.low[0], c.high[0]))
+            )  # fmt: skip
+        earlier = tuple(slabs.near(0.0, plan.vehicle.interior.length_cm)) if not free else ()
+        result.append(_Access(rank, unit, on_top, corridors, free, earlier))
+        slabs.add(box)
+    return result
+
+
+def ways_in(plan: LoadPlan, rules: RuleSet | None = None) -> Mapping[str, tuple[Way, ...]]:
+    """The free ways in of every placed unit at its loading rank (ST-05, ADR-0061).
+
+    A way is free when no unit loaded before it is above the unit or in that corridor; every
+    opening of the vehicle counts (assumption U1).
+
+    Args:
+        plan: The plan to read.
+        rules: The combined rule set; its manual handling reference decides which units are
+            carried by hand. Without it only units up to 15 kg are.
+
+    Returns:
+        Per unit identifier, its free ways in the fixed order ``rear``, ``left``, ``right``,
+        ``top``; empty when none is free.
+    """
+    return {a.unit.id: a.free for a in _access(plan, _units(plan), rules)}
+
+
+def _check_loading_access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None
+                          ) -> list[Violation]:  # fmt: skip
+    """Every unit has a free way in at its loading rank (ST-03, ST-05).
+
+    A unit that passes no opening at all is left to the door check (no double report).
+    """
+    found = []
+    for a in _access(plan, units, rules):
+        box = a.unit.box
+        size = (box.high[0] - box.low[0], box.high[1] - box.low[1], box.high[2] - box.low[2])
+        if a.free or not passes_an_opening(size, plan.vehicle):
+            continue
+        blocked = sorted({b for _, c in a.corridors for b in _in(c, a.earlier)})
+        if a.on_top:
+            verb = "is" if len(a.on_top) == 1 else "are"
+            reason = f"{_named(a.on_top)} placed earlier {verb} above it"
+        elif a.corridors:
+            ways = ", ".join(name for name, _ in a.corridors)
+            reason = f"every way in ({ways}) is blocked by {_named(blocked)} placed earlier"
+        else:
+            reason = "no opening lets it in at its place"
+        ids = sorted({*a.on_top, *blocked})
+        found.append(_error(ViolationCode.LOADING_ACCESS,
+                            f"{a.unit.id} cannot be loaded at step {a.rank}: {reason} "
+                            "(ST-03, ST-05)", (a.unit.id, *ids)))  # fmt: skip
+    return found
+
+
+def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None
+                          ) -> list[Violation]:  # fmt: skip
     """No unit of a later stop above or in every way out of a unit (LI-04).
 
     Units without a stop stay on board to the end: they can block others, never be blocked.
@@ -163,10 +328,10 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit]) -> list[Violation]
         on_top = sorted(o.label for o in later if _above(o, unit.box))
         if on_top:
             found.append(_error(ViolationCode.DELIVERY_ORDER,
-                                f"{unit.id} (stop {unit.stop_id}) is under {', '.join(on_top)} "
+                                f"{unit.id} (stop {unit.stop_id}) is under {_named(on_top)} "
                                 "of later stops", (unit.id, *on_top)))  # fmt: skip
             continue
-        corridors = _corridors(unit.box, plan.vehicle)
+        corridors = _corridors(unit.box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules))
         if not corridors:
             if later:
                 found.append(_error(ViolationCode.DELIVERY_ORDER,
@@ -181,15 +346,15 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit]) -> list[Violation]
                 _error(
                     ViolationCode.DELIVERY_ORDER,
                     f"{unit.id} (stop {unit.stop_id}) cannot be unloaded: blocked by "
-                    f"{', '.join(closed)} of later stops",
+                    f"{_named(closed)} of later stops",
                     (unit.id, *closed),
                 )
             )
     return found
 
 
-def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityData
-                      ) -> list[Violation]:  # fmt: skip
+def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityData,
+                      rules: RuleSet | None) -> list[Violation]:  # fmt: skip
     """Units to keep accessible (dangerous goods, chemicals) can be removed first (AD-04).
 
     Project rule (ADR-0016): nothing is above the unit, and at least one way out holds no unit
@@ -202,7 +367,9 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
             continue
         others = [b for b in boxes if b.label != unit.id]
         on_top = sorted(o.label for o in others if _above(o, unit.box))
-        corridors = _corridors(unit.box, plan.vehicle)
+        # The roof never counts: an incident needs access without a crane (ADR-0061).
+        corridors = _corridors(unit.box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules),
+                               roof=False)  # fmt: skip
         free = any(not _in(c, others) for _, c in corridors)
         if on_top:
             found.append(
@@ -674,19 +841,24 @@ def _review_reminder(units: list[_Unit]) -> list[Violation]:
     })]  # fmt: skip
 
 
-def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables
-                ) -> tuple[Violation, ...]:  # fmt: skip
-    """Check delivery order, dangerous goods, food separation, compatibility and temperature.
+def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables,
+                rules: RuleSet | None = None) -> tuple[Violation, ...]:  # fmt: skip
+    """Check loading access, delivery order, dangerous goods, food, compatibility, temperature.
 
-    Requirements: LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016).
+    Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016,
+    ADR-0061).
 
     Args:
         plan: The plan to check.
         compatibility: The content compatibility data (CO-01, CO-02, AD-04 handling).
         adr: The ADR tables of the edition in force (AD-01, AD-02).
+        rules: The combined rule set: its manual handling reference decides which units are
+            carried by hand for the ways in and out (ADR-0061). Without it only units up to
+            15 kg are, which is stricter.
 
     Returns:
-        Violations in a deterministic order: errors ``delivery_order``, ``dangerous_goods``
+        Violations in a deterministic order: errors ``loading_access``, ``delivery_order``,
+        ``dangerous_goods``
         (mixed loading and AD-04), ``food_separation`` (ADR 7.5.4 and content compatibility),
         ``temperature``; and the ``adr_review_required`` warning when dangerous goods are on
         board (AD-05).
@@ -695,9 +867,10 @@ def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables
     food = _check_food(plan, units, adr)
     reported = {frozenset(v.unit_ids) for v in food}
     return tuple(
-        _check_delivery_order(plan, units)
+        _check_loading_access(plan, units, rules)
+        + _check_delivery_order(plan, units, rules)
         + _check_mixed_loading(units, adr)
-        + _check_accessible(plan, units, compatibility)
+        + _check_accessible(plan, units, compatibility, rules)
         + food
         + _check_compatibility(plan, units, compatibility, reported)
         + _check_temperature(plan, units)

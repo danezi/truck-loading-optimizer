@@ -159,6 +159,19 @@ Zu jedem Schritt steht im Detailbereich:
 
 Die Bewegung ist nur eine Veranschaulichung: Zum Plan gehört nur die Endlage.
 
+Die Ladereihenfolge lässt sich durch die Öffnungen des Fahrzeugs umsetzen: Bei jedem Schritt hat
+die Einheit einen freien Weg durch die Hecktüren, eine Seitenöffnung (Planenaufbau) oder eine
+Dachöffnung, und nichts, was vorher geladen wurde, steht in diesem Weg. Der Plan nimmt an, dass
+jede Öffnung des Fahrzeugs genutzt werden kann. Lässt sich eine Seite oder das Dach dort, wo Sie
+laden, nicht öffnen, folgen Sie dem Plan nicht: Ändern Sie die Öffnungen des Fahrzeugs und
+berechnen Sie den Plan neu.
+
+Eine Einheit, die durch das Dach geladen wird, braucht dort, wo sie geladen wird, ein Hebezeug,
+und an ihrer Haltestelle ebenfalls, wenn sie über das Dach entladen wird. Der Weg hinein ist ein
+gerader Weg auf der Höhe der Einheit: Der Plan prüft nicht, wie weit Sie greifen können oder wo
+Sie stehen. Ein Karton, der tief im Laderaum über einer vollen unteren Lage geplant ist, kann
+daher einen Tritt oder eine zweite Person erfordern.
+
 ## An der Rampe mit dem Tablet laden
 
 **Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe

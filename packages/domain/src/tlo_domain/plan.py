@@ -83,6 +83,7 @@ class UnplacedReason(StrEnum):
     FLOOR_LOAD = "floor_load"
     MISSING_DATA = "missing_data"
     LOWER_PRIORITY = "lower_priority"
+    NO_WAY_IN = "no_way_in"
 
 
 class ViolationCode(StrEnum):
@@ -120,6 +121,7 @@ class ViolationCode(StrEnum):
     FORKLIFT_FLOOR_LOAD = "forklift_floor_load"
     ERGONOMIC_HEIGHT = "ergonomic_height"
     ERGONOMICS_NOT_CHECKED = "ergonomics_not_checked"
+    LOADING_ACCESS = "loading_access"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -142,6 +144,7 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
         UnplacedReason.FLOOR_LOAD: ("ST-02", "FL-05"),
         UnplacedReason.MISSING_DATA: ("DM-01", "SA-05"),
         UnplacedReason.LOWER_PRIORITY: ("SA-06", "CA-04"),
+        UnplacedReason.NO_WAY_IN: ("ST-03", "ST-05"),
     }
 )
 
@@ -180,6 +183,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.FORKLIFT_FLOOR_LOAD: ("ST-02", "FL-05"),
         ViolationCode.ERGONOMIC_HEIGHT: ("ST-04",),
         ViolationCode.ERGONOMICS_NOT_CHECKED: ("ST-04", "DM-03"),
+        ViolationCode.LOADING_ACCESS: ("ST-03", "ST-05"),
     }
 )
 
@@ -197,6 +201,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.OVERLAP,
         ViolationCode.OUT_OF_BOUNDS,
         ViolationCode.DOOR,
+        ViolationCode.LOADING_ACCESS,
         ViolationCode.ZONE,
         ViolationCode.FLOOR_LOAD,
         ViolationCode.ROTATION,

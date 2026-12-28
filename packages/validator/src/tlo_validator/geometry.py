@@ -16,7 +16,9 @@ The checks favour simple, exhaustive code over speed:
   its high mass, stays within the zone's load limit;
 - **doors** (LO-04): every placed unit passes through at least one opening in its placed pose,
   turned only about the vertical axis; whether that pose is allowed is checked separately
-  (MA-04, P1.10), and tilting is never assumed.
+  (MA-04, P1.10), and tilting is never assumed. A unit lowered through a roof opening passes
+  when its footprint, turned about the vertical axis if needed, fits the rectangle (ST-05,
+  ADR-0061).
 
 Comparisons use :data:`TOLERANCE_CM` as defined in ``docs/algorithms.md`` ("Shared geometric
 definitions"): a box is inside when ``low >= -t`` and ``high <= limit + t``; two boxes overlap
@@ -29,8 +31,9 @@ from dataclasses import dataclass
 from typing import Final
 
 from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
+from tlo_domain.vehicle import Vehicle
 
-__all__ = ["TOLERANCE_CM", "Extent", "check_geometry", "extents"]
+__all__ = ["TOLERANCE_CM", "Extent", "check_geometry", "extents", "passes_an_opening"]
 
 #: Geometric tolerance in cm (0.001 mm).
 TOLERANCE_CM: Final = 1e-4
@@ -166,18 +169,45 @@ def _check_zones(plan: LoadPlan, boxes: tuple[Extent, ...]) -> list[Violation]:
     return found
 
 
+def passes_an_opening(size: tuple[float, float, float], vehicle: Vehicle) -> bool:
+    """True if a box of this placed size passes through at least one opening (LO-04, ST-05).
+
+    Through a wall opening the unit is turned only about the vertical axis: the height stays and
+    either side can go first. Through a roof opening it is lowered: both sides of its footprint
+    must fit the rectangle, turned if needed; the height is limited by the interior only
+    (ADR-0061).
+
+    Args:
+        size: Placed size along x, y, z (cm).
+        vehicle: The vehicle with its wall and roof openings.
+
+    Returns:
+        Whether some opening lets the unit in.
+    """
+    sx, sy, sz = size
+    short, long = sorted((sx, sy))
+    through_wall = any(
+        sz <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM
+        for o in vehicle.openings
+    )
+    through_roof = any(
+        short <= min(r.length_cm, r.width_cm) + TOLERANCE_CM
+        and long <= max(r.length_cm, r.width_cm) + TOLERANCE_CM
+        for r in vehicle.roof_openings
+    )
+    return through_wall or through_roof
+
+
 def _check_doors(plan: LoadPlan) -> list[Violation]:
     openings = plan.vehicle.openings
     found = []
     for placement in sorted(plan.placements, key=lambda p: p.loading_rank):
         sx, sy, sz = _placed_size(plan, placement)
-        # Turned only about the vertical axis: the height stays, either side can go first.
-        passes = any(
-            sz <= o.height_cm + TOLERANCE_CM and min(sx, sy) <= o.width_cm + TOLERANCE_CM
-            for o in openings
-        )
-        if not passes:
-            sizes = ", ".join(f"{o.wall} {o.width_cm:g} x {o.height_cm:g}" for o in openings)
+        if not passes_an_opening((sx, sy, sz), plan.vehicle):
+            sizes = ", ".join(
+                [f"{o.wall} {o.width_cm:g} x {o.height_cm:g}" for o in openings]
+                + [f"roof {r.length_cm:g} x {r.width_cm:g}" for r in plan.vehicle.roof_openings]
+            )
             found.append(_error(
                 ViolationCode.DOOR,
                 f"{placement.unit_id} ({sx:g} x {sy:g} x {sz:g} cm as placed) does not pass "

@@ -165,6 +165,7 @@ nav:
       - adr/0058-plan-variants.md
       - adr/0059-floor-load-and-forklift-point-load.md
       - adr/0060-ergonomic-placing-height.md
+      - adr/0061-side-and-top-loading.md
   - Design:
       - design/index.md
   - Development:

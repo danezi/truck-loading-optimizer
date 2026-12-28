@@ -18,6 +18,7 @@
         "height_cm": 190.0
       }
     ],
+    "roof_openings": [],
     "weights": {
       "gross_vehicle_weight_kg": 3500.0,
       "tare_kg": 2300.0,
@@ -164,7 +165,7 @@
       "kind": "box",
       "packaging": "double_wall_carton",
       "mass_kg": 14.0,
-      "position_cm": [80.0, 135.0, 0.0],
+      "position_cm": [80.0, 85.0, 75.0],
       "article_cm": [60.0, 35.0, 35.0],
       "size_cm": [60.0, 35.0, 35.0]
     },
@@ -177,7 +178,7 @@
       "kind": "box",
       "packaging": "double_wall_carton",
       "mass_kg": 14.0,
-      "position_cm": [80.0, 135.0, 35.0],
+      "position_cm": [160.0, 0.0, 20.0],
       "article_cm": [60.0, 35.0, 35.0],
       "size_cm": [60.0, 35.0, 35.0]
     },
@@ -190,7 +191,7 @@
       "kind": "box",
       "packaging": "double_wall_carton",
       "mass_kg": 14.0,
-      "position_cm": [80.0, 85.0, 75.0],
+      "position_cm": [300.0, 0.0, 0.0],
       "article_cm": [60.0, 35.0, 35.0],
       "size_cm": [60.0, 35.0, 35.0]
     },
@@ -203,20 +204,7 @@
       "kind": "box",
       "packaging": "double_wall_carton",
       "mass_kg": 14.0,
-      "position_cm": [160.0, 0.0, 20.0],
-      "article_cm": [60.0, 35.0, 35.0],
-      "size_cm": [60.0, 35.0, 35.0]
-    },
-    {
-      "id": "BOX/14",
-      "line": "BOX",
-      "name": "Moving box",
-      "rank": 12,
-      "stop": null,
-      "kind": "box",
-      "packaging": "double_wall_carton",
-      "mass_kg": 14.0,
-      "position_cm": [300.0, 0.0, 0.0],
+      "position_cm": [300.0, 35.0, 0.0],
       "article_cm": [60.0, 35.0, 35.0],
       "size_cm": [60.0, 35.0, 35.0]
     },
@@ -224,20 +212,7 @@
       "id": "BOX/2",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 13,
-      "stop": null,
-      "kind": "box",
-      "packaging": "double_wall_carton",
-      "mass_kg": 14.0,
-      "position_cm": [300.0, 35.0, 0.0],
-      "article_cm": [60.0, 35.0, 35.0],
-      "size_cm": [60.0, 35.0, 35.0]
-    },
-    {
-      "id": "BOX/3",
-      "line": "BOX",
-      "name": "Moving box",
-      "rank": 14,
+      "rank": 12,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
@@ -247,10 +222,10 @@
       "size_cm": [60.0, 35.0, 35.0]
     },
     {
-      "id": "BOX/4",
+      "id": "BOX/3",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 15,
+      "rank": 13,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
@@ -260,10 +235,10 @@
       "size_cm": [60.0, 35.0, 35.0]
     },
     {
-      "id": "BOX/5",
+      "id": "BOX/4",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 16,
+      "rank": 14,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
@@ -273,10 +248,10 @@
       "size_cm": [60.0, 35.0, 35.0]
     },
     {
-      "id": "BOX/6",
+      "id": "BOX/5",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 17,
+      "rank": 15,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
@@ -286,10 +261,10 @@
       "size_cm": [60.0, 35.0, 35.0]
     },
     {
-      "id": "BOX/7",
+      "id": "BOX/6",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 18,
+      "rank": 16,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
@@ -299,10 +274,10 @@
       "size_cm": [60.0, 35.0, 35.0]
     },
     {
-      "id": "BOX/8",
+      "id": "BOX/7",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 19,
+      "rank": 17,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
@@ -312,15 +287,28 @@
       "size_cm": [60.0, 35.0, 35.0]
     },
     {
-      "id": "BOX/9",
+      "id": "BOX/8",
       "line": "BOX",
       "name": "Moving box",
-      "rank": 20,
+      "rank": 18,
       "stop": null,
       "kind": "box",
       "packaging": "double_wall_carton",
       "mass_kg": 14.0,
       "position_cm": [380.0, 85.0, 0.0],
+      "article_cm": [60.0, 35.0, 35.0],
+      "size_cm": [35.0, 60.0, 35.0]
+    },
+    {
+      "id": "BOX/9",
+      "line": "BOX",
+      "name": "Moving box",
+      "rank": 19,
+      "stop": null,
+      "kind": "box",
+      "packaging": "double_wall_carton",
+      "mass_kg": 14.0,
+      "position_cm": [380.0, 85.0, 35.0],
       "article_cm": [60.0, 35.0, 35.0],
       "size_cm": [35.0, 60.0, 35.0]
     }
@@ -384,7 +372,7 @@
     },
     {
       "mass_kg": 201.0,
-      "centre_of_gravity_cm": [118.1, 82.6, 43.0],
+      "centre_of_gravity_cm": [118.1, 79.2, 48.2],
       "axles_kg": {
         "vehicle f": 1366,
         "vehicle r": 1135
@@ -392,98 +380,90 @@
     },
     {
       "mass_kg": 215.0,
-      "centre_of_gravity_cm": [117.6, 87.2, 43.6],
+      "centre_of_gravity_cm": [122.8, 75.2, 47.5],
       "axles_kg": {
-        "vehicle f": 1371,
-        "vehicle r": 1144
+        "vehicle f": 1368,
+        "vehicle r": 1147
       }
     },
     {
       "mass_kg": 229.0,
-      "centre_of_gravity_cm": [117.1, 88.1, 46.6],
+      "centre_of_gravity_cm": [135.5, 71.6, 45.7],
       "axles_kg": {
-        "vehicle f": 1376,
-        "vehicle r": 1153
+        "vehicle f": 1366,
+        "vehicle r": 1163
       }
     },
     {
       "mass_kg": 243.0,
-      "centre_of_gravity_cm": [121.3, 84.1, 46.0],
+      "centre_of_gravity_cm": [146.7, 70.5, 44.0],
       "axles_kg": {
-        "vehicle f": 1378,
-        "vehicle r": 1165
+        "vehicle f": 1363,
+        "vehicle r": 1180
       }
     },
     {
       "mass_kg": 257.0,
-      "centre_of_gravity_cm": [132.7, 80.4, 44.5],
+      "centre_of_gravity_cm": [156.7, 67.6, 44.5],
       "axles_kg": {
-        "vehicle f": 1375,
-        "vehicle r": 1182
+        "vehicle f": 1360,
+        "vehicle r": 1197
       }
     },
     {
       "mass_kg": 271.0,
-      "centre_of_gravity_cm": [142.9, 79.0, 43.1],
+      "centre_of_gravity_cm": [165.6, 66.9, 44.9],
       "axles_kg": {
-        "vehicle f": 1373,
-        "vehicle r": 1198
+        "vehicle f": 1357,
+        "vehicle r": 1214
       }
     },
     {
       "mass_kg": 285.0,
-      "centre_of_gravity_cm": [152.1, 76.0, 43.6],
+      "centre_of_gravity_cm": [176.6, 64.4, 43.6],
       "axles_kg": {
-        "vehicle f": 1370,
-        "vehicle r": 1215
+        "vehicle f": 1352,
+        "vehicle r": 1233
       }
     },
     {
       "mass_kg": 299.0,
-      "centre_of_gravity_cm": [160.4, 74.9, 44.0],
+      "centre_of_gravity_cm": [186.6, 63.9, 42.3],
       "axles_kg": {
-        "vehicle f": 1367,
-        "vehicle r": 1232
+        "vehicle f": 1347,
+        "vehicle r": 1252
       }
     },
     {
       "mass_kg": 313.0,
-      "centre_of_gravity_cm": [170.7, 72.3, 42.8],
+      "centre_of_gravity_cm": [195.7, 61.8, 42.8],
       "axles_kg": {
-        "vehicle f": 1362,
-        "vehicle r": 1251
+        "vehicle f": 1342,
+        "vehicle r": 1271
       }
     },
     {
       "mass_kg": 327.0,
-      "centre_of_gravity_cm": [180.1, 71.5, 41.7],
+      "centre_of_gravity_cm": [204.0, 61.4, 43.2],
       "axles_kg": {
-        "vehicle f": 1357,
-        "vehicle r": 1270
-      }
-    },
-    {
-      "mass_kg": 341.0,
-      "centre_of_gravity_cm": [188.7, 69.2, 42.2],
-      "axles_kg": {
-        "vehicle f": 1352,
+        "vehicle f": 1338,
         "vehicle r": 1289
       }
     },
     {
-      "mass_kg": 355.0,
-      "centre_of_gravity_cm": [196.6, 68.6, 42.6],
+      "mass_kg": 341.0,
+      "centre_of_gravity_cm": [212.0, 63.6, 42.2],
       "axles_kg": {
-        "vehicle f": 1347,
-        "vehicle r": 1308
+        "vehicle f": 1332,
+        "vehicle r": 1309
       }
     },
     {
-      "mass_kg": 369.0,
-      "centre_of_gravity_cm": [204.2, 70.3, 41.6],
+      "mass_kg": 355.0,
+      "centre_of_gravity_cm": [219.3, 65.6, 42.6],
       "axles_kg": {
-        "vehicle f": 1342,
-        "vehicle r": 1327
+        "vehicle f": 1327,
+        "vehicle r": 1328
       }
     }
   ],
@@ -568,7 +548,7 @@
       "large_enough": true,
       "hops": 0,
       "floor": "on_top",
-      "supported_fraction": 0.2,
+      "supported_fraction": 0.25,
       "admissible_load_kg": 3.7,
       "load_area": {
         "origin": {
@@ -608,38 +588,6 @@
     {
       "box": {
         "origin": {
-          "x_cm": 180.0,
-          "y_cm": 70.0,
-          "z_cm": 35.0
-        },
-        "size": {
-          "length_cm": 240.0,
-          "width_cm": 105.0,
-          "height_cm": 155.0
-        }
-      },
-      "large_enough": true,
-      "hops": 0,
-      "floor": "on_top",
-      "supported_fraction": 0.08333333333333333,
-      "admissible_load_kg": 17.7,
-      "load_area": {
-        "origin": {
-          "x_cm": 380.0,
-          "y_cm": 85.0,
-          "z_cm": 35.0
-        },
-        "size": {
-          "length_cm": 35.0,
-          "width_cm": 60.0,
-          "height_cm": 155.0
-        }
-      },
-      "rank": 5
-    },
-    {
-      "box": {
-        "origin": {
           "x_cm": 0.0,
           "y_cm": 80.0,
           "z_cm": 110.0
@@ -656,16 +604,54 @@
       "supported_fraction": 0.10526315789473684,
       "admissible_load_kg": 0.0,
       "load_area": null,
+      "rank": 5
+    },
+    {
+      "box": {
+        "origin": {
+          "x_cm": 80.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0
+        },
+        "size": {
+          "length_cm": 340.0,
+          "width_cm": 85.0,
+          "height_cm": 110.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.23529411764705882,
+      "admissible_load_kg": 12.600000000000001,
+      "load_area": {
+        "origin": {
+          "x_cm": 80.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0
+        },
+        "size": {
+          "length_cm": 80.0,
+          "width_cm": 85.0,
+          "height_cm": 110.0
+        }
+      },
       "rank": 6
     }
   ],
   "volumes_cm3": {
     "body": 13965000.0,
-    "loaded": 4008000.0,
-    "remaining": 9916500.0,
-    "unusable": 40500.0
+    "loaded": 3934500.0,
+    "remaining": 10000500.0,
+    "unusable": 30000.0
   },
-  "warnings": ["blocking_capacity", "centre_of_gravity", "void"],
+  "warnings": [
+    "blocking_capacity",
+    "centre_of_gravity",
+    "ergonomic_height",
+    "floor_not_checked",
+    "void"
+  ],
   "smaller_vehicle": {
     "name": "Small van",
     "interior": {
@@ -792,7 +778,7 @@
         "size_cm": [60.0, 35.0, 35.0]
       },
       {
-        "id": "BOX/14",
+        "id": "BOX/2",
         "line": "BOX",
         "name": "Moving box",
         "rank": 10,
@@ -805,7 +791,7 @@
         "size_cm": [60.0, 35.0, 35.0]
       },
       {
-        "id": "BOX/2",
+        "id": "BOX/3",
         "line": "BOX",
         "name": "Moving box",
         "rank": 11,
@@ -818,7 +804,7 @@
         "size_cm": [60.0, 35.0, 35.0]
       },
       {
-        "id": "BOX/3",
+        "id": "BOX/4",
         "line": "BOX",
         "name": "Moving box",
         "rank": 12,
@@ -839,10 +825,6 @@
       {
         "name": "Mattress",
         "reason": "support"
-      },
-      {
-        "name": "Moving box",
-        "reason": "packaging_strength"
       },
       {
         "name": "Moving box",

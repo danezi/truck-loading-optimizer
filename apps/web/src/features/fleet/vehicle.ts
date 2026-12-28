@@ -499,6 +499,14 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
       if (sides.some((side) => side.sill_cm + side.height_cm > interior.height_cm)) {
         wrong("height", "sideDoor");
       }
+      // Roof openings have no fields yet: a smaller body must still hold them (ADR-0061).
+      const roofs = base?.roof_openings ?? [];
+      if (roofs.some((roof) => roof.offset_x_cm + roof.length_cm > interior.length_cm)) {
+        wrong("length", "roofOpening");
+      }
+      if (roofs.some((roof) => roof.offset_y_cm + roof.width_cm > interior.width_cm)) {
+        wrong("width", "roofOpening");
+      }
       return {
         site: read.site === "" ? null : read.site,
         vehicle: {
@@ -513,6 +521,8 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
           floor: {},
           operating_masses: [],
           zones: [],
+          // The form has no roof openings yet: an edited vehicle keeps its own (ADR-0061).
+          roof_openings: [],
           ...base,
           name: read.name,
           make: read.make,

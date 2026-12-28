@@ -141,7 +141,7 @@ def validator_findings(plan: LoadPlan, rules: RuleSet) -> list[tuple[Severity, s
         *check_floor(plan),
         *check_ergonomics(plan, rules),
         *check_axles(plan, rules),
-        *check_cargo(plan, COMPATIBILITY, ADR_TABLES),
+        *check_cargo(plan, COMPATIBILITY, ADR_TABLES, rules),
         *check_securing(plan, rules).violations,
     ]
     return [(v.severity, str(v.code)) for v in found]

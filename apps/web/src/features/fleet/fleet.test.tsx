@@ -121,6 +121,13 @@ describe("[FL-01] vehicles in the form", () => {
     });
   });
 
+  it("[ST-05] keeps a stored roof opening and refuses a body too small for it", () => {
+    const roof = { offset_x_cm: 100, offset_y_cm: 0, length_cm: 300, width_cm: 240 };
+    const open = { ...STORED.vehicle, roof_openings: [roof] };
+    expect(edited(open, { length: typed("620") }).data?.vehicle.roof_openings).toEqual([roof]);
+    expect(errors(edited(open, { length: typed("399") }))).toEqual({ length: "roofOpening" });
+  });
+
   it("opens the sides along the whole body", () => {
     const open = edited(STORED.vehicle, { openSides: true }).data?.vehicle.openings;
     expect(open?.map(({ wall, width_cm }) => [wall, width_cm])).toEqual([
