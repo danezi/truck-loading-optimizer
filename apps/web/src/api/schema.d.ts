@@ -4449,6 +4449,7 @@ export interface components {
       | "incompatible_goods"
       | "temperature"
       | "zone"
+      | "floor_load"
       | "missing_data"
       | "lower_priority";
     /**
@@ -4846,7 +4847,10 @@ export interface components {
       | "adr_review_required"
       | "void"
       | "blocking_capacity"
-      | "dismantling_needed";
+      | "dismantling_needed"
+      | "floor_load"
+      | "floor_not_checked"
+      | "forklift_floor_load";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

@@ -492,7 +492,10 @@
     "adr_review_required": "Le conseiller à la sécurité doit vérifier",
     "void": "Vides dans le chargement : les combler ou arrimer la charge",
     "blocking_capacity": "Les parois risquent de ne pas retenir le chargement",
-    "dismantling_needed": "Un objet doit être démonté"
+    "dismantling_needed": "Un objet doit être démonté",
+    "floor_load": "Le plancher porte trop par mètre carré",
+    "floor_not_checked": "Charge au sol non vérifiée : la charge admissible du plancher est inconnue",
+    "forklift_floor_load": "Ne pas entrer dans l’espace de chargement avec un chariot élévateur"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -509,6 +512,7 @@
     "incompatible_goods": "Marchandises incompatibles",
     "temperature": "Zone de température",
     "zone": "Zone de chargement",
+    "floor_load": "Charge au sol dépassée",
     "missing_data": "Données manquantes",
     "lower_priority": "Priorité inférieure"
   },
