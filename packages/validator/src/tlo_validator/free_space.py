@@ -4,8 +4,9 @@ The engine computes the free spaces of a plan (``tlo_engine.free_space``); this 
 the report with its own code and never imports the engine (ADR-0004). It answers: is every
 reported space really empty, inside the cargo space and maximal; do the spaces together cover
 all empty space; are reachability, ranking, volumes and the remaining weight right; and does
-every admissible load stay within the remaining payload and sit on a fully supported floor,
-on no unit that takes nothing on top?
+every admissible load stay within the remaining payload (and, on the floor, within the floor
+rating times the space's floor area, ST-02) and sit on a fully supported floor, on no unit
+that takes nothing on top?
 
 The stacking limits and axle loads behind an admissible load are not recomputed here: an
 item actually added at a free space is re-checked in full with the plan (plan step P1.22).
@@ -202,6 +203,12 @@ def _check_space(space: FreeSpace, corners: Corners, plan: LoadPlan, report: Fre
         problems.append(f"{name} is not usable but takes a load")
     if space.admissible_load_kg > max(0.0, report.remaining_weight_kg) + _MASS_ABS:
         problems.append(f"{name} takes more than the remaining payload")
+    rating = plan.vehicle.floor.max_load_kg_per_m2
+    if rating is not None and low[2] <= TOLERANCE_CM:
+        # A load on the floor stands on at most the space's floor area (ST-02, ADR-0059).
+        floor_kg = rating * (high[0] - low[0]) * (high[1] - low[1]) / 1e4
+        if space.admissible_load_kg > floor_kg + _MASS_ABS:
+            problems.append(f"{name} takes more than the floor rating allows on its area")
     if space.load_area is not None:
         area = _corners(space.load_area)
         if abs(area[0][2] - low[2]) > TOLERANCE_CM:

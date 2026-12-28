@@ -492,7 +492,10 @@
     "adr_review_required": "The dangerous goods safety adviser must check",
     "void": "Gaps between the goods: fill them or lash the load",
     "blocking_capacity": "The walls may not hold the load",
-    "dismantling_needed": "An item must be taken apart"
+    "dismantling_needed": "An item must be taken apart",
+    "floor_load": "The floor carries too much per square metre",
+    "floor_not_checked": "Floor load not checked: the floor rating is unknown",
+    "forklift_floor_load": "Do not drive a forklift into the cargo space"
   },
   "reason": {
     "no_space": "No space left",
@@ -509,6 +512,7 @@
     "incompatible_goods": "Incompatible goods",
     "temperature": "Temperature zone",
     "zone": "Loading zone",
+    "floor_load": "Floor load exceeded",
     "missing_data": "Data missing",
     "lower_priority": "Lower priority"
   },

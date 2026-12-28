@@ -49,6 +49,7 @@ from tlo_engine.fleet import FleetObjective, FleetSplit, FleetVehicle, KeepToget
 from tlo_validator import (
     check_axles,
     check_cargo,
+    check_floor,
     check_geometry,
     check_loads,
     check_securing,
@@ -136,6 +137,7 @@ def validator_findings(plan: LoadPlan, rules: RuleSet) -> list[tuple[Severity, s
         *check_geometry(plan),
         *check_stacking(plan, rules, COMPATIBILITY),
         *check_loads(plan, rules, COMPATIBILITY),
+        *check_floor(plan),
         *check_axles(plan, rules),
         *check_cargo(plan, COMPATIBILITY, ADR_TABLES),
         *check_securing(plan, rules).violations,

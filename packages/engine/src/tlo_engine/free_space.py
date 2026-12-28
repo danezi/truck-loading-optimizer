@@ -19,7 +19,9 @@ The validator checks the report with its own code (``tlo_validator.free_space``,
 - **Rank (CF-05).** Reachable first, by hops, then the largest volume; ties by position.
 - **Admissible load (CF-04).** For a usable box, the largest mass an item on its floor may have
   (on top of units: on the best top face of one unit, the ``load_area``):
-  the remaining payload, the reduced zones under it, the stacking limits and carton strength
+  the remaining payload, the reduced zones under it, the floor rating times the box's floor
+  area for a box on the floor (ST-02, ADR-0059: an item smaller than the box has a lower limit,
+  checked when it is placed), the stacking limits and carton strength
   of every unit of the load path below (:meth:`Hold.capacity_on_top_kg`: 0 unless the floor
   rests fully on boxes), and the axle loads with the item's centre at the box's centre in every
   state after each stop (RE-01), at both ends of the box along x so that the figure holds
@@ -72,6 +74,9 @@ DEFAULT_MIN_USABLE_CM: Final = 10.0
 
 #: Resolution of the axle-load bisection (kg); the result is always on the passing side.
 _LOAD_STEP_KG: Final = 0.1
+
+#: Relative margin inside the floor rating, as the engine's other capacity limits.
+_FLOOR_MARGIN: Final = 1e-9
 
 #: A box as (minimum corner, maximum corner), in cm.
 Corners = tuple[tuple[float, float, float], tuple[float, float, float]]
@@ -268,6 +273,14 @@ class _Loads:
                 capacity = min(capacity, zone.max_load_kg - pressing)
         return capacity
 
+    def _floor_kg(self, box: Corners) -> float:
+        """Floor rating times the box's floor area, for a box on the floor (ST-02, ADR-0059)."""
+        rating = self.plan.vehicle.floor.max_load_kg_per_m2
+        (x0, y0, z0), (x1, y1, _) = box
+        if rating is None or z0 > TOLERANCE_CM:
+            return inf
+        return rating * (1 - _FLOOR_MARGIN) * (x1 - x0) * (y1 - y0) / 1e4
+
     def _axles_pass(self, box: Corners, mass_kg: float) -> bool:
         """True if the mass passes the axle check at both ends of the box along x.
 
@@ -323,7 +336,7 @@ class _Loads:
 
     def _admissible_kg(self, box: Corners) -> float:
         stacking = self.hold.capacity_on_top_kg(self._probe(box, 1.0, _size(box)))
-        upper = min(self.remaining_kg, self._zones_kg(box), stacking)
+        upper = min(self.remaining_kg, self._zones_kg(box), self._floor_kg(box), stacking)
         if upper < _LOAD_STEP_KG or not self._axles_pass(box, _LOAD_STEP_KG):
             return 0.0
         if self._axles_pass(box, upper):

@@ -5,7 +5,8 @@ rules of the shared definitions (``docs/algorithms.md``) on its own code (ADR-00
 a rule is costly or subtle it applies a stricter, simpler version, so that every plan it builds
 passes the validator: units rest only fully on boxes, every carton reduction factor applies,
 each supporting unit counts the full weight of everything above it, every unit must be stable
-against tipping by itself, separations ignore walls of other units.
+against tipping by itself, separations ignore walls of other units, and every floor unit
+counts the full mass of everything above it against the floor rating.
 """
 
 from __future__ import annotations
@@ -13,11 +14,18 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from math import fsum, hypot, inf
+from math import fsum, hypot, inf, pi
 from typing import Final
 
 from tlo_domain.adr import AdrTables
-from tlo_domain.article import AdrClass, Article, BoxShape, DangerousGoods
+from tlo_domain.article import (
+    AdrClass,
+    Article,
+    BoxShape,
+    CylinderAxis,
+    CylinderShape,
+    DangerousGoods,
+)
 from tlo_domain.compatibility import (
     CompatibilityData,
     PairCheck,
@@ -137,6 +145,21 @@ class _Graph:
             self.under[p.unit_id].append(unit)
         for p in links.up:
             self.down[p.unit_id].append(unit)
+
+
+def _contact_m2(unit: Placed) -> float:
+    """Contact area with the floor in m² (ADR-0059).
+
+    A standing cylinder's disc, a pallet's base, else the footprint (a lower bound of the
+    pressure under feet, castors or a line).
+    """
+    shape = unit.article.shape
+    if isinstance(shape, CylinderShape):
+        axis = "H" if shape.axis is CylinderAxis.VERTICAL else "L"
+        if unit.rotation.value[5] == axis:
+            return pi * shape.diameter_cm**2 / 4 / 1e4
+    x0, x1, y0, y1 = unit.bearing_base()
+    return (x1 - x0) * (y1 - y0) / 1e4
 
 
 class Hold:
@@ -270,8 +293,9 @@ class Hold:
                            len(self.placed) + 1)  # fmt: skip
         info = self.info(unit)
         checks = (
-            self._zones, self._temperature, self._support_and_stacking, self._tipping,
-            self._delivery_order, self._dangerous_goods, self._accessible, self._separation,
+            self._zones, self._temperature, self._support_and_stacking, self._floor,
+            self._tipping, self._delivery_order, self._dangerous_goods, self._accessible,
+            self._separation,
         )  # fmt: skip
         for check in checks:
             problem = check(candidate, info)
@@ -490,10 +514,17 @@ class Hold:
             return UnplacedReason.SUPPORT
         if not covered(c.footprint(), [p.footprint() for p in below]):
             return UnplacedReason.SUPPORT
+        floor_limit = self._floor_limit()
         for lower in self._possible_carriers(c):
             carried = self._carried_by(lower, c)
             if not any(p is c for p in carried):
                 continue
+            if floor_limit is not None and lower.low[2] <= TOLERANCE_CM:
+                # Floor pressure under this floor unit (ST-02, ADR-0059), checked here so the
+                # load path is walked once per candidate (ADR-0050).
+                column_kg = lower.mass_high_kg + fsum(p.mass_high_kg for p in carried)
+                if column_kg / _contact_m2(lower) > floor_limit:
+                    return UnplacedReason.FLOOR_LOAD
             lower_info = self._info[lower.unit_id]
             if lower_info.nothing_on_top:
                 return UnplacedReason.STACKING
@@ -512,6 +543,35 @@ class Hold:
                     return UnplacedReason.PACKAGING_STRENGTH
         return None
 
+    def _floor_limit(self) -> float | None:
+        """The floor rating in kg/m² with the engine's margin inside it, or ``None``."""
+        rating = self.vehicle.floor.max_load_kg_per_m2
+        return None if rating is None else rating * (1 - _CAPACITY_MARGIN)
+
+    def _floor(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Floor pressure of a unit placed on the floor (ST-02, FL-05, ADR-0059).
+
+        A unit on top is checked in :meth:`_support_and_stacking`, where every floor unit of
+        its load path counts its own high mass and the full mass of every unit it carries (the
+        engine's conservative reading); the margin keeps the engine inside the validator.
+        """
+        limit = self._floor_limit()
+        if limit is None or c.low[2] > TOLERANCE_CM:
+            return None
+        return UnplacedReason.FLOOR_LOAD if c.mass_high_kg / _contact_m2(c) > limit else None
+
+    def too_heavy_for_the_floor(self, unit: ExpandedUnit, rotation: Rotation) -> bool:
+        """Whether the unit alone, standing on the floor in this rotation, exceeds the rating.
+
+        Used to name ``floor_load`` as the reason a unit was left out (explainability, §2.4).
+        """
+        limit = self._floor_limit()
+        if limit is None:
+            return False
+        size = placed_size(unit.article, rotation)
+        alone = Placed(unit.id, unit.article, rotation, (0.0, 0.0, 0.0), size, None, 0)
+        return alone.mass_high_kg / _contact_m2(alone) > limit
+
     def capacity_on_top_kg(self, c: Placed) -> float:
         """Most mass an item with the bottom and footprint of ``c`` may add to the units below.
 
@@ -519,8 +579,10 @@ class Hold:
         EM-05): 0 when ``c`` would not rest fully on boxes, or when a unit of its load path
         takes nothing on top, must stay accessible or would exceed its levels; otherwise the
         smallest remaining mass limit or carton strength along the load path, every unit of it
-        counting the full mass above it (the engine's conservative reading, ADR-0018). On the
-        floor there is no such limit (``inf``). The units on board must have their information
+        counting the full mass above it (the engine's conservative reading, ADR-0018),
+        and the floor rating under each floor unit of the load path (ADR-0059). On the floor
+        there is no such limit (``inf``): the item's own floor pressure depends on its footprint
+        and is checked when it is placed. The units on board must have their information
         cached (:meth:`info`).
         """
         if c.low[2] <= TOLERANCE_CM:
@@ -543,6 +605,10 @@ class Hold:
             if info.max_levels is not None and self._tiers(carried) > info.max_levels - 1:
                 return 0.0
             existing = fsum(p.mass_high_kg for p in carried if p is not c)
+            rating = self.vehicle.floor.max_load_kg_per_m2
+            if rating is not None and lower.low[2] <= TOLERANCE_CM:
+                floor_kg = rating * (1 - _CAPACITY_MARGIN) * _contact_m2(lower)
+                capacity = min(capacity, floor_kg - lower.mass_high_kg - existing)
             # load_n = (existing + m) x g x f_dyn must stay within each limit (EM-05).
             if info.mass_limit_kg is not None:
                 limit_kg = info.mass_limit_kg * (1 - _CAPACITY_MARGIN) / self._f_dyn

@@ -163,6 +163,7 @@ _EN: Final = {
     "reason.incompatible_goods": "incompatible goods",
     "reason.temperature": "temperature zone",
     "reason.zone": "loading zone",
+    "reason.floor_load": "floor load exceeded",
     "reason.missing_data": "data missing",
     "reason.lower_priority": "lower priority",
 }
@@ -312,6 +313,7 @@ _DE: Final = {
     "reason.incompatible_goods": "unverträgliche Güter",
     "reason.temperature": "Temperaturzone",
     "reason.zone": "Ladezone",
+    "reason.floor_load": "Bodenlast überschritten",
     "reason.missing_data": "Daten fehlen",
     "reason.lower_priority": "niedrigere Priorität",
 }
@@ -463,6 +465,7 @@ _FR: Final = {
     "reason.incompatible_goods": "marchandises incompatibles",
     "reason.temperature": "zone de température",
     "reason.zone": "zone de chargement",
+    "reason.floor_load": "charge au sol dépassée",
     "reason.missing_data": "données manquantes",
     "reason.lower_priority": "priorité inférieure",
 }

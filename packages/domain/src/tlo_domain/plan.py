@@ -80,6 +80,7 @@ class UnplacedReason(StrEnum):
     INCOMPATIBLE_GOODS = "incompatible_goods"
     TEMPERATURE = "temperature"
     ZONE = "zone"
+    FLOOR_LOAD = "floor_load"
     MISSING_DATA = "missing_data"
     LOWER_PRIORITY = "lower_priority"
 
@@ -114,6 +115,9 @@ class ViolationCode(StrEnum):
     VOID = "void"
     BLOCKING_CAPACITY = "blocking_capacity"
     DISMANTLING_NEEDED = "dismantling_needed"
+    FLOOR_LOAD = "floor_load"
+    FLOOR_NOT_CHECKED = "floor_not_checked"
+    FORKLIFT_FLOOR_LOAD = "forklift_floor_load"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -133,6 +137,7 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
         UnplacedReason.INCOMPATIBLE_GOODS: ("CO-01", "CO-02", "AD-01", "AD-02"),
         UnplacedReason.TEMPERATURE: ("TE-01",),
         UnplacedReason.ZONE: ("FL-07",),
+        UnplacedReason.FLOOR_LOAD: ("ST-02", "FL-05"),
         UnplacedReason.MISSING_DATA: ("DM-01", "SA-05"),
         UnplacedReason.LOWER_PRIORITY: ("SA-06", "CA-04"),
     }
@@ -168,6 +173,9 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.VOID: ("AR-03", "RP-04"),
         ViolationCode.BLOCKING_CAPACITY: ("AR-01", "AR-02"),
         ViolationCode.DISMANTLING_NEEDED: ("LI-05",),
+        ViolationCode.FLOOR_LOAD: ("ST-02", "FL-05"),
+        ViolationCode.FLOOR_NOT_CHECKED: ("ST-02", "FL-05", "DM-03"),
+        ViolationCode.FORKLIFT_FLOOR_LOAD: ("ST-02", "FL-05"),
     }
 )
 
@@ -186,6 +194,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.OUT_OF_BOUNDS,
         ViolationCode.DOOR,
         ViolationCode.ZONE,
+        ViolationCode.FLOOR_LOAD,
         ViolationCode.ROTATION,
         ViolationCode.NOTHING_ON_TOP,
         ViolationCode.STACK_LEVELS,

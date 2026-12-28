@@ -75,7 +75,7 @@ semi-trailer combination; the combination is composed per load plan. The design 
 | Operating masses | fuel, driver, AdBlue: `mass_min_kg`, `mass_max_kg`, `x_cm` | RG-03 |
 | Load curve | manufacturer's curve: `x_cm` of the payload's centre of gravity → `max_payload_kg` | RE-03 |
 | Geometry | `track_width_cm`, `floor.floor_height_above_ground_cm` (overturning, RE-02) | FL-04 |
-| Floor | `max_load_kg_per_m2`, `max_forklift_axle_load_kg`, `material`, `friction_coefficient` (all optional) | FL-05 |
+| Floor | `max_load_kg_per_m2`, `max_forklift_axle_load_kg`, `material`, `friction_coefficient` (all optional; the ratings are checked since P2.33, ADR-0059) | FL-05, ST-02 |
 | Equipment | `lashing_points` (position, `capacity_n`), `has_rails`, `locking_bar_count`, `has_double_deck`, `tail_lift_capacity_kg`, `body_certification` (EN 12642 L / XL, ISO 27956, ISO 1496), `certificate_conditions`, declared wall strengths in N | FL-06 |
 | Zones | `kind` (wheel arch, refrigeration unit, bulkhead, movable bulkhead, temperature compartment, airflow clearance, door clearance, other), `region: Box`, `forbidden`, or limits `max_load_kg`, `temperature_min_c` / `temperature_max_c` | FL-07 |
 | Temperature | `atp_class`, `body_temperature_min_c` / `body_temperature_max_c` | TE-01 |

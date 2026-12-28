@@ -1977,6 +1977,16 @@
           },
           "validation": [
             {
+              "code": "floor_not_checked",
+              "severity": "warning",
+              "message": "permissible floor load unknown: floor pressure not checked; the highest is 137 kg/m² under washing-machine/1, compare it with the body plate (ST-02, FL-05)",
+              "unit_ids": ["washing-machine/1"],
+              "line_ids": [],
+              "measured": 137.2549019607843,
+              "limit": null,
+              "unit_of_measure": "kg/m²"
+            },
+            {
               "code": "estimated_data",
               "severity": "warning",
               "message": "the vehicle's tare is estimated: its axle loads and weights rest on an estimate (DM-02)",
@@ -3150,6 +3160,16 @@
           },
           "validation": [
             {
+              "code": "floor_not_checked",
+              "severity": "warning",
+              "message": "permissible floor load unknown: floor pressure not checked; the highest is 137 kg/m² under washing-machine/1, compare it with the body plate (ST-02, FL-05)",
+              "unit_ids": ["washing-machine/1"],
+              "line_ids": [],
+              "measured": 137.2549019607843,
+              "limit": null,
+              "unit_of_measure": "kg/m²"
+            },
+            {
               "code": "estimated_data",
               "severity": "warning",
               "message": "the vehicle's tare is estimated: its axle loads and weights rest on an estimate (DM-02)",
@@ -3802,6 +3822,16 @@
             "notice": "Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing."
           },
           "validation": [
+            {
+              "code": "floor_not_checked",
+              "severity": "warning",
+              "message": "permissible floor load unknown: floor pressure not checked; the highest is 62 kg/m² under moving-box/1, compare it with the body plate (ST-02, FL-05)",
+              "unit_ids": ["moving-box/1"],
+              "line_ids": [],
+              "measured": 62.5,
+              "limit": null,
+              "unit_of_measure": "kg/m²"
+            },
             {
               "code": "estimated_data",
               "severity": "warning",
@@ -4973,6 +5003,16 @@
     },
     "validation": [
       {
+        "code": "floor_not_checked",
+        "severity": "warning",
+        "message": "permissible floor load unknown: floor pressure not checked; the highest is 137 kg/m² under washing-machine/1, compare it with the body plate (ST-02, FL-05)",
+        "unit_ids": ["washing-machine/1"],
+        "line_ids": [],
+        "measured": 137.2549019607843,
+        "limit": null,
+        "unit_of_measure": "kg/m²"
+      },
+      {
         "code": "estimated_data",
         "severity": "warning",
         "message": "the vehicle's tare is estimated: its axle loads and weights rest on an estimate (DM-02)",
@@ -5172,7 +5212,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 60.0,
             "centre_of_gravity": {
@@ -5216,7 +5256,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 75.0,
             "centre_of_gravity": {
@@ -5260,7 +5300,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 115.0,
             "centre_of_gravity": {
@@ -5304,7 +5344,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 185.0,
             "centre_of_gravity": {
@@ -5348,7 +5388,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 210.0,
             "centre_of_gravity": {
@@ -5392,7 +5432,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [0, 3, 4],
           "load": {
             "mass_kg": 280.0,
             "centre_of_gravity": {
@@ -5436,7 +5476,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 300.0,
             "centre_of_gravity": {
@@ -5488,7 +5528,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 315.0,
             "centre_of_gravity": {
@@ -5540,7 +5580,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 330.0,
             "centre_of_gravity": {
@@ -5592,7 +5632,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 345.0,
             "centre_of_gravity": {
@@ -5644,7 +5684,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2],
+          "findings": [3],
           "load": {
             "mass_kg": 360.0,
             "centre_of_gravity": {
@@ -5688,7 +5728,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 375.0,
             "centre_of_gravity": {
@@ -5732,7 +5772,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 390.0,
             "centre_of_gravity": {
@@ -5791,7 +5831,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2],
+          "findings": [3],
           "load": {
             "mass_kg": 405.0,
             "centre_of_gravity": {
@@ -5843,7 +5883,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 420.0,
             "centre_of_gravity": {
@@ -5887,7 +5927,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 435.0,
             "centre_of_gravity": {
@@ -5931,7 +5971,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 450.0,
             "centre_of_gravity": {
@@ -5983,7 +6023,7 @@
             }
           ],
           "later_hints": [19],
-          "findings": [2, 3],
+          "findings": [3, 4],
           "load": {
             "mass_kg": 465.0,
             "centre_of_gravity": {
@@ -6049,7 +6089,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2],
+          "findings": [3],
           "load": {
             "mass_kg": 480.0,
             "centre_of_gravity": {

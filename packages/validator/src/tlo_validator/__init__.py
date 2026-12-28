@@ -4,6 +4,7 @@ Re-checks every plan with its own implementation of each hard constraint and nev
 ``tlo_engine`` (N-version principle, spec OP-07 and QL-02). Checks: geometry, zones and doors
 (:mod:`tlo_validator.geometry`); support, loading order, orientation and stacking
 (:mod:`tlo_validator.stacking`); load propagation and crush (:mod:`tlo_validator.loads`);
+floor pressure and forklift floor load (:mod:`tlo_validator.floor`);
 payload, axle loads, load curve and centre of gravity (:mod:`tlo_validator.axles`); delivery
 order, dangerous goods, food separation, compatibility and temperature
 (:mod:`tlo_validator.cargo`); tipping, wall blocking and voids (:mod:`tlo_validator.securing`);
@@ -14,6 +15,7 @@ from tlo_domain import describe
 
 from tlo_validator.axles import LoadState, check_axles, load_states
 from tlo_validator.cargo import check_cargo
+from tlo_validator.floor import check_floor
 from tlo_validator.free_space import check_free_spaces
 from tlo_validator.geometry import check_geometry
 from tlo_validator.loads import LoadDistribution, check_loads, propagate_loads
@@ -26,6 +28,7 @@ __all__ = [
     "SecuringReport",
     "check_axles",
     "check_cargo",
+    "check_floor",
     "check_free_spaces",
     "check_geometry",
     "check_loads",

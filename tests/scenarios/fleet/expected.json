@@ -14,6 +14,7 @@
     "violation_codes": [
       "blocking_capacity",
       "centre_of_gravity",
+      "floor_not_checked",
       "void"
     ]
   },
@@ -36,6 +37,7 @@
       "adr_review_required",
       "blocking_capacity",
       "centre_of_gravity",
+      "floor_not_checked",
       "void"
     ]
   },
@@ -51,6 +53,7 @@
     ],
     "vehicles": 1,
     "violation_codes": [
+      "floor_not_checked",
       "void"
     ]
   }

@@ -65,3 +65,4 @@ a safety rule needs a new ADR.
 | [0056](0056-customer-scoped-roles-and-audit-check.md) | Customer-scoped roles and an audit chain check: a customer register, grants of role, site and customer, a read-only auditor role for the check command | accepted |
 | [0057](0057-multi-vehicle-split.md) | Multi-vehicle split: whole stop and group blocks assigned vehicle by vehicle with the single-vehicle engine, splitting only as a last resort | accepted |
 | [0058](0058-plan-variants.md) | Plan variants: fixed engine presets composed by the API, every variant validated and stored on its own, one common indicator set computed from the checked plans | accepted |
+| [0059](0059-floor-load-and-forklift-point-load.md) | Floor load and forklift point load: per-unit floor pressure as a hard constraint, the forklift axle load as a warning, missing ratings flagged | accepted |

@@ -1222,6 +1222,26 @@
   },
   "validation": [
     {
+      "code": "floor_not_checked",
+      "severity": "warning",
+      "message": "permissible floor load unknown: floor pressure not checked; the highest is 646 kg/m² under OF-210/1, compare it with the body plate (ST-02, FL-05)",
+      "unit_ids": ["OF-210/1"],
+      "line_ids": [],
+      "measured": 645.8333333333334,
+      "limit": null,
+      "unit_of_measure": "kg/m²"
+    },
+    {
+      "code": "forklift_floor_load",
+      "severity": "warning",
+      "message": "forklift floor rating unknown: no forklift in the cargo space unless the body maker confirms it (ST-02, FL-05)",
+      "unit_ids": ["KE-110/1", "KE-110/2", "KE-110/3", "OF-210/1", "OF-210/2"],
+      "line_ids": [],
+      "measured": null,
+      "limit": null,
+      "unit_of_measure": null
+    },
+    {
       "code": "void",
       "severity": "warning",
       "message": "a 160 cm void rearward of FR-330/4 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
@@ -2048,7 +2068,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [0, 1],
         "load": {
           "mass_kg": 1924.0,
           "centre_of_gravity": {
@@ -2092,7 +2112,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [1],
         "load": {
           "mass_kg": 2544.0,
           "centre_of_gravity": {
@@ -2732,7 +2752,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [1],
         "load": {
           "mass_kg": 3654.0,
           "centre_of_gravity": {
@@ -2776,7 +2796,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [1],
         "load": {
           "mass_kg": 4134.0,
           "centre_of_gravity": {
@@ -2820,7 +2840,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [1],
         "load": {
           "mass_kg": 4614.0,
           "centre_of_gravity": {

@@ -6802,6 +6802,7 @@
           "incompatible_goods",
           "temperature",
           "zone",
+          "floor_load",
           "missing_data",
           "lower_priority"
         ],
@@ -7607,7 +7608,10 @@
           "adr_review_required",
           "void",
           "blocking_capacity",
-          "dismantling_needed"
+          "dismantling_needed",
+          "floor_load",
+          "floor_not_checked",
+          "forklift_floor_load"
         ],
         "title": "ViolationCode",
         "type": "string"
