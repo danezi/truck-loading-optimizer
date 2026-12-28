@@ -1790,7 +1790,7 @@ steps:
       - An unknown or missing UN number keeps the conservative default and is flagged
     requirement_ids: [AD-01, AD-03, AD-04]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
