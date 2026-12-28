@@ -124,7 +124,7 @@ VEHICLES = {"low portal": LOW_PORTAL, "open top": OPEN_TOP, "sides": SIDES,
 
 @pytest.mark.req("ST-03")
 @pytest.mark.req("ST-05")
-@settings(max_examples=30, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(
     vehicle=st.sampled_from(sorted(VEHICLES)),
     sizes=st.lists(
@@ -139,8 +139,10 @@ VEHICLES = {"low portal": LOW_PORTAL, "open top": OPEN_TOP, "sides": SIDES,
 def test_every_engine_plan_has_a_way_in_for_each_unit_and_repeats(
     vehicle: str, sizes: list[tuple[int, int, int]], masses: list[int], pallets: int, seed: int
 ) -> None:
+    # No taller than the narrower side: a slim box would tip and leave nothing to check.
+    stable = [(length, width, min(height, length, width)) for length, width, height in sizes]
     lines = [{"article": box(size, mass, **CRATE), "quantity": 3}
-             for size, mass in zip(sizes, masses, strict=False)]  # fmt: skip
+             for size, mass in zip(stable, masses, strict=False)]  # fmt: skip
     if pallets:
         lines.append({"article": PALLET, "quantity": pallets})
     plan = build(lines, VEHICLES[vehicle], seed=seed)
