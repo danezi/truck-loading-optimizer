@@ -118,6 +118,8 @@ class ViolationCode(StrEnum):
     FLOOR_LOAD = "floor_load"
     FLOOR_NOT_CHECKED = "floor_not_checked"
     FORKLIFT_FLOOR_LOAD = "forklift_floor_load"
+    ERGONOMIC_HEIGHT = "ergonomic_height"
+    ERGONOMICS_NOT_CHECKED = "ergonomics_not_checked"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -176,6 +178,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.FLOOR_LOAD: ("ST-02", "FL-05"),
         ViolationCode.FLOOR_NOT_CHECKED: ("ST-02", "FL-05", "DM-03"),
         ViolationCode.FORKLIFT_FLOOR_LOAD: ("ST-02", "FL-05"),
+        ViolationCode.ERGONOMIC_HEIGHT: ("ST-04",),
+        ViolationCode.ERGONOMICS_NOT_CHECKED: ("ST-04", "DM-03"),
     }
 )
 

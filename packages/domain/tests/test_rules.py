@@ -7,6 +7,7 @@ Acceptance criteria: selecting several countries yields the strictest limit for 
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import json
 from typing import Any
 
@@ -22,7 +23,12 @@ SECTIONS: dict[str, type[Any]] = {
     "stowage": r.StowageParameters,
     "securing": r.SecuringFactors,
     "densities": r.DensityBands,
+    "ergonomics": r.ErgonomicLimits,
 }
+
+
+#: The height bands of the ergonomic limits, lightest first (ADR-0060).
+BANDS = [n for n in r.ErgonomicLimits.model_fields if n.startswith("max_hand_height")]
 
 
 def value(number: float, source: str = "test source") -> r.SourcedValue:
@@ -42,6 +48,16 @@ def rule_sets(draw: st.DrawFn, index: int = 0) -> r.RuleSet:
                     fields[name] = value(pair[0], f"set {index}")
                     high_name = name.replace("_low_", "_high_")
                     fields[high_name] = value(pair[1], f"set {index}")
+            sections[section_name] = fields
+            continue
+        if section is r.ErgonomicLimits:
+            # Heights never rise with the mass within a set (ADR-0060).
+            heights = sorted(draw(st.lists(st.floats(1, 175), min_size=4, max_size=4)),
+                             reverse=True)  # fmt: skip
+            for name, height in zip(r.ErgonomicLimits.model_fields, [None, *heights], strict=True):
+                if draw(st.booleans()):
+                    number = draw(st.floats(1, 50)) if height is None else height
+                    fields[name] = value(number, f"set {index}")
             sections[section_name] = fields
             continue
         for name in section.model_fields:
@@ -66,6 +82,15 @@ def test_strictest_takes_the_most_conservative_value_everywhere(data: st.DataObj
         for name in section.model_fields:
             present = [v.value for s in sets if (v := getattr(getattr(s, section_name), name))]
             got = getattr(getattr(combined, section_name), name)
+            if name in BANDS:
+                # A heavier band also keeps a lighter band's lower height (ADR-0060).
+                lighter = BANDS[: BANDS.index(name) + 1]
+                reachable = [v.value for s in sets for n in lighter
+                             if (v := getattr(s.ergonomics, n)) is not None]  # fmt: skip
+                assert (got is None) is (not present)
+                if got is not None:
+                    assert got.value == min(reachable)
+                continue
             if not present:
                 assert got is None
                 continue
@@ -304,6 +329,13 @@ def test_overrides_never_relax_a_fixed_value(data: st.DataObject) -> None:
         with pytest.raises(r.RuleSetError, match="only become stricter"):
             r.with_overrides(base, {key: value(number)})
         return
+    if name in BANDS:
+        heights = [number if n == name else getattr(base.ergonomics, n) for n in BANDS]
+        known = [h if isinstance(h, float) else h.value for h in heights if h is not None]
+        if any(b > a for a, b in itertools.pairwise(known)):
+            with pytest.raises(r.RuleSetError, match="heavier units go lower"):
+                r.with_overrides(base, {key: value(number)})
+            return
     new = getattr(getattr(r.with_overrides(base, {key: value(number)}), section_name), name)
     assert new.value == number
     assert new.source.startswith(r.OVERRIDE_PREFIX)
@@ -400,3 +432,53 @@ def test_density_bands_need_both_ends_in_order() -> None:
                 }
             )
         )
+
+
+@pytest.mark.req("ST-04")
+def test_ergonomic_limits_fall_with_the_mass_and_stay_within_reach() -> None:
+    rising = {**BASE, "ergonomics": {"max_hand_height_5_10kg_cm": sourced(120),
+                                     "max_hand_height_10_15kg_cm": sourced(130)}}  # fmt: skip
+    with pytest.raises(r.RuleSetError, match="heavier units go lower"):
+        r.parse_rule_set(json.dumps(rising))
+    too_high = {**BASE, "ergonomics": {"max_hand_height_up_to_5kg_cm": sourced(180)}}
+    with pytest.raises(r.RuleSetError, match="outside its range"):
+        r.parse_rule_set(json.dumps(too_high))
+    defaults = r.load_default_rule_sets()["TLO-DEFAULTS"].ergonomics
+    assert [getattr(defaults, n).value for n in r.ErgonomicLimits.model_fields] == [
+        25,
+        175,
+        150,
+        130,
+        110,
+    ]
+    assert not any(getattr(defaults, n).verified for n in r.ErgonomicLimits.model_fields)
+
+
+@pytest.mark.req("ST-04")
+def test_a_site_sets_stricter_ergonomic_limits_as_marked_overrides() -> None:
+    defaults = r.load_default_rule_sets()["TLO-DEFAULTS"]
+    source = "occupational physician, site 4"
+    site = r.with_overrides(defaults, {
+        "ergonomics.manual_handling_max_kg": value(23, source),
+        "ergonomics.max_hand_height_15_25kg_cm": value(100, source)})  # fmt: skip
+    assert site.ergonomics.manual_handling_max_kg == value(
+        23, "client override: occupational physician, site 4"
+    )
+    assert site.ergonomics.max_hand_height_15_25kg_cm is not None
+    assert site.ergonomics.max_hand_height_15_25kg_cm.value == 100
+    combined = r.strictest([defaults, site])
+    assert (
+        combined.ergonomics.max_hand_height_15_25kg_cm == site.ergonomics.max_hand_height_15_25kg_cm
+    )
+
+
+@pytest.mark.req("ST-04")
+def test_combined_sets_never_let_a_heavier_band_go_higher() -> None:
+    light = r.RuleSet(id="A", version="2026.1", valid_from=dt.date(2026, 1, 1), kind="law",
+                      jurisdiction="EU", title="A",
+                      ergonomics={"max_hand_height_up_to_5kg_cm": value(100)})  # fmt: skip
+    heavy = r.RuleSet(id="B", version="2026.1", valid_from=dt.date(2026, 1, 1), kind="law",
+                      jurisdiction="EU", title="B",
+                      ergonomics={"max_hand_height_5_10kg_cm": value(150)})  # fmt: skip
+    combined = r.strictest([light, heavy]).ergonomics
+    assert combined.max_hand_height_5_10kg_cm == value(100)
