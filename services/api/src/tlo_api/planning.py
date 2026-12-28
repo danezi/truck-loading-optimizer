@@ -177,7 +177,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         *check_floor(plan),
         *check_ergonomics(plan, rules),
         *check_axles(plan, rules),
-        *check_cargo(plan, data.compatibility, data.adr),
+        *check_cargo(plan, data.compatibility, data.adr, rules),
         *securing.violations,
     )
     if any(v.severity is Severity.ERROR for v in found):

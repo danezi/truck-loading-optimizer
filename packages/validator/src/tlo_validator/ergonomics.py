@@ -34,7 +34,7 @@ from tlo_domain.rules import RuleSet, SourcedValue
 
 from tlo_validator.geometry import extents
 
-__all__ = ["check_ergonomics", "placed_by_hand"]
+__all__ = ["carried_by_hand", "check_ergonomics", "placed_by_hand"]
 
 #: Mass bands (upper bound in kg, inclusive; ``None`` = the manual maximum) and their fields.
 _BANDS: Final = (
@@ -61,6 +61,24 @@ def placed_by_hand(article: Article) -> bool:
     if isinstance(shape, BagShape):
         return not shape.big_bag
     return isinstance(shape, BoxShape | CylinderShape | LongGoodsShape)
+
+
+#: Without the manual handling reference only the light bands are known (DM-03, ADR-0060).
+_KNOWN_LIGHT_KG: Final = 15.0
+
+
+def carried_by_hand(article: Article, rules: RuleSet | None) -> bool:
+    """True for a unit people carry in: a manual kind light enough for a team of two.
+
+    Above twice ``manual_handling_max_kg`` a unit is moved with equipment, as in ADR-0060;
+    without the reference (or without a rule set) only units up to 15 kg count as carried
+    (conservative, DM-03). Decides the height of the rear way in and out (ADR-0061).
+    """
+    if not placed_by_hand(article):
+        return False
+    reference = rules.ergonomics.manual_handling_max_kg if rules is not None else None
+    limit = reference.value * _TEAM_LIFT_FACTOR if reference is not None else _KNOWN_LIGHT_KG
+    return article.mass_band_kg[1] <= limit
 
 
 def _band(mass_kg: float) -> int:

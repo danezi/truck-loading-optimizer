@@ -11,9 +11,10 @@ from typing import Any
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from test_cargo import BOX_VAN, CURTAIN, T, box, check, dg, of, plan, unit
+from test_cargo import ADR, BOX_VAN, COMPAT, CURTAIN, T, box, check, dg, of, plan, unit
 from tlo_domain.plan import ViolationCode
-from tlo_validator.cargo import ways_in
+from tlo_domain.rules import load_default_rule_sets
+from tlo_validator.cargo import check_cargo, ways_in
 from tlo_validator.geometry import check_geometry
 
 #: A curtainsider with its rear portal closed: both sides open over the full length.
@@ -42,9 +43,14 @@ PALLET = {"reference": "P", "designation": "Pallet", "gross_mass_kg": 300,
           "contents": {"fragility": "low", "categories": ["general"]}}  # fmt: skip
 
 
-def access(units: list[dict[str, Any]], vehicle: dict[str, Any]) -> list[tuple[str, ...]]:
-    """Unit identifiers of each loading-access error."""
-    return [v.unit_ids for v in of(check(units, vehicle), ViolationCode.LOADING_ACCESS)]
+DEFAULTS = load_default_rule_sets()["TLO-DEFAULTS"]  # manual handling reference 25 kg
+
+
+def access(units: list[dict[str, Any]], vehicle: dict[str, Any], *, rules: bool = False
+           ) -> list[tuple[str, ...]]:  # fmt: skip
+    """Unit identifiers of each loading-access error (without a rule set unless asked)."""
+    found = check_cargo(plan(units, vehicle), COMPAT, ADR, DEFAULTS if rules else None)
+    return [v.unit_ids for v in of(found, ViolationCode.LOADING_ACCESS)]
 
 
 @pytest.mark.req("ST-03")
@@ -73,7 +79,7 @@ def test_a_unit_placed_under_an_earlier_one_cannot_be_loaded() -> None:
 def test_a_forklift_needs_the_rear_way_free_down_to_the_floor() -> None:
     low = box((50, 50, 40))
     base = box((120, 80, 50))
-    carton = box((120, 80, 50))
+    carton = box((120, 80, 50), 10)
     # A pallet on a base, with a low box placed before it between the pallet and the doors.
     lifted = [unit(base, 0), unit(low, 300), unit(PALLET, 0, 0, 50)]
     assert access(lifted, BOX_VAN) == [("L2/1", "L1/1")]
@@ -195,3 +201,73 @@ def test_front_to_back_and_bottom_up_always_loads_through_the_rear(
     # Front to back by rows and bottom up: a rear door can always load that order.
     ordered = sorted(units, key=lambda u: (u["position"][0], u["position"][2]))
     assert errors(ordered, BOX_VAN) == set()
+
+
+# --- review findings -------------------------------------------------------------------------
+
+
+def blocked_lift(article: dict[str, Any]) -> list[dict[str, Any]]:
+    """The article on a base at the headboard, with a low box loaded before it at the doors."""
+    return [unit(box((120, 80, 50)), 0), unit(box((50, 50, 40)), 300), unit(article, 0, 0, 50)]
+
+
+@pytest.mark.req("ST-03")
+@pytest.mark.req("ST-05")
+def test_a_unit_too_heavy_for_two_people_needs_the_floor_free_like_a_pallet() -> None:
+    crate = box((120, 80, 50), 300)
+    assert access(blocked_lift(crate), BOX_VAN, rules=True) == [("L2/1", "L1/1")]
+    drum = {
+        **box((60, 60, 90), 250),
+        "shape": {"kind": "cylinder", "diameter_cm": 60, "length_cm": 90, "axis": "vertical"},
+    }
+    # The drum is shorter than its base: the base itself stands in the forklift's way too.
+    assert access(blocked_lift(drum), BOX_VAN, rules=True) == [("L2/1", "L0/1", "L1/1")]
+    # Up to twice the 25 kg reference people carry it over the low box.
+    assert access(blocked_lift(box((120, 80, 50), 50)), BOX_VAN, rules=True) == []
+    # Without the reference only units up to 15 kg count as carried (DM-03).
+    assert access(blocked_lift(box((120, 80, 50), 15)), BOX_VAN) == []
+    assert access(blocked_lift(box((120, 80, 50), 20)), BOX_VAN) == [("L2/1", "L1/1")]
+
+
+@pytest.mark.req("ST-05")
+def test_a_forklift_cannot_lift_a_pallet_above_the_rear_door_frame() -> None:
+    low_door = {**BOX_VAN, "openings": [{"wall": "rear", "width_cm": 240, "height_cm": 150}]}
+    raised = [unit(box((120, 80, 100)), 0), unit(PALLET, 0, 0, 100)]
+    assert access(raised, low_door) == [("L1/1",)]
+    carton = box((120, 80, 100), 10)
+    assert access([unit(box((120, 80, 100)), 0), unit(carton, 0, 0, 100)], low_door) == []
+
+
+@pytest.mark.req("ST-05")
+def test_a_side_opening_above_a_sill_takes_only_units_above_it() -> None:
+    sill = {**CURTAIN, "openings": [{"wall": "left", "sill_cm": 30, "width_cm": 600,
+                                     "height_cm": 200}]}  # fmt: skip
+    assert access([unit(box(), 0)], sill) == [("L0/1",)]
+    assert access([unit(box((50, 50, 30)), 100), unit(box(), 100, 0, 30)], sill) == [("L0/1",)]
+    assert ways_in(plan([unit(box(), 0, 0, 30 - T / 2)], sill)) == {"L0/1": ("left",)}
+
+
+@pytest.mark.req("LO-04")
+def test_a_unit_that_passes_no_opening_is_reported_only_by_the_door_check() -> None:
+    huge = box((250, 245, 245))
+    assert access([unit(huge, 0)], BOX_VAN) == []
+    assert [v.code for v in check_geometry(plan([unit(huge, 0)], BOX_VAN))] == [
+        ViolationCode.OUT_OF_BOUNDS, ViolationCode.DOOR]  # fmt: skip
+
+
+@pytest.mark.req("LI-04")
+@pytest.mark.req("ST-05")
+def test_a_unit_reached_only_through_the_roof_can_be_delivered_first() -> None:
+    tall = box((50, 50, 150))
+    found = check([unit(tall, 0, stop=1), unit(box((50, 50, 20)), 300, stop=2)], OPEN_TOP)
+    assert of(found, ViolationCode.DELIVERY_ORDER) == []
+
+
+@pytest.mark.req("ST-03")
+def test_a_message_names_a_few_blockers_and_counts_the_rest() -> None:
+    row = [unit(box((50, 10, 50)), 300, j * 10) for j in range(24)]
+    found = of(check([*row, unit(box((50, 240, 50)), 0)], BOX_VAN), ViolationCode.LOADING_ACCESS)
+    assert len(found) == 1
+    assert found[0].message.count("L") < 12
+    assert "and 19 more placed earlier" in found[0].message
+    assert len(found[0].unit_ids) == 25

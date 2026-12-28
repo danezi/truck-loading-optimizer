@@ -19,10 +19,13 @@ from tlo_domain.adr import LABEL_KEYS, load_default_adr_tables
 from tlo_domain.compatibility import CompatibilityData, load_default_compatibility
 from tlo_domain.load_list import LoadList
 from tlo_domain.plan import LoadPlan, Severity, ViolationCode
+from tlo_domain.rules import load_default_rule_sets
 from tlo_validator.cargo import check_cargo
 
 ADR = load_default_adr_tables()
 COMPAT = load_default_compatibility()
+#: Its manual handling reference (25 kg) makes the 20 kg test boxes units carried by hand.
+DEFAULTS = load_default_rule_sets()["TLO-DEFAULTS"]
 T = 1e-4
 
 BOX_VAN: dict[str, Any] = {
@@ -90,7 +93,7 @@ def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN) -> Load
 
 def check(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN,
           compatibility: CompatibilityData = COMPAT) -> Any:  # fmt: skip
-    return check_cargo(plan(units, vehicle), compatibility, ADR)
+    return check_cargo(plan(units, vehicle), compatibility, ADR, DEFAULTS)
 
 
 def of(found: Any, code: ViolationCode, contains: str = "") -> list[Any]:

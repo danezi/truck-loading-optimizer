@@ -84,7 +84,7 @@ def test_the_curtainsider_is_loaded_from_both_sides() -> None:
     scenario = golden.load_scenario(golden.SCENARIO_DIR / "curtainsider-side.json")
     plan = golden.run(scenario)
     assert len(plan.placements) == 33
-    free = ways_in(plan)
+    free = ways_in(plan, scenario.rules)
     assert all(free[p.unit_id] for p in plan.placements)
     assert all(set(ways) <= {"left", "right"} for ways in free.values())
     # The first way of each pallet is the one a loader takes: both sides take some.

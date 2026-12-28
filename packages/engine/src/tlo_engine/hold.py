@@ -200,6 +200,10 @@ class Hold:
         self.coefficients = (_v(accelerations.forward_g), _v(accelerations.rearward_g), side)
         self._f_dyn = _v(accelerations.vertical_dynamic_factor)
         self._min_support = _v(rules.stowage.min_support_ratio)
+        # People carry a unit in up to twice the manual handling reference (a team of two);
+        # without the reference only the light bands up to 15 kg are known (ADR-0060, 0061).
+        reference = rules.ergonomics.manual_handling_max_kg
+        self._carried_max_kg = 2 * reference.value if reference is not None else 15.0
 
     # --- unit information -------------------------------------------------------------------
 
@@ -294,9 +298,10 @@ class Hold:
                            len(self.placed) + 1)  # fmt: skip
         info = self.info(unit)
         checks = (
-            self._way_in, self._zones, self._temperature, self._support_and_stacking, self._floor,
-            self._tipping, self._delivery_order, self._dangerous_goods, self._accessible,
-            self._separation,
+            self._zones, self._temperature, self._support_and_stacking, self._floor,
+            # After the physical rules, so a full or unstackable spot keeps its reason (OP-06).
+            self._tipping, self._way_in, self._delivery_order, self._dangerous_goods,
+            self._accessible, self._separation,
         )  # fmt: skip
         for check in checks:
             problem = check(candidate, info)
@@ -668,16 +673,20 @@ class Hold:
         """The ways in and out of a unit to the openings (shared definition, ADR-0061).
 
         The rear way needs a rear opening the unit passes; it is free from the floor up for a
-        unit moved with equipment (the forklift's mast). The top way needs a roof opening
+        unit moved with equipment (the forklift's mast), which must also lie below the top of
+        the opening (the raised mast passes under its frame). The top way needs a roof opening
         around the footprint; ``roof=False`` leaves it out (AD-04: no crane in an incident).
         """
         length, width, height = self._limits
         (x0, y0, z0), (x1, y1, z1) = p.low, p.high
         short = min(p.size[0], p.size[1])
         result = []
+        carried = self.carried_by_hand(p.article)
         if any(o.wall is Wall.REAR and p.size[2] <= o.height_cm + TOLERANCE_CM
-               and short <= o.width_cm + TOLERANCE_CM for o in self.vehicle.openings):  # fmt: skip
-            bottom = z0 if moved_by_hand(p.article) else 0.0
+               and short <= o.width_cm + TOLERANCE_CM
+               and (carried or z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM)
+               for o in self.vehicle.openings):  # fmt: skip
+            bottom = z0 if carried else 0.0
             result.append(((x1, y0, bottom), (max(length, x1), y1, z1)))
         for wall, lo, hi in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
                              (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
@@ -715,13 +724,9 @@ class Hold:
         """
         return not self._blocked(unit, [p for p in self.placed if p is not unit])
 
-    def has_way_in(self, c: Placed) -> bool:
-        """True if nothing on board is above ``c`` and one way from an opening to it is free.
-
-        The corridors of :meth:`can_take_out`, for a unit that is not on board yet: an item
-        added after the computation must reach its place without moving others (RP-01).
-        """
-        return not self._blocked(c, self.placed)
+    def carried_by_hand(self, article: Article) -> bool:
+        """True for a manual kind light enough for a team of two (ADR-0060, ADR-0061)."""
+        return moved_by_hand(article) and article.mass_band_kg[1] <= self._carried_max_kg
 
     def _way_in(self, c: Placed, info: _Info) -> UnplacedReason | None:
         """A free way in from an opening at the candidate's rank (ST-03, ST-05, ADR-0061).
