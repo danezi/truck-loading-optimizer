@@ -1715,7 +1715,7 @@ steps:
       - Each variant passes the validator; the comparison shows the same indicators for all
     requirement_ids: [CA-05, LO-03]
     depends_on: [P2.27]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
