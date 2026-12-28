@@ -1936,6 +1936,29 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.73
+    phase: 2
+    title: Stowage codes of ADR column 18 and 7.5.5 limits
+    description: >-
+      Split from P2.31. The loading rules of ADR table A columns 16 and 18 and of 7.5.5, read from
+      the table A dataset (ADR-0059): CV9, CV10 and CV11 (orientation and handling), CV22 (stacks
+      of at most 5 000 kg with air gaps), CV33 (class 7 distances), CV36 (open or ventilated
+      vehicle), V8 (temperature control), 7.5.5.2 (explosives per transport unit, with a vehicle
+      field EX/II or EX/III) and 7.5.5.3 (self-reactive substances and organic peroxides per
+      transport unit). Engine and validator each implement them (ADR-0004).
+    deliverables:
+      - Engine and validator rules per code
+      - Vehicle field for the EX/II and EX/III approval
+    acceptance_criteria:
+      - Property tests and a validator counterpart for every code
+      - Each finding cites the table A version; a code the data cannot prove is reported for the
+        safety adviser
+    requirement_ids: [AD-01, AD-04, TE-01]
+    depends_on: [P2.31]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic
@@ -1950,7 +1973,7 @@ steps:
     acceptance_criteria:
       - All its steps are done
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
-    depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40]
+    depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40, P2.73]
     status: todo
     completed_on: null
     pr: null
