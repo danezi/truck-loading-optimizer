@@ -67,6 +67,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Geometry, doors, zones, orientation | as the shared definitions; every unit pressing on a reduced zone counted at any height |
 | Support and stacking | a unit rests only on boxes, fully covered; limits from `conservative_stacking` and the content handling |
 | Loads and crush | each carrying unit counts the full weight of everything above it (× `f_dyn`); cartons with every reduction factor and the smaller of the article's and the default inputs; nothing on a carton laid on its side |
+| Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059) |
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports, semi-trailer without tractor) gets no units at all |
 | Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come |
@@ -392,6 +393,7 @@ tests. The list follows the specification §6.2:
 | Delivery order (last in, first out per stop) | §6.2 |
 | Dangerous-goods segregation (ADR) | §5.4 |
 | Temperature compatibility | §4.4 |
+| Floor load per m² (added by ADR-0059, as the zone loads of FL-07) | §5.5 (ST-02) |
 
 ## Validator: geometry, zones and doors (P1.09)
 
@@ -472,6 +474,20 @@ applies: the mass limit on top times g and, for a carton, `F_adm`. The limit is 
 on top" (judged by the stacking check) and `None` when it cannot be determined. A known limit
 that the load exceeds wins over a strength gap, so "unknown" never hides "over". The 3D view
 colours the units by this ratio (SI-04).
+
+## Validator: floor load and forklift point load (P2.33, ADR-0059)
+
+`tlo_validator.floor` checks the cargo floor against the ratings of FL-05 (ST-02).
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Floor pressure | every unit on the floor: its own high mass plus the static load resting on it (the load paths above), over its contact area, at most `max_load_kg_per_m2`; no dynamic factor (the rating is for the payload in transport) | `floor_load` error, measured and limit in kg/m² |
+| Contact area | footprint; the pallet base for pallets (not the overhanging load); the disc `π d² / 4` for a standing cylinder; lying cylinders, machines and roll cages on their footprint, a lower bound | `estimated_data` warning for the lower bound |
+| Forklift | each pallet or IBC on the floor: estimated laden front axle `2000 kg + 1.5 × mass` (estimate, to verify against VDI 2198 type sheets) above `max_forklift_axle_load_kg` | `forklift_floor_load` warning: load from the dock with a pallet truck or from the side |
+| Missing ratings | no default value (DM-03) | one `floor_not_checked` warning; one `forklift_floor_load` warning when pallets or IBCs are on board |
+
+The pressure under each unit bounds the average over any window of the floor, so no window
+average is computed: averaging could only dilute a concentrated load (property test).
 
 ## Validator: payload, axle loads, load curve and centre of gravity (P1.13, ADR-0015)
 

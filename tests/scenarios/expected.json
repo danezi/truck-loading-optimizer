@@ -9,6 +9,7 @@
     "violation_codes": [
       "adr_review_required",
       "centre_of_gravity",
+      "floor_not_checked",
       "void"
     ]
   },
@@ -20,6 +21,7 @@
     "placed": 41,
     "unplaced": 1,
     "violation_codes": [
+      "floor_not_checked",
       "mandatory_not_loaded",
       "void"
     ]
@@ -34,6 +36,7 @@
     "violation_codes": [
       "blocking_capacity",
       "centre_of_gravity",
+      "floor_not_checked",
       "mandatory_not_loaded",
       "void"
     ]
@@ -46,6 +49,8 @@
     "placed": 32,
     "unplaced": 4,
     "violation_codes": [
+      "floor_not_checked",
+      "forklift_floor_load",
       "void"
     ]
   },
@@ -59,6 +64,8 @@
     "violation_codes": [
       "blocking_capacity",
       "centre_of_gravity",
+      "floor_not_checked",
+      "forklift_floor_load",
       "mandatory_not_loaded",
       "void"
     ]
@@ -73,6 +80,7 @@
     "violation_codes": [
       "blocking_capacity",
       "centre_of_gravity",
+      "floor_not_checked",
       "mandatory_not_loaded",
       "void"
     ]
