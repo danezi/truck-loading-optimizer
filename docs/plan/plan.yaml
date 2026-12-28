@@ -1854,7 +1854,7 @@ steps:
       - Property tests; golden scenario for a curtain sider
     requirement_ids: [ST-05]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
