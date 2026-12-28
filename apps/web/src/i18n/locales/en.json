@@ -190,7 +190,8 @@
       "unusable_volume_cm3": "Space that cannot be used",
       "axle_highest_share": "Highest axle load",
       "handling_runs": "Article or orientation changes",
-      "left_over": "Left over"
+      "left_over": "Left over",
+      "open": "Plans"
     },
     "notes": {
       "remaining_weight_kg": "Sum over the vehicles, see each plan",
@@ -205,7 +206,6 @@
     "m3": "{{value}} m³",
     "unknown": "Not known",
     "notConfirmed": "Not confirmed",
-    "none": "—",
     "best": "Best",
     "nothingLeft": "Nothing",
     "sameAs": "Same plan as {{variant}}",
@@ -222,7 +222,12 @@
       "needs_two_vehicles": "choose further vehicles to see it",
       "time_limit": "the computing limit was reached first"
     },
-    "parameters": "How it was computed"
+    "parameters": "How it was computed",
+    "noneComputed": "No variant could be computed",
+    "again": "Check the choice above and compare again.",
+    "bestLegend": "★ Best: the best value among the variants that load every mandatory piece",
+    "noFigures": "No figures: refused",
+    "tareNamed": "The empty weight of {{vehicles}} is an estimate: the axle loads are checked against it. Enter the real value in the fleet for a reliable check."
   },
   "api": {
     "checking": "Connecting to the server…",

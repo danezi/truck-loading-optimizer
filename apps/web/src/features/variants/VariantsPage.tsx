@@ -177,9 +177,14 @@ function VariantsForm({
         : undefined;
   const others = vehicles.filter((v) => v.id !== vehicleId);
   const extraIds = others.filter((v) => extra.has(v.id)).map((v) => v.id);
-  const tareEstimated = vehicles.some(
-    (v) => (v.id === vehicleId || extra.has(v.id)) && v.vehicle.weights.tare_source === "estimated",
-  );
+  // The axle checks of each plan rest on the empty weight (CLAUDE.md 2.5): name the vehicles.
+  const tareEstimated = vehicles
+    .filter(
+      (v) =>
+        (v.id === vehicleId || extraIds.includes(v.id)) &&
+        v.vehicle.weights.tare_source === "estimated",
+    )
+    .map((v) => v.vehicle.name);
   const number = new Intl.NumberFormat(language);
 
   const abort = useRef<AbortController | null>(null);
@@ -295,7 +300,12 @@ function VariantsForm({
                 />
               </div>
             )}
-            {tareEstimated && <Alert tone="warning" title={t("split.tareEstimated")} />}
+            {tareEstimated.length > 0 && (
+              <Alert
+                tone="warning"
+                title={t("variants.tareNamed", { vehicles: tareEstimated.join(", ") })}
+              />
+            )}
           </FormSection>
           {extraIds.length > 0 && (
             <FormSection title={t("split.together")}>
@@ -446,6 +456,8 @@ export function VariantsResult({ answer }: { answer: VariantsAnswer }) {
   };
   const best = new Map(ROWS.map((row) => [row, new Set(bestOf(variants, row))]));
   const cell = "px-3 py-2 align-top";
+  // The indicator column stays in view while the variants scroll, with an edge to show it.
+  const sticky = "sticky left-0 z-10 w-36 min-w-36 border-r border-border bg-surface sm:w-auto";
   return (
     <section aria-labelledby="variants-result" className="space-y-6">
       <h2
@@ -459,17 +471,28 @@ export function VariantsResult({ answer }: { answer: VariantsAnswer }) {
       <Alert tone="info" title={t("variants.compareNote")}>
         <p>{t("newPlan.notice")}</p>
       </Alert>
+      {variants.length === 0 && answer.skipped.length === 0 && (
+        <EmptyState icon={Columns3} title={t("variants.noneComputed")} body={t("variants.again")} />
+      )}
       {variants.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="w-full min-w-[40rem] text-left text-sm">
+        // Focusable, so that a keyboard can scroll the columns on a narrow screen.
+        <div
+          role="region"
+          aria-label={t("variants.caption")}
+          tabIndex={0}
+          className="focus-ring relative max-w-full overflow-x-auto rounded-lg bg-surface shadow-panel"
+        >
+          <table className="w-full min-w-[34rem] text-left text-sm">
             <caption className="sr-only">{t("variants.caption")}</caption>
             <thead className="border-b border-border">
               <tr>
-                <th scope="col" className={cn(cell, "sticky left-0 bg-surface")}>
-                  <span className="sr-only">{t("variants.indicator")}</span>
+                <th scope="col" className={cn(cell, sticky, "align-bottom")}>
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {t("variants.bestLegend")}
+                  </span>
                 </th>
                 {variants.map((variant) => (
-                  <th key={variant.kind} scope="col" className={cn(cell, "min-w-[11rem]")}>
+                  <th key={variant.kind} scope="col" className={cn(cell, "min-w-40")}>
                     <VariantHead variant={variant} />
                   </th>
                 ))}
@@ -478,10 +501,7 @@ export function VariantsResult({ answer }: { answer: VariantsAnswer }) {
             <tbody className="divide-y divide-border">
               {ROWS.map((row) => (
                 <tr key={row}>
-                  <th
-                    scope="row"
-                    className={cn(cell, "sticky left-0 bg-surface font-medium text-foreground")}
-                  >
+                  <th scope="row" className={cn(cell, sticky, "font-medium text-foreground")}>
                     {t(`variants.rows.${row}`)}
                     {noted(row) && (
                       <span className="block text-xs font-normal text-muted-foreground">
@@ -492,7 +512,7 @@ export function VariantsResult({ answer }: { answer: VariantsAnswer }) {
                   {variants.map((variant) => (
                     <td key={variant.kind} className={cn(cell, "tabular-nums")}>
                       {variant.figures === null ? (
-                        <span className="text-muted-foreground">{t("variants.none")}</span>
+                        <NoFigures />
                       ) : (
                         <Value best={best.get(row)?.has(variant.kind) === true}>
                           {shown(variant.figures, row)}
@@ -503,12 +523,23 @@ export function VariantsResult({ answer }: { answer: VariantsAnswer }) {
                 </tr>
               ))}
               <tr>
-                <th scope="row" className={cn(cell, "sticky left-0 bg-surface font-medium")}>
+                <th scope="row" className={cn(cell, sticky, "font-medium text-foreground")}>
                   {t("variants.rows.left_over")}
                 </th>
                 {variants.map((variant) => (
                   <td key={variant.kind} className={cell}>
                     <LeftOver variant={variant} />
+                  </td>
+                ))}
+              </tr>
+              {/* Compare first, then open: the plans and settings come after the figures. */}
+              <tr>
+                <th scope="row" className={cn(cell, sticky, "font-medium text-foreground")}>
+                  {t("variants.rows.open")}
+                </th>
+                {variants.map((variant) => (
+                  <td key={variant.kind} className={cell}>
+                    <VariantActions variant={variant} />
                   </td>
                 ))}
               </tr>
@@ -570,6 +601,18 @@ function VariantHead({ variant }: { variant: Variant }) {
           {t("variants.sameAs", { variant: t(`variants.kinds.${variant.same_as}`) })}
         </span>
       )}
+    </div>
+  );
+}
+
+function VariantActions({ variant }: { variant: Variant }) {
+  const { t } = useTranslation();
+  const label = t(`variants.kinds.${variant.kind}`);
+  if (variant.plans.length === 0) {
+    return <NoFigures />;
+  }
+  return (
+    <div className="flex flex-col items-start gap-2">
       {variant.plans.length > 0 && (
         <ul className="flex flex-col gap-2">
           {variant.plans.map((plan) => (
@@ -606,14 +649,26 @@ function VariantHead({ variant }: { variant: Variant }) {
   );
 }
 
+function NoFigures() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span aria-hidden="true" className="text-muted-foreground">
+        —
+      </span>
+      <span className="sr-only">{t("variants.noFigures")}</span>
+    </>
+  );
+}
+
 function Value({ best, children }: { best: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <span className={cn("inline-flex flex-wrap items-center gap-x-1.5", best && "font-semibold")}>
+    <span className={cn("inline-flex flex-wrap items-center gap-x-2", best && "font-semibold")}>
       {children}
       {best && (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-          <Star className="size-3.5" aria-hidden="true" />
+          <Star className="size-4 fill-current" aria-hidden="true" />
           {t("variants.best")}
         </span>
       )}
@@ -626,7 +681,7 @@ function LeftOver({ variant }: { variant: Variant }) {
   const language = usePreferences((p) => p.language);
   const number = new Intl.NumberFormat(language);
   if (variant.figures === null) {
-    return <span className="text-muted-foreground">{t("variants.none")}</span>;
+    return <NoFigures />;
   }
   if (variant.left_over.length === 0) {
     return <span>{t("variants.nothingLeft")}</span>;

@@ -51,6 +51,25 @@ for (const theme of ["light", "dark"] as const) {
       }
     });
 
+    test("[CA-05] the comparison fits a phone and scrolls with the keyboard", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await serve(page, { variants: "three" });
+      await open(page, "/plans/variants");
+      await page.getByRole("button", { name: "Compare variants" }).click();
+      await expect(page.getByRole("heading", { level: 2, name: "Comparison" })).toBeFocused();
+      // The page itself never scrolls sideways (WCAG 1.4.10); the table scrolls in its region.
+      const widths = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+      ]);
+      expect(widths[0]).toBeLessThanOrEqual(widths[1] ?? 0);
+      const region = page.getByRole("region", { name: /Plan variants side by side/ });
+      await region.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+      await audit(page);
+    });
+
     test("[OP-07, CA-05] a refused variant is shown as refused", async ({ page }) => {
       await serve(page, { variants: "refused" });
       await open(page, "/plans/variants");

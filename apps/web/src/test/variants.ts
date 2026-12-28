@@ -27,8 +27,8 @@ interface StoredPlan {
 function figures(change: Record<string, unknown>): Record<string, unknown> {
   return {
     vehicles_used: 1,
-    units_loaded: 48,
-    units_total: 50,
+    units_loaded: 8,
+    units_total: 10,
     mandatory_left: 0,
     mass_kg: 4620,
     payload_kg: 10000,
@@ -140,7 +140,7 @@ export function variantsAnswer(
         plans: [plan(first, plans[0]), plan(second, plans[1])],
         figures: figures({
           vehicles_used: 2,
-          units_loaded: 50,
+          units_loaded: 10,
           mass_kg: 4790,
           payload_kg: 20000,
           volume_share: 0.43,

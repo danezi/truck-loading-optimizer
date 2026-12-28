@@ -190,7 +190,8 @@
       "unusable_volume_cm3": "Nicht nutzbarer Raum",
       "axle_highest_share": "Höchste Achslast",
       "handling_runs": "Artikel- oder Lagewechsel",
-      "left_over": "Übrig"
+      "left_over": "Übrig",
+      "open": "Pläne"
     },
     "notes": {
       "remaining_weight_kg": "Summe über die Fahrzeuge, siehe jeden Plan",
@@ -205,8 +206,7 @@
     "m3": "{{value}} m³",
     "unknown": "Nicht bekannt",
     "notConfirmed": "Nicht bestätigt",
-    "none": "—",
-    "best": "Bester Wert",
+    "best": "Bester",
     "nothingLeft": "Nichts",
     "sameAs": "Gleicher Plan wie {{variant}}",
     "refused": "{{variant}}: Die unabhängige Prüfung hat diese Variante abgelehnt. Für sie wurde kein Plan gespeichert.",
@@ -222,7 +222,12 @@
       "needs_two_vehicles": "wählen Sie weitere Fahrzeuge, um sie zu sehen",
       "time_limit": "die Rechengrenze wurde vorher erreicht"
     },
-    "parameters": "Wie sie berechnet wurde"
+    "parameters": "Wie sie berechnet wurde",
+    "noneComputed": "Keine Variante konnte berechnet werden",
+    "again": "Prüfen Sie die Auswahl oben und vergleichen Sie erneut.",
+    "bestLegend": "★ Bester: der beste Wert unter den Varianten, die alle Pflichtstücke laden",
+    "noFigures": "Keine Werte: abgelehnt",
+    "tareNamed": "Das Leergewicht von {{vehicles}} ist geschätzt: Die Achslasten werden damit geprüft. Tragen Sie den echten Wert im Fuhrpark ein, damit die Prüfung verlässlich ist."
   },
   "api": {
     "checking": "Verbindung zum Server…",

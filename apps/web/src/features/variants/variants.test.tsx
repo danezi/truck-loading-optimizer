@@ -75,7 +75,7 @@ describe("[CA-05, LO-03] a planner compares variants of one plan", () => {
       const cells = within(header.closest("tr") ?? document.body).getAllByRole("cell");
       expect(cells).toHaveLength(3);
     }
-    expect(row(/^Pieces loaded/)).toEqual(["48 / 50", "48 / 50", "50 / 50Best"]);
+    expect(row(/^Pieces loaded/)).toEqual(["8 / 10", "8 / 10", "10 / 10Best"]);
     // Only variants that load every mandatory piece compete; the axle row gets no marker.
     expect(row(/^Article or orientation changes/)).toEqual(["21", "9Best", "26"]);
     expect(row(/^Highest axle load/).join(" ")).not.toContain("Best");
@@ -125,7 +125,7 @@ describe("[CA-05, LO-03] a planner compares variants of one plan", () => {
       ),
     ).toBeDefined();
     expect(screen.getByText("The independent check refused the plan.")).toBeDefined();
-    expect(row(/^Pieces loaded/)).toEqual(["48 / 50", "—"]);
+    expect(row(/^Pieces loaded/)).toEqual(["8 / 10", "—No figures: refused"]);
     expect(screen.getAllByRole("link", { name: /Open plan/ })).toHaveLength(1);
   });
 
