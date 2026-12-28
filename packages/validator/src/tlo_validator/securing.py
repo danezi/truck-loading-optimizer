@@ -44,6 +44,7 @@ from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import BodyCertification, BodyType, Vehicle
 
 from tlo_validator.axles import unit_centre_of_gravity
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 from tlo_validator.stacking import Rect, _below_map, _intersection, _Unit
 
@@ -670,6 +671,7 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
 # --- entry point ----------------------------------------------------------------------------
 
 
+@with_compartments
 def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
     """Check tipping, wall blocking capacity and voids, with securing hints.
 

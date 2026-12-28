@@ -33,6 +33,8 @@ from typing import Final
 from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
 from tlo_domain.vehicle import Vehicle
 
+from tlo_validator.compartments import check_bulkheads, with_compartments
+
 __all__ = ["TOLERANCE_CM", "Extent", "check_geometry", "extents", "passes_an_opening"]
 
 #: Geometric tolerance in cm (0.001 mm).
@@ -217,6 +219,7 @@ def _check_doors(plan: LoadPlan) -> list[Violation]:
     return found
 
 
+@with_compartments
 def check_geometry(plan: LoadPlan) -> tuple[Violation, ...]:
     """All geometry violations of a plan, in a fixed order (FL-02, FL-07, LO-04, CA-01).
 
@@ -237,4 +240,5 @@ def check_geometry(plan: LoadPlan) -> tuple[Violation, ...]:
         *_check_overlaps(boxes),
         *_check_zones(plan, boxes),
         *_check_doors(plan),
+        *check_bulkheads(plan),
     )

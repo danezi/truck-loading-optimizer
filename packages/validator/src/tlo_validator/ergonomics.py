@@ -32,6 +32,7 @@ from tlo_domain.article import Article, BagShape, BoxShape, CylinderShape, LongG
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet, SourcedValue
 
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import extents
 
 __all__ = ["carried_by_hand", "check_ergonomics", "placed_by_hand"]
@@ -96,6 +97,7 @@ def _warning(code: ViolationCode, message: str, unit_ids: list[str], **values: o
     return Violation.model_validate({**data, **values})
 
 
+@with_compartments
 def check_ergonomics(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
     """Placing heights of the units placed by hand against the rule set (ST-04, ADR-0060).
 

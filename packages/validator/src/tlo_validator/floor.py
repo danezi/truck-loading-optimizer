@@ -40,6 +40,7 @@ from typing import Final
 from tlo_domain.article import CylinderShape, IbcShape, MachineShape, PalletShape, RollCageShape
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import extents
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2, propagate_loads
 from tlo_validator.stacking import _Unit
@@ -151,6 +152,7 @@ def _forklift(units: list[_Unit], limit: float | None) -> list[Violation]:
     return found
 
 
+@with_compartments
 def check_floor(plan: LoadPlan) -> tuple[Violation, ...]:
     """Floor pressure and forklift floor load of a plan (ST-02, FL-05, ADR-0059).
 

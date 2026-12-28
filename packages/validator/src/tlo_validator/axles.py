@@ -48,6 +48,7 @@ from tlo_domain.vehicle import (
     VehicleKind,
 )
 
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM
 
 __all__ = [
@@ -894,6 +895,7 @@ def _check_vehicle_notes(report: _Report, plan: LoadPlan) -> None:
                        "an estimate (DM-02)", severity=Severity.WARNING)  # fmt: skip
 
 
+@with_compartments
 def check_axles(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
     """Check payload, gross weights, axle loads, load curve and centre of gravity.
 
@@ -1002,6 +1004,7 @@ class LoadState:
     stop_id: str | None = None
 
 
+@with_compartments
 def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
     """The full load and the load left after each stop, with centre of gravity and axle loads.
 
