@@ -57,6 +57,7 @@ from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, Wall
 
 from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.compartments import effective_vehicle
 from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_from_plan
 from tlo_engine.hold import Hold, hold_for_plan
 
@@ -416,7 +417,8 @@ def analyse_free_space(
     """
     if not min_usable_cm > 0:
         raise ValueError("min_usable_cm must be positive")
-    vehicle = plan.vehicle
+    # The bulkheads are forbidden slabs; their compartments carry no load limit (ADR-0062).
+    vehicle = effective_vehicle(plan.vehicle, plan.bulkhead_positions_cm)
     limits = vehicle.interior.as_tuple()
     axles: AxleModel | None = None
     if with_loads:

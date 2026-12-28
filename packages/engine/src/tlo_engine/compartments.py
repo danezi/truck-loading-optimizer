@@ -1,0 +1,290 @@
+"""Movable bulkheads: the engine's own compartments and its choice of positions (TE-02, ADR-0062).
+
+The definition is written in ``docs/algorithms.md`` and implemented here independently of the
+validator (ADR-0004): bulkhead ``k`` at ``x_k`` is a forbidden full-width, full-height slab of
+its thickness, and compartment ``j`` runs from the back of the bulkhead in front of it (or the
+headboard) to the front of the next one (or the doors), with the band ``bands[j]``.
+
+The engine chooses the positions from each bulkhead's grid: an estimate of the floor each band
+needs gives ideal positions, the admissible layouts nearest to them are built, and the best plan
+wins (:func:`tlo_engine.construct.build_plan`).
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from collections.abc import Sequence
+from typing import Final
+
+from tlo_domain.load_list import ExpandedUnit
+from tlo_domain.vehicle import (
+    GRID_TOLERANCE_CM,
+    CompartmentBand,
+    MultiTemperatureLayout,
+    Vehicle,
+    Wall,
+    Zone,
+    ZoneKind,
+    on_grid,
+)
+
+from tlo_engine.geometry import TOLERANCE_CM
+
+__all__ = [
+    "Slab",
+    "admissible",
+    "band_count",
+    "candidate_layouts",
+    "compartment_rank",
+    "effective_vehicle",
+    "slabs",
+]
+
+#: A bulkhead slab: low corner, high corner and the x from which a unit lies behind it.
+Slab = tuple[tuple[float, float, float], tuple[float, float, float], float]
+
+#: Forbidden zones a bulkhead may cross: the air gap under the ceiling is empty space.
+_CROSSABLE: Final = frozenset({ZoneKind.AIRFLOW_CLEARANCE})
+
+
+def _layout(vehicle: Vehicle) -> MultiTemperatureLayout:
+    layout = vehicle.multi_temperature
+    if layout is None:
+        raise ValueError("the vehicle has no movable bulkheads")
+    return layout
+
+
+def _region(x0: float, x1: float, vehicle: Vehicle) -> dict[str, object]:
+    _, width, height = vehicle.interior.as_tuple()
+    return {"origin": {"x_cm": x0, "y_cm": 0.0, "z_cm": 0.0},
+            "size": {"length_cm": x1 - x0, "width_cm": width, "height_cm": height}}  # fmt: skip
+
+
+def _compartment(band: CompartmentBand, x0: float, x1: float, vehicle: Vehicle) -> Zone:
+    return Zone.model_validate({
+        "label": band.label, "kind": ZoneKind.TEMPERATURE_COMPARTMENT, "forbidden": False,
+        "region": _region(x0, x1, vehicle), "temperature_min_c": band.temperature_min_c,
+        "temperature_max_c": band.temperature_max_c,
+    })  # fmt: skip
+
+
+def effective_vehicle(vehicle: Vehicle, positions: Sequence[float]) -> Vehicle:
+    """The vehicle with the zones of its bulkheads at ``positions`` and its compartments.
+
+    A rigid bulkhead is a ``movable_bulkhead`` zone (a solid partition, ADR 7.5.4 (a)); a
+    curtain an ``other`` zone. A vehicle without a layout is returned unchanged.
+
+    Args:
+        vehicle: The vehicle as given.
+        positions: Front face x of each bulkhead (cm), front to back; admissible
+            (:func:`admissible`).
+
+    Returns:
+        A copy with the derived zones appended, or ``vehicle`` itself.
+    """
+    layout = vehicle.multi_temperature
+    if layout is None:
+        return vehicle
+    zones = list(vehicle.zones)
+    front = 0.0
+    for bulkhead, band, x in zip(layout.bulkheads, layout.bands[:-1], positions, strict=True):
+        zones.append(_compartment(band, front, x, vehicle))
+        front = x + bulkhead.thickness_cm
+        zones.append(Zone.model_validate({
+            "label": f"bulkhead {bulkhead.label}", "forbidden": True,
+            "kind": ZoneKind.MOVABLE_BULKHEAD if bulkhead.rigid else ZoneKind.OTHER,
+            "region": _region(x, front, vehicle),
+        }))  # fmt: skip
+    zones.append(_compartment(layout.bands[-1], front, vehicle.interior.length_cm, vehicle))
+    return vehicle.model_copy(update={"zones": tuple(zones)})
+
+
+def slabs(vehicle: Vehicle, positions: Sequence[float]) -> tuple[Slab, ...]:
+    """The bulkhead slabs at ``positions``, front to back; empty without a layout."""
+    layout = vehicle.multi_temperature
+    if layout is None:
+        return ()
+    _, width, height = vehicle.interior.as_tuple()
+    return tuple(((x, 0.0, 0.0), (x + b.thickness_cm, width, height), x + b.thickness_cm)
+                 for b, x in zip(layout.bulkheads, positions, strict=True))  # fmt: skip
+
+
+def admissible(vehicle: Vehicle, positions: Sequence[float]) -> str | None:
+    """Why the bulkheads cannot stand at ``positions``, or ``None`` if they can (ADR-0062).
+
+    Each position lies in its range and on its grid; every compartment keeps a positive
+    length; no slab crosses a solid forbidden zone, a door clearance or a side door. The
+    engine is at least as strict as the validator: it adds the tolerance on the safe side.
+    """
+    layout = _layout(vehicle)
+    if len(positions) != len(layout.bulkheads):
+        return f"{len(positions)} positions for {len(layout.bulkheads)} bulkheads"
+    behind = 0.0
+    length = vehicle.interior.length_cm
+    for bulkhead, x in zip(layout.bulkheads, positions, strict=True):
+        end = x + bulkhead.thickness_cm
+        name = f"bulkhead {bulkhead.label} at {x:g} cm"
+        if not bulkhead.min_x_cm <= x <= bulkhead.max_x_cm or not on_grid(
+            x, bulkhead.min_x_cm, bulkhead.step_cm
+        ):
+            return f"{name} is not one of its positions"
+        if x <= behind + 2 * TOLERANCE_CM or end >= length - 2 * TOLERANCE_CM:
+            return f"{name} leaves a compartment without length"
+        for zone in vehicle.zones:
+            if not (zone.forbidden and zone.kind not in _CROSSABLE) and (
+                zone.kind is not ZoneKind.DOOR_CLEARANCE
+            ):
+                continue
+            x0, x1 = zone.region.origin.x_cm, zone.region.max_corner_cm[0]
+            if min(end, x1) - max(x, x0) > -TOLERANCE_CM:
+                return f"{name} crosses zone {zone.label}"
+        for opening in vehicle.openings:
+            if (
+                opening.wall in (Wall.LEFT, Wall.RIGHT)
+                and min(end, opening.offset_cm + opening.width_cm) - max(x, opening.offset_cm)
+                > -TOLERANCE_CM
+            ):
+                return f"{name} stands in the {opening.wall} door"
+        behind = end
+    return None
+
+
+def _fits(band: CompartmentBand, unit: ExpandedUnit) -> bool:
+    contents = unit.article.contents
+    low, high = contents.temperature_min_c, contents.temperature_max_c
+    return (low is None or band.temperature_min_c >= low) and (
+        high is None or band.temperature_max_c <= high
+    )
+
+
+def _ranged(unit: ExpandedUnit) -> bool:
+    contents = unit.article.contents
+    return contents.temperature_min_c is not None or contents.temperature_max_c is not None
+
+
+def _warmest(layout: MultiTemperatureLayout) -> int:
+    """The compartment with the highest lower limit; ties go to the rearmost."""
+    return max(range(len(layout.bands)), key=lambda j: (layout.bands[j].temperature_min_c, j))
+
+
+def compartment_rank(vehicle: Vehicle, unit: ExpandedUnit) -> int:
+    """The compartment a unit is loaded into first, for the loading order (ADR-0062).
+
+    A unit with a range goes to the frontmost compartment whose band it accepts (the last one
+    if none does: it is left out with a temperature reason); a unit without a range to the
+    warmest compartment, where freezing cannot harm it.
+    """
+    layout = _layout(vehicle)
+    if not _ranged(unit):
+        return _warmest(layout)
+    for j, band in enumerate(layout.bands):
+        if _fits(band, unit):
+            return j
+    return len(layout.bands) - 1
+
+
+def band_count(vehicle: Vehicle, unit: ExpandedUnit) -> int:
+    """How many compartments' bands a unit accepts (all of them without a range)."""
+    layout = _layout(vehicle)
+    if not _ranged(unit):
+        return len(layout.bands)
+    return sum(1 for band in layout.bands if _fits(band, unit))
+
+
+def _demand(layout: MultiTemperatureLayout, units: Sequence[ExpandedUnit]) -> list[float]:
+    """Floor area (cm²) each band needs: a unit's base split between the bands it accepts."""
+    need = [0.0] * len(layout.bands)
+    warmest = _warmest(layout)
+    for unit in units:
+        box = unit.article.bounding_box()
+        area = box.length_cm * box.width_cm
+        bands = [j for j, b in enumerate(layout.bands) if _fits(b, unit)] if _ranged(unit) else (
+            [warmest]
+        )  # fmt: skip
+        for j in bands:
+            need[j] += area / len(bands)
+    return need
+
+
+def _ideal(vehicle: Vehicle, units: Sequence[ExpandedUnit]) -> list[float]:
+    """Ideal front face of each bulkhead: band lengths in proportion to their demand."""
+    layout = _layout(vehicle)
+    need = _demand(layout, units)
+    thickness = sum(b.thickness_cm for b in layout.bulkheads)
+    free = max(vehicle.interior.length_cm - thickness, 0.0)
+    total = sum(need)
+    shares = [n / total for n in need] if total > 0 else [1 / len(need)] * len(need)
+    ideal, x = [], 0.0
+    for bulkhead, share in zip(layout.bulkheads, shares, strict=False):
+        x += share * free
+        ideal.append(x)
+        x += bulkhead.thickness_cm
+    return ideal
+
+
+def _grid(start: float, stop: float, step: float) -> list[float]:
+    count = math.floor((stop - start + GRID_TOLERANCE_CM) / step)
+    return [start + k * step for k in range(count + 1)]
+
+
+def candidate_layouts(vehicle: Vehicle, units: Sequence[ExpandedUnit], count: int,
+                      radius: int) -> list[tuple[float, ...]]:  # fmt: skip
+    """The admissible layouts to build, best first (ADR-0062 section 5).
+
+    Per bulkhead, the grid positions within ``radius`` steps of the one nearest its ideal;
+    their admissible combinations ranked by the summed distance to the ideals, then by the
+    positions (lowest first). The admissible layout nearest the ideals (each bulkhead at its
+    nearest admissible position behind the previous one) always comes first.
+
+    Args:
+        vehicle: The vehicle as given, with a layout.
+        units: The units to load.
+        count: How many layouts to return at most.
+        radius: Grid steps around each ideal position.
+
+    Returns:
+        Up to ``count`` layouts; empty if no admissible layout exists.
+    """
+    layout = _layout(vehicle)
+    ideal = _ideal(vehicle, units)
+    options = []
+    for bulkhead, target in zip(layout.bulkheads, ideal, strict=True):
+        grid = _grid(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm)
+        nearest = min(range(len(grid)), key=lambda k: (abs(grid[k] - target), k))
+        options.append(grid[max(0, nearest - radius) : nearest + radius + 1])
+
+    def distance(xs: tuple[float, ...]) -> float:
+        return math.fsum(abs(x - t) for x, t in zip(xs, ideal, strict=True))
+
+    ranked = sorted((xs for xs in itertools.product(*options) if admissible(vehicle, xs) is None),
+                    key=lambda xs: (round(distance(xs), 6), xs))  # fmt: skip
+    first = _nearest_admissible(vehicle, ideal)
+    result = [first] if first is not None else []
+    result += [xs for xs in ranked if xs != first]
+    return result[:count]
+
+
+def _nearest_admissible(vehicle: Vehicle, ideal: list[float]) -> tuple[float, ...] | None:
+    """Each bulkhead at the admissible grid position nearest its ideal, behind the previous."""
+    layout = _layout(vehicle)
+    chosen: list[float] = []
+    for bulkhead, target in zip(layout.bulkheads, ideal, strict=True):
+        grid = _grid(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm)
+        for x in sorted(grid, key=lambda g: (abs(g - target), g)):
+            trial = (*chosen, x)
+            if _prefix_ok(vehicle, trial):
+                chosen.append(x)
+                break
+        else:
+            return None
+    result = tuple(chosen)
+    return result if admissible(vehicle, result) is None else None
+
+
+def _prefix_ok(vehicle: Vehicle, prefix: tuple[float, ...]) -> bool:
+    """True if the first bulkheads can stand there (ignoring those not yet placed)."""
+    layout = _layout(vehicle)
+    head = layout.model_copy(update={"bulkheads": layout.bulkheads[: len(prefix)],
+                                     "bands": layout.bands[: len(prefix) + 1]})  # fmt: skip
+    return admissible(vehicle.model_copy(update={"multi_temperature": head}), prefix) is None

@@ -322,6 +322,7 @@ def _assemble(plan: LoadPlan, request: _Request, placed: Sequence[Placed], chang
         "excluded_lines": plan.excluded_lines,
         "placements": [_placement(p, i) for i, p in enumerate(placed, start=1)],
         "unplaced": unplaced, "violations": violations,
+        "bulkhead_positions_cm": plan.bulkhead_positions_cm,
         "provenance": plan.provenance.model_copy(update={"parameters": parameters}),
     })  # fmt: skip
 
