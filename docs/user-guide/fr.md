@@ -172,6 +172,18 @@ l'unité : le plan ne vérifie ni jusqu'où vous pouvez atteindre ni où vous vo
 prévu au fond, au-dessus d'une couche inférieure pleine, peut donc demander un marchepied ou une
 deuxième personne.
 
+Dans un véhicule multi-température à cloisons mobiles, le plan choisit la position de chaque
+cloison parmi les positions que permet son rail et place chaque unité dans un compartiment dont la
+température lui convient ; les unités sans plage de température vont dans le compartiment le plus
+chaud. Posez chaque cloison juste avant la première unité placée derrière elle : par les portes
+arrière, le compartiment avant est chargé en premier. Dès qu'une unité se trouve derrière une
+cloison, le plan considère cette cloison comme fermée ; avec plusieurs arrêts, le compartiment
+avant a donc besoin de sa propre porte latérale ou des dernières livraisons. Le plan ne vérifie
+pas que le groupe froid de chaque compartiment peut tenir sa température à cette position, ni
+comment le poids de la cloison déplace les charges à l'essieu : vérifiez les deux sur le
+véhicule. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
+denrées alimentaires ; un rideau thermique ne compte pas.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

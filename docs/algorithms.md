@@ -75,7 +75,8 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
 | Separation | distances only, no credit for walls of units |
 | Rounding | a relative margin inside every limit (tipping, mass limits, carton strength, axle loads) |
-| Temperature | the band and the ATP class, as the shared definitions |
+| Temperature | the band and the ATP class, as the shared definitions; with movable bulkheads a unit without a range is kept out of a compartment below 0 °C when a band of 0 °C or more exists |
+| Movable bulkheads (TE-02) | the compartments and slabs at the chosen positions, a bulkhead set in the way in once a unit on board lies behind it (ADR-0062) |
 
 A unit with no feasible candidate is left out with the rule that blocked most candidates (any
 rule before plain lack of space) and the count per rule. The plan carries its provenance (engine version, rule set,
@@ -621,6 +622,38 @@ The PDF draws:
 The ADR tables come from ADR 2025 (UNECE ECE/TRANS/352), read in the official Czech
 publication of Part 7; a test compares them with an independent transcription.
 
+## Movable bulkheads (P2.36, ADR-0062)
+
+A vehicle may carry a multi-temperature layout: one to three transverse bulkheads, each with a
+grid of positions (`min_x_cm`, `max_x_cm`, `step_cm`), a thickness and a `rigid` flag, and the
+band of each compartment front to back. The plan records the front face of each bulkhead in
+`bulkhead_positions_cm`.
+
+**Engine.** For the units to load, the floor area each band needs is estimated (a unit's base
+split equally between the bands it accepts; a unit without a range counted in the warmest
+band); the bands share the free length in proportion. Per bulkhead, the grid positions within
+`bulkhead_radius_steps` (2) of the ideal are combined, the admissible layouts ranked by their
+distance to the ideals, and the first `bulkhead_candidates` (4) built; the best plan score wins,
+ties to the lowest positions, and the search then runs on that layout only. Units are ordered
+by compartment (the frontmost band they accept; without a range the warmest), so a rear door
+loads one compartment after the other. `build_plan(bulkhead_positions_cm=...)` pins the
+positions; a recompute and the fill pass keep the plan's positions. With no admissible layout,
+every unit is left out with `zone` and "no admissible bulkhead layout".
+
+**Validator.** Every public check runs on the plan with the derived zones
+(`tlo_validator.compartments.with_compartments`), so the existing zone, temperature, food and
+free-space rules apply to the compartments. `check_geometry` adds:
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Position (TE-02, FL-07) | one position per bulkhead, in its range, on its grid, every compartment of positive length, no slab in a solid forbidden zone, a door clearance or a side door | `bulkhead_position` |
+| Not verified | the cooling of each compartment at these positions and the shift of the bulkheads' mass | `estimated_data` warning |
+
+`check_cargo` adds an `estimated_data` warning for units without a temperature range in a
+compartment below 0 °C, and the conditional obstacle of the shared definitions to the way in,
+the delivery order and AD-04. `InstructionsOut.bulkheads` tells the loader when to set each
+bulkhead: before the first unit behind it.
+
 ## Validator: tipping, wall blocking and voids (P1.15, ADR-0017)
 
 `tlo_validator.check_securing(plan, rules)` returns a `SecuringReport`: violations, securing
@@ -704,6 +737,18 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   Every opening of the vehicle counts, at loading and at every stop: there is no input yet
   for the openings in use (assumption U1). Known limits: the loader's reach and standing space,
   a sideways shift and a lift over low units are not modelled, nor the side reach of forks.
+  A movable bulkhead joins a set as soon as one unit of the set lies behind it (ADR-0062).
+- **compartments of movable bulkheads** (TE-02, FL-07, ADR-0062): for positions
+  `x_1 < … < x_n` and thicknesses `t_k` in a body `L × W × H`, bulkhead `k` is a forbidden slab
+  `[x_k, x_k + t_k] × [0, W] × [0, H]` labelled `bulkhead {label}` (a `movable_bulkhead` zone
+  when rigid, an `other` zone for a curtain, which gives no food-separation credit);
+  compartment `j` runs from `x_j + t_j` (0 for the first) to `x_(j+1)` (`L` for the last) with
+  the band `bands[j]`. A unit lies **behind** bulkhead `k` when its low x is at least
+  `x_k + t_k − t`, in front when its high x is at most `x_k + t`. Every compartment has a
+  positive length (`x_1 > 0`, `x_k > x_(k−1) + t_(k−1)`, `x_n + t_n < L`). A position is
+  **admissible** when it is a grid position of its bulkhead (`min_x_cm + k × step_cm` up to
+  `max_x_cm`) and its slab crosses no solid forbidden zone, no door clearance and no side
+  opening's span (an air-flow clearance may be crossed).
 - **passing an opening** (LO-04, ST-05): through a wall opening turned only about the vertical
   axis (`sz` within its height, `min(sx, sy)` within its width); through a roof opening lowered,
   `min(sx, sy)` within the shorter and `max(sx, sy)` within the longer side of the rectangle.

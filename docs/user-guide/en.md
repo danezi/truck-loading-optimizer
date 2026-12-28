@@ -158,6 +158,17 @@ is delivered from the roof, at its stop. The way in is a straight path at the un
 the plan does not check how far you can reach or where you stand, so a box planned deep inside
 over a full lower layer may still need a step or a second person.
 
+In a multi-temperature vehicle with movable bulkheads, the plan chooses where each bulkhead
+stands from the positions its rail allows, and puts every item in a compartment whose
+temperature suits it; items without a temperature range go to the warmest compartment. Set
+each bulkhead just before the first item behind it: through the rear doors the front
+compartment is loaded first. Once an item stands behind a bulkhead, the plan counts that
+bulkhead as closed, so with several stops the front compartment needs its own side door or the
+last deliveries. The plan does not check that each compartment's cooling unit can hold its
+temperature at that position, nor how the bulkhead's weight shifts the axle loads: check both
+on the vehicle. Only a rigid bulkhead counts as a separation between dangerous goods and food;
+a thermal curtain does not.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

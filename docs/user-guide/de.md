@@ -172,6 +172,17 @@ gerader Weg auf der Höhe der Einheit: Der Plan prüft nicht, wie weit Sie greif
 Sie stehen. Ein Karton, der tief im Laderaum über einer vollen unteren Lage geplant ist, kann
 daher einen Tritt oder eine zweite Person erfordern.
 
+In einem Mehrtemperatur-Fahrzeug mit verschiebbaren Trennwänden wählt der Plan die Position jeder
+Trennwand aus den Positionen, die ihre Schiene zulässt, und stellt jede Einheit in ein Abteil,
+dessen Temperatur zu ihr passt; Einheiten ohne Temperaturbereich kommen in das wärmste Abteil.
+Setzen Sie jede Trennwand kurz vor der ersten Einheit dahinter: Durch die Hecktüren wird das
+vordere Abteil zuerst geladen. Sobald eine Einheit hinter einer Trennwand steht, gilt die
+Trennwand im Plan als geschlossen; bei mehreren Haltestellen braucht das vordere Abteil daher eine
+eigene Seitentür oder die letzten Lieferungen. Der Plan prüft nicht, ob das Kühlaggregat jedes
+Abteils seine Temperatur an dieser Position halten kann, und auch nicht, wie das Gewicht der
+Trennwand die Achslasten verschiebt: Prüfen Sie beides am Fahrzeug. Nur eine feste Trennwand
+gilt als Trennung zwischen Gefahrgut und Lebensmitteln, ein Thermovorhang nicht.
+
 ## An der Rampe mit dem Tablet laden
 
 **Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe
