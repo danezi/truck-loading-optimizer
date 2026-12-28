@@ -571,12 +571,13 @@ The PDF draws:
 | Check | Rule | Violation |
 | --- | --- | --- |
 | Delivery order (LI-04) | no unit of a later stop above a unit or in every way out of it; units without a stop count as last | `delivery_order` |
+| Table A (AD-01, AD-02) | each dangerous-goods unit looked up by UN number, then narrowed by class, classification code and packing group (ADR-0059); several rows give the most severe values; missing labels, packing group or tunnel code are taken from the table, labels only when the table is verified; CV28 of column 18 decides food separation, and unverified data never relax the class rule | `adr_declaration` error, `adr_table_a_adjusted` and `adr_unknown_un` warnings |
 | Mixed loading (AD-01) | every pair of labelled units against ADR 7.5.2.1 by label group (4.1 or 5.2 with the subsidiary label 1 form 4.1+1 and 5.2+1) and, between class 1, ADR 7.5.2.2 by compatibility group; a note is accepted when its condition is in the data (1.4S, life-saving appliances, UN 0503 with UN 3268, the same UN for groups L and N), otherwise left to the safety adviser; limited quantities only against 7.5.2.4; excepted quantities exempt | `dangerous_goods` |
 | Accessible (AD-04) | dangerous goods and chemicals: nothing above and one way out empty | `dangerous_goods` |
 | Food (AD-02) | toxic goods at least 0.8 m from food-like goods, or a wall of packages that are neither toxic nor food-like, or a forbidden bulkhead, in between; never stacked; reported once per pair | `food_separation` |
 | Compatibility (CO-01, CO-02) | forbidden pairs anywhere; separated pairs at their distance or behind a wall the rule allows; "never above" pairs | `food_separation` |
 | Temperature (TE-01) | the band where the unit travels lies within its range; the ATP class can reach the band (F: A 0, B −10, C −20, D +2, E −10, F −20 °C; R: A +7, B −10, C −20, D 0 °C; heated C: at least +12 °C; insulated only: no band); without an ATP class the band is flagged as not verified | `temperature`, `estimated_data` warning |
-| Review (AD-05) | dangerous goods on board: validation by the safety adviser; table A, 7.5.5, 1.1.3.6 and tunnel codes are not checked | `adr_review_required` warning |
+| Review (AD-05) | dangerous goods on board: validation by the safety adviser; 7.5.5, column 18 codes other than CV28, 1.1.3.6 and tunnels are not checked | `adr_review_required` warning |
 
 The ADR tables come from ADR 2025 (UNECE ECE/TRANS/352), read in the official Czech
 publication of Part 7; a test compares them with an independent transcription.

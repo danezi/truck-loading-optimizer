@@ -1906,15 +1906,15 @@ export interface components {
      *
      *     The UN number and the class are required. Classes 1, 2 and 7 never carry a packing group;
      *     for the other classes it is required by most entries but not all (some class 9 entries such
-     *     as lithium batteries have none), so it is optional here. The per-UN check against a
-     *     versioned copy of ADR table A comes with plan step P2.08; until then a missing packing
-     *     group is treated as the most severe case. ``labels`` are the danger labels (primary first,
-     *     e.g. ``3``, ``6.1``); mixed-loading rules work on labels, not classes.
+     *     as lithium batteries have none), so it is optional here. The engine and the validator check
+     *     the declaration against the versioned copy of ADR table A (P2.31, ADR-0059); a missing
+     *     packing group is treated as the most severe case of the matching rows. ``labels`` are the
+     *     danger labels (primary first, e.g. ``3``, ``6.1``); mixed-loading rules work on labels, not
+     *     classes.
      *
      *     Quantities are per load unit: net mass for solids, volume for liquids, gross mass for
      *     articles; ``net_explosive_mass_kg`` for class 1. ``environmentally_hazardous`` defaults to
-     *     ``False`` because it is part of the shipper's declaration; the table A lookup (P2.08) will
-     *     flag entries where it is missing.
+     *     ``False`` because it is part of the shipper's declaration; table A has no column for it.
      */
     DangerousGoods: {
       adr_class: components["schemas"]["AdrClass"];
@@ -4450,7 +4450,8 @@ export interface components {
       | "temperature"
       | "zone"
       | "missing_data"
-      | "lower_priority";
+      | "lower_priority"
+      | "adr_declaration";
     /**
      * UnplacedUnit
      * @description A unit left out, with its reason (CA-06, OP-06).
@@ -4846,7 +4847,10 @@ export interface components {
       | "adr_review_required"
       | "void"
       | "blocking_capacity"
-      | "dismantling_needed";
+      | "dismantling_needed"
+      | "adr_declaration"
+      | "adr_table_a_adjusted"
+      | "adr_unknown_un";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

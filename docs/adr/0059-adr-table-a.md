@@ -223,9 +223,10 @@ and fits one step.
   food check use its own effective labels and `food_toxic`. `adr_review_required` stays and no
   longer lists table A as unchecked; it still lists the 7.5.5 limits, column 18 stowage codes
   other than CV28, 1.1.3.6 and vehicle approvals.
-- **Provenance.** `Provenance` gets optional `adr_tables_id`, `adr_tables_version`,
-  `adr_table_a_id`, `adr_table_a_version` (paired, as the compatibility fields), filled from the
-  `AdrTables` used, so a plan can be recomputed with the same data.
+- **Provenance.** Not changed in P2.31 (decision during implementation, 2026-12-28): new
+  `Provenance` fields would change the JSON of every stored plan, while every table A message
+  already cites the table id, version, verification state and pages. Fields for the ADR data
+  used can come with a later step that versions all reference data together.
 
 New codes in `tlo_domain.plan`:
 
@@ -250,12 +251,13 @@ effective labels, which decide that a unit is kept accessible. The stowage codes
 - Threat model: a new data-integrity threat for the reference data (table A mis-extracted or
   edited to make a plan pass), mitigated by the source hash, the import checks, model validation
   on load, the sample transcription test, the "only verified data relax" rule and review of
-  every change under `tlo_domain/data/` (CODEOWNERS).
+  every change under `tlo_domain/data/` (`.github/CODEOWNERS` already names the owner for every
+  path).
 
 ### Scope
 
 In P2.31: the dataset and the import tool, the data model, both resolvers, the matching and field
-checks, CV28 from column 18, the unknown-UN flag, the new codes and provenance fields.
+checks, CV28 from column 18, the unknown-UN flag and the new codes.
 
 Follow-up step P2.73 "Stowage codes of ADR column 18 and 7.5.5 limits" (depends on P2.31): CV9,
 CV10 and CV11 (orientation and handling), CV22 (stacks of at most 5 000 kg with air gaps), CV33
