@@ -223,9 +223,33 @@ def _ideal(vehicle: Vehicle, units: Sequence[ExpandedUnit]) -> list[float]:
     return ideal
 
 
-def _grid(start: float, stop: float, step: float) -> list[float]:
-    count = math.floor((stop - start + GRID_TOLERANCE_CM) / step)
-    return [start + k * step for k in range(count + 1)]
+#: Grid positions tried per bulkhead when looking for the admissible one nearest its ideal: a
+#: 1 cm grid on a long body has thousands, and each try checks every zone and opening (T17).
+MAX_POSITION_TRIES: Final = 500
+
+
+def _last_index(start: float, stop: float, step: float) -> int:
+    """Index of the last grid position, ``start + k * step <= stop``."""
+    return math.floor((stop - start + GRID_TOLERANCE_CM) / step)
+
+
+def _outward(start: float, stop: float, step: float, target: float) -> list[float]:
+    """Grid positions nearest ``target`` first (ties: the lower), at most the tries allowed.
+
+    Computed from the indices, never from the whole grid, so the work does not grow with the
+    length of the rail.
+    """
+    last = _last_index(start, stop, step)
+    centre = min(max(round((target - start) / step), 0), last)
+    indices = [centre]
+    offset = 1
+    while len(indices) < MAX_POSITION_TRIES and (centre - offset >= 0 or centre + offset <= last):
+        for k in (centre - offset, centre + offset):
+            if 0 <= k <= last:
+                indices.append(k)
+        offset += 1
+    positions = [start + k * step for k in indices[:MAX_POSITION_TRIES]]
+    return sorted(positions, key=lambda x: (abs(x - target), x))
 
 
 def candidate_layouts(vehicle: Vehicle, units: Sequence[ExpandedUnit], count: int,
@@ -250,9 +274,8 @@ def candidate_layouts(vehicle: Vehicle, units: Sequence[ExpandedUnit], count: in
     ideal = _ideal(vehicle, units)
     options = []
     for bulkhead, target in zip(layout.bulkheads, ideal, strict=True):
-        grid = _grid(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm)
-        nearest = min(range(len(grid)), key=lambda k: (abs(grid[k] - target), k))
-        options.append(grid[max(0, nearest - radius) : nearest + radius + 1])
+        near = _outward(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm, target)
+        options.append(sorted(near[: 2 * radius + 1]))
 
     def distance(xs: tuple[float, ...]) -> float:
         return math.fsum(abs(x - t) for x, t in zip(xs, ideal, strict=True))
@@ -270,8 +293,9 @@ def _nearest_admissible(vehicle: Vehicle, ideal: list[float]) -> tuple[float, ..
     layout = _layout(vehicle)
     chosen: list[float] = []
     for bulkhead, target in zip(layout.bulkheads, ideal, strict=True):
-        grid = _grid(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm)
-        for x in sorted(grid, key=lambda g: (abs(g - target), g)):
+        # Not behind the previous bulkhead: the nearest positions from there on.
+        floor = max(target, chosen[-1] + 1e-9 if chosen else target)
+        for x in _outward(bulkhead.min_x_cm, bulkhead.max_x_cm, bulkhead.step_cm, floor):
             trial = (*chosen, x)
             if _prefix_ok(vehicle, trial):
                 chosen.append(x)

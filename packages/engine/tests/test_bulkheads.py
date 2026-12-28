@@ -227,3 +227,13 @@ def test_the_number_of_layouts_built_is_bounded() -> None:
         EngineParameters(bulkhead_candidates=0)
     with pytest.raises(ValueError, match="bulkhead_radius_steps"):
         EngineParameters(bulkhead_radius_steps=11)
+
+
+@pytest.mark.req("TE-02")
+def test_a_fine_grid_on_a_long_rail_tries_a_bounded_number_of_positions() -> None:
+    # A 1 cm grid over 5 m: 501 positions per bulkhead; only those near the ideal are tried.
+    vehicle = Vehicle.model_validate(reefer(step=1, bulkheads=2))
+    units = load_list([{"article": FROZEN, "quantity": 2}]).expand()
+    layouts = candidate_layouts(vehicle, units, 4, 10)
+    assert len(layouts) == 4
+    assert all(admissible(vehicle, xs) is None for xs in layouts)
