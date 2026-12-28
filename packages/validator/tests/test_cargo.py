@@ -603,8 +603,10 @@ def test_the_result_is_deterministic_and_independent_of_the_unit_order(
 
     def described(found: Any, order: list[dict[str, Any]]) -> set[tuple[str, frozenset[int]]]:
         index = {f"L{n}/1": id(u) for n, u in enumerate(order)}
+        # The loading order follows the list, so the loading access may change (ADR-0061).
+        skip = {ViolationCode.ADR_REVIEW_REQUIRED, ViolationCode.LOADING_ACCESS}
         return {(v.code.value, frozenset(index[u] for u in v.unit_ids)) for v in found
-                if v.code is not ViolationCode.ADR_REVIEW_REQUIRED}  # fmt: skip
+                if v.code not in skip}  # fmt: skip
 
     assert described(first, units) == described(check(shuffled, BOX_VAN), shuffled)
 

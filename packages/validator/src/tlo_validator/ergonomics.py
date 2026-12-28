@@ -34,7 +34,7 @@ from tlo_domain.rules import RuleSet, SourcedValue
 
 from tlo_validator.geometry import extents
 
-__all__ = ["check_ergonomics"]
+__all__ = ["check_ergonomics", "placed_by_hand"]
 
 #: Mass bands (upper bound in kg, inclusive; ``None`` = the manual maximum) and their fields.
 _BANDS: Final = (
@@ -52,8 +52,11 @@ _TEAM_LIFT_FACTOR: Final = 2.0
 _RELATIVE_TOLERANCE: Final = 1e-9
 
 
-def _manual(article: Article) -> bool:
-    """True for kinds of units placed by hand (ADR-0060)."""
+def placed_by_hand(article: Article) -> bool:
+    """True for kinds of units placed by hand; the others are moved with equipment (ADR-0060).
+
+    Also decides the height of the rear way in and out of a unit (ADR-0061).
+    """
     shape = article.shape
     if isinstance(shape, BagShape):
         return not shape.big_bag
@@ -97,7 +100,7 @@ def check_ergonomics(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
     unchecked: list[str] = []
     for box in sorted(extents(plan), key=lambda b: b.label):
         article = plan.unit(box.label).article
-        if not _manual(article):
+        if not placed_by_hand(article):
             continue
         mass_kg = article.mass_band_kg[1]
         band = _band(mass_kg)
