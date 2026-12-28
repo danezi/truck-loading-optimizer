@@ -66,3 +66,4 @@ a safety rule needs a new ADR.
 | [0057](0057-multi-vehicle-split.md) | Multi-vehicle split: whole stop and group blocks assigned vehicle by vehicle with the single-vehicle engine, splitting only as a last resort | accepted |
 | [0058](0058-plan-variants.md) | Plan variants: fixed engine presets composed by the API, every variant validated and stored on its own, one common indicator set computed from the checked plans | accepted |
 | [0059](0059-floor-load-and-forklift-point-load.md) | Floor load and forklift point load: per-unit floor pressure as a hard constraint, the forklift axle load as a warning, missing ratings flagged | accepted |
+| [0060](0060-ergonomic-placing-height.md) | Ergonomic placing height: a soft rule with fixed mass bands, tunable site-wide thresholds and no worker data | accepted |
