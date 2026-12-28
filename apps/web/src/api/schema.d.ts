@@ -1553,6 +1553,27 @@ export interface components {
       size: components["schemas"]["Dimensions"];
     };
     /**
+     * BulkheadStepOut
+     * @description When the loader sets a movable bulkhead (TE-02, SI-03, ADR-0062).
+     *
+     *     Attributes:
+     *         label: The bulkhead's name on the vehicle.
+     *         position_cm: Front face x of the bulkhead (cm from the headboard).
+     *         thickness_cm: Its extent along x (cm).
+     *         before_step: The rank of the first unit loaded behind it: set the bulkhead just before
+     *             that step. ``None`` when nothing lies behind it: set it after loading.
+     */
+    BulkheadStepOut: {
+      /** Before Step */
+      before_step: number | null;
+      /** Label */
+      label: string;
+      /** Position Cm */
+      position_cm: number;
+      /** Thickness Cm */
+      thickness_cm: number;
+    };
+    /**
      * CallbackRequest
      * @description What the provider sent back to the web app, and the verifier it kept.
      */
@@ -1751,6 +1772,18 @@ export interface components {
       status: components["schemas"]["PlanStatus"];
       /** Validation */
       validation: components["schemas"]["Violation"][];
+    };
+    /**
+     * CompartmentBand
+     * @description The temperature band one compartment keeps on this trip (TE-02, ADR-0062).
+     */
+    CompartmentBand: {
+      /** Label */
+      label: string;
+      /** Temperature Max C */
+      temperature_max_c: number;
+      /** Temperature Min C */
+      temperature_min_c: number;
     };
     /**
      * Completion
@@ -2510,8 +2543,15 @@ export interface components {
      *         voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,
      *             "no void found" must never be said.
      *         max_gap_cm: The void allowed without a measure (cm), when known.
+     *         bulkheads: The movable bulkheads front to back and when to set each; empty for a
+     *             vehicle without them.
      */
     InstructionsOut: {
+      /**
+       * Bulkheads
+       * @default []
+       */
+      bulkheads: components["schemas"]["BulkheadStepOut"][];
       /** Max Gap Cm */
       max_gap_cm: number | null;
       /** Steps */
@@ -2820,13 +2860,19 @@ export interface components {
      * @description A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).
      *
      *     Bookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;
-     *     loading ranks run from 1 without gaps; supports name placed units; violations name known
+     *     loading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,
+     *     every compartment of positive length; supports name placed units; violations name known
      *     units and lines; every unplaced mandatory unit and every excluded mandatory line has an
      *     error-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an
      *     ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a
      *     placement is legal is decided by the engine and, independently, by the validator.
      */
     LoadPlan: {
+      /**
+       * Bulkhead Positions Cm
+       * @default []
+       */
+      bulkhead_positions_cm: number[];
       /**
        * Dismantled Lines
        * @default []
@@ -2962,6 +3008,48 @@ export interface components {
       language: string;
       /** Text */
       text: string;
+    };
+    /**
+     * MovableBulkhead
+     * @description A transverse bulkhead that locks at positions on a rail (TE-02, FL-07, ADR-0062).
+     *
+     *     The bulkhead spans the full interior width and height. Its front face can stand at
+     *     ``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind
+     *     that face. Only a ``rigid`` panel counts as a partition between dangerous goods and food
+     *     (ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. The tare is
+     *     taken to include the bulkhead; the shift of its mass with the position is not modelled
+     *     (flagged by the rules, ADR-0062).
+     */
+    MovableBulkhead: {
+      /** Label */
+      label: string;
+      /** Max X Cm */
+      max_x_cm: number;
+      /** Min X Cm */
+      min_x_cm: number;
+      /**
+       * Rigid
+       * @default false
+       */
+      rigid: boolean;
+      /** Step Cm */
+      step_cm: number;
+      /** Thickness Cm */
+      thickness_cm: number;
+    };
+    /**
+     * MultiTemperatureLayout
+     * @description Movable bulkheads and the band of each compartment, front to back (TE-02, ADR-0062).
+     *
+     *     ``n`` bulkheads make ``n + 1`` compartments; ``bands[j]`` is the band of compartment ``j``
+     *     counted from the headboard. The engine chooses the bulkhead positions; the plan records them
+     *     in :attr:`tlo_domain.plan.LoadPlan.bulkhead_positions_cm`.
+     */
+    MultiTemperatureLayout: {
+      /** Bands */
+      bands: components["schemas"]["CompartmentBand"][];
+      /** Bulkheads */
+      bulkheads: components["schemas"]["MovableBulkhead"][];
     };
     /**
      * NewKeyRequest
@@ -4737,6 +4825,7 @@ export interface components {
       make?: string | null;
       /** Model Designation */
       model_designation?: string | null;
+      multi_temperature?: components["schemas"]["MultiTemperatureLayout"] | null;
       /** Name */
       name: string;
       /** Openings */
@@ -4896,7 +4985,8 @@ export interface components {
       | "forklift_floor_load"
       | "ergonomic_height"
       | "ergonomics_not_checked"
-      | "loading_access";
+      | "loading_access"
+      | "bulkhead_position";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

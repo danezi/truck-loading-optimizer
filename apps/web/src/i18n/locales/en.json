@@ -498,7 +498,8 @@
     "forklift_floor_load": "Do not drive a forklift into the cargo space",
     "ergonomic_height": "Placed higher than is comfortable for its weight",
     "ergonomics_not_checked": "Placing heights not checked: limits missing",
-    "loading_access": "Cannot be loaded in this order through the openings"
+    "loading_access": "Cannot be loaded in this order through the openings",
+    "bulkhead_position": "Movable bulkhead at a position it cannot take"
   },
   "reason": {
     "no_space": "No space left",
@@ -618,6 +619,7 @@
       "confirm": "Check the values and confirm, or enter your own.",
       "sideDoor": "A stored side door would no longer fit. Check the figure.",
       "roofOpening": "A stored roof opening would no longer fit. Check the figure.",
+      "bulkhead": "A stored movable bulkhead would no longer fit. Check the figure.",
       "upright": "This contradicts the positions stored for these goods: none of them is upright.",
       "systemLabel": "Use letters, digits, spaces and . _ - only. Name the system, not a person.",
       "chooseOne": "Choose at least one.",

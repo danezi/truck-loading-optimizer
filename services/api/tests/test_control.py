@@ -240,3 +240,24 @@ def test_the_card_gets_static_masses_that_give_back_the_checked_forces(name: str
             assert found.limit_kg * per_kg == pytest.approx(found.limit_n, rel=1e-9, abs=1e-9)
             # The static mass is below "10 N is 1 kg" whenever the factor is above 1.
             assert found.limit_kg <= found.limit_n / 9.80665 + 1e-9
+
+
+@pytest.mark.req("TE-02", "SI-03")
+def test_the_steps_say_when_to_set_each_bulkhead() -> None:
+    checked = planned("multi-temperature")
+    assert checked.status is not PlanStatus.REFUSED
+    instructions = loading_instructions(checked)
+    assert instructions is not None
+    (bulkhead,) = instructions.bulkheads
+    plan = checked.plan
+    assert (bulkhead.label, bulkhead.position_cm, bulkhead.thickness_cm) == (
+        "B1",
+        plan.bulkhead_positions_cm[0],
+        6.0,
+    )
+    first_chilled = min(p.loading_rank for p in plan.placements if not p.unit_id.startswith("F1/"))
+    assert bulkhead.before_step == first_chilled
+    # A vehicle without movable bulkheads has none to set.
+    other = loading_instructions(planned("multi-stop"))
+    assert other is not None
+    assert other.bulkheads == []

@@ -163,6 +163,23 @@ class StepOut(BaseModel):
     ways_in: list[Way]
 
 
+class BulkheadStepOut(BaseModel):
+    """When the loader sets a movable bulkhead (TE-02, SI-03, ADR-0062).
+
+    Attributes:
+        label: The bulkhead's name on the vehicle.
+        position_cm: Front face x of the bulkhead (cm from the headboard).
+        thickness_cm: Its extent along x (cm).
+        before_step: The rank of the first unit loaded behind it: set the bulkhead just before
+            that step. ``None`` when nothing lies behind it: set it after loading.
+    """
+
+    label: str
+    position_cm: float
+    thickness_cm: float
+    before_step: int | None
+
+
 class InstructionsOut(BaseModel):
     """The steps of a plan and what the void check could judge.
 
@@ -171,11 +188,14 @@ class InstructionsOut(BaseModel):
         voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,
             "no void found" must never be said.
         max_gap_cm: The void allowed without a measure (cm), when known.
+        bulkheads: The movable bulkheads front to back and when to set each; empty for a
+            vehicle without them.
     """
 
     steps: list[StepOut]
     voids_checked: bool
     max_gap_cm: float | None
+    bulkheads: list[BulkheadStepOut] = []
 
 
 def support_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[str, int]
@@ -366,7 +386,28 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     limit = rules.stowage.max_gap_cm if rules is not None else None
     checked_voids = rules is not None and limit is not None and not unchecked
     return InstructionsOut(steps=steps, voids_checked=checked_voids,
-                           max_gap_cm=limit.value if limit is not None else None)  # fmt: skip
+                           max_gap_cm=limit.value if limit is not None else None,
+                           bulkheads=bulkhead_steps(plan, boxes, rank))  # fmt: skip
+
+
+def bulkhead_steps(plan: LoadPlan, boxes: Mapping[str, Corners], rank: Mapping[str, int]
+                   ) -> list[BulkheadStepOut]:  # fmt: skip
+    """When to set each movable bulkhead: before the first unit behind it (ADR-0062 section 4).
+
+    A unit lies behind a bulkhead when its front is at or behind the bulkhead's back face (the
+    shared tolerance), the same definition the validator applies.
+    """
+    layout = plan.vehicle.multi_temperature
+    if layout is None:
+        return []
+    result = []
+    for bulkhead, x in zip(layout.bulkheads, plan.bulkhead_positions_cm, strict=True):
+        back = x + bulkhead.thickness_cm
+        behind = [rank[u] for u, (low, _) in boxes.items() if low[0] >= back - TOLERANCE_CM]
+        result.append(BulkheadStepOut(label=bulkhead.label, position_cm=x,
+                                      thickness_cm=bulkhead.thickness_cm,
+                                      before_step=min(behind, default=None)))  # fmt: skip
+    return result
 
 
 def step_loads(checked: Checked) -> list[StepLoadOut]:

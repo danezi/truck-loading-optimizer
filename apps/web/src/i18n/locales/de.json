@@ -498,7 +498,8 @@
     "forklift_floor_load": "Nicht mit dem Gabelstapler in den Laderaum fahren",
     "ergonomic_height": "Für sein Gewicht zu hoch abgesetzt",
     "ergonomics_not_checked": "Absetzhöhen nicht geprüft: Grenzwerte fehlen",
-    "loading_access": "In dieser Reihenfolge nicht durch die Öffnungen ladbar"
+    "loading_access": "In dieser Reihenfolge nicht durch die Öffnungen ladbar",
+    "bulkhead_position": "Verschiebbare Trennwand an einer unzulässigen Position"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -618,6 +619,7 @@
       "confirm": "Prüfen und bestätigen Sie die Werte, oder geben Sie eigene ein.",
       "sideDoor": "Eine gespeicherte Seitentür würde nicht mehr passen. Prüfen Sie die Angabe.",
       "roofOpening": "Eine gespeicherte Dachöffnung würde nicht mehr passen. Prüfen Sie die Angabe.",
+      "bulkhead": "Eine gespeicherte verschiebbare Trennwand würde nicht mehr passen. Prüfen Sie die Angabe.",
       "upright": "Das widerspricht den gespeicherten Lagen dieser Ware: Keine davon ist aufrecht.",
       "systemLabel": "Nur Buchstaben, Ziffern, Leerzeichen und . _ - verwenden. Nennen Sie das System, keine Person.",
       "chooseOne": "Wählen Sie mindestens eins aus.",

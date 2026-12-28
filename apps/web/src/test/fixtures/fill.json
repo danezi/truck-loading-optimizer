@@ -350,6 +350,7 @@
           "rear_wall_strength_n": null
         },
         "zones": [],
+        "multi_temperature": null,
         "atp_class": null,
         "body_temperature_min_c": null,
         "body_temperature_max_c": null,
@@ -1492,6 +1493,7 @@
           "received_load_n": null
         }
       ],
+      "bulkhead_positions_cm": [],
       "unplaced": [],
       "violations": [],
       "provenance": {
@@ -4108,7 +4110,8 @@
         }
       ],
       "voids_checked": true,
-      "max_gap_cm": 10.0
+      "max_gap_cm": 10.0,
+      "bulkheads": []
     },
     "indicators": {
       "body_volume_cm3": 45864000.0,
