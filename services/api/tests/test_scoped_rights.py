@@ -415,6 +415,7 @@ NO_RECORD = {
     ("POST", "/v1/load-lists/check"),
     ("GET", "/v1/plan-jobs/{job_id}"),
     ("POST", "/v1/rental"),
+    ("POST", "/v1/splits"),
 }
 
 
@@ -449,7 +450,9 @@ def test_the_walk_covers_every_list_and_plan_route(company: Company) -> None:
     app_routes = {
         (method.upper(), path)
         for path, operations in paths.items()
-        if path.startswith(("/v1/plans", "/v1/plan-jobs", "/v1/load-lists", "/v1/rental"))
+        if path.startswith(
+            ("/v1/plans", "/v1/plan-jobs", "/v1/load-lists", "/v1/rental", "/v1/splits")
+        )
         for method in operations
     }
     assert app_routes == set(record_routes(company)) | NO_RECORD
@@ -488,6 +491,16 @@ def test_a_planner_of_one_customer_sees_and_changes_only_that_customer(company: 
             json={"vehicle_ids": [company.vehicle], "load_list_id": ids["list"]},
         )
         assert rental.status_code == 404, rental.text
+        split = c.post(
+            "/v1/splits",
+            headers=planner,
+            json={
+                "name": "x",
+                "vehicles": [{"vehicle_id": company.vehicle}],
+                "load_list_id": ids["list"],
+            },
+        )
+        assert split.status_code == 404, split.text
 
     # Creating: only for Alpha, never for another customer or none.
     mine = company.load_list(planner, alpha)
@@ -532,6 +545,10 @@ def test_reading_is_not_changing_and_roles_do_not_mix_across_grants(company: Com
     for path, body in (
         ("/v1/plans", {"name": "x", "vehicle_id": company.vehicle, "load_list_id": beta_list}),
         ("/v1/rental", {"vehicle_ids": [company.vehicle], "load_list_id": beta_list}),
+        (
+            "/v1/splits",
+            {"name": "x", "vehicles": [{"vehicle_id": company.vehicle}], "load_list_id": beta_list},
+        ),
     ):
         assert c.post(path, headers=loader, json=body).status_code == 404, path
 
@@ -610,6 +627,19 @@ def test_grants_combine_site_and_customer_in_one_grant(
         json={"name": "x", "vehicle_id": vehicles[south], "load_list_id": company.lists[alpha]},
     )
     assert crossed.status_code == 403
+    # A split offering one vehicle the grant does not cover is refused whole, storing nothing.
+    before = len(c.get("/v1/plans", headers=planner).json())
+    crossed_split = c.post(
+        "/v1/splits",
+        headers=planner,
+        json={
+            "name": "x",
+            "vehicles": [{"vehicle_id": vehicles[north]}, {"vehicle_id": vehicles[south]}],
+            "load_list_id": company.lists[alpha],
+        },
+    )
+    assert crossed_split.status_code == 403
+    assert len(c.get("/v1/plans", headers=planner).json()) == before
     allowed = c.post(
         "/v1/plans",
         headers=planner,

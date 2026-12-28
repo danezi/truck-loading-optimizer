@@ -365,6 +365,30 @@ def test_reaching_the_plan_budget_stops_the_split_and_says_so(
     check_partition(load, result)
 
 
+@pytest.mark.req("CA-03", "OP-01")
+def test_the_time_limit_stops_the_split_and_says_so() -> None:
+    load = listing([{"article": crate(), "quantity": 5, "stop_id": f"S{s}"} for s in (1, 2, 3)],
+                   stops=3)  # fmt: skip
+    ticks = iter(range(1000))
+
+    # Each reading is one second later: the limit of 2.5 s lets two plans be built.
+    def clock() -> float:
+        return float(next(ticks))
+
+    result = split(load, [FleetVehicle("van", MEDIUM, count=3)], clock=clock, time_limit_s=2.5)
+    assert result.budget_reached
+    assert {u.reason for u in result.unassigned} == {UnassignedReason.BUDGET_REACHED}
+    check_partition(load, result)
+
+
+def test_a_time_limit_needs_a_clock_and_a_positive_value() -> None:
+    load = listing([{"article": crate()}])
+    with pytest.raises(ValueError, match="needs a clock"):
+        split(load, [FleetVehicle("van", MEDIUM)], time_limit_s=1.0)
+    with pytest.raises(ValueError, match="above 0"):
+        split(load, [FleetVehicle("van", MEDIUM)], clock=lambda: 0.0, time_limit_s=0.0)
+
+
 def test_a_long_list_name_is_shortened_in_the_plan_names() -> None:
     load = listing([{"article": crate()}]).model_copy(update={"name": "n" * 120})
     (only,) = split(load, [FleetVehicle("v" * 64, SMALL)]).loads

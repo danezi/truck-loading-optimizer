@@ -220,7 +220,12 @@ export interface SendProblemNoteProps {
   /** The problem as given by the form, or `null`. */
   problem: SendProblem | null;
   /** The texts: of a form that is saved, or of a file that is imported. */
-  texts?: "form.problem" | "import.problem" | "newPlan.problem" | "plan.recomputeProblem";
+  texts?:
+    | "form.problem"
+    | "import.problem"
+    | "newPlan.problem"
+    | "plan.recomputeProblem"
+    | "split.problem";
 }
 
 /**

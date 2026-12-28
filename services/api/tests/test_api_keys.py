@@ -92,6 +92,7 @@ SCOPE_MAP: dict[tuple[str, str], str | None] = {
     ("POST", "/v1/plans/{plan_id}/what-fits"): "plans:write",
     ("POST", "/v1/plans/{plan_id}/minimal-changes"): "plans:write",
     ("POST", "/v1/rental"): "plans:write",
+    ("POST", "/v1/splits"): "plans:write",
     ("GET", "/v1/plan-jobs/{job_id}"): "plans:read",
     ("GET", "/v1/ai/status"): None,
     ("POST", "/v1/assistant/messages"): None,

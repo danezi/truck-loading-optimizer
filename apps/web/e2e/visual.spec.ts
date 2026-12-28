@@ -190,6 +190,15 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page).toHaveScreenshot(`new-plan-${theme}.png`, { fullPage: true });
     });
 
+    test("split over several vehicles", async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await serve(page, { split: "validated" });
+      await open(page, "/plans/split");
+      await page.getByRole("button", { name: "Split the load" }).click();
+      await expect(page.getByRole("heading", { level: 2, name: "Result" })).toBeFocused();
+      await expect(page).toHaveScreenshot(`split-${theme}.png`, { fullPage: true });
+    });
+
     test("no connection", async ({ page }) => {
       await page.setViewportSize(SIZES.desktop);
       await serve(page);

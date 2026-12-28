@@ -23,6 +23,7 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_PLAN_MAX_PENDING`` | ``8`` | Computations queued or running before 503, 1 to 1000 |
 | ``TLO_PLAN_WAIT_S`` | ``10`` | Wait before answering 202 (s), below the timeout; see plan_wait |
 | ``TLO_PLAN_SEARCH_BUDGET_S`` | ``30`` | Time budget of the improvement search (s), 1 to 3600 |
+| ``TLO_PLAN_SPLIT_LIMIT_S`` | ``120`` | Longest time of a split over vehicles (s), 1 to 3600 |
 | ``TLO_AI_ENABLED`` | ``false`` | Offer the AI assistant and photo measurement (ADR-0031) |
 | ``TLO_AI_TIMEOUT_S`` | ``15`` | Longest wait for an AI answer (s), 1 to 60, below the timeout |
 | ``TLO_AI_MAX_CONCURRENT`` | ``4`` | AI calls at once (503 ``ai_unavailable`` beyond), 1 to 64 |
@@ -96,6 +97,7 @@ class Settings(BaseModel):
     plan_max_pending: Annotated[int, Field(ge=1, le=1000)] = 8
     plan_wait_s: Annotated[float, Field(ge=0, le=300)] | None = None
     plan_search_budget_s: Annotated[float, Field(ge=1, le=3600)] = 30.0
+    plan_split_limit_s: Annotated[float, Field(ge=1, le=3600)] = 120.0
     ai_enabled: bool = False
     ai_timeout_s: Annotated[float, Field(ge=1, le=60)] | None = None
     ai_max_concurrent: Annotated[int, Field(ge=1, le=64)] = 4

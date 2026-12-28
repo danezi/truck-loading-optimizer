@@ -107,6 +107,7 @@ signed-in people only.
 | POST | `/v1/plans/{plan_id}/what-fits` | Tell which items still fit | `plans:write` |
 | POST | `/v1/rental` | Find the smallest vehicle that takes a load list | `plans:write` |
 | GET | `/v1/sites` | List the sites | `fleet:read` |
+| POST | `/v1/splits` | Split a load list over several vehicles | `plans:write` |
 | POST | `/v1/users` | Create an account (administrators) |  |
 | GET | `/v1/vehicles` | List the vehicles | `fleet:read` |
 | POST | `/v1/vehicles` | Create a vehicle | `fleet:write` |

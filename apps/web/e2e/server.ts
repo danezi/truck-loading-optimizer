@@ -9,6 +9,7 @@ import {
   type IntegrationsState,
 } from "../src/test/integrations.ts";
 import { masterDataAnswer, type MasterData } from "../src/test/master-data.ts";
+import { splitAnswer, splitFleet, type SplitKind } from "../src/test/split.ts";
 import { ssoAnswer, ssoState, type SsoState } from "../src/test/sso.ts";
 
 const read = (name: string): unknown =>
@@ -25,7 +26,7 @@ export const PLAN = read("plan") as {
 export const FILL = read("fill") as {
   free_spaces: unknown;
   suggestions: unknown;
-  added: { id: string; plan: { placements: { unit_id: string }[] } };
+  added: { id: string; figures: unknown; plan: { placements: { unit_id: string }[] } };
 };
 
 /** A removal, three rental vehicles, the rental answer and the stored plan (rental_fixture.py). */
@@ -57,6 +58,15 @@ function rentalAnswers(): Record<string, Answer> {
 
 /** Vehicles, articles, lists and files written by tools/web/master_data_fixture.py. */
 export const DATA = read("master-data") as MasterData;
+
+// The split screen (P2.27): two vehicles; their plans are the fixture's plan and the filled one.
+function splitAnswers(kind: SplitKind): Record<string, Answer> {
+  const fleet = splitFleet(DATA.vehicles as readonly { id: string; vehicle: { name: string } }[]);
+  return {
+    "GET /v1/vehicles": { status: 200, body: fleet },
+    "POST /v1/splits": { status: 201, body: splitAnswer(kind, fleet, [PLAN, FILL.added]) },
+  };
+}
 
 /** Who signs in, with the only password the stub accepts. */
 export const USER = {
@@ -123,13 +133,16 @@ export interface ServeOptions {
   integrations?: IntegrationsState;
   /** Single sign-on settings and customers (IN-10); none set up by default. */
   sso?: SsoState;
+  /** A second vehicle and this answer to a split (CA-03, LO-03); no split by default. */
+  split?: SplitKind;
 }
 
 /**
  * Answer the app's API calls without a server; with `offline` no call gets an answer, with `ended`
  * the server no longer knows the session; `plan` replaces the plan of the fixture; `rental`
  * answers the rental flow with its own fixture; `integrations` holds the API keys and webhooks,
- * which the screens change, and `sso` the single sign-on settings. Returns the requests as they
+ * which the screens change, `sso` the single sign-on settings and `split` the answer to a split
+ * over the fixture's vehicle and a second one. Returns the requests as they
  * come in.
  */
 export async function serve(
@@ -141,6 +154,7 @@ export async function serve(
     rental = false,
     integrations = integrationsState(),
     sso = ssoState(),
+    split,
   }: ServeOptions = {},
 ): Promise<Asked[]> {
   const asked: Asked[] = [];
@@ -158,6 +172,7 @@ export async function serve(
     "POST /v1/plans": { status: 201, body: plan },
     [`POST /v1/plans/${PLAN.id}/recompute`]: { status: 201, body: plan },
     ...(rental ? rentalAnswers() : {}),
+    ...(split === undefined ? {} : splitAnswers(split)),
   };
   await page.unroute("**/api/**");
   await page.route("**/api/**", async (route) => {

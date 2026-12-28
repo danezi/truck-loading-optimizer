@@ -79,7 +79,8 @@ no trailing slash; unset: SAML sign-in is off). The single sign-on integration t
 without them they are skipped;
 for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (default 8),
 `TLO_PLAN_WAIT_S` (default 10, below the web app's 15 s request timeout, or two thirds of a shorter request timeout; a set value must be
-below the timeout) and `TLO_PLAN_SEARCH_BUDGET_S` (default 30); for AI `TLO_AI_ENABLED`
+below the timeout), `TLO_PLAN_SEARCH_BUDGET_S` (default 30) and `TLO_PLAN_SPLIT_LIMIT_S`
+(default 120, the longest time of a split over several vehicles); for AI `TLO_AI_ENABLED`
 (default false: forms only), `TLO_AI_TIMEOUT_S` (default 15, below the request timeout) and
 `TLO_AI_MAX_CONCURRENT` (default 4). Logs are JSON lines without bodies, query strings or client addresses.
 

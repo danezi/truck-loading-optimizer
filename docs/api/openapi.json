@@ -434,6 +434,60 @@
         "title": "BagShape",
         "type": "object"
       },
+      "BlockSplitOut": {
+        "description": "A stop, group or line carried by more than one vehicle (delivered more than once).",
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
+          },
+          "vehicle_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Vehicle Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stop_id",
+          "group",
+          "line_id",
+          "vehicle_ids"
+        ],
+        "title": "BlockSplitOut",
+        "type": "object"
+      },
       "BodyCertification": {
         "description": "Body strength certification (FL-06).\n\nEN 12642 L and XL for trucks and trailers, ISO 27956 for vans up to 3.5 t, ISO 1496 for\ncontainers. ``UNKNOWN`` and ``NONE`` give no wall strength to the securing rules.",
         "enum": [
@@ -2234,6 +2288,15 @@
         "title": "FitOut",
         "type": "object"
       },
+      "FleetObjective": {
+        "description": "What the split minimises first (CA-03).",
+        "enum": [
+          "vehicle_count",
+          "cost"
+        ],
+        "title": "FleetObjective",
+        "type": "string"
+      },
       "Floor": {
         "additionalProperties": false,
         "description": "Cargo floor data (FL-05). Unknown values stay ``None``.\n\nFriction depends on the pair of surfaces (floor and load underside), so the securing rules\nlook it up by ``material`` and the load's underside. ``friction_coefficient`` overrides that\nlookup when the value was measured; it is the friction factor μ of EN 12195-1 *before* the\nsafety factor fμ is applied.",
@@ -2887,6 +2950,16 @@
           "failed"
         ],
         "title": "JobState",
+        "type": "string"
+      },
+      "KeepTogether": {
+        "description": "Which units must travel in one vehicle when possible (LI-04).",
+        "enum": [
+          "stop_and_group",
+          "stop",
+          "line"
+        ],
+        "title": "KeepTogether",
         "type": "string"
       },
       "KeyCreated": {
@@ -5422,6 +5495,230 @@
         "title": "SpaceFloor",
         "type": "string"
       },
+      "SplitOut": {
+        "description": "The split: the vehicles side by side, what is left and what was cut (CA-03, LO-03).\n\n``problems`` names the checks the engine's answer failed (``vehicle_plan_refused`` when the\nvalidator refused a vehicle plan); the split is then ``refused``, nothing is stored and\nnothing else of the answer is passed on.",
+        "properties": {
+          "budget_reached": {
+            "title": "Budget Reached",
+            "type": "boolean"
+          },
+          "keep_together": {
+            "$ref": "#/components/schemas/KeepTogether"
+          },
+          "mandatory_unassigned": {
+            "title": "Mandatory Unassigned",
+            "type": "integer"
+          },
+          "objective": {
+            "$ref": "#/components/schemas/FleetObjective"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "splits": {
+            "items": {
+              "$ref": "#/components/schemas/BlockSplitOut"
+            },
+            "title": "Splits",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "total_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost"
+          },
+          "unassigned": {
+            "items": {
+              "$ref": "#/components/schemas/UnassignedOut"
+            },
+            "title": "Unassigned",
+            "type": "array"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/SplitVehicleOut"
+            },
+            "title": "Vehicles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "objective",
+          "keep_together",
+          "vehicles",
+          "unassigned",
+          "splits",
+          "mandatory_unassigned",
+          "budget_reached",
+          "total_cost",
+          "problems"
+        ],
+        "title": "SplitOut",
+        "type": "object"
+      },
+      "SplitRequest": {
+        "additionalProperties": false,
+        "description": "A stored load list to split over some fleet vehicles (CA-03).\n\n``objective`` ``null`` means the cost when every vehicle has one, else the vehicle count; a\ncost for some vehicles but not all is refused (never guessed).",
+        "properties": {
+          "keep_together": {
+            "$ref": "#/components/schemas/KeepTogether",
+            "default": "stop_and_group"
+          },
+          "load_list_id": {
+            "format": "uuid",
+            "title": "Load List Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetObjective"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_sets": {
+            "default": [
+              "EU-96-53",
+              "TLO-DEFAULTS",
+              "EN-12195-1",
+              "VDI-2700",
+              "EN-12642",
+              "ISO-1496"
+            ],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rule Sets",
+            "type": "array"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/SplitVehicleIn"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Vehicles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "load_list_id",
+          "vehicles"
+        ],
+        "title": "SplitRequest",
+        "type": "object"
+      },
+      "SplitVehicleIn": {
+        "additionalProperties": false,
+        "description": "A fleet vehicle offered to the split, with its cost of use if known.",
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicle_id"
+        ],
+        "title": "SplitVehicleIn",
+        "type": "object"
+      },
+      "SplitVehicleOut": {
+        "description": "One vehicle of the split: its stored plan, status and figures.\n\nThe figures say what it takes and the room left: ``1 - figures.volume_share`` of the space,\n``payload_kg - mass_kg`` of the payload.",
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/PlanFigures"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "vehicle_name": {
+            "title": "Vehicle Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "vehicle_id",
+          "vehicle_name",
+          "status",
+          "figures",
+          "cost"
+        ],
+        "title": "SplitVehicleOut",
+        "type": "object"
+      },
       "SsoStartResponse": {
         "description": "Where to send the browser, the state to keep, and the kind of provider.",
         "properties": {
@@ -6351,6 +6648,73 @@
           "-"
         ],
         "title": "TunnelCode",
+        "type": "string"
+      },
+      "UnassignedOut": {
+        "description": "A unit no vehicle carries, with why (OP-06).",
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "engine_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnplacedReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UnassignedReason"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "line_id",
+          "designation",
+          "priority",
+          "reason",
+          "engine_reason",
+          "detail"
+        ],
+        "title": "UnassignedOut",
+        "type": "object"
+      },
+      "UnassignedReason": {
+        "description": "Why a unit is in no vehicle (OP-06).\n\n``fleet_exhausted``: every vehicle is used; ``refused_by_every_vehicle``: vehicles are left\nbut none takes it; ``left_out_of_its_block_vehicle``: an optional unit the vehicles carrying\nits block had no room for; ``optional_only``: an optional unit of a block nobody carries\n(optional units never open a vehicle, SA-06); ``budget_reached``: the split stopped at\n:data:`MAX_PLANS` before trying it everywhere.",
+        "enum": [
+          "fleet_exhausted",
+          "refused_by_every_vehicle",
+          "left_out_of_its_block_vehicle",
+          "optional_only",
+          "budget_reached"
+        ],
+        "title": "UnassignedReason",
         "type": "string"
       },
       "UndersideMaterial": {
@@ -16091,6 +16455,179 @@
           "fleet"
         ],
         "x-tlo-api-key-scope": "fleet:read"
+      }
+    },
+    "/v1/splits": {
+      "post": {
+        "description": "Assign a stored list to the fewest (or cheapest) offered vehicles and plan each (CA-03).\n\nEvery vehicle plan is validated and stored with its status; the answer lists them side by\nside with what no vehicle takes and the stops or groups cut over several vehicles.",
+        "operationId": "split_v1_splits_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Still computing: poll the job"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An invalid header (Content-Length, Idempotency-Key)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session is invalid or has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The signed-in role does not allow this"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such record for this account"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A conflict: the record exists, or a request with this idempotency key runs"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request body is too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body type is not supported"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is invalid; details give the field paths"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many attempts or requests; retry after the Retry-After delay"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An unexpected error occurred"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests at once; retry after the Retry-After delay"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request took too long"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Split a load list over several vehicles",
+        "tags": [
+          "plans"
+        ],
+        "x-tlo-api-key-scope": "plans:write"
       }
     },
     "/v1/users": {

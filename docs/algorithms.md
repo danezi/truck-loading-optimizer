@@ -300,6 +300,18 @@ unassigned: a split is complete only when `complete` holds and every plan passes
 validator. The greedy split can use more vehicles than an optimal one; a joint search can replace
 it later behind the same result.
 
+`POST /v1/splits` (P2.27) runs the split for a stored list and fleet vehicles the user may plan
+for. Before anything is stored, the API checks the answer itself: every unit of the list is in
+exactly one vehicle or unassigned, each vehicle unit is the original item in all but its
+identifier, each vehicle list keeps the stops (delivery order), every vehicle was offered and is
+used once, the mandatory units left over are counted again, and each plan passes the validator.
+When one of these fails the split is `refused` with the problem codes, no plan is stored and
+nothing else of the engine's answer is returned. Otherwise each vehicle plan is stored as an
+ordinary plan named "<split name> - <vehicle>": it is complete and valid for the units of its
+vehicle, while the split's own status tells whether the whole list is carried. The web app's
+comparison screen (`/plans/split`) shows the plans side by side with what is left over. The
+whole split stops at `TLO_PLAN_SPLIT_LIMIT_S` (default 120 s) and then says so.
+
 ### Recalculation after a change (P1.30, ADR-0030)
 
 `tlo_engine.recompute.recompute(previous, load_list, ...)` answers a change of the list

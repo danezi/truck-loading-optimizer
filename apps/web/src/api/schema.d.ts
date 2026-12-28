@@ -987,6 +987,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/splits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Split a load list over several vehicles
+     * @description Assign a stored list to the fewest (or cheapest) offered vehicles and plan each (CA-03).
+     *
+     *     Every vehicle plan is validated and stored with its status; the answer lists them side by
+     *     side with what no vehicle takes and the stops or groups cut over several vehicles.
+     */
+    post: operations["split_v1_splits_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/users": {
     parameters: {
       query?: never;
@@ -1430,6 +1453,20 @@ export interface components {
        */
       kind: "bag";
       size: components["schemas"]["Dimensions"];
+    };
+    /**
+     * BlockSplitOut
+     * @description A stop, group or line carried by more than one vehicle (delivered more than once).
+     */
+    BlockSplitOut: {
+      /** Group */
+      group: string | null;
+      /** Line Id */
+      line_id: string | null;
+      /** Stop Id */
+      stop_id: string | null;
+      /** Vehicle Ids */
+      vehicle_ids: string[];
     };
     /**
      * BodyCertification
@@ -2241,6 +2278,12 @@ export interface components {
       suggestion: components["schemas"]["SuggestionOut"] | null;
     };
     /**
+     * FleetObjective
+     * @description What the split minimises first (CA-03).
+     * @enum {string}
+     */
+    FleetObjective: "vehicle_count" | "cost";
+    /**
      * Floor
      * @description Cargo floor data (FL-05). Unknown values stay ``None``.
      *
@@ -2527,6 +2570,12 @@ export interface components {
      * @enum {string}
      */
     JobState: "running" | "done" | "failed";
+    /**
+     * KeepTogether
+     * @description Which units must travel in one vehicle when possible (LI-04).
+     * @enum {string}
+     */
+    KeepTogether: "stop_and_group" | "stop" | "line";
     /**
      * KeyCreated
      * @description A new key: send ``token`` as ``Authorization: Bearer <token>``. Shown only once.
@@ -3757,6 +3806,109 @@ export interface components {
      */
     SpaceFloor: "floor" | "on_top";
     /**
+     * SplitOut
+     * @description The split: the vehicles side by side, what is left and what was cut (CA-03, LO-03).
+     *
+     *     ``problems`` names the checks the engine's answer failed (``vehicle_plan_refused`` when the
+     *     validator refused a vehicle plan); the split is then ``refused``, nothing is stored and
+     *     nothing else of the answer is passed on.
+     */
+    SplitOut: {
+      /** Budget Reached */
+      budget_reached: boolean;
+      keep_together: components["schemas"]["KeepTogether"];
+      /** Mandatory Unassigned */
+      mandatory_unassigned: number;
+      objective: components["schemas"]["FleetObjective"];
+      /** Problems */
+      problems: string[];
+      /** Splits */
+      splits: components["schemas"]["BlockSplitOut"][];
+      status: components["schemas"]["PlanStatus"];
+      /** Total Cost */
+      total_cost: number | null;
+      /** Unassigned */
+      unassigned: components["schemas"]["UnassignedOut"][];
+      /** Vehicles */
+      vehicles: components["schemas"]["SplitVehicleOut"][];
+    };
+    /**
+     * SplitRequest
+     * @description A stored load list to split over some fleet vehicles (CA-03).
+     *
+     *     ``objective`` ``null`` means the cost when every vehicle has one, else the vehicle count; a
+     *     cost for some vehicles but not all is refused (never guessed).
+     */
+    SplitRequest: {
+      /** @default stop_and_group */
+      keep_together: components["schemas"]["KeepTogether"];
+      /**
+       * Load List Id
+       * Format: uuid
+       */
+      load_list_id: string;
+      /** Name */
+      name: string;
+      objective?: components["schemas"]["FleetObjective"] | null;
+      /**
+       * Rule Sets
+       * @default [
+       *       "EU-96-53",
+       *       "TLO-DEFAULTS",
+       *       "EN-12195-1",
+       *       "VDI-2700",
+       *       "EN-12642",
+       *       "ISO-1496"
+       *     ]
+       */
+      rule_sets: string[];
+      /**
+       * Seed
+       * @default 0
+       */
+      seed: number;
+      /** Vehicles */
+      vehicles: components["schemas"]["SplitVehicleIn"][];
+    };
+    /**
+     * SplitVehicleIn
+     * @description A fleet vehicle offered to the split, with its cost of use if known.
+     */
+    SplitVehicleIn: {
+      /** Cost */
+      cost?: number | null;
+      /**
+       * Vehicle Id
+       * Format: uuid
+       */
+      vehicle_id: string;
+    };
+    /**
+     * SplitVehicleOut
+     * @description One vehicle of the split: its stored plan, status and figures.
+     *
+     *     The figures say what it takes and the room left: ``1 - figures.volume_share`` of the space,
+     *     ``payload_kg - mass_kg`` of the payload.
+     */
+    SplitVehicleOut: {
+      /** Cost */
+      cost: number | null;
+      figures: components["schemas"]["PlanFigures"];
+      /**
+       * Plan Id
+       * Format: uuid
+       */
+      plan_id: string;
+      status: components["schemas"]["PlanStatus"];
+      /**
+       * Vehicle Id
+       * Format: uuid
+       */
+      vehicle_id: string;
+      /** Vehicle Name */
+      vehicle_name: string;
+    };
+    /**
      * SsoStartResponse
      * @description Where to send the browser, the state to keep, and the kind of provider.
      */
@@ -4186,6 +4338,40 @@ export interface components {
      */
     TunnelCode:
       "B" | "B1000C" | "B/D" | "B/E" | "C" | "C/D" | "C/E" | "C5000D" | "D" | "D/E" | "E" | "-";
+    /**
+     * UnassignedOut
+     * @description A unit no vehicle carries, with why (OP-06).
+     */
+    UnassignedOut: {
+      /** Designation */
+      designation: string;
+      /** Detail */
+      detail: string | null;
+      engine_reason: components["schemas"]["UnplacedReason"] | null;
+      /** Line Id */
+      line_id: string;
+      priority: components["schemas"]["Priority"];
+      reason: components["schemas"]["UnassignedReason"];
+      /** Unit Id */
+      unit_id: string;
+    };
+    /**
+     * UnassignedReason
+     * @description Why a unit is in no vehicle (OP-06).
+     *
+     *     ``fleet_exhausted``: every vehicle is used; ``refused_by_every_vehicle``: vehicles are left
+     *     but none takes it; ``left_out_of_its_block_vehicle``: an optional unit the vehicles carrying
+     *     its block had no room for; ``optional_only``: an optional unit of a block nobody carries
+     *     (optional units never open a vehicle, SA-06); ``budget_reached``: the split stopped at
+     *     :data:`MAX_PLANS` before trying it everywhere.
+     * @enum {string}
+     */
+    UnassignedReason:
+      | "fleet_exhausted"
+      | "refused_by_every_vehicle"
+      | "left_out_of_its_block_vehicle"
+      | "optional_only"
+      | "budget_reached";
     /**
      * UndersideMaterial
      * @description Material of the item's underside; friction depends on it and the floor (EN 12195-1).
@@ -11751,6 +11937,150 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SiteOut"][];
+        };
+      };
+      /** @description An invalid header (Content-Length, Idempotency-Key) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not signed in, or the session is invalid or has expired */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The signed-in role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description No such record for this account */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description A conflict: the record exists, or a request with this idempotency key runs */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request body is too large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The body type is not supported */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is invalid; details give the field paths */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many attempts or requests; retry after the Retry-After delay */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description An unexpected error occurred */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests at once; retry after the Retry-After delay */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request took too long */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  split_v1_splits_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Makes the POST safe to retry: the same key and request within 24 hours get the first successful answer again (ADR-0052). */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SplitRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SplitOut"];
+        };
+      };
+      /** @description Still computing: poll the job */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobOut"];
         };
       };
       /** @description An invalid header (Content-Length, Idempotency-Key) */

@@ -1,4 +1,4 @@
-import { ChevronRight, PackageOpen, Plus } from "lucide-react";
+import { ChevronRight, PackageOpen, Plus, Split } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -23,12 +23,20 @@ export function PlansPage() {
   const loaded = usePlans();
   // Planners compute new plans here (P1.51); the others only read them.
   const add = mayPlan ? (
-    <Button asChild>
-      <Link to="/plans/new">
-        <Plus aria-hidden="true" />
-        {t("plans.add")}
-      </Link>
-    </Button>
+    <>
+      <Button asChild variant="secondary">
+        <Link to="/plans/split">
+          <Split aria-hidden="true" />
+          {t("plans.split")}
+        </Link>
+      </Button>
+      <Button asChild>
+        <Link to="/plans/new">
+          <Plus aria-hidden="true" />
+          {t("plans.add")}
+        </Link>
+      </Button>
+    </>
   ) : null;
   // An empty page has the button in its middle instead.
   const empty = loaded.data?.length === 0;

@@ -29,7 +29,8 @@
     "emptyTitle": "No load plan yet",
     "emptyBody": "Compute your first plan from a load list and a vehicle: it appears here.",
     "total": "{{loaded}} of {{total}} planned",
-    "add": "New load plan"
+    "add": "New load plan",
+    "split": "Split over several vehicles"
   },
   "newPlan": {
     "title": "New load plan",
@@ -73,6 +74,74 @@
     "listOptionMany": "{{name}} ({{units}} pieces)",
     "stopped": "Stopped waiting. If the server finishes the plan, it appears in the list of load plans: look there before you compute it again.",
     "linkGone": "The list or vehicle from the link is not available. Check the choice below."
+  },
+  "split": {
+    "title": "Split a load over several vehicles",
+    "readOnly": "Your role may not compute plans. Ask a planner or your administrator.",
+    "what": "Load",
+    "name": "Name of the plans",
+    "nameHint": "Each vehicle's plan is saved as this name followed by the vehicle.",
+    "vehicles": "Vehicles that may be used",
+    "vehiclesHint": "As few of them as possible are used. A vehicle is used once.",
+    "noVehicleChosen": "Choose at least one vehicle.",
+    "together": "Keep together",
+    "togetherLabel": "What goes into one vehicle",
+    "togetherHint": "A block is only cut when no chosen vehicle can carry it whole; the result then says so.",
+    "keep": {
+      "stop_and_group": "Each stop and each group",
+      "stop": "Each stop",
+      "line": "Only the pieces of each line"
+    },
+    "computing": "Splitting the load and checking each plan",
+    "wait": "Each vehicle is planned and checked: this can take a few minutes.",
+    "submit": "Split the load",
+    "problem": {
+      "signedOut": "Not split: your session had ended. Split again now.",
+      "forbidden": "Not split: your role may not compute plans for these vehicles",
+      "gone": "Not split: the list or a vehicle no longer exists. Choose again.",
+      "refused": "Not split: the server cannot use this choice. Check it and try again.",
+      "offline": "Not split: no connection to the server. Try again.",
+      "failed": "Not split: the server could not answer. Try again."
+    },
+    "result": "Result",
+    "validatedOne": "Everything fits into {{vehicles}} vehicle. Each plan meets the rules.",
+    "validatedMany": "Everything fits into {{vehicles}} vehicles. Each plan meets the rules.",
+    "incompleteOne": "{{pieces}} mandatory piece does not fit into the chosen vehicles.",
+    "incompleteMany": "{{pieces}} mandatory pieces do not fit into the chosen vehicles.",
+    "budget": "The split stopped at its computing limit. The vehicles below are planned; the rest is not.",
+    "noVehicle": "No chosen vehicle can carry any of this load.",
+    "refused": "The split failed its check: no plan was saved.",
+    "problems": {
+      "unit_partition": "Pieces are missing or counted twice.",
+      "unit_identity": "A piece in a vehicle does not match the list.",
+      "vehicle_plan_incomplete": "A vehicle's plan leaves pieces out.",
+      "vehicle_not_offered": "A vehicle that was not chosen is used.",
+      "vehicle_used_twice": "A vehicle is used more than once.",
+      "mandatory_count": "The count of pieces left over is wrong.",
+      "vehicle_list_changed": "A vehicle's list has other stops than the load list.",
+      "vehicle_plan_refused": "The independent check refused a vehicle plan."
+    },
+    "vehiclesUsed": "Vehicles used",
+    "open": "Open plan",
+    "cutTitle": "Some deliveries are split over several vehicles",
+    "cutBody": "No chosen vehicle could carry them whole. Plan the deliveries accordingly.",
+    "cutBy": "{{block}}: {{vehicles}}",
+    "leftTitle": "Left over",
+    "optional": "optional",
+    "reasons": {
+      "fleet_exhausted": "All chosen vehicles are used",
+      "refused_by_every_vehicle": "No chosen vehicle can take it",
+      "left_out_of_its_block_vehicle": "Its vehicle had no room left",
+      "optional_only": "Optional pieces do not get a vehicle of their own",
+      "budget_reached": "Not tried: computing limit reached"
+    },
+    "linkGone": "The list from the link is not available. Check the choice below.",
+    "vehiclesCapped": "Only the first {{max}} vehicles of your fleet can be offered.",
+    "tareEstimated": "The empty weight of a chosen vehicle is an estimate: its axle loads are checked against it. Enter the real value in the fleet for a reliable check.",
+    "chooseAgain": "Choose other vehicles",
+    "refusedNext": "Do not load. Split again; if it is refused again, tell your administrator.",
+    "pieces": "{{pieces}} × {{name}}",
+    "incompletePlans": "A vehicle plan is incomplete: open it to see what is missing."
   },
   "api": {
     "checking": "Connecting to the server…",

@@ -14,6 +14,7 @@ import { ADMIN, DOCK, PLANNER } from "../test/account";
 import { DATA, dataServer, problem } from "../test/data-server";
 import { IDS, integrationsState } from "../test/integrations";
 import { integrationsServer } from "../test/integrations-server";
+import { splitAnswer, splitFleet, type SplitKind } from "../test/split";
 import { ssoState } from "../test/sso";
 import {
   EMPTY,
@@ -257,6 +258,30 @@ export const NewPlanNoList: Story = {
 export const NewPlanReadOnly: Story = {
   args: { path: "/plans/new", fetch: data, account: DOCK },
 };
+// Splitting a list over several vehicles (P2.27): the form and the three kinds of result.
+const splitData = (kind: SplitKind) =>
+  dataServer({
+    "GET /v1/vehicles": () => json(splitFleet(DATA.vehicles)),
+    "POST /v1/splits": () =>
+      json(
+        splitAnswer(kind, splitFleet(DATA.vehicles), [
+          PLAN,
+          { ...PLAN, id: "00000000-0000-4000-8000-000000000778" },
+        ]),
+        201,
+      ),
+  });
+const splitResult = (kind: SplitKind): Story => ({
+  args: { path: "/plans/split", fetch: splitData(kind) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Split the load" }));
+    await canvas.findByRole("heading", { name: "Result" });
+  },
+});
+export const Split: Story = { args: { path: "/plans/split", fetch: splitData("validated") } };
+export const SplitValidated = splitResult("validated");
+export const SplitIncomplete = splitResult("incomplete");
+export const SplitRefused = splitResult("refused");
 export const Fleet: Story = { args: { path: "/fleet", fetch: data } };
 export const FleetEmpty: Story = { args: { path: "/fleet", fetch: none("/v1/vehicles") } };
 export const Catalogue: Story = {

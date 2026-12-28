@@ -182,6 +182,22 @@ safe load.
 
 ![What the rental flow answers](img/rental.png)
 
+## Split a load over several vehicles
+
+When a load list does not fit into one vehicle, open **Load plans** and select **Split over
+several vehicles**. Choose the **Load list**, tick the vehicles that may be used under
+**Vehicles that may be used** and choose under **What goes into one vehicle** what stays
+together: **Each stop and each group** (the default), **Each stop** or **Only the pieces of each
+line**. Then select **Split the load**.
+
+TLO uses as few of the chosen vehicles as it can, plans each one and checks each plan
+independently. The result shows the vehicles side by side, each with its fill rate, weight and
+axle loads; **Open plan** opens a vehicle's plan like any other plan, saved under the name you
+gave followed by the vehicle. **Some deliveries are split over several vehicles** names the stops or groups no chosen
+vehicle could carry whole, and **Left over** lists what no vehicle takes, with the reason. A split
+that fails its check saves no plan. As for every plan, a trained person must approve each plan
+before loading.
+
 ## Axle loads, centre of gravity and colours
 
 During the steps, the details panel shows the axle loads, the load on board and the centre of

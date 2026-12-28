@@ -258,7 +258,7 @@ class _Built:
 
 
 class _BudgetReachedError(Exception):
-    """Raised inside the split when :data:`MAX_PLANS` plans were built."""
+    """Raised inside the split when :data:`MAX_PLANS` plans were built or its time ran out."""
 
 
 BlockKey = tuple[str | None, str | None, str | None]
@@ -312,8 +312,11 @@ class _Splitter:
 
     def __init__(self, load_list: LoadList, rules: RuleSet, compatibility: CompatibilityData,
                  adr: AdrTables, seed: int, parameters: EngineParameters,
-                 clock: Callable[[], float] | None, keep: KeepTogether) -> None:  # fmt: skip
+                 clock: Callable[[], float] | None, keep: KeepTogether,
+                 deadline: float | None = None) -> None:  # fmt: skip
         self.load_list = load_list
+        # Clock reading after which no further plan is built (whole-split time limit).
+        self.deadline = deadline
         self.rules, self.compatibility, self.adr = rules, compatibility, adr
         self.seed, self.parameters, self.clock = seed, parameters, clock
         self.units = load_list.expand()
@@ -393,6 +396,8 @@ class _Splitter:
             _BudgetReachedError: When :data:`MAX_PLANS` plans were already built.
         """
         if self.plans >= MAX_PLANS:
+            raise _BudgetReachedError
+        if self.deadline is not None and self.clock is not None and self.clock() >= self.deadline:
             raise _BudgetReachedError
         self.plans += 1
         reduced, source = self.sub_list(ids)
@@ -516,6 +521,7 @@ def split_load(
     objective: FleetObjective | None = None,
     keep_together: KeepTogether = KeepTogether.STOP_AND_GROUP,
     clock: Callable[[], float] | None = None,
+    time_limit_s: float | None = None,
 ) -> FleetSplit:
     """Split a load over the vehicles of a fleet, using as few (or as cheap) as it can (CA-03).
 
@@ -535,7 +541,11 @@ def split_load(
         parameters: Engine parameters of every plan (defaults when ``None``).
         objective: ``None`` chooses the cost when every entry has one, else the vehicle count.
         keep_together: What to keep in one vehicle when possible (LI-04).
-        clock: Seconds from a fixed origin, needed only with a time budget (no hidden I/O).
+        clock: Seconds from a fixed origin, needed only with a time budget or a time limit
+            (no hidden I/O).
+        time_limit_s: Longest time of the whole split (s), checked before each plan is built;
+            when it runs out the split stops as at :data:`MAX_PLANS` (``budget_reached``). A
+            split stopped by time depends on the machine: it is not reproducible (OP-05).
 
     Returns:
         The vehicles used with their plans (each loads every unit of its list; the caller
@@ -543,16 +553,23 @@ def split_load(
 
     Raises:
         ValueError: For an empty fleet, duplicate identifiers, a partial cost list or the cost
-            objective without costs, more than :data:`MAX_FLEET_VEHICLES` vehicles, or a time
-            budget without a clock.
+            objective without costs, more than :data:`MAX_FLEET_VEHICLES` vehicles, a time
+            budget or time limit without a clock, or a time limit not above 0.
 
     Example:
         >>> # see packages/engine/tests/test_fleet.py
     """
     settings = parameters or EngineParameters()
     chosen = _check(fleet, objective, settings, clock)
+    deadline = None
+    if time_limit_s is not None:
+        if clock is None:
+            raise ValueError("a time limit needs a clock")
+        if not time_limit_s > 0:
+            raise ValueError("the time limit must be above 0")
+        deadline = clock() + time_limit_s
     state = _Splitter(load_list, rules, compatibility, adr, seed, settings, clock,
-                      keep_together)  # fmt: skip
+                      keep_together, deadline)  # fmt: skip
     instances = _vehicle_order([_Instance(v, k) for v in fleet for k in range(1, v.count + 1)],
                                chosen)  # fmt: skip
     used: dict[str, tuple[_Instance, _Built]] = {}
