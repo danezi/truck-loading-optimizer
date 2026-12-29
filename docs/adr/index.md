@@ -69,3 +69,4 @@ a safety rule needs a new ADR.
 | [0060](0060-ergonomic-placing-height.md) | Ergonomic placing height: a soft rule with fixed mass bands, tunable site-wide thresholds and no worker data | accepted |
 | [0061](0061-side-and-top-loading.md) | Side and top loading: roof openings as a separate model and a hard loading-access rule shared by engine and validator | accepted |
 | [0062](0062-movable-bulkheads.md) | Movable bulkheads: a multi-temperature layout on the vehicle, positions chosen by the engine from a grid, compartments derived independently by engine and validator | accepted |
+| [0063](0063-airflow-clearances.md) | Air-flow clearances: declared or flagged conservative default gaps on reefers, a hard rule derived independently by engine and validator | accepted |

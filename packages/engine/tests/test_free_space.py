@@ -71,7 +71,7 @@ def crate(size: tuple[float, float, float], mass: float, on_top_kg: float) -> di
 
 def analyse(plan: LoadPlan, **kwargs: Any) -> FreeSpaceReport:
     report = analyse_free_space(plan, RULES, COMPAT, ADR, **kwargs)
-    assert check_free_spaces(plan, report) == ()
+    assert check_free_spaces(plan, report, RULES) == ()
     return report
 
 

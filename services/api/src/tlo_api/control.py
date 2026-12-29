@@ -93,7 +93,7 @@ def final_indicators(checked: Checked) -> FinalIndicatorsOut | None:
     # of the time of a plan read.
     report = analyse_free_space(checked.plan, checked.rules, data.compatibility, data.adr,
                                 with_loads=False)  # fmt: skip
-    problems = check_free_spaces(checked.plan, report)
+    problems = check_free_spaces(checked.plan, report, checked.rules)
     if problems:
         logger.error("free-space report not confirmed by the validator: %s",
                      "; ".join(problems[:3]))  # fmt: skip
@@ -197,7 +197,7 @@ def free_spaces(checked: Checked) -> FreeSpacesOut | None:
         return None
     data = reference()
     report = analyse_free_space(checked.plan, checked.rules, data.compatibility, data.adr)
-    problems = check_free_spaces(checked.plan, report)
+    problems = check_free_spaces(checked.plan, report, checked.rules)
     if problems:
         logger.error("free-space report not confirmed by the validator: %s",
                      "; ".join(problems[:3]))  # fmt: skip

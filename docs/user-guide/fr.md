@@ -189,6 +189,13 @@ denrées alimentaires ; un rideau thermique ne compte pas. Si aucune cloison ne 
 dans le véhicule (par exemple une porte latérale sur toute la longueur du rail), le plan ne
 charge rien et indique pourquoi.
 
+Un véhicule frigorifique garde de l'espace libre pour l'air froid : sous le plafond, devant le
+groupe froid et devant les portes, ainsi que le long des parois lisses. Donnez au véhicule ses
+propres espaces d'air ; sans eux, le plan utilise des valeurs prudentes par défaut (22,5 cm sous
+le plafond, 10 cm à l'avant et aux portes, aucun le long des parois nervurées) et le signale. Une
+marchandise dans un espace d'air rend le plan invalide. Comme la charge ne touche pas la paroi
+avant, elle doit y être arrimée séparément.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

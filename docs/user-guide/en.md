@@ -173,6 +173,12 @@ on the vehicle. Only a rigid bulkhead counts as a separation between dangerous g
 a thermal curtain does not. If no bulkhead position is possible on the vehicle (for example a
 side door along the whole rail), the plan loads nothing and says why.
 
+A reefer keeps free space for the cold air: under the ceiling, in front of the refrigeration
+unit and in front of the doors, and along the walls if they are flat. Give the vehicle its own
+air gaps; without them the plan uses cautious defaults (22.5 cm under the ceiling, 10 cm at the
+front and at the doors, none at ribbed walls) and says so. Goods in an air gap make the plan
+invalid. Because the load does not touch the front wall, it needs its own securing there.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

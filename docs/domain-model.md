@@ -80,6 +80,7 @@ semi-trailer combination; the combination is composed per load plan. The design 
 | Equipment | `lashing_points` (position, `capacity_n`), `has_rails`, `locking_bar_count`, `has_double_deck`, `tail_lift_capacity_kg`, `body_certification` (EN 12642 L / XL, ISO 27956, ISO 1496), `certificate_conditions`, declared wall strengths in N | FL-06 |
 | Zones | `kind` (wheel arch, refrigeration unit, bulkhead, movable bulkhead, temperature compartment, airflow clearance, door clearance, other), `region: Box`, `forbidden`, or limits `max_load_kg`, `temperature_min_c` / `temperature_max_c` | FL-07 |
 | Temperature | `atp_class`, `body_temperature_min_c` / `body_temperature_max_c` | TE-01 |
+| Air flow | `airflow` (reefer only): `ceiling_cm`, `front_cm`, `rear_cm`, `walls_cm` gaps kept free for the refrigeration unit's air; without it the rule set's `airflow` defaults apply (ADR-0063) | TE-03 |
 | Multi-temperature | `multi_temperature`: 1 to 3 transverse `bulkheads` (`label`, grid `min_x_cm` / `max_x_cm` / `step_cm`, `thickness_cm`, `rigid`) and one `band` more (`label`, `temperature_min_c`, `temperature_max_c`), front to back; the plan records the chosen positions in `bulkhead_positions_cm` (ADR-0062) | TE-02, FL-07 |
 
 Axle positions use the vehicle coordinate system: the steering axle of a van or rigid truck sits
@@ -307,6 +308,7 @@ combination) and up to six sections of sourced values:
 | `stowage` | minimum support ratio, largest accepted gap, largest gap at the front wall |
 | `securing` | friction factor fμ, anti-slip mat friction, vertical acceleration cz |
 | `ergonomics` | reference mass for manual handling and the highest hand height per mass band (up to 5, 5–10, 10–15, 15–25 kg); heavier bands never higher, so an override lowering one band must lower the heavier ones too (ST-04, ADR-0060) |
+| `airflow` | air gaps a reefer keeps when it declares none: `ceiling_cm`, `front_cm`, `rear_cm`; a larger gap is stricter (TE-03, ADR-0063) |
 
 Every value carries its source and a `verified` flag. All shipped values come from secondary
 sources or are project assumptions, so all are flagged unverified (Phase 0 gate, risk R1).

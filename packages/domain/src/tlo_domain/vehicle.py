@@ -52,6 +52,7 @@ from tlo_domain.base import (
 from tlo_domain.geometry import Box, Dimensions, Point3
 
 __all__ = [
+    "AirflowClearances",
     "BodyCertification",
     "BodyType",
     "CompartmentBand",
@@ -493,6 +494,26 @@ class CompartmentBand(DomainModel):
         return self
 
 
+class AirflowClearances(DomainModel):
+    """Free space a reefer keeps for the air of its refrigeration unit (TE-03, ADR-0063).
+
+    Each gap is a full slab of the cargo space that no unit may enter: under the ceiling (the
+    supply air), in front of the refrigeration unit at the headboard (the return air), in front
+    of the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need
+    no wall gap). A reefer without these values gets the rule set's defaults, flagged as
+    estimated by the validator.
+
+    Example:
+        >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).walls_cm
+        0.0
+    """
+
+    ceiling_cm: NonNegativeCm = 0.0
+    front_cm: NonNegativeCm = 0.0
+    rear_cm: NonNegativeCm = 0.0
+    walls_cm: NonNegativeCm = 0.0
+
+
 class MultiTemperatureLayout(DomainModel):
     """Movable bulkheads and the band of each compartment, front to back (TE-02, ADR-0062).
 
@@ -630,6 +651,8 @@ class Vehicle(DomainModel):
     zones: tuple[Zone, ...] = Field(default=(), max_length=100)
     # Compartments whose bulkheads the engine places (TE-02, ADR-0062); None for a single band.
     multi_temperature: MultiTemperatureLayout | None = None
+    # Air-flow gaps of a reefer (TE-03, ADR-0063); None: the rule set's defaults apply.
+    airflow: AirflowClearances | None = None
     atp_class: Label | None = None
     body_temperature_min_c: Celsius | None = None
     body_temperature_max_c: Celsius | None = None
@@ -648,6 +671,7 @@ class Vehicle(DomainModel):
                 raise ValueError(f"roof opening {index} lies outside the roof")
         self._check_zones()
         self._check_layout()
+        self._check_airflow()
         for point in self.equipment.lashing_points:
             if not self._holds_lashing_point(point.position):
                 raise ValueError(f"lashing point {point.position.as_tuple()} is outside the body")
@@ -688,6 +712,20 @@ class Vehicle(DomainModel):
         if clash:
             raise ValueError(f"zone {clash[0]} has the name of a compartment or bulkhead of "
                              "the multi-temperature layout")  # fmt: skip
+
+    def _check_airflow(self) -> None:
+        airflow = self.airflow
+        if airflow is None:
+            return
+        if self.body_type is not BodyType.REEFER:
+            raise ValueError("air-flow clearances belong to a reefer body (TE-03)")
+        length, width, height = self.interior.as_tuple()
+        if airflow.ceiling_cm >= height:
+            raise ValueError("the ceiling air gap leaves no height for the load")
+        if airflow.front_cm + airflow.rear_cm >= length:
+            raise ValueError("the front and rear air gaps leave no length for the load")
+        if 2 * airflow.walls_cm >= width:
+            raise ValueError("the wall air gaps leave no width for the load")
 
     def _check_opening(self, index: int, opening: Opening) -> None:
         length, width, height = self.interior.as_tuple()

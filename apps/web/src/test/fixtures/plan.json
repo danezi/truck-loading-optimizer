@@ -97,6 +97,7 @@
       },
       "zones": [],
       "multi_temperature": null,
+      "airflow": null,
       "atp_class": null,
       "body_temperature_min_c": null,
       "body_temperature_max_c": null,

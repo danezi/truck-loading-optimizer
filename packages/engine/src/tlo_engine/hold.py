@@ -41,6 +41,7 @@ from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
 
+from tlo_engine.airflow import clearances, with_airflow
 from tlo_engine.axles import AxleModel
 from tlo_engine.compartments import Slab, admissible, effective_vehicle, slabs
 from tlo_engine.geometry import (
@@ -196,6 +197,16 @@ class Hold:
         # (ADR-0062).
         self._rearmost_low_x = -inf
         vehicle = effective_vehicle(vehicle, bulkheads)
+        # The air gaps of a reefer are forbidden zones of the hold (TE-03, ADR-0063).
+        gaps = clearances(vehicle, rules)
+        length, width, height = vehicle.interior.as_tuple()
+        # The box the air gaps leave for the load: where wall grids and extreme points start.
+        self.usable_low = gaps.low if gaps is not None else (0.0, 0.0, 0.0)
+        self.usable_high = (
+            (length - gaps.rear_cm, width - gaps.walls_cm, height - gaps.ceiling_cm)
+            if gaps is not None else (length, width, height)
+        )  # fmt: skip
+        vehicle = with_airflow(vehicle, rules)
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self._placed: list[Placed] = []

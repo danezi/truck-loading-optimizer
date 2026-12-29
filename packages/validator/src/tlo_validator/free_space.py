@@ -30,8 +30,10 @@ from typing import Final
 from tlo_domain.free_space import FreeSpace, FreeSpaceReport
 from tlo_domain.geometry import Box
 from tlo_domain.plan import LoadPlan
+from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Wall
 
+from tlo_validator.airflow import airflow_gaps
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 
@@ -220,13 +222,17 @@ def _check_space(space: FreeSpace, corners: Corners, plan: LoadPlan, report: Fre
 
 
 @with_compartments
-def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport) -> tuple[str, ...]:
+def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport,
+                      rules: RuleSet | None = None) -> tuple[str, ...]:  # fmt: skip
     """Every problem of a free-space report for this plan; empty when it is right.
 
     Args:
         plan: The plan the report was computed for. Its placements are checked elsewhere
             (``check_geometry`` and the other checks); here they are the obstacles.
         report: The engine's free-space report.
+        rules: The rule set the report was computed with: with it, the air gaps of a reefer
+            are obstacles too (TE-03, ADR-0063). Without it a reefer's report is checked
+            without them.
 
     Returns:
         Human-readable problems, in a fixed order (spaces by rank, then the indicators).
@@ -245,6 +251,8 @@ def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport) -> tuple[str, ...
             hi = tuple(min(high[i], limits[i]) for i in range(3))
             if all(hi[i] - lo[i] > TOLERANCE_CM for i in range(3)):
                 forbidden.append(((lo[0], lo[1], lo[2]), (hi[0], hi[1], hi[2])))
+    if rules is not None:
+        forbidden += [box for _, box in airflow_gaps(plan.vehicle, rules)]
     obstacles = units + forbidden
     spaces = [_corners(s.box) for s in report.spaces]
     problems: list[str] = []

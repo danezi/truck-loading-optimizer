@@ -499,7 +499,8 @@
     "ergonomic_height": "Placed higher than is comfortable for its weight",
     "ergonomics_not_checked": "Placing heights not checked: limits missing",
     "loading_access": "Cannot be loaded in this order through the openings",
-    "bulkhead_position": "Movable bulkhead at a position it cannot take"
+    "bulkhead_position": "Movable bulkhead at a position it cannot take",
+    "airflow": "Goods in an air gap of the refrigeration unit"
   },
   "reason": {
     "no_space": "No space left",

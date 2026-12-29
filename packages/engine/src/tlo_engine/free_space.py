@@ -56,6 +56,7 @@ from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, Wall
 
+from tlo_engine.airflow import with_airflow
 from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.compartments import effective_vehicle
 from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_from_plan
@@ -418,7 +419,8 @@ def analyse_free_space(
     if not min_usable_cm > 0:
         raise ValueError("min_usable_cm must be positive")
     # The bulkheads are forbidden slabs; their compartments carry no load limit (ADR-0062).
-    vehicle = effective_vehicle(plan.vehicle, plan.bulkhead_positions_cm)
+    # The air gaps of a reefer are no free space (TE-03, ADR-0063).
+    vehicle = with_airflow(effective_vehicle(plan.vehicle, plan.bulkhead_positions_cm), rules)
     limits = vehicle.interior.as_tuple()
     axles: AxleModel | None = None
     if with_loads:

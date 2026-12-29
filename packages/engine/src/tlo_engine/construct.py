@@ -243,13 +243,16 @@ def _order(units: list[ExpandedUnit], objective: Objective, per_kg: bool,
 class _Points:
     """The extreme points: corners where the next unit may go."""
 
-    def __init__(self, vehicle: Vehicle) -> None:
+    def __init__(self, vehicle: Vehicle,
+                 low: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> None:  # fmt: skip
         """Start at the headboard corner and at the corners zones create on the floor.
 
         A temperature compartment starts at its own corner; a forbidden zone on the floor adds
         the corners beyond it, so that the cargo space behind it is reachable before any unit
         is placed there. A side or roof opening adds the floor corner at its front edge: a unit
-        must lie within its span to come in through it (ST-05, ADR-0061).
+        must lie within its span to come in through it (ST-05, ADR-0061). ``low`` is the usable
+        corner left by the air gaps of a reefer (TE-03, ADR-0063): every starting point is
+        moved into the usable space.
         """
         self.points: set[Point] = {(0.0, 0.0, 0.0)}
         for opening in vehicle.openings:
@@ -263,6 +266,8 @@ class _Points:
                 self.points.add((x0, y0, z0))
             elif zone.forbidden and z0 <= TOLERANCE_CM:
                 self.points |= {(x1, y0, 0.0), (x0, y1, 0.0), (x1, 0.0, 0.0), (0.0, y1, 0.0)}
+        if low != (0.0, 0.0, 0.0):
+            self.points = {(max(x, low[0]), max(y, low[1]), z) for x, y, z in self.points}
 
     def _drop(self, point: Point, placed: Sequence[Placed]) -> Point:
         """The point lowered onto the highest surface under it (or the floor)."""
@@ -421,8 +426,15 @@ def _layout(unit: ExpandedUnit, count: int, hold: Hold, compatibility: Compatibi
     if isinstance(options, UnplacedUnit):
         return None
     levels = hold.expected_levels(unit)
-    start = max((p.high[0] for p in hold.placed), default=0.0)
-    return choose_layout(options, start, hold.vehicle.interior.as_tuple(), count, levels)
+    # Within the box the air gaps of a reefer leave (TE-03, ADR-0063): the grid is fitted from
+    # the usable corner and shifted there.
+    low, high = hold.usable_low, hold.usable_high
+    start = max((p.high[0] for p in hold.placed), default=low[0])
+    box = (high[0], high[1] - low[1], high[2])
+    layout = choose_layout(options, max(start, low[0]), box, count, levels)
+    if layout is None or low[1] == 0.0:
+        return layout
+    return replace(layout, positions=tuple((x, y + low[1], z) for x, y, z in layout.positions))
 
 
 @dataclass
@@ -590,7 +602,7 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
                 {}, bulkheads=setup.bulkheads)  # fmt: skip
     # The hold's vehicle carries the compartments: each one adds its corner (ADR-0062).
-    points = _Points(hold.vehicle)
+    points = _Points(hold.vehicle, hold.usable_low)
     by_id = {u.id: u for u in units}
     preferred = candidate.preferred_map() if candidate is not None else {}
     built = _Built([], [], {}, (), [])

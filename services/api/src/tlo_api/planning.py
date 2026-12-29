@@ -50,6 +50,7 @@ from tlo_engine.fleet import FleetObjective, FleetSplit, FleetVehicle, KeepToget
 from tlo_engine.recompute import recompute
 from tlo_engine.rental import Candidate, RentalAnswer, recommend_vehicle
 from tlo_validator import (
+    check_airflow,
     check_axles,
     check_cargo,
     check_ergonomics,
@@ -176,6 +177,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         *check_loads(plan, rules, data.compatibility),
         *check_floor(plan),
         *check_ergonomics(plan, rules),
+        *check_airflow(plan, rules),
         *check_axles(plan, rules),
         *check_cargo(plan, data.compatibility, data.adr, rules),
         *securing.violations,

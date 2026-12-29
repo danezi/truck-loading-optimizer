@@ -1308,6 +1308,42 @@ export interface components {
       vision: boolean;
     };
     /**
+     * AirflowClearances
+     * @description Free space a reefer keeps for the air of its refrigeration unit (TE-03, ADR-0063).
+     *
+     *     Each gap is a full slab of the cargo space that no unit may enter: under the ceiling (the
+     *     supply air), in front of the refrigeration unit at the headboard (the return air), in front
+     *     of the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need
+     *     no wall gap). A reefer without these values gets the rule set's defaults, flagged as
+     *     estimated by the validator.
+     *
+     *     Example:
+     *         >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).walls_cm
+     *         0.0
+     */
+    AirflowClearances: {
+      /**
+       * Ceiling Cm
+       * @default 0
+       */
+      ceiling_cm: number;
+      /**
+       * Front Cm
+       * @default 0
+       */
+      front_cm: number;
+      /**
+       * Rear Cm
+       * @default 0
+       */
+      rear_cm: number;
+      /**
+       * Walls Cm
+       * @default 0
+       */
+      walls_cm: number;
+    };
+    /**
      * Article
      * @description One kind of load unit with everything the rules need (MA-01 to MA-07).
      *
@@ -4793,6 +4829,7 @@ export interface components {
      *         13.965
      */
     Vehicle: {
+      airflow?: components["schemas"]["AirflowClearances"] | null;
       /**
        * Archived
        * @default false
@@ -4986,7 +5023,8 @@ export interface components {
       | "ergonomic_height"
       | "ergonomics_not_checked"
       | "loading_access"
-      | "bulkhead_position";
+      | "bulkhead_position"
+      | "airflow";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.
