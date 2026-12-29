@@ -1954,7 +1954,7 @@ steps:
       - Existing scenarios keep their results or the change is explained
     requirement_ids: [ST-05, ST-03, LI-04]
     depends_on: [P2.35]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
