@@ -500,7 +500,9 @@
     "ergonomics_not_checked": "Absetzhöhen nicht geprüft: Grenzwerte fehlen",
     "loading_access": "In dieser Reihenfolge nicht durch die Öffnungen ladbar",
     "bulkhead_position": "Verschiebbare Trennwand an einer unzulässigen Position",
-    "airflow": "Ware in einem Luftspalt des Kühlaggregats"
+    "airflow": "Ware in einem Luftspalt des Kühlaggregats",
+    "loading_direction": "Nicht so geladen, wie der Kunde es verlangt",
+    "customer_access": "Ware, die der Kunde erreichen muss, ist verstellt"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -520,7 +522,9 @@
     "floor_load": "Bodenlast überschritten",
     "missing_data": "Daten fehlen",
     "lower_priority": "Niedrigere Priorität",
-    "no_way_in": "Kein freier Weg durch eine Öffnung"
+    "no_way_in": "Kein freier Weg durch eine Öffnung",
+    "loading_direction": "Keine Ausrichtung ergibt die verlangte Richtung",
+    "customer_access": "Würde Ware verstellen, die zugänglich bleiben muss"
   },
   "signIn": {
     "title": "Anmelden",

@@ -1,11 +1,13 @@
 """Load lists: lines, stops, priorities and their expansion into expanded units.
 
-Requirements: LI-01, LI-04, LI-05, SA-06, SA-07.
+Requirements: LI-01, LI-04, LI-05, SA-06, SA-07, MA-08.
 
 A :class:`LoadList` is what a user or an import delivers: free lines, each with an article, a
 quantity and remarks (LI-01), grouped by stop, customer or room (LI-04), with a priority
-(SA-06), optional position wishes (SA-07) and, for objects that can be dismantled, the parts of
-the dismantled form (LI-05).
+(SA-06), optional position wishes (SA-07), customer requirements (MA-08: loading direction and
+accessibility, hard rules, ADR-0065) and, for objects that can be dismantled, the parts of the
+dismantled form (LI-05). A line's ``value`` is the declared value of one unit in the list's
+``currency``.
 
 The optimizer does not place lines but individual items. :meth:`LoadList.expand` turns the list
 into :class:`ExpandedUnit` values (not to be confused with an article's shape) in a fixed order
@@ -30,12 +32,15 @@ from typing import Annotated, Self
 from pydantic import Field, Strict, model_validator
 
 from tlo_domain.article import Article
-from tlo_domain.base import DomainModel, Label
+from tlo_domain.base import DomainModel, Flag, Label
 
 __all__ = [
     "MAX_UNITS",
+    "CustomerRequirements",
     "DismantledPart",
     "ExpandedUnit",
+    "Face",
+    "Facing",
     "LineVariant",
     "LoadLine",
     "LoadList",
@@ -43,6 +48,8 @@ __all__ = [
     "PositionWish",
     "Priority",
     "Stop",
+    "Toward",
+    "TravelAxis",
 ]
 
 #: Largest number of units a list may expand to. The performance target is 500 items per plan
@@ -88,6 +95,88 @@ _CONFLICTING_WISHES = (
     frozenset({PositionWish.LEFT_SIDE, PositionWish.RIGHT_SIDE}),
 )
 
+
+class Face(StrEnum):
+    """A vertical face of an article in its own frame (ADR-0009): the end of its L or W axis.
+
+    ``+L`` is the face at the far end of the length axis as the article is described, ``-L`` the
+    opposite one. The top and bottom faces (``±H``) are the business of the orientation rules
+    (MA-04), not of a loading direction.
+    """
+
+    PLUS_L = "+L"
+    MINUS_L = "-L"
+    PLUS_W = "+W"
+    MINUS_W = "-W"
+
+
+class Toward(StrEnum):
+    """A horizontal direction in the vehicle frame (CLAUDE.md §8).
+
+    ``rear`` is +x (toward the rear end, where the rear doors are when there are any),
+    ``front`` -x (the headboard), ``left`` -y and ``right`` +y in driving direction.
+    """
+
+    REAR = "rear"
+    FRONT = "front"
+    LEFT = "left"
+    RIGHT = "right"
+
+
+class TravelAxis(StrEnum):
+    """An own horizontal axis of an article that must lie along the direction of travel (x)."""
+
+    L = "L"
+    W = "W"
+
+
+class Facing(DomainModel):
+    """A marked face that must point a given way: labels to the rear, fork pockets to a side."""
+
+    face: Face
+    toward: Toward
+
+
+class CustomerRequirements(DomainModel):
+    """What the customer requires for the units of a line (MA-08, ADR-0065). Hard rules.
+
+    ``facing``: a face of the article must point ``toward`` a side of the vehicle (labels or
+    barcodes to the rear for scanning, the operating side of a machine). ``travel_axis``: an
+    own axis must lie along the direction of travel, either way round (long goods, panes on
+    edge; keeping a pane on edge also needs ``this_side_up``). ``accessible``: the units must stay
+    reachable during the trip without moving any other unit: nothing on top and a free way out
+    to a rear or side opening (inspection, customs, sampling).
+
+    A line with a loading direction is never loaded dismantled: the parts have their own axes.
+
+    Example:
+        >>> CustomerRequirements(facing=Facing(face=Face.PLUS_L, toward=Toward.REAR)).accessible
+        False
+    """
+
+    facing: Facing | None = None
+    travel_axis: TravelAxis | None = None
+    accessible: Flag = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.facing is not None and self.travel_axis is not None:
+            along = self.facing.toward in (Toward.REAR, Toward.FRONT)
+            same = self.facing.face.value[1] == self.travel_axis.value
+            if along != same:
+                raise ValueError(f"facing {self.facing.face} {self.facing.toward} contradicts "
+                                 f"travel axis {self.travel_axis}")  # fmt: skip
+        return self
+
+    @property
+    def directed(self) -> bool:
+        """True when the requirements fix a loading direction (facing or travel axis)."""
+        return self.facing is not None or self.travel_axis is not None
+
+
+#: ISO 4217 currency code of the declared values, e.g. ``EUR``.
+Currency = Annotated[str, Strict(), Field(pattern=r"^[A-Z]{3}$")]
+
 #: An identifier: letters, digits and ``. _ : -``, at most 64 characters, never ``/``.
 Identifier = Annotated[str, Strict(), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")]
 
@@ -127,8 +216,9 @@ class LoadLine(DomainModel):
     ``group`` is a free grouping such as a customer or a room (LI-04). ``dismantled_parts``
     describe the object taken apart; the engine decides whether dismantling is needed and says
     so (LI-05). The default priority is ``mandatory``: a line nobody marked as optional must be
-    loaded or reported. ``value`` is the worth of one unit in the client's own currency, used
-    only by the value objective (CA-04); it never affects a safety rule.
+    loaded or reported. ``value`` is the declared worth of one unit in the list's currency
+    (MA-08), used only by the value objective (CA-04) and the totals; it never affects a safety
+    rule. ``customer_requirements`` are hard rules (MA-08).
     """
 
     id: Identifier
@@ -139,6 +229,7 @@ class LoadLine(DomainModel):
     priority: Priority = Priority.MANDATORY
     value: UnitValue | None = None
     position_wishes: tuple[PositionWish, ...] = ()
+    customer_requirements: CustomerRequirements | None = None
     remarks: Annotated[str, Strict(), Field(max_length=1000)] | None = None
     dismantled_parts: tuple[DismantledPart, ...] | None = Field(default=None, max_length=100)
 
@@ -169,7 +260,8 @@ class ExpandedUnit(DomainModel):
     ``<line>/<n>/<part>/<m>`` for the m-th copy of part ``part`` of the n-th dismantled object.
     ``remarks`` carries the handling notes of the line to the step card. ``value`` is the line's
     value of one unit for an assembled unit; a dismantled part has none (the object is worth its
-    value only when all its parts travel).
+    value only when all its parts travel). A dismantled part keeps the line's accessibility but
+    no loading direction (such a line is never dismantled).
     """
 
     id: Annotated[str, Strict(), Field(min_length=3, max_length=300)]
@@ -180,6 +272,7 @@ class ExpandedUnit(DomainModel):
     group: Label | None
     priority: Priority
     position_wishes: tuple[PositionWish, ...]
+    customer_requirements: CustomerRequirements | None = None
     value: UnitValue | None = None
     remarks: Annotated[str, Strict(), Field(max_length=1000)] | None
     variant: LineVariant
@@ -217,6 +310,7 @@ class LoadList(DomainModel):
     """
 
     name: Label
+    currency: Currency | None = None
     stops: tuple[Stop, ...] = Field(default=(), max_length=1000)
     lines: tuple[LoadLine, ...] = Field(min_length=1, max_length=2000)
 
@@ -260,8 +354,9 @@ class LoadList(DomainModel):
             The expanded units.
 
         Raises:
-            LoadListExpansionError: If ``dismantle`` names an unknown line or a line without a
-                dismantled form, or if the result would exceed :data:`MAX_UNITS` units.
+            LoadListExpansionError: If ``dismantle`` names an unknown line, a line without a
+                dismantled form or a line with a loading direction (MA-08), or if the result
+                would exceed :data:`MAX_UNITS` units.
         """
         by_id = {line.id: line for line in self.lines}
         for line_id in sorted(dismantle):
@@ -270,6 +365,10 @@ class LoadList(DomainModel):
                 raise LoadListExpansionError(f"cannot dismantle unknown line {line_id}")
             if line.dismantled_parts is None:
                 raise LoadListExpansionError(f"line {line_id} has no dismantled form")
+            wanted = line.customer_requirements
+            if wanted is not None and wanted.directed:
+                raise LoadListExpansionError(f"line {line_id} has a loading direction: it is "
+                                             "never dismantled (MA-08)")  # fmt: skip
         # Count first, so that an oversized request fails before any unit is built.
         total = sum(line.unit_count(line.id in dismantle) for line in self.lines)
         if total > MAX_UNITS:
@@ -279,6 +378,9 @@ class LoadList(DomainModel):
         sequence = {s.id: s.sequence for s in self.stops}
 
         def unit(line: LoadLine, unit_id: str, item: Article, variant: LineVariant) -> ExpandedUnit:
+            wanted = line.customer_requirements
+            if wanted is not None and variant is LineVariant.DISMANTLED:
+                wanted = CustomerRequirements(accessible=True) if wanted.accessible else None
             return ExpandedUnit(
                 id=unit_id,
                 line_id=line.id,
@@ -288,6 +390,7 @@ class LoadList(DomainModel):
                 group=line.group,
                 priority=line.priority,
                 position_wishes=line.position_wishes,
+                customer_requirements=wanted,
                 remarks=line.remarks,
                 variant=variant,
                 value=line.value if variant is LineVariant.ASSEMBLED else None,

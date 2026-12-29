@@ -2086,6 +2086,31 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.80
+    phase: 2
+    title: Door row and lateral blocking from the handling flags
+    description: >-
+      Found in P2.39 (ADR-0065). The handling flags avoid_door_row and lateral_blocking (spec
+      section 4.3, glass sets both: never in the first row against the door, lateral chocking)
+      are accepted by the domain but neither the engine nor the validator reads them, so a
+      glass unit can stand against the doors in a valid plan. Define the door row per opening
+      conservatively (rear doors certainly; side openings decided in the ADR, a code L curtain
+      holds no load), refuse it in the engine and check it in the validator; check lateral
+      blocking with the securing rules.
+    deliverables:
+      - ADR, domain-expert review, unplaced reason and violation code with requirement IDs
+      - Engine and validator changes, docs
+    acceptance_criteria:
+      - A unit whose handling avoids the door row is never in it (property test, engine and validator agree)
+      - Missing opening data is treated conservatively (DM-03); a vehicle without rear opening is covered
+      - Lifting the flag needs a handling override with a source
+      - Lateral blocking of flagged units is checked or reported as not checked
+    requirement_ids: [MA-02]
+    depends_on: [P2.39]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic

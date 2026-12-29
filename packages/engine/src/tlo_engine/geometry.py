@@ -22,6 +22,7 @@ from tlo_domain.article import (
     PalletShape,
 )
 from tlo_domain.compatibility import CompatibilityData, effective_handling
+from tlo_domain.load_list import CustomerRequirements, Toward
 from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
 
@@ -68,12 +69,43 @@ def _must_stay_upright(article: Article, data: CompatibilityData) -> bool:
     return effective_handling(article, data).handling.this_side_up
 
 
-def allowed_rotations(article: Article, data: CompatibilityData) -> tuple[Rotation, ...]:
-    """The rotations the engine may use for an article (MA-04), one per placed size.
+#: Placed axis and sign of a face's outward normal for each direction of the vehicle frame.
+_TOWARD: Final = {Toward.REAR: (0, 1), Toward.FRONT: (0, -1), Toward.LEFT: (1, -1),
+                  Toward.RIGHT: (1, 1)}  # fmt: skip
 
-    A rotation is allowed when its permutation is admitted by the shape and by the shipper, and
-    when an item that must stay upright stands on its up axis. Of the rotations giving the same
-    placed size, the first in canonical order is kept.
+
+def meets_direction(rotation: Rotation, wanted: CustomerRequirements | None) -> bool:
+    """True if ``rotation`` gives the loading direction a customer requires (MA-08, ADR-0065).
+
+    The engine's own reading of the rotation string (ADR-0004): the placed axis j whose source
+    letter is the face's axis carries the face's outward normal with sign (face sign) x (axis
+    sign of j). A travel axis must be the source of the placed x axis, either sign.
+    """
+    if wanted is None:
+        return True
+    text = rotation.value
+    if wanted.travel_axis is not None and text[1] != wanted.travel_axis.value:
+        return False
+    if wanted.facing is not None:
+        face = wanted.facing.face.value
+        axis = next((j for j in range(3) if text[2 * j + 1] == face[1]), None)
+        if axis is None:
+            return False
+        sign = (1 if face[0] == "+" else -1) * (1 if text[2 * axis] == "+" else -1)
+        if (axis, sign) != _TOWARD[wanted.facing.toward]:
+            return False
+    return True
+
+
+def allowed_rotations(article: Article, data: CompatibilityData,
+                      wanted: CustomerRequirements | None = None
+                      ) -> tuple[Rotation, ...]:  # fmt: skip
+    """The rotations the engine may use for an article (MA-04, MA-08), one per placed size.
+
+    A rotation is allowed when its permutation is admitted by the shape and by the shipper,
+    when an item that must stay upright stands on its up axis, and when it gives the loading
+    direction the customer requires (``wanted``). Of the rotations giving the same placed size,
+    the first in canonical order is kept, so a required face keeps its exact signed rotation.
     """
     admissible = article.shape.admissible_orientations()
     shipper = article.orientation.allowed
@@ -87,6 +119,8 @@ def allowed_rotations(article: Article, data: CompatibilityData) -> tuple[Rotati
         if shipper is not None and rotation.orientation not in shipper:
             continue
         if upright and not rotation.stands_on(up):
+            continue
+        if not meets_direction(rotation, wanted):
             continue
         size = placed_size(article, rotation)
         if size in sizes:

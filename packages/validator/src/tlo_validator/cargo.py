@@ -1,7 +1,7 @@
 """Loading access, delivery order, dangerous goods, food separation, compatibility, temperature.
 
-Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016,
-ADR-0061).
+Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01, MA-08 (ADR-0016,
+ADR-0061, ADR-0065).
 
 The validator re-checks the plan with its own code (ADR-0004):
 
@@ -17,8 +17,13 @@ The validator re-checks the plan with its own code (ADR-0004):
   the note's condition can be read from the data (1.4S; life-saving appliances; UN 0503 with
   UN 3268; the same UN number for groups L and N), otherwise reported for the safety adviser.
   Limited quantities only follow 7.5.2.4; excepted quantities are exempt.
-- **Accessible (AD-04).** Dangerous goods and chemicals have nothing above them and one empty
-  way out; the roof never counts, since an incident needs access without a crane.
+- **Accessible (AD-04, MA-08).** Dangerous goods and chemicals, and units the customer requires
+  to stay accessible, have nothing above them and one empty way out; the roof never counts,
+  since an incident or a roadside inspection needs access without a crane. A unit that is
+  both is reported once, under dangerous goods.
+- **Loading direction (MA-08).** A face the customer names points the required way and a
+  required travel axis lies along x, read from the recorded rotation with the validator's own
+  matrix (never the canonical rotation).
 - **Food (AD-02, ADR 7.5.4).** Goods of class or label 6.1 or 6.2, and class 9 goods with the
   UN numbers of 7.5.4, are kept at least 0.8 m (horizontal distance) from food-like goods
   (food, animal feed, pharmaceuticals, unknown contents), unless a wall of packages that are
@@ -77,6 +82,13 @@ _CLASS_1_CODE: Final = re.compile(r"^1\.([1-6])([A-HJKLNS])$")
 def _error(code: ViolationCode, message: str, unit_ids: Iterable[str]) -> Violation:
     return Violation.model_validate({"code": code, "severity": Severity.ERROR,
                                      "message": message, "unit_ids": tuple(unit_ids)})  # fmt: skip
+
+
+#: Placed axis and sign of the outward normal for each direction of the vehicle frame (MA-08).
+_DIRECTIONS: Final = {"rear": (0, 1), "front": (0, -1), "left": (1, -1), "right": (1, 1)}
+
+#: Index of an own axis in the rotation matrix columns.
+_AXIS: Final = {"L": 0, "W": 1, "H": 2}
 
 
 @dataclass(frozen=True)
@@ -404,16 +416,25 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
 
 def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityData,
                       rules: RuleSet | None) -> list[Violation]:  # fmt: skip
-    """Units to keep accessible (dangerous goods, chemicals) can be removed first (AD-04).
+    """Units to keep accessible can be removed first (AD-04, MA-08).
 
     Project rule (ADR-0016): nothing is above the unit, and at least one way out holds no unit
-    at all, whatever its stop. Nothing above also means it is never under a heavy load.
+    at all, whatever its stop. Nothing above also means it is never under a heavy load. The
+    units are dangerous goods and chemicals (``dangerous_goods``) and units the customer
+    requires accessible (``customer_access``, ADR-0065); a unit that is both is reported once,
+    under dangerous goods, naming both requirements. Unloading only removes units, so a unit
+    accessible at departure stays accessible for the whole trip.
     """
     found = []
     boxes = [u.box for u in units]
     for unit in units:
-        if not effective_handling(unit.article, data).handling.accessible:
+        hazardous = effective_handling(unit.article, data).handling.accessible
+        wanted = plan.unit(unit.id).customer_requirements
+        customer = wanted is not None and wanted.accessible
+        if not (hazardous or customer):
             continue
+        code = ViolationCode.DANGEROUS_GOODS if hazardous else ViolationCode.CUSTOMER_ACCESS
+        cited = ", ".join(r for r, on in (("AD-04", hazardous), ("MA-08", customer)) if on)
         others = [b for b in boxes if b.label != unit.id]
         on_top = sorted(o.label for o in others if _above(o, unit.box))
         others = [*others, *_active(_bulkheads(plan), others)]
@@ -424,20 +445,54 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
         if on_top:
             found.append(
                 _error(
-                    ViolationCode.DANGEROUS_GOODS,
+                    code,
                     f"{unit.id} must stay accessible and never under a load, but "
-                    f"{', '.join(on_top)} is above it (AD-04)",
+                    f"{', '.join(on_top)} is above it ({cited})",
                     (unit.id, *on_top),
                 )
             )
         elif not corridors:
-            found.append(_error(ViolationCode.DANGEROUS_GOODS,
-                                f"{unit.id} must stay accessible but has no way out to any "
-                                "opening (AD-04)", (unit.id,)))  # fmt: skip
+            found.append(_error(code, f"{unit.id} must stay accessible but has no way out to "
+                                f"any rear or side opening ({cited})", (unit.id,)))  # fmt: skip
         elif not free:
-            found.append(_error(ViolationCode.DANGEROUS_GOODS,
-                                f"{unit.id} must stay accessible: every way out to an opening "
-                                "is blocked by other units (AD-04)", (unit.id,)))  # fmt: skip
+            found.append(_error(code, f"{unit.id} must stay accessible: every way out to an "
+                                f"opening is blocked by other units ({cited})",
+                                (unit.id,)))  # fmt: skip
+    return found
+
+
+def _check_direction(plan: LoadPlan) -> list[Violation]:
+    """The loading direction a customer requires (MA-08, ADR-0065).
+
+    From the recorded rotation's matrix R (placed = R · own): the own axis i of a face ``±A``
+    lies along the placed axis j with ``R[j][i] != 0``; its outward normal points the sign of
+    ``R[j][i]`` times the face's sign along j. A travel axis must be the one with ``R[0][i]``
+    not zero.
+    """
+    found = []
+    for placement in sorted(plan.placements, key=lambda p: p.unit_id):
+        wanted = plan.unit(placement.unit_id).customer_requirements
+        if wanted is None or not wanted.directed:
+            continue
+        matrix = placement.rotation.matrix
+        problems = []
+        if wanted.travel_axis is not None:
+            column = _AXIS[wanted.travel_axis.value]
+            if matrix[0][column] == 0:
+                problems.append(f"its {wanted.travel_axis.value} axis does not lie along the "
+                                "direction of travel")  # fmt: skip
+        if wanted.facing is not None:
+            face = wanted.facing.face.value
+            column = _AXIS[face[1]]
+            row = next(j for j in range(3) if matrix[j][column] != 0)
+            normal = (row, matrix[row][column] * (1 if face[0] == "+" else -1))
+            if normal != _DIRECTIONS[wanted.facing.toward.value]:
+                problems.append(f"its face {face} does not point {wanted.facing.toward.value}")
+        if problems:
+            found.append(_error(ViolationCode.LOADING_DIRECTION,
+                                f"{placement.unit_id} is loaded as {placement.rotation.value}: "
+                                f"{' and '.join(problems)} as the customer requires (MA-08)",
+                                (placement.unit_id,)))  # fmt: skip
     return found
 
 
@@ -914,8 +969,8 @@ def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables
                 rules: RuleSet | None = None) -> tuple[Violation, ...]:  # fmt: skip
     """Check loading access, delivery order, dangerous goods, food, compatibility, temperature.
 
-    Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01 (ADR-0016,
-    ADR-0061).
+    Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01, MA-08
+    (ADR-0016, ADR-0061, ADR-0065).
 
     Args:
         plan: The plan to check.
@@ -927,19 +982,21 @@ def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables
 
     Returns:
         Violations in a deterministic order: errors ``loading_access``, ``delivery_order``,
-        ``dangerous_goods``
-        (mixed loading and AD-04), ``food_separation`` (ADR 7.5.4 and content compatibility),
+        ``dangerous_goods`` (mixed loading and AD-04), ``customer_access`` and
+        ``loading_direction`` (MA-08), ``food_separation`` (ADR 7.5.4 and content compatibility),
         ``temperature``; and the ``adr_review_required`` warning when dangerous goods are on
         board (AD-05).
     """
     units = _units(plan)
     food = _check_food(plan, units, adr)
+    direction = _check_direction(plan)
     reported = {frozenset(v.unit_ids) for v in food}
     return tuple(
         _check_loading_access(plan, units, rules)
         + _check_delivery_order(plan, units, rules)
         + _check_mixed_loading(units, adr)
         + _check_accessible(plan, units, compatibility, rules)
+        + direction
         + food
         + _check_compatibility(plan, units, compatibility, reported)
         + _check_temperature(plan, units)

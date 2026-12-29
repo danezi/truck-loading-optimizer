@@ -1,4 +1,4 @@
-"""Key figures of a checked plan: space, mass and axle loads (RE-01, RE-02, CF-06).
+"""Key figures of a checked plan: space, mass, axle loads and value (RE-01, RE-02, CF-06, MA-08).
 
 The axle loads come from the independent validator with the limits it checked them against, so a
 figure above its limit always goes with a refused plan. Clients show these figures and never
@@ -19,9 +19,12 @@ from tlo_api.planning import Checked
 __all__ = [
     "AxleFigure",
     "PlanFigures",
+    "StopValue",
+    "ValueFigures",
     "floor_share",
     "handling_runs",
     "plan_figures",
+    "plan_values",
     "units_total",
     "volume_share",
 ]
@@ -30,6 +33,9 @@ __all__ = [
 _ON_FLOOR_CM = 1e-6
 
 Kilograms = Annotated[float, Field(ge=0)]
+
+#: An amount in the list's currency, never negative.
+Amount = Annotated[float, Field(ge=0)]
 
 
 class AxleFigure(BaseModel):
@@ -46,13 +52,38 @@ class AxleFigure(BaseModel):
     limit_kg: Kilograms | None
 
 
+class StopValue(BaseModel):
+    """The declared value loaded for one stop (``stop_id`` null: units without a stop)."""
+
+    stop_id: str | None
+    loaded: Amount
+
+
+class ValueFigures(BaseModel):
+    """Declared value of the load list and of what the plan loads (MA-08, ADR-0065).
+
+    Reporting only: the value never changes a safety check. ``currency`` is the list's ISO 4217
+    code, null when the list does not state one. ``total`` sums the value of every object of
+    the list, loaded or not; ``loaded`` only the objects the plan loads complete: a dismantled
+    object counts when all its parts are loaded, never partly. ``by_stop`` lists every stop
+    with a valued line (0 when nothing of it is loaded) in the stop sequence, units without a
+    stop last.
+    """
+
+    currency: str | None
+    total: Amount
+    loaded: Amount
+    by_stop: list[StopValue]
+
+
 class PlanFigures(BaseModel):
     """What the top bar of a plan shows (CF-06).
 
     ``units_total`` counts the loaded and the unloaded units and the pieces of lines that could
     not be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.
     ``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).
-    ``axles`` is empty when the vehicle has no axle data or nothing is loaded.
+    ``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is
+    null when no line of the list declares a value.
     """
 
     units_loaded: int
@@ -61,6 +92,7 @@ class PlanFigures(BaseModel):
     payload_kg: Kilograms
     volume_share: Annotated[float, Field(ge=0)]
     axles: list[AxleFigure]
+    values: ValueFigures | None = None
 
 
 def units_total(plan: LoadPlan) -> int:
@@ -137,6 +169,50 @@ def handling_runs(plan: LoadPlan) -> int:
     return runs
 
 
+def plan_values(plan: LoadPlan) -> ValueFigures | None:
+    """The declared value of the list and of the objects the plan loads (MA-08, CA-04).
+
+    An object is one item of a line: its unit, or all the parts of its dismantled form, whose
+    unit ids share the object's ``line/n`` prefix. It counts as loaded when it has a placement
+    and none of its units is left out.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        The figures, or None when no line declares a value.
+    """
+    load_list = plan.load_list
+    valued = {line.id: line for line in load_list.lines if line.value is not None}
+    if not valued:
+        return None
+    total = fsum(line.value * line.quantity for line in valued.values() if line.value)
+
+    def object_of(unit_id: str) -> str:
+        return "/".join(unit_id.split("/")[:2])
+
+    left_out = {object_of(u.unit_id) for u in plan.unplaced}
+    loaded: dict[str, str] = {}
+    for placement in plan.placements:
+        unit = plan.unit(placement.unit_id)
+        key = object_of(placement.unit_id)
+        if unit.line_id in valued and key not in left_out:
+            loaded[key] = unit.line_id
+    sequence = {s.id: s.sequence for s in load_list.stops}
+    # Every stop with a valued line is listed, 0 when nothing of it is loaded.
+    by_stop: dict[str | None, list[float]] = {line.stop_id: [] for line in valued.values()}
+    for line_id in loaded.values():
+        line = valued[line_id]
+        by_stop.setdefault(line.stop_id, []).append(line.value or 0.0)
+    order = sorted(by_stop, key=lambda s: (s is None, sequence.get(s or "", 0)))
+    return ValueFigures(
+        currency=load_list.currency,
+        total=total,
+        loaded=fsum(v for values in by_stop.values() for v in values),
+        by_stop=[StopValue(stop_id=s, loaded=fsum(by_stop[s])) for s in order],
+    )
+
+
 def plan_figures(checked: Checked) -> PlanFigures:
     """The key figures of a plan the validator checked.
 
@@ -160,4 +236,5 @@ def plan_figures(checked: Checked) -> PlanFigures:
             AxleFigure(tractor=a.tractor, label=a.label, load_kg=a.load_kg, limit_kg=a.limit_kg)
             for a in axles
         ],
+        values=plan_values(plan),
     )

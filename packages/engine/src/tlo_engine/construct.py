@@ -336,13 +336,24 @@ def _options(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData
              ) -> list[tuple[Rotation, Size]] | UnplacedUnit:  # fmt: skip
     """The rotations that fit the cargo space and a door, or why there is none."""
     interior = hold.vehicle.interior.as_tuple()
-    rotations = allowed_rotations(unit.article, compatibility)
+    rotations = allowed_rotations(unit.article, compatibility, unit.customer_requirements)
+    if not rotations and allowed_rotations(unit.article, compatibility):
+        return UnplacedUnit(
+            unit_id=unit.id,
+            reason=UnplacedReason.LOADING_DIRECTION,
+            detail="no orientation allowed by the shape and the shipper gives the loading "
+            "direction the customer requires (MA-08)",
+        )
     if not rotations:
         return UnplacedUnit(
             unit_id=unit.id,
             reason=UnplacedReason.NO_ALLOWED_ROTATION,
             detail="no orientation is allowed by the shape and the shipper",
         )
+    wanted = unit.customer_requirements
+    # Explainability (OP-06): say when the customer's direction is what removed the others.
+    directed = (" that gives the loading direction the customer requires (MA-08)"
+                if wanted is not None and wanted.directed else "")  # fmt: skip
     sized = [(r, placed_size(unit.article, r)) for r in rotations]
     inside = [(r, s) for r, s in sized
               if all(s[i] <= interior[i] + TOLERANCE_CM for i in range(3))]  # fmt: skip
@@ -350,14 +361,14 @@ def _options(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData
         return UnplacedUnit(
             unit_id=unit.id,
             reason=UnplacedReason.DOES_NOT_FIT_VEHICLE,
-            detail="larger than the cargo space in every allowed orientation",
+            detail=f"larger than the cargo space in every allowed orientation{directed}",
         )
     inside = [(r, s) for r, s in inside if hold.fits_a_door(s)]
     if not inside:
         return UnplacedUnit(
             unit_id=unit.id,
             reason=UnplacedReason.DOES_NOT_FIT_DOOR,
-            detail="passes no opening in any allowed orientation",
+            detail=f"passes no opening in any allowed orientation{directed}",
         )
     return inside
 
@@ -406,13 +417,18 @@ def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: Compa
 
 
 def _runs(units: Sequence[ExpandedUnit]) -> dict[str, int]:
-    """For the first unit of each run of identical units (article and stop), the run length."""
+    """For the first unit of each run of identical units, the run length.
+
+    Identical: same article, stop and customer requirements, so a run's grid rotation suits
+    every unit of it (MA-08).
+    """
     starts: dict[str, int] = {}
     i = 0
     while i < len(units):
         j = i + 1
         while (j < len(units) and units[j].article == units[i].article
-               and units[j].stop_sequence == units[i].stop_sequence):  # fmt: skip
+               and units[j].stop_sequence == units[i].stop_sequence
+               and units[j].customer_requirements == units[i].customer_requirements):  # fmt: skip
             j += 1
         starts[units[i].id] = j - i
         i = j
@@ -506,9 +522,13 @@ def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, h
 
 
 def _same_checks(a: ExpandedUnit, b: ExpandedUnit) -> bool:
-    """True if :meth:`Hold.reason` treats two units alike: same article object, stop, class."""
+    """True if :meth:`Hold.reason` treats two units alike.
+
+    Same article object, stop, class and customer requirements (direction and access, MA-08).
+    """
     return (a.article is b.article and a.stop_sequence == b.stop_sequence
-            and a.priority is b.priority)  # fmt: skip
+            and a.priority is b.priority
+            and a.customer_requirements == b.customer_requirements)  # fmt: skip
 
 
 def _score(outcome: _Outcome, priority: Priority, objective: Objective,

@@ -71,7 +71,8 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports without a declared load sharing, semi-trailer without tractor) gets no units at all; with load sharing every configuration must pass (ADR-0064) |
 | Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
 | Loading access (ST-03, ST-05) | a candidate needs a free way in against every unit already on board (its rank is the next one); otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. The extreme points also start at the front edge of each side and roof opening, so a unit can sit within its span |
-| Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come |
+| Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come; a unit the customer requires accessible counts like accessible dangerous goods and carries nothing (MA-08) |
+| Loading direction (MA-08) | only the rotations that turn the required face to the required side or lay the required axis along the direction of travel; none left: `loading_direction`; such a line is never dismantled (ADR-0065) |
 | Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
 | Separation | distances only, no credit for walls of units |
 | Rounding | a relative margin inside every limit (tipping, mass limits, carton strength, axle loads) |
@@ -648,6 +649,8 @@ The PDF draws:
 | Delivery order (LI-04) | no unit of a later stop above a unit or in every way out of it; units without a stop count as last | `delivery_order` |
 | Mixed loading (AD-01) | every pair of labelled units against ADR 7.5.2.1 by label group (4.1 or 5.2 with the subsidiary label 1 form 4.1+1 and 5.2+1) and, between class 1, ADR 7.5.2.2 by compatibility group; a note is accepted when its condition is in the data (1.4S, life-saving appliances, UN 0503 with UN 3268, the same UN for groups L and N), otherwise left to the safety adviser; limited quantities only against 7.5.2.4; excepted quantities exempt | `dangerous_goods` |
 | Accessible (AD-04) | dangerous goods and chemicals: nothing above and one way out empty, never the roof | `dangerous_goods` |
+| Customer access (MA-08) | a unit the customer requires accessible, the same predicate; a unit that is also dangerous goods is reported once, under `dangerous_goods`, citing both (ADR-0065) | `customer_access` |
+| Loading direction (MA-08) | from the recorded rotation's matrix: a required face points to the required side, a required travel axis lies along x (ADR-0065) | `loading_direction` |
 | Food (AD-02) | toxic goods at least 0.8 m from food-like goods, or a wall of packages that are neither toxic nor food-like, or a forbidden bulkhead, in between; never stacked; reported once per pair | `food_separation` |
 | Compatibility (CO-01, CO-02) | forbidden pairs anywhere; separated pairs at their distance or behind a wall the rule allows; "never above" pairs | `food_separation` |
 | Temperature (TE-01) | the band where the unit travels lies within its range; the ATP class can reach the band (F: A 0, B −10, C −20, D +2, E −10, F −20 °C; R: A +7, B −10, C −20, D 0 °C; heated C: at least +12 °C; insulated only: no band); without an ATP class the band is flagged as not verified | `temperature`, `estimated_data` warning |

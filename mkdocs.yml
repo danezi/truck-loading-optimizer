@@ -169,6 +169,7 @@ nav:
       - adr/0062-movable-bulkheads.md
       - adr/0063-airflow-clearances.md
       - adr/0064-load-sharing-axle-groups.md
+      - adr/0065-customer-requirements.md
   - Design:
       - design/index.md
   - Development:

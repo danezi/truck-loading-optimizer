@@ -182,9 +182,10 @@ fixes where the centre of gravity and the handling and lashing points end up and
 item is upright, upside down or lying. "This way up" and upright-only shapes require an upright
 rotation. The design is recorded in [ADR-0009](adr/0009-placement-rotations.md).
 
-## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, SA-06, SA-07)
+## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, MA-08, SA-06, SA-07)
 
-A `LoadList` has a name, optional stops and at least one line.
+A `LoadList` has a name, optional stops, at least one line and an optional `currency` of the
+declared values (ISO 4217 code such as `EUR`, MA-08).
 
 - **Stop:** identifier, `sequence` in delivery order (1 is unloaded first, so it is loaded last)
   and an optional name. Identifiers and sequence numbers are unique.
@@ -195,6 +196,17 @@ A `LoadList` has a name, optional stops and at least one line.
   client's own currency, at least 0, finite; only the engine's value objective uses it, CA-04)
   and, for objects that can be taken apart, the parts of the dismantled form (LI-05). An
   assembled unit carries the line's value; a dismantled part carries none.
+- **Customer requirements (MA-08, ADR-0065):** `customer_requirements` of a line, hard rules
+  for every unit of it. `facing` turns a face (`+L`, `-L`, `+W`, `-W`) toward the `rear`,
+  `front`, `left` or `right` of the vehicle (labels to scan, the operating side of a machine);
+  `travel_axis` (`L` or `W`) lays an own axis along the direction of travel, either way round;
+  `accessible` keeps the units reachable during the trip (nothing on top, a free way out to a
+  rear or side opening). A face toward the rear or front must lie on the travel axis, a face
+  toward a side must not. A line with a loading direction is never dismantled; the parts of a
+  dismantled line keep only `accessible`.
+- **Declared value:** `value` and `currency` are reporting only (MA-08): they never change a
+  safety check. The API's plan figures give the total, the value loaded complete (a dismantled
+  object counts only with all its parts) and the value per stop.
 - When the list has stops, every line must name one of them; a list without stops has a single
   destination.
 

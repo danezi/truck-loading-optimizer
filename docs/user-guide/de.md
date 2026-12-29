@@ -114,6 +114,17 @@ Schaltfläche jedes Befunds, um ihn zu beheben, und dann **Speichern**.
 
 ![Eine Ladeliste mit ihrer Datenprüfung](img/load-list.png)
 
+Ein Kunde kann verlangen, wie Ware fährt: eine Seite zu den Türen (Etiketten zum Scannen), eine
+Achse in Fahrtrichtung (Langgut, hochkant stehende Scheiben) oder dass sie während der Fahrt
+erreichbar bleibt (Kontrolle, Zoll). Diese Vorgaben und der deklarierte Warenwert kommen nur
+über die API (nicht über den Dateiimport); der Editor behält sie, zeigt sie aber noch nicht.
+Der Plan behandelt sie als strenge Regeln: Ware, die so nicht geladen werden kann, bleibt mit
+Grund draußen, und Ware, die erreichbar bleiben muss, trägt nichts und behält einen freien Weg
+zu einer Heck- oder Seitenöffnung. Eine Zeile mit Laderichtung wird nie zerlegt. Damit eine
+Scheibe hochkant bleibt, muss der Artikel zudem aufrecht stehen bleiben. Der deklarierte Wert
+wird ausgewiesen (gesamt, geladen, je Haltestelle) und, wenn Sie es wählen, vom Wertziel
+genutzt; er ändert keine Sicherheitsprüfung.
+
 ### 4. Den Plan berechnen
 
 Wählen Sie in der gespeicherten Liste **Plan berechnen**, oder öffnen Sie **Ladepläne** und

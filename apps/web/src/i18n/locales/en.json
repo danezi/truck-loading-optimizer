@@ -500,7 +500,9 @@
     "ergonomics_not_checked": "Placing heights not checked: limits missing",
     "loading_access": "Cannot be loaded in this order through the openings",
     "bulkhead_position": "Movable bulkhead at a position it cannot take",
-    "airflow": "Goods in an air gap of the refrigeration unit"
+    "airflow": "Goods in an air gap of the refrigeration unit",
+    "loading_direction": "Not loaded the way the customer requires",
+    "customer_access": "Goods the customer needs to reach are blocked"
   },
   "reason": {
     "no_space": "No space left",
@@ -520,7 +522,9 @@
     "floor_load": "Floor load exceeded",
     "missing_data": "Data missing",
     "lower_priority": "Lower priority",
-    "no_way_in": "No free way in through an opening"
+    "no_way_in": "No free way in through an opening",
+    "loading_direction": "No orientation gives the required direction",
+    "customer_access": "Would block goods that must stay accessible"
   },
   "signIn": {
     "title": "Sign in",

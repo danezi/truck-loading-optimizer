@@ -49,6 +49,17 @@ describe("[LI-01] load list in the editor", () => {
     expect(loadListOf(draftOf(stored), new Map())).toEqual(stored);
   });
 
+  it("[MA-08] keeps the currency and the customer requirements it does not show", () => {
+    const [first, ...others] = stored.lines;
+    const wanted = { facing: { face: "+L", toward: "rear" }, travel_axis: "L", accessible: true };
+    const list = {
+      ...stored,
+      currency: "EUR",
+      lines: first ? [{ ...first, customer_requirements: wanted }, ...others] : others,
+    } as typeof stored;
+    expect(loadListOf(draftOf(list), new Map())).toEqual(list);
+  });
+
   it("[DM-02] keeps stored estimates and has only missing weights estimated", () => {
     const draft = withImport(EMPTY_LIST, removal.answer, "removal.csv");
     expect(gapsOf(draft).map(({ id }) => id)).toEqual(["L2"]); // the size is missing

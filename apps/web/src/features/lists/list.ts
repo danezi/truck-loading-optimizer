@@ -51,7 +51,7 @@ export interface Row {
   /** Remarks, or `null`. */
   remarks: string | null;
   /** What the editor does not show. */
-  rest: Pick<LoadLine, "position_wishes" | "dismantled_parts" | "value">;
+  rest: Pick<LoadLine, "position_wishes" | "dismantled_parts" | "value" | "customer_requirements">;
 }
 
 /** A delivery stop; its place in the list of stops is its place in the tour. */
@@ -72,6 +72,8 @@ export interface ListDraft {
   stops: readonly StopRow[];
   /** The order of the stops comes from the order of the imported lines and nobody has confirmed it. */
   stopsAssumed: boolean;
+  /** ISO 4217 code of the declared values, which the editor does not show; `null` when none. */
+  currency?: string | null;
 }
 
 /** A list without lines. */
@@ -112,6 +114,7 @@ export function draftOf(list: LoadList): ListDraft {
     rows: list.lines.map(rowOf),
     stops: stopRows(list.stops),
     stopsAssumed: false,
+    currency: list.currency ?? null,
   };
 }
 
@@ -405,6 +408,7 @@ export function loadListOf(
           name: name.trim() || null,
           sequence: index + 1,
         })),
+        currency: draft.currency ?? null,
       };
 }
 

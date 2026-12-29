@@ -114,8 +114,14 @@ def recompute(
         axles = AxleModel(previous.vehicle, previous.tractor, rules)
     except NotComputableError as error:
         raise ValueError(f"axle loads cannot be checked: {error}") from None
-    line_ids = {line.id for line in load_list.lines}
-    dismantled = tuple(d for d in previous.dismantled_lines if d in line_ids)
+    # A line given a loading direction since is loaded assembled: its parts have their own
+    # axes (MA-08).
+    dismantlable = {
+        line.id
+        for line in load_list.lines
+        if line.customer_requirements is None or not line.customer_requirements.directed
+    }
+    dismantled = tuple(d for d in previous.dismantled_lines if d in dismantlable)
     units = load_list.expand(frozenset(dismantled))
     by_id = {u.id: u for u in units}
 

@@ -108,6 +108,17 @@ each finding to fix it, then select **Save**.
 
 ![A load list with its data check](img/load-list.png)
 
+A customer may require that goods travel a certain way: a face toward the doors (labels to
+scan), an axis along the direction of travel (long goods, panes on edge), or that they stay
+reachable during the trip (inspection, customs). These requirements and the declared value of
+the goods come through the API only (not the file import); the editor keeps them but does not
+show them yet. The plan treats them as strict rules: goods that cannot be loaded that way stay
+off the truck with the reason, and goods that must stay reachable carry nothing on top and keep
+a free way to a rear or side opening. A line with a loading direction is never taken apart. To
+keep a pane on edge, the article must also stay upright. The declared value is reported (total,
+loaded, per stop) and, if you choose it, used by the value objective; it never changes a safety
+check.
+
 ### 4. Compute the plan
 
 In the saved list, select **Compute a plan**; or open **Load plans** and select
