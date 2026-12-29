@@ -1932,9 +1932,9 @@ steps:
       - Property tests; the plan names every object that must be taken apart
     requirement_ids: [LI-05]
     depends_on: [P2.11]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-29
+    pr: 97
 
   - id: P2.73
     phase: 2
