@@ -1916,7 +1916,7 @@ steps:
       - Property tests and a validator counterpart
     requirement_ids: [MA-08]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
