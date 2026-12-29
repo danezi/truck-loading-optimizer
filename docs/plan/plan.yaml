@@ -1884,9 +1884,9 @@ steps:
       - Property tests and a validator counterpart
     requirement_ids: [TE-03]
     depends_on: [P2.11]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-29
+    pr: 94
 
   - id: P2.38
     phase: 2
