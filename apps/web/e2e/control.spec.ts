@@ -25,16 +25,16 @@ test("[CF-01] [CF-02] selecting in the list marks the unit in 3D, and the revers
   await expect(picture).toHaveAttribute("aria-label", /The unit of step 5 \(.+\) is outlined/);
   await expect(page.getByRole("heading", { name: /^Step 5: / })).toBeVisible();
   // What it rests on can be selected from its card, and the list follows.
-  await page.getByRole("button", { name: "Select step 1" }).click();
-  await expect(list.getByRole("button", { name: /^Step 1,/ })).toHaveAttribute(
+  await page.getByRole("button", { name: "Select step 2" }).click();
+  await expect(list.getByRole("button", { name: /^Step 2,/ })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(picture).toHaveAttribute("aria-label", /The unit of step 1 /);
+  await expect(picture).toHaveAttribute("aria-label", /The unit of step 2 /);
 
   // A second press ends the selection. From above, the goods fill the middle of the picture: a
   // click there selects the unit under the pointer.
-  await list.getByRole("button", { name: /^Step 1,/ }).click();
+  await list.getByRole("button", { name: /^Step 2,/ }).click();
   await expect(picture).not.toHaveAttribute("aria-label", /is outlined/);
   await page.getByRole("button", { name: "Top", exact: true }).click();
   await picture.click();
