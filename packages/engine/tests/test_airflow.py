@@ -128,11 +128,22 @@ def test_defaults_larger_than_a_tiny_body_load_nothing() -> None:
 
 @pytest.mark.req("TE-03", "TE-02")
 def test_a_multi_temperature_reefer_keeps_its_gaps_in_every_compartment() -> None:
-    from test_bulkheads import CHILLED, FROZEN
-    from test_bulkheads import reefer as layered
+    # Imported helpers would clash with the validator's test module of the same name.
+    def goods(low: float, high: float) -> dict[str, Any]:
+        article = copy.deepcopy(CRATE)
+        article["contents"].update({"temperature_min_c": low, "temperature_max_c": high})
+        return article
 
-    plan = build([{"article": FROZEN, "quantity": 4}, {"article": CHILLED, "quantity": 4}],
-                 layered(airflow={"ceiling_cm": 30, "walls_cm": 2}))  # fmt: skip
+    layered = reefer({"ceiling_cm": 30, "walls_cm": 2})
+    layered["multi_temperature"] = {
+        "bulkheads": [{"label": "B1", "min_x_cm": 100, "max_x_cm": 600, "step_cm": 10,
+                       "thickness_cm": 6, "rigid": True}],
+        "bands": [{"label": "frozen", "temperature_min_c": -20, "temperature_max_c": -18},
+                  {"label": "chilled", "temperature_min_c": 2, "temperature_max_c": 6}],
+    }  # fmt: skip
+    plan = build([{"article": goods(-25, -18), "quantity": 4},
+                  {"article": goods(0, 8), "quantity": 4}], layered)  # fmt: skip
+    assert plan.bulkhead_positions_cm
     assert plan.placements
     assert inside(plan, Clearances(30, 10, 10, 2))
     assert errors(plan) == []
