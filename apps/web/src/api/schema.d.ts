@@ -2185,6 +2185,8 @@ export interface components {
     Drafts: {
       /** Drafts */
       drafts: components["schemas"]["DraftLine"][];
+      /** Fork Side Reach Cm */
+      fork_side_reach_cm?: number | null;
       /** Loading Openings */
       loading_openings?: components["schemas"]["OpeningSide"][] | null;
       /** Name */
@@ -2901,6 +2903,8 @@ export interface components {
      *     every line must name one of them; a list without stops has a single destination. The
      *     assembled list may not exceed :data:`MAX_UNITS` units. ``loading_openings`` are the sides
      *     that can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.
+     *     ``fork_side_reach_cm`` is how far from the inner face of a side wall the forklift at loading
+     *     can set a unit down, fork length plus any push (ST-03, ADR-0068); ``None`` assumes 120 cm.
      *
      *     Example:
      *         >>> from tlo_domain.article import BoxShape
@@ -2916,6 +2920,8 @@ export interface components {
     LoadList: {
       /** Currency */
       currency?: string | null;
+      /** Fork Side Reach Cm */
+      fork_side_reach_cm?: number | null;
       /** Lines */
       lines: components["schemas"]["LoadLine"][];
       /** Loading Openings */
@@ -5180,7 +5186,8 @@ export interface components {
       | "customer_access"
       | "partial_object"
       | "dismantled_parts"
-      | "openings_assumed";
+      | "openings_assumed"
+      | "reach_assumed";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

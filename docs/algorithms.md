@@ -70,7 +70,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059); a unit too heavy for the floor in every rotation is left out with `floor_load`; a free space on the floor takes at most the rating times its floor area |
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports without a declared load sharing, semi-trailer without tractor) gets no units at all; with load sharing every configuration must pass (ADR-0064) |
 | Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
-| Loading access (ST-03, ST-05) | a candidate needs a free way in against every unit already on board (its rank is the next one); otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. The extreme points also start at the front edge of each side and roof opening, so a unit can sit within its span |
+| Loading access (ST-03, ST-05) | a candidate needs a free way in against the units loaded before it; otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. A unit carried by hand uses the lane model; every unit is inserted into the loading order at the latest rank where its way is free and every later unit keeps its own (ADR-0068). The extreme points also start at the front edge of each side and roof opening, at the right wall (right points) and at the top-rear corner of each unit longer than 60 cm (back points), so a unit can sit within a span and within reach |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come; a unit the customer requires accessible counts like accessible dangerous goods and carries nothing (MA-08) |
 | Loading direction (MA-08) | only the rotations that turn the required face to the required side or lay the required axis along the direction of travel; none left: `loading_direction`; such a line is never dismantled (ADR-0065) |
 | Dangerous goods | only cells marked X; class 1 only with the same compatibility group; limited quantities never with explosives |
@@ -832,9 +832,34 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   unit uses the sides open at its stop; AD-04 and customer access use the sides open at
   loading and at every stop of the list's lines (intersection). The engine adds one
   `openings_assumed` warning for undeclared places and one per declared side the vehicle
-  lacks (ignored). Known limits: the loader's reach and standing space,
-  a sideways shift and a lift over low units are not modelled, nor the side reach of forks.
+  lacks (ignored).
+  **Hand reach** (ST-03, ST-05, ADR-0068): a unit carried by hand does not use the rear
+  corridor above; see "Hand reach and loading sequence" below. From the side, its near face
+  lies within the reach allowance `r` of that wall (`y0 <= r` on the left, `W - y1 <= r` on the
+  right); a unit moved with equipment lies within the fork reach `f` (`y1 <= f`, `W - y0 <= f`;
+  `f` is `fork_side_reach_cm`, 120 cm undeclared). The engine compares with `- t`, the
+  validator with `+ t`.
   A movable bulkhead joins a set as soon as one unit of the set lies behind it (ADR-0062).
+- **hand reach and loading sequence** (ST-03, ST-05, spec §6.2 and LI-04, AD-04, ADR-0068): the **reach
+  allowance** `r` of a unit of depth `d` (its size away from the loader), bottom `z0` and hands
+  at `z0 + sz/2`: `30 − d/2` when the hands are above the shoulder band (ADR-0060, 130 cm by
+  default); else 60 when it rests on the floor (`z0 <= t`, pushed, to its near face); else 0
+  for a team of two (mass above `manual_handling_max_kg`), at any height; else `40 − d/2` (held,
+  to its centre); never below 0, and without tolerance. The shoulder is the ADR-0060 threshold,
+  at most 130 cm. The **lane** width `w` is `max(60, sy + 15)`, `max(120, sy + 15)` for a team
+  (engine `+ t`, validator `− t`). The **standing line** is `s = min(L, x1 + r)` and the band
+  ends at `e = min(L, max(s, x1 + sx))`. A unit carried by hand has a **rear way** when, for
+  one rear opening of y-span `[a, b]`: no box of the set lies in front of it at its height
+  (`[x1, e] × [y0, y1] × [z0, z1]`); the boxes in `[x1, e] × [0, W] × [z0, z1]` beside it bound
+  the band to `[left, right]`; and a window `[p, p + w]` exists in a free y-gap of the lane
+  `[s, L] × [a, b] × [0, H]` (any box in it at any height takes its y-range away) with
+  `p >= left`, `p + w <= right`, `p >= y1 − w − 25` and `p <= y0 + 25` (the sideways shift;
+  engine tightened by `t`, validator relaxed by `t`). Lift over low units is not modelled. The
+  engine keeps the order of construction as a sequence and inserts each new unit at the latest
+  rank where its way is free and every later unit keeps its own; `loading_rank` is that order.
+  For **access** (AD-04, MA-08) a unit carried by hand above the floor counts only by its
+  straight rear corridor `[x1, L] × [y0, y1] × [z0, z1]` within a rear opening's span; the
+  delivery order (spec §6.2, LI-04) uses the full rear way.
 - **compartments of movable bulkheads** (TE-02, FL-07, ADR-0062): for positions
   `x_1 < … < x_n` and thicknesses `t_k` in a body `L × W × H`, bulkhead `k` is a forbidden slab
   `[x_k, x_k + t_k] × [0, W] × [0, H]` labelled `bulkhead {label}` (a `movable_bulkhead` zone

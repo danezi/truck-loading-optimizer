@@ -1963,10 +1963,11 @@ steps:
     title: Hand-loading reach model and loading sequence pass
     description: >-
       Split from P2.35 (ADR-0061, section 8). A loader's standing space and reach for units carried
-      by hand (sideways shift in a free lane, lift over low units within the ADR-0060 hand-height
-      band), the side reach of forks, and a pass that reorders loading ranks into a feasible order
-      after construction, so a rear-door van is filled from the front again (rental private-move
-      fill rates before P2.35).
+      by hand (a free lane, the reach and a bounded sideways shift; a team of two above the manual
+      handling reference), the side reach of forks, and a loading sequence built during
+      construction by inserting each unit at the latest feasible rank, so a rear-door van is filled
+      from the front again (rental private-move fill rates before P2.35). Lift over low units and
+      loading from the ground are split to P2.81 (ADR-0068, section 7).
     deliverables:
       - ADR, engine and validator rules
       - Golden scenario of a private move in a rear-door van
@@ -1975,9 +1976,9 @@ steps:
         before P2.35 without a loading-access error
     requirement_ids: [ST-03, ST-05, ST-04]
     depends_on: [P2.35]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-29
+    pr: 99
 
   - id: P2.75
     phase: 2
@@ -2111,6 +2112,26 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.81
+    phase: 2
+    title: Lift over, ground loading and low bodies in the reach model
+    description: >-
+      Split from P2.74 (ADR-0068, section 7). A loader lifting a unit over lower units within the
+      ADR-0060 hand-height band; loading and unloading by hand from the ground through a side
+      opening (no dock, as at a customer's stop); stooping in a body lower than about 170 cm; a
+      mass limit for a unit held at reach, with the occupational physician's figures. Until then
+      the plan warns that these are not checked.
+    deliverables:
+      - ADR, domain-expert review, engine and validator rules, docs
+    acceptance_criteria:
+      - Property tests in engine and validator (monotone, mirror-symmetric, engine plans pass the
+        validator); no golden scenario loses a unit without an explained reason
+    requirement_ids: [ST-03, ST-05, ST-04]
+    depends_on: [P2.74]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic
@@ -2126,7 +2147,7 @@ steps:
       - All its steps are done
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
     depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40,
-                 P2.73, P2.74, P2.75, P2.76]
+                 P2.73, P2.74, P2.75, P2.76, P2.81]
     status: todo
     completed_on: null
     pr: null

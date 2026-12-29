@@ -164,6 +164,24 @@ describe("[ST-05] openings in use", () => {
   });
 });
 
+describe("[ST-05] fork reach at a side opening", () => {
+  it("keeps a declared reach, and null when none", () => {
+    const declared = {
+      ...stored,
+      loading_openings: ["left"],
+      fork_side_reach_cm: 180,
+    } as typeof stored;
+    expect(draftOf(declared).forkSideReachCm).toBe(180);
+    expect(loadListOf(draftOf(declared), new Map())).toEqual(declared);
+    expect(loadListOf(draftOf(stored), new Map())?.fork_side_reach_cm).toBeNull();
+  });
+
+  it("keeps the declared reach when a file is imported", () => {
+    const draft = { ...draftOf(stored), forkSideReachCm: 200 };
+    expect(withImport(draft, atStops(["A"]), "b.csv").forkSideReachCm).toBe(200);
+  });
+});
+
 describe("[LI-04] stops", () => {
   // The order in the list first, then the order in the file, then whether it must be confirmed.
   it.each([

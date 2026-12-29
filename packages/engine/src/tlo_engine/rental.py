@@ -283,10 +283,16 @@ def _left_over(load_list: LoadList, plan: LoadPlan) -> LoadList | None:
         return None
     lines: list[LoadLine] = [line.model_copy(update={"quantity": left[line.id]})
                              for line in load_list.lines if left[line.id]]  # fmt: skip
-    return LoadList.model_validate({"name": load_list.name, "stops": load_list.stops,
-                                    "lines": [dict(line) for line in lines],
-                                    "currency": load_list.currency,
-                                    "loading_openings": load_list.loading_openings})  # fmt: skip
+    return LoadList.model_validate(
+        {
+            "name": load_list.name,
+            "stops": load_list.stops,
+            "lines": [dict(line) for line in lines],
+            "currency": load_list.currency,
+            "loading_openings": load_list.loading_openings,
+            "fork_side_reach_cm": load_list.fork_side_reach_cm,
+        }
+    )
 
 
 def _errors_besides_left_out(plan: LoadPlan) -> bool:

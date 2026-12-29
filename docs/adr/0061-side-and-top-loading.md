@@ -309,3 +309,7 @@ Requirements ST-05, ST-03, FL-02, LI-04, AD-04, SI-03. Builds on ADR-0004, ADR-0
 ADR-0018, ADR-0023, ADR-0052, ADR-0059 and ADR-0060. Plan step P2.35. Reviewed with the
 domain expert (2026-12-28). Roof openings are a project extension of FL-02. Decision support,
 not certification (AR-07).
+
+Amended by ADR-0068 (2026-12-29): a unit carried by hand no longer needs the straight rear
+corridor; it needs a free lane within reach and a sideways shift of at most 25 cm. From the
+side, forks reach `fork_side_reach_cm` (120 cm undeclared) and a loader the reach of ADR-0068.

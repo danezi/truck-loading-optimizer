@@ -77,13 +77,13 @@ def test_a_unit_placed_under_an_earlier_one_cannot_be_loaded() -> None:
 @pytest.mark.req("ST-03")
 @pytest.mark.req("ST-05")
 def test_a_forklift_needs_the_rear_way_free_down_to_the_floor() -> None:
-    low = box((50, 50, 40))
+    low = box((50, 20, 40))
     base = box((120, 80, 50))
     carton = box((120, 80, 50), 10)
-    # A pallet on a base, with a low box placed before it between the pallet and the doors.
+    # A pallet on a base, with a narrow low box placed before it between the pallet and the doors.
     lifted = [unit(base, 0), unit(low, 300), unit(PALLET, 0, 0, 50)]
     assert access(lifted, BOX_VAN) == [("L2/1", "L1/1")]
-    # A carton carried by hand passes over the low box.
+    # A carton carried by hand passes beside it: the lane is free past the low box (ADR-0068).
     assert access([unit(base, 0), unit(low, 300), unit(carton, 0, 0, 50)], BOX_VAN) == []
 
 
@@ -100,13 +100,21 @@ def test_a_side_way_needs_the_unit_within_the_opening_span() -> None:
 
 @pytest.mark.req("ST-05")
 def test_a_middle_unit_comes_in_from_the_side_still_open() -> None:
-    narrow = box((50, 80, 50))
+    # Forklift loads whose forks reach 200 cm from the side wall (ADR-0068).
+    narrow = box((50, 80, 50), 200)
     left, middle, right = unit(narrow, 0, 0), unit(narrow, 0, 80), unit(narrow, 0, 160)
-    assert access([left, middle, right], SIDES) == []
-    assert access([left, right, middle], SIDES) == [("L2/1", "L0/1", "L1/1")]
-    plan_ = plan([left, middle, right], SIDES)
-    assert ways_in(plan_) == {"L0/1": ("left", "right"), "L1/1": ("right",),
+
+    def found(units: list[dict[str, Any]]) -> list[tuple[str, ...]]:
+        checked = check_cargo(plan(units, SIDES, fork_reach=200), COMPAT, ADR, None)
+        return [v.unit_ids for v in of(checked, ViolationCode.LOADING_ACCESS)]
+
+    assert found([left, middle, right]) == []
+    assert found([left, right, middle]) == [("L2/1", "L0/1", "L1/1")]
+    plan_ = plan([left, middle, right], SIDES, fork_reach=200)
+    assert ways_in(plan_) == {"L0/1": ("left",), "L1/1": ("right",),
                               "L2/1": ("right",)}  # fmt: skip
+    # With the default 120 cm reach, the middle unit is out of reach from both sides.
+    assert ways_in(plan([left, middle, right], SIDES))["L1/1"] == ()
 
 
 @pytest.mark.req("ST-05")
@@ -207,8 +215,9 @@ def test_front_to_back_and_bottom_up_always_loads_through_the_rear(
 
 
 def blocked_lift(article: dict[str, Any]) -> list[dict[str, Any]]:
-    """The article on a base at the headboard, with a low box loaded before it at the doors."""
-    return [unit(box((120, 80, 50)), 0), unit(box((50, 50, 40)), 300), unit(article, 0, 0, 50)]
+    """The article on a base at the headboard, with a narrow low box loaded before it at the
+    doors: in a forklift's way, beside a loader's lane (ADR-0068)."""
+    return [unit(box((120, 80, 50)), 0), unit(box((50, 20, 40)), 300), unit(article, 0, 0, 50)]
 
 
 @pytest.mark.req("ST-03")
@@ -222,7 +231,7 @@ def test_a_unit_too_heavy_for_two_people_needs_the_floor_free_like_a_pallet() ->
     }
     # The drum is shorter than its base: the base itself stands in the forklift's way too.
     assert access(blocked_lift(drum), BOX_VAN, rules=True) == [("L2/1", "L0/1", "L1/1")]
-    # Up to twice the 25 kg reference people carry it over the low box.
+    # Up to twice the 25 kg reference two people carry it past the low box.
     assert access(blocked_lift(box((120, 80, 50), 50)), BOX_VAN, rules=True) == []
     # Without the reference only units up to 15 kg count as carried (DM-03).
     assert access(blocked_lift(box((120, 80, 50), 15)), BOX_VAN) == []

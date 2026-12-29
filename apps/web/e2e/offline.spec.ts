@@ -43,7 +43,9 @@ test.describe("[NF-04] offline at the dock", () => {
     await page.getByRole("link", { name: "Plan", exact: true }).tap();
     await expect(page.getByRole("heading", { level: 1, name: "Tour 118" })).toBeVisible();
     await page.goBack();
-    await expect(page.getByText(item(4))).toBeVisible();
+    // Coming back mounts the dock and its 3D picture again; without a graphics card on the CI
+    // runner that can take longer than the default wait.
+    await expect(page.getByText(item(4))).toBeVisible({ timeout: 45_000 });
 
     // A reload opens the app from the cache, not the browser's error page. The session lives in
     // memory only (ADR-0038): the sign-in form comes back and says what is missing.

@@ -37,8 +37,9 @@ def test_undeclared_openings_mean_the_rear_only() -> None:
     # A unit in the middle row behind another: only the sides reach it.
     units = [unit(box(), 500, 0), unit(box(), 0, 0)]
     assert ways_in(plan(units, CURTAIN, None)) == {"L0/1": ("rear",), "L1/1": ()}
-    assert ways_in(plan(units, CURTAIN)) == {"L0/1": ("rear", "left", "right"),
-                                              "L1/1": ("left", "right")}  # fmt: skip
+    # Carried by hand: the right wall is out of a loader's reach (ADR-0068).
+    assert ways_in(plan(units, CURTAIN)) == {"L0/1": ("rear", "left"),
+                                              "L1/1": ("left",)}  # fmt: skip
     assert (ViolationCode.LOADING_ACCESS, "L1/1") in found(units, None)
     assert found(units, ("left",)) == set()
 

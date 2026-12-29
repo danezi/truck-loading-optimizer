@@ -238,10 +238,12 @@ def split_problems(load_list: LoadList, split: FleetSplit,
         record = offered.get(load.fleet_id)
         if record is None or load.plan.vehicle != record.vehicle or load.plan.tractor is not None:
             found.add("vehicle_not_offered")
-        # The stops and the openings in use are validator inputs (ADR-0067): an engine must
-        # not widen them for one vehicle.
+        # The stops, the openings in use and the fork reach are validator inputs (ADR-0067,
+        # ADR-0068): an engine must not widen them for one vehicle.
         if (load.plan.load_list.stops != load_list.stops
-                or load.plan.load_list.loading_openings != load_list.loading_openings):  # fmt: skip
+                or load.plan.load_list.loading_openings != load_list.loading_openings
+                or load.plan.load_list.fork_side_reach_cm
+                != load_list.fork_side_reach_cm):  # fmt: skip
             found.add("vehicle_list_changed")
         own = load.plan.load_list.expand()
         if (load.plan.unplaced or load.plan.excluded_lines

@@ -23,6 +23,8 @@ only guarantees that every unit names an existing stop.
 The openings in use (ST-05, ADR-0067) say which sides of the vehicle can be opened: at loading
 (``LoadList.loading_openings``) and at each stop (``Stop.openings``). Undeclared, only the rear
 is used: a side or roof opening is used only where the list says it can be opened.
+``LoadList.fork_side_reach_cm`` is how far from the side wall the site's forklift sets a unit
+down (ST-03, ADR-0068); undeclared, a standard 120 cm fork arm is assumed.
 
 Identifiers are case-sensitive (``S1`` and ``s1`` are two stops), at most 64 characters, and
 never contain ``/``, which separates the parts of a unit identifier.
@@ -345,6 +347,8 @@ class LoadList(DomainModel):
     every line must name one of them; a list without stops has a single destination. The
     assembled list may not exceed :data:`MAX_UNITS` units. ``loading_openings`` are the sides
     that can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.
+    ``fork_side_reach_cm`` is how far from the inner face of a side wall the forklift at loading
+    can set a unit down, fork length plus any push (ST-03, ADR-0068); ``None`` assumes 120 cm.
 
     Example:
         >>> from tlo_domain.article import BoxShape
@@ -363,6 +367,9 @@ class LoadList(DomainModel):
     stops: tuple[Stop, ...] = Field(default=(), max_length=1000)
     lines: tuple[LoadLine, ...] = Field(min_length=1, max_length=2000)
     loading_openings: OpeningSides | None = None
+    fork_side_reach_cm: (
+        Annotated[float, Strict(), Field(gt=0, le=400, allow_inf_nan=False)] | None
+    ) = None
 
     @field_validator("loading_openings")
     @classmethod

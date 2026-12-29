@@ -3,7 +3,7 @@
 import { NOTICE, dims, figures, linesOf, move, num, topRects } from "./shared.js";
 
 const total = figures(move);
-const step = move.units[4];
+const step = move.units.find((unit) => unit.line === "MATT");
 
 const SLIDES = "Strap the load. It does not fill the van, so it can slide.";
 const HEAVY_SIDE = total.cg[1] < move.vehicle.interior.width_cm / 2 ? "left" : "right";
@@ -65,7 +65,7 @@ export const phones = (look) => `${look.defs}<div class="phones">
     <dl class="facts"><div><dt>Space used</dt><dd>${num(total.fill)} %</dd></div><div><dt>Weight</dt><dd>${num(total.mass)} kg</dd></div><div><dt>Trips</dt><dd>1</dd></div></dl>
     ${notes(look.warn)}
     <footer><button class="go">Start loading</button><small>${NOTICE}</small></footer></section>
-  <section class="phone steps"><header><p class="where">Step ${step.rank} of ${move.units.length}</p><h1>${step.name}</h1><p>Lay it flat on the floor, against the right wall, behind the chest of drawers.</p></header>
+  <section class="phone steps"><header><p class="where">Step ${step.rank} of ${move.units.length}</p><h1>${step.name}</h1><p>Lay it flat on the floor, beside the chest of drawers.</p></header>
     <div class="stage" id="phone-step"></div>
     <p class="next">Next: ${move.units[5].name.toLowerCase()}</p>
     <footer class="pair"><button class="back">Back</button><button class="go">It is in place</button><small>${NOTICE}</small></footer></section></div>`;

@@ -9,6 +9,7 @@
     "violation_codes": [
       "floor_not_checked",
       "forklift_floor_load",
+      "reach_assumed",
       "void"
     ]
   },
@@ -24,20 +25,22 @@
       "centre_of_gravity",
       "ergonomic_height",
       "floor_not_checked",
+      "reach_assumed",
       "void"
     ]
   },
   "multi-stop": {
     "error_codes": [],
-    "fill_rate": 0.3973,
-    "loaded_kg": 3104.0,
-    "mandatory_unplaced": 2,
-    "placed": 40,
-    "unplaced": 2,
+    "fill_rate": 0.3806,
+    "loaded_kg": 2954.0,
+    "mandatory_unplaced": 3,
+    "placed": 39,
+    "unplaced": 3,
     "violation_codes": [
       "ergonomic_height",
       "floor_not_checked",
       "mandatory_not_loaded",
+      "reach_assumed",
       "void"
     ]
   },
@@ -52,6 +55,23 @@
       "estimated_data",
       "floor_not_checked",
       "forklift_floor_load",
+      "openings_assumed",
+      "void"
+    ]
+  },
+  "private-move-van": {
+    "error_codes": [],
+    "fill_rate": 0.29,
+    "loaded_kg": 305.0,
+    "mandatory_unplaced": 9,
+    "placed": 10,
+    "unplaced": 9,
+    "violation_codes": [
+      "blocking_capacity",
+      "centre_of_gravity",
+      "estimated_data",
+      "floor_not_checked",
+      "mandatory_not_loaded",
       "openings_assumed",
       "void"
     ]
@@ -81,7 +101,6 @@
     "unplaced": 0,
     "violation_codes": [
       "blocking_capacity",
-      "centre_of_gravity",
       "dismantling_needed",
       "ergonomic_height",
       "estimated_data",

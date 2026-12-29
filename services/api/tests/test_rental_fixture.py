@@ -50,3 +50,19 @@ def test_the_fixture_has_a_licence_warning_and_two_trips(written: dict[str, obje
     # The step-by-step screen shows the recommended plan, no other.
     assert stored.status is PlanStatus.VALIDATED
     assert stored.plan.placements == rental.recommended.plans[0].plan.placements
+
+
+#: The first trip's fill rate before the loading-access rules of P2.35 (plan step P2.74).
+FILL_BEFORE_ACCESS_RULES = 0.2900107411385607
+
+
+@pytest.mark.req("ST-03", "ST-05", "ST-04")
+def test_the_hand_reach_model_restores_the_fill_rate_before_the_access_rules(
+    written: dict[str, object],
+) -> None:
+    # Acceptance of P2.74 (ADR-0068): the reach model and the loading sequence load the first
+    # rental trip at least as full as before P2.35, and no plan has a loading-access error.
+    rental = RentalOut.model_validate(written["rental"])
+    assert rental.two_trips is not None
+    assert rental.two_trips.fill_rates[0] >= FILL_BEFORE_ACCESS_RULES - 1e-9
+    assert '"loading_access"' not in json.dumps(written)

@@ -64,7 +64,8 @@ from tlo_engine.geometry import (
     static_fit,
 )
 from tlo_engine.hold import Hold
-from tlo_engine.openings import OpeningsInUse, in_use, openings_notices
+from tlo_engine.openings import OpeningsInUse, in_use, openings_notices, reach_notices
+from tlo_engine.reach import PUSH_REACH_CM
 from tlo_engine.search import Candidate, Score, SearchSpace, search
 from tlo_engine.walls import WallLayout, choose_layout
 
@@ -256,7 +257,8 @@ class _Points:
     """The extreme points: corners where the next unit may go."""
 
     def __init__(self, vehicle: Vehicle, low: tuple[float, float, float] = (0.0, 0.0, 0.0),
-                 sides: Collection[OpeningSide] = tuple(OpeningSide)) -> None:  # fmt: skip
+                 sides: Collection[OpeningSide] = tuple(OpeningSide),
+                 high_y: float | None = None) -> None:  # fmt: skip
         """Start at the headboard corner and at the corners zones create on the floor.
 
         A temperature compartment starts at its own corner; a forbidden zone on the floor adds
@@ -266,12 +268,29 @@ class _Points:
         ``sides``, the sides open at loading, add one (ADR-0067). ``low`` is the usable
         corner left by the air gaps of a reefer (TE-03, ADR-0063): every starting point is
         moved into the usable space.
+
+        A right side opening open at loading also starts **right points** (:attr:`right`): a
+        unit goes with its right face on the point's y, against the right wall or the unit
+        beside it. Units loaded by hand or forks through that opening must lie within reach of
+        the wall (ADR-0068), which corners on the left wall do not give. ``high_y`` is the
+        usable right edge (the body width without air gaps).
         """
         self.points: set[Point] = {(0.0, 0.0, 0.0)}
+        self.right: set[Point] = set()
+        # Back points: a unit goes with its back face on the point's x, on top of the unit
+        # below, flush with its back. On a long lower unit the front corner may be out of a
+        # loader's reach while the back end is not (ADR-0068).
+        self.back: set[Point] = set()
         walls, roofs = in_use(vehicle, sides)
+        right_y = vehicle.interior.width_cm if high_y is None else high_y
         for opening in walls:
+            if opening.wall is Wall.RIGHT:
+                self.right.add((max(opening.offset_cm, low[0]), right_y, low[2]))
             if opening.wall is not Wall.REAR and opening.offset_cm > TOLERANCE_CM:
                 self.points.add((opening.offset_cm, 0.0, 0.0))
+        # Right points stay on for the whole build, even when the set is empty for a while:
+        # later units create new right-aligned spots.
+        self.right_on = bool(self.right)
         for roof in roofs:
             self.points.add((roof.offset_x_cm, roof.offset_y_cm, 0.0))
         for zone in vehicle.zones:
@@ -307,6 +326,61 @@ class _Points:
         kept = {q for q in self.points if not _inside(q, unit)}
         kept |= {q for q in corners - kept if not any(_inside(q, p) for p in placed)}
         self.points = kept
+        backs = {q for q in self.back if not _inside_back(q, unit)}
+        top = (xh, y, zh)
+        # Only a unit longer than a pushed reach has a back end a loader reaches while its front
+        # corner is out of reach; shorter ones would only add tries (ADR-0068, OP-01).
+        if xh - x > PUSH_REACH_CM and not any(_inside_back(top, p) for p in placed):
+            backs.add(top)
+        self.back = backs
+        if not self.right_on:
+            return
+        # Right points: along x on the same right line, left of the unit, on top of it.
+        rights: set[Point] = set()
+        for cx, cy, cz in ((xh, yh, z), (x, y, z), (x, yh, zh)):
+            rights.add((cx, cy, cz))
+            # Lowered onto the highest surface just left of the right line.
+            rights.add((cx, cy, self._drop((cx, cy - 2 * TOLERANCE_CM, cz), placed)[2]))
+        kept_right = {q for q in self.right if not _inside_right(q, unit)}
+        kept_right |= {q for q in rights - kept_right
+                       if not any(_inside_right(q, p) for p in placed)}  # fmt: skip
+        self.right = kept_right
+
+    def state(self) -> _PointState:
+        """The points, right points and back points, to go back to later."""
+        return frozenset(self.points), frozenset(self.right), frozenset(self.back)
+
+    def set_state(self, state: _PointState) -> None:
+        """Go back to a state from :meth:`state`."""
+        self.points, self.right, self.back = set(state[0]), set(state[1]), set(state[2])
+
+    def candidates(self, size: Size) -> list[Point]:
+        """The low corners where a unit of this placed size may go.
+
+        Points, right points and back points. Back points serve a loader's reach (ADR-0068);
+        offered to every unit, they also give a fuller load (a fallback pass only after the
+        other points loaded fewer units in the golden scenarios).
+        """
+        found = set(self.points)
+        found |= {(x, y - size[1], z) for x, y, z in self.right if y - size[1] >= -TOLERANCE_CM}
+        found |= {(x - size[0], y, z) for x, y, z in self.back if x - size[0] >= -TOLERANCE_CM}
+        return sorted(found)
+
+
+#: The points of :class:`_Points`, its right points and its back points.
+_PointState = tuple[frozenset[Point], frozenset[Point], frozenset[Point]]
+
+
+def _inside_back(point: Point, unit: Placed) -> bool:
+    """True if the space just in front of a back point lies strictly inside a placed unit."""
+    x, y, z = point
+    return _inside((x - 2 * TOLERANCE_CM, y + 2 * TOLERANCE_CM, z + 2 * TOLERANCE_CM), unit)
+
+
+def _inside_right(point: Point, unit: Placed) -> bool:
+    """True if the space just left of a right point lies strictly inside a placed unit."""
+    x, y, z = point
+    return _inside((x, y - 2 * TOLERANCE_CM, z), unit)
 
 
 def _inside(point: Point, unit: Placed) -> bool:
@@ -413,7 +487,7 @@ def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: Compa
     if isinstance(inside, UnplacedUnit):
         return inside
     candidates = sorted(((scoring(p, s), p, r is not preferred, r.value, r, s)
-                         for p in points.points for r, s in inside),
+                         for r, s in inside for p in points.candidates(s)),
                         key=lambda c: (c[0], c[1], c[2], c[3]))  # fmt: skip
     counts: Counter[UnplacedReason] = Counter()
     for _, point, _, _, rotation, size in candidates:
@@ -474,7 +548,7 @@ class _Outcome:
     placements: list[dict[str, object]]
     unplaced: list[UnplacedUnit]
     placed: list[Placed]
-    points: set[Point]
+    points: _PointState
 
 
 def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, hold: Hold,
@@ -532,7 +606,7 @@ def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, h
             refused = None
             placements.append(outcome)
             left_kg -= mass
-    return _Outcome(placements, unplaced, list(hold.placed), set(points.points))
+    return _Outcome(placements, unplaced, list(hold.placed), points.state())
 
 
 def _same_checks(a: ExpandedUnit, b: ExpandedUnit) -> bool:
@@ -585,16 +659,16 @@ def _choose(ordered: list[ExpandedUnit], priority: Priority, parameters: EngineP
         return parameters.builder, run(parameters.builder)
     if max(_runs(ordered).values(), default=0) < MIN_WALL_RUN:
         return Builder.EXTREME_POINTS, run(Builder.EXTREME_POINTS)
-    start_placed, start_points = list(hold.placed), set(points.points)
+    start_placed, start_points = list(hold.placed), points.state()
     first = run(Builder.EXTREME_POINTS)
     hold.restore(list(start_placed))
-    points.points = set(start_points)
+    points.set_state(start_points)
     second = run(Builder.WALLS)
     objective = parameters.objective
     if _score(second, priority, objective, by_id) > _score(first, priority, objective, by_id):
         return Builder.WALLS, second
     hold.restore(first.placed)
-    points.points = first.points
+    points.set_state(first.points)
     return Builder.EXTREME_POINTS, first
 
 
@@ -636,9 +710,10 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     """Build every class in turn; ``candidate`` overrides the orders and prefers rotations."""
     units, vehicle, parameters = setup.units, setup.vehicle, setup.parameters
     hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
-                {}, openings=setup.openings, bulkheads=setup.bulkheads)  # fmt: skip
+                {}, openings=setup.openings, bulkheads=setup.bulkheads,
+                sequencing=True)  # fmt: skip
     # The hold's vehicle carries the compartments: each one adds its corner (ADR-0062).
-    points = _Points(hold.vehicle, hold.usable_low, setup.openings.loading)
+    points = _Points(hold.vehicle, hold.usable_low, setup.openings.loading, hold.usable_high[1])
     by_id = {u.id: u for u in units}
     preferred = candidate.preferred_map() if candidate is not None else {}
     built = _Built([], [], {}, (), [])
@@ -667,6 +742,11 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
         built.unplaced += outcome.unplaced
     built.orders = tuple(orders)
     built.placed = list(hold.placed)
+    # The loading rank is the position in the hold's loading order, which an insertion may
+    # have changed (ST-03, ADR-0068).
+    rank_of = {p.unit_id: i for i, p in enumerate(built.placed, start=1)}
+    for placement in built.placements:
+        placement["loading_rank"] = rank_of[str(placement["unit_id"])]
     return built
 
 
@@ -984,6 +1064,7 @@ def build_plan(
     violations = list(estimated_data_violations(units))
     violations += dismantling_notices(needed, (str(p["unit_id"]) for p in placements))
     violations += openings_notices(load_list, vehicle)
+    violations += reach_notices(load_list, vehicle)
     missing = sorted(u.unit_id for u in unplaced
                      if by_id[u.unit_id].priority is Priority.MANDATORY)  # fmt: skip
     if missing:

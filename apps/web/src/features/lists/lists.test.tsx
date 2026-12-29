@@ -1,7 +1,7 @@
 // jsdom's own File cannot be sent with the fetch of Node.
 import { File } from "node:buffer";
 
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { DOCK, PLANNER } from "../../test/account";
@@ -251,9 +251,15 @@ describe("[LI-01] working in the list", () => {
     expect(box("Rear doors").getAttribute("aria-checked")).toBe("true");
     expect(screen.getAllByText("Not declared: rear doors assumed.").length).toBeGreaterThan(0);
     expect(box("Left side (driving direction)").getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByLabelText(/Forklift reach from the side wall/)).toBeNull();
     fireEvent.click(box("Left side (driving direction)"));
     expect(box("Left side (driving direction)").getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("Not saved yet")).toBeDefined();
+    // A side open at loading asks for the forklift's reach; undeclared, 120 cm is assumed (ADR-0068).
+    const reach = screen.getByLabelText<HTMLSelectElement>(/Forklift reach from the side wall/);
+    expect(reach.selectedOptions[0]?.textContent).toBe("Not declared: 120 cm assumed");
+    fireEvent.change(reach, { target: { value: "180" } });
+    expect(reach.value).toBe("180");
     // The last ticked side stays, and the group says why.
     fireEvent.click(box("Rear doors"));
     fireEvent.click(box("Left side (driving direction)"));
@@ -262,6 +268,36 @@ describe("[LI-01] working in the list", () => {
     expect(screen.getAllByRole("group", { name: /^Openings at stop/ })).toHaveLength(
       STORED.load_list.stops.length,
     );
+  });
+
+  it("[ST-05] shows a stored fork reach in the user's units, read-only for a reader", async () => {
+    const stored = () =>
+      json({
+        ...STORED,
+        load_list: {
+          ...STORED.load_list,
+          loading_openings: ["rear", "left"],
+          fork_side_reach_cm: 175,
+        },
+      });
+    const { services } = open(
+      `/lists/${STORED.id}`,
+      { [`GET /v1/load-lists/${STORED.id}`]: stored },
+      DOCK,
+    );
+    act(() => {
+      services.preferences.setState({ units: "imperial" });
+    });
+    const reach = await screen.findByLabelText<HTMLSelectElement>(
+      /Forklift reach from the side wall/,
+    );
+    // A stored reach outside the fixed list is still shown as it is.
+    expect(reach.value).toBe("175");
+    expect(reach.closest("fieldset")?.disabled).toBe(true);
+    const labels = [...reach.options].map((option) => option.textContent);
+    expect(labels[0]).toMatch(/^Not declared: 47\.2 in assumed$/);
+    expect(labels).toContain("68.9 in");
+    expect(screen.getByText(/within 23\.6 in of that wall/)).toBeDefined();
   });
 
   it("asks before the entries of a dialog are lost", async () => {

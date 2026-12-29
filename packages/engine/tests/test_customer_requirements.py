@@ -155,7 +155,9 @@ def test_an_item_never_goes_on_top_of_a_unit_the_customer_must_reach() -> None:
     found = suggest_positions(plan, _line("X", box((50, 50, 50), 10, packaging=CRATE)),
                               RULES, COMPAT, ADR)  # fmt: skip
     assert isinstance(found, UnplacedUnit)
-    assert found.reason is UnplacedReason.CUSTOMER_ACCESS
+    # Near the doors the item is within reach and refused for the customer's access; deeper in,
+    # over the crate, no loader reaches it (ADR-0068). The reason names the most frequent.
+    assert found.reason is UnplacedReason.NO_WAY_IN
 
 
 SHELF_PARTS = [{"article": box((150, 60, 20), 15, packaging=CRATE), "quantity": 4}]

@@ -120,6 +120,17 @@ def add_with_full_filter(self: Any, unit: Placed, placed: list[Placed]) -> None:
         if not any(all(p.low[i] - TOLERANCE_CM < q[i] < p.high[i] - TOLERANCE_CM
                        for i in range(3)) for p in placed)
     }  # fmt: skip
+    # Back and right points (ADR-0068), each checked against every unit on board.
+    added = {(xh, y, zh)} if xh - x > construct_module.PUSH_REACH_CM else set()
+    self.back = {q for q in {*self.back, *added}
+                 if not any(construct_module._inside_back(q, p) for p in placed)}  # fmt: skip
+    if self.right_on:
+        rights = set(self.right)
+        for cx, cy, cz in ((xh, yh, z), (x, y, z), (x, yh, zh)):
+            rights.add((cx, cy, cz))
+            rights.add((cx, cy, self._drop((cx, cy - 2 * TOLERANCE_CM, cz), placed)[2]))
+        self.right = {q for q in rights
+                      if not any(construct_module._inside_right(q, p) for p in placed)}  # fmt: skip
 
 
 def plan_json(lines: list[dict[str, Any]], vehicle: dict[str, Any], stops: int,

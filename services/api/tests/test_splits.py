@@ -92,6 +92,14 @@ def widening(answer: FleetSplit) -> FleetSplit:
     return dataclasses.replace(answer, loads=(dataclasses.replace(first, plan=plan), *rest))
 
 
+def reaching(answer: FleetSplit) -> FleetSplit:
+    """A vehicle list that assumes a longer fork reach than the stored list (ADR-0068)."""
+    first, *rest = answer.loads
+    own = first.plan.load_list.model_copy(update={"fork_side_reach_cm": 300.0})
+    plan = first.plan.model_copy(update={"load_list": own})
+    return dataclasses.replace(answer, loads=(dataclasses.replace(first, plan=plan), *rest))
+
+
 def ask(tenant: Tenant, headers: dict[str, str], list_id: str, vehicles: list[dict[str, Any]],
         **extra: Any) -> Any:  # fmt: skip
     body = {"name": "Monday round", "load_list_id": list_id, "vehicles": vehicles, **extra}
@@ -218,7 +226,8 @@ def test_lost_or_mixed_up_units_store_nothing_and_refuse_the_split(
 @pytest.mark.req("OP-07", "CA-03")
 @pytest.mark.parametrize(("fault", "code"), [(miscounting, "mandatory_count"),
                                              (reordering, "vehicle_list_changed"),
-                                             (widening, "vehicle_list_changed")])  # fmt: skip
+                                             (widening, "vehicle_list_changed"),
+                                             (reaching, "vehicle_list_changed")])  # fmt: skip
 def test_a_miscounted_or_reordered_split_is_refused(
     engines: tuple[Engine, Engine], fault: Callable[[FleetSplit], FleetSplit], code: str
 ) -> None:

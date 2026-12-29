@@ -232,9 +232,9 @@ floor E1/5: void of 85 cm towards the right wall: use repositioning,
 or fill material and bracing
 Units not loaded
 Unit Item Reason
-E1/6 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: no_space 38, stacking 36, payload 1, tipping 1)
-E1/7 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: no_space 38, stacking 36, payload 1, tipping 1)
-E1/8 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: no_space 38, stacking 36, payload 1, tipping 1)
+E1/6 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: stacking 46, no_space 43, payload 1, tipping 1)
+E1/7 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: stacking 46, no_space 43, payload 1, tipping 1)
+E1/8 Euro pallet of drinks (mandatory) stacking rules (candidate positions refused: stacking 46, no_space 43, payload 1, tipping 1)
 Estimated or missing data
 None: all sizes and weights were given.
 Securing hints

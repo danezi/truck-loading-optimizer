@@ -505,7 +505,8 @@
     "customer_access": "Ware, die der Kunde erreichen muss, ist verstellt",
     "partial_object": "Ein Gegenstand fährt nicht mit allen Teilen",
     "dismantled_parts": "Ein Gegenstand darf nicht zerlegt fahren",
-    "openings_assumed": "Genutzte Öffnungen angenommen oder ignoriert"
+    "openings_assumed": "Genutzte Öffnungen angenommen oder ignoriert",
+    "reach_assumed": "Hand- oder Gabelreichweite angenommen"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -980,7 +981,10 @@
     "right": "Rechte Seite (in Fahrtrichtung)",
     "top": "Dach (Kran)",
     "default": "Nicht angegeben: Hecktüren angenommen.",
-    "atLeastOne": "Mindestens eine Öffnung. Erst eine andere wählen, dann abwählen."
+    "atLeastOne": "Mindestens eine Öffnung. Erst eine andere wählen, dann abwählen.",
+    "forkReach": "Reichweite des Staplers ab der Seitenwand",
+    "forkReachHint": "Wie weit ab der Seitenwand der Stapler beim Beladen eine Einheit absetzen kann. Von Hand durch eine Seitenöffnung getragene Einheiten stehen höchstens {{hand}} von dieser Wand entfernt.",
+    "forkReachDefault": "Nicht angegeben: {{reach}} angenommen"
   },
   "stops": {
     "title": "Stopps",

@@ -74,3 +74,4 @@ a safety rule needs a new ADR.
 | [0065](0065-customer-requirements.md) | Customer requirements: loading direction and accessibility as hard rules checked independently by engine and validator, declared value for reporting only | accepted |
 | [0066](0066-dismountable-objects.md) | Dismountable objects: taken apart only when the assembled form can never be loaded, every part or none | accepted |
 | [0067](0067-openings-in-use.md) | Openings in use: declared per plan and per stop, the rear only by default | accepted |
+| [0068](0068-hand-reach-and-loading-sequence.md) | Hand reach and loading sequence: a lane model for units carried by hand | accepted |

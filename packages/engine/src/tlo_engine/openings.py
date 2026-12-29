@@ -22,11 +22,14 @@ from tlo_domain.load_list import LoadList, OpeningSide
 from tlo_domain.plan import Severity, Violation, ViolationCode
 from tlo_domain.vehicle import Opening, RoofOpening, Vehicle, Wall
 
+from tlo_engine.reach import DEFAULT_FORK_SIDE_REACH_CM
+
 __all__ = [
     "EVERY_SIDE",
     "OpeningsInUse",
     "in_use",
     "openings_notices",
+    "reach_notices",
     "sides_of",
 ]
 
@@ -45,12 +48,14 @@ class OpeningsInUse:
 
     ``stops`` maps a stop sequence to its sides; a sequence not in it uses the rear only.
     ``access`` is the set for units kept accessible: the loading set and every stop set of the
-    list's lines, intersected.
+    list's lines, intersected. ``fork_reach_cm`` is how far from a side wall the forks set a
+    unit down: declared on the list, else a standard fork arm (ADR-0068).
     """
 
     loading: frozenset[OpeningSide]
     stops: Mapping[int, frozenset[OpeningSide]] = field(default_factory=dict)
     access: frozenset[OpeningSide] = _REAR_ONLY
+    fork_reach_cm: float = DEFAULT_FORK_SIDE_REACH_CM
 
     @classmethod
     def of(cls, load_list: LoadList) -> OpeningsInUse:
@@ -73,12 +78,14 @@ class OpeningsInUse:
         for stop in load_list.stops:
             if stop.id in used:
                 access &= stops[stop.sequence]
-        return cls(loading, stops, access)
+        reach = load_list.fork_side_reach_cm
+        return cls(loading, stops, access,
+                   DEFAULT_FORK_SIDE_REACH_CM if reach is None else reach)  # fmt: skip
 
     @classmethod
     def every(cls) -> OpeningsInUse:
         """Every side everywhere: for checks that do not use the openings."""
-        return cls(EVERY_SIDE, {}, EVERY_SIDE)
+        return cls(EVERY_SIDE, {}, EVERY_SIDE, DEFAULT_FORK_SIDE_REACH_CM)
 
     def at_stop(self, sequence: int) -> frozenset[OpeningSide]:
         """The sides open to unload at the stop with this sequence (rear only if unknown)."""
@@ -161,4 +168,37 @@ def openings_notices(load_list: LoadList, vehicle: Vehicle) -> list[Violation]:
                      "stop: units to keep accessible cannot be placed "
                      "(AD-04, MA-08, ST-05)")  # fmt: skip
     return [Violation(code=ViolationCode.OPENINGS_ASSUMED, severity=Severity.WARNING,
+                      message=text) for text in found]  # fmt: skip
+
+
+def reach_notices(load_list: LoadList, vehicle: Vehicle) -> list[Violation]:
+    """Warnings for the reaches assumed when a side opening is used (ADR-0068).
+
+    Only when the vehicle has a side opening that is open at loading or at a stop:
+
+    - without ``fork_side_reach_cm``, forks are assumed to set a unit down at most 120 cm from
+      the side wall (a standard fork arm); a longer reach must be declared;
+    - a unit carried by hand through a side opening is reached from the floor level of the
+      body (a dock or a platform); loading or unloading from the ground is not modelled.
+
+    Never silent: the plan says what it assumed (DM-03).
+    """
+    used = set(load_list.sides_at_loading())
+    for stop in load_list.stops:
+        used |= set(load_list.sides_at_stop(stop.id))
+    sides = frozenset(used) & sides_of(vehicle)
+    side = sides & {OpeningSide.LEFT, OpeningSide.RIGHT}
+    if not side:
+        return []
+    found = []
+    if load_list.fork_side_reach_cm is None:
+        found.append(f"fork reach from the side not declared: forks are assumed to set a unit "
+                     f"down at most {DEFAULT_FORK_SIDE_REACH_CM:g} cm from the {_names(side)} "
+                     "wall (a standard fork arm); declare fork_side_reach_cm for longer forks "
+                     "(ST-03, ADR-0068)")  # fmt: skip
+    found.append(f"units carried by hand through the {_names(side)} side are reached from the "
+                 "floor level of the body (a dock or a platform), at most 60 cm from the wall; "
+                 "loading or unloading from the ground, as at a customer's stop, is not checked "
+                 "(ST-03, ST-05, ADR-0068)")  # fmt: skip
+    return [Violation(code=ViolationCode.REACH_ASSUMED, severity=Severity.WARNING,
                       message=text) for text in found]  # fmt: skip

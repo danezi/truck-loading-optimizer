@@ -78,9 +78,11 @@ def test_boxes_fill_the_floor_from_the_headboard() -> None:
 
 @pytest.mark.req("CA-01")
 def test_boxes_are_stacked_only_where_everything_holds() -> None:
+    # 90 kg: moved with equipment. Two people cannot carry a crate as wide as the body: no
+    # lane is left beside it (ADR-0068).
     stackable = box(
         (100, 245, 60),
-        50,
+        90,
         stacking={"max_levels": 3, "max_load_on_top_kg": 200},
         packaging={"type": "wooden_crate"},
     )
@@ -405,13 +407,14 @@ def test_optional_units_never_take_the_place_of_mandatory_ones(
 
     # Lines keep their identifiers only by position, so compare by line content.
     def loaded(plan: Any, source: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
-        # Mandatory units go first: same rotation, position and loading rank in both runs.
+        # Mandatory units go first: same rotation and position in both runs, in the same order.
+        # A later unit may be inserted before them in the loading order (ADR-0068), so the
+        # order among themselves is compared, not the ranks.
         index = {f"L{i}": source[i] for i in range(len(source))}
-        return sorted(
-            (repr(index[p.unit_id.split("/")[0]]), int(p.unit_id.split("/")[1]),
-             p.rotation.value, p.position.as_tuple(), p.loading_rank)
-            for p in plan.placements
-            if index[p.unit_id.split("/")[0]]["priority"] == "mandatory"
-        )  # fmt: skip
+        mandatory = sorted((p for p in plan.placements
+                            if index[p.unit_id.split("/")[0]]["priority"] == "mandatory"),
+                           key=lambda p: p.loading_rank)  # fmt: skip
+        return [(repr(index[p.unit_id.split("/")[0]]), int(p.unit_id.split("/")[1]),
+                 p.rotation.value, p.position.as_tuple()) for p in mandatory]  # fmt: skip
 
     assert loaded(with_all, lines) == loaded(alone, mandatory_only)

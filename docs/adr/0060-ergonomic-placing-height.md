@@ -181,3 +181,7 @@ Requirements ST-04, DM-03, IA-02. Builds on ADR-0004, ADR-0005, ADR-0008 and ADR
 P2.34; loading from the ground deferred to ST-05 (P2.35). Secondary sources to verify: NIOSH 1991
 lifting equation, ISO 11228-1, UK HSE L23 guide figures. Decision support, not certification
 (AR-07): thresholds are set by the client and the occupational physician.
+
+Amended by ADR-0068 (2026-12-29): a unit carried by hand above the manual handling reference
+is carried by a team of two, which needs a lane of at least 120 cm and never holds the unit at
+reach.

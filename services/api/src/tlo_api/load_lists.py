@@ -91,6 +91,9 @@ class Drafts(BaseModel):
     loading_openings: (
         Annotated[tuple[OpeningSide, ...], Field(min_length=1, max_length=4)] | None
     ) = None
+    #: How far from a side wall the forks set a unit down, in cm (ST-03, ADR-0068); ``null``:
+    #: a standard 120 cm fork arm is assumed.
+    fork_side_reach_cm: Annotated[float, Field(gt=0, le=400, allow_inf_nan=False)] | None = None
 
 
 class Completion(BaseModel):
@@ -234,7 +237,8 @@ def _assumed_stops(lines: tuple[LoadLine, ...], findings: list[Finding]) -> list
 
 
 def _complete(name: str, drafts: tuple[DraftLine, ...], stops: Sequence[Stop] | None = None,
-              loading_openings: Sequence[OpeningSide] | None = None) -> Completion:  # fmt: skip
+              loading_openings: Sequence[OpeningSide] | None = None,
+              fork_side_reach_cm: float | None = None) -> Completion:  # fmt: skip
     """Estimate, exclude and check drafts exactly as for manual entry (SA-02, SA-05).
 
     ``stops`` gives the unloading sequence; without it the order of first appearance is used
@@ -257,6 +261,7 @@ def _complete(name: str, drafts: tuple[DraftLine, ...], stops: Sequence[Stop] | 
             "name": name, "lines": [line.model_dump() for line in done.lines],
             "stops": [stop.model_dump() for stop in stops],
             "loading_openings": None if loading_openings is None else tuple(loading_openings),
+            "fork_side_reach_cm": fork_side_reach_cm,
         })  # fmt: skip
     except ValidationError as error:
         details = [FieldError(path=".".join(str(p) for p in e["loc"]) or "lines",
@@ -289,7 +294,8 @@ def items(_: Reader) -> list[Item]:
              summary="Complete draft lines into a load list")  # fmt: skip
 def complete(body: Drafts, _: Writer) -> Completion:
     """Estimate missing weights, exclude lines without dimensions, report findings (SA-05)."""
-    return _complete(body.name, tuple(body.drafts), body.stops, body.loading_openings)
+    return _complete(body.name, tuple(body.drafts), body.stops, body.loading_openings,
+                     body.fork_side_reach_cm)  # fmt: skip
 
 
 @router.post("/load-lists/import", tags=["load lists"], summary="Import a CSV or Excel file")

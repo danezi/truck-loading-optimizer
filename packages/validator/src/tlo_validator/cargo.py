@@ -70,6 +70,7 @@ from tlo_domain.vehicle import Vehicle, Wall, Zone, ZoneKind
 from tlo_validator.compartments import BULKHEAD_PREFIX, with_compartments
 from tlo_validator.ergonomics import carried_by_hand
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, on_sides, passes_an_opening
+from tlo_validator.reach import fork_reach_cm, lane_cm, rear_lane_free, standing_depth_cm
 
 __all__ = ["Way", "check_cargo", "horizontal_distance_cm", "ways_in"]
 
@@ -137,45 +138,63 @@ def horizontal_distance_cm(a: Extent, b: Extent) -> float:
 # --- delivery order (LI-04) -----------------------------------------------------------------
 
 
-def _corridors(unit: Extent, vehicle: Vehicle, sides: Collection[OpeningSide], *, by_hand: bool,
-               roof: bool = True) -> list[tuple[str, Extent]]:  # fmt: skip
+def _rear_spans(unit: Extent, vehicle: Vehicle, sides: Collection[OpeningSide]
+                ) -> list[tuple[float, float]]:  # fmt: skip
+    """The y-spans of the rear openings on ``sides`` the unit's placed size passes."""
+    short = min(unit.high[0] - unit.low[0], unit.high[1] - unit.low[1])
+    tall = unit.high[2] - unit.low[2]
+    walls, _ = on_sides(vehicle, sides)
+    return [(o.offset_cm, o.offset_cm + o.width_cm) for o in walls
+            if o.wall is Wall.REAR and tall <= o.height_cm + TOLERANCE_CM
+            and short <= o.width_cm + TOLERANCE_CM]  # fmt: skip
+
+
+def _corridors(unit: Extent, plan: LoadPlan, sides: Collection[OpeningSide], *, by_hand: bool,
+               rules: RuleSet | None, roof: bool = True) -> list[tuple[str, Extent]]:  # fmt: skip
     """The ways in and out of a unit, as boxes swept from it to an opening (shared definition).
 
-    Rear: when the unit passes a rear opening, from its back face to the end of the body across
-    its own width, from its bottom (carried by hand) or from the floor (moved with equipment: the
-    forklift's mast needs the full height) up to its top; a unit moved with equipment must also
-    lie below the top of the opening, since the raised mast and load pass under its frame.
+    Rear, moved with equipment: when the unit passes a rear opening and lies below its top
+    (the raised mast passes under its frame), from its back face to the end of the body across
+    its own width, from the floor up to its top. Rear, carried by hand: the straight corridor at
+    its own height, used to name blockers; the lane model decides whether the way is free
+    (:func:`_free`, ADR-0068).
     Side: from the unit's side face to that wall, when the unit lies within the opening's span
-    along x and between its sill and its top. Top: from its top to the roof, when its footprint
-    lies within a roof opening (ADR-0061).
-    A unit far from a narrow rear door only needs a small sideways move, which is accepted.
+    along x and between its sill and its top, and within reach of the wall: a loader's reach
+    by hand, the forks' side reach otherwise (ADR-0068). Top: from its top to the roof, when its
+    footprint lies within a roof opening (ADR-0061).
 
     Args:
         unit: The placed box.
-        vehicle: The vehicle with its openings.
+        plan: The plan (vehicle, declared fork reach).
         sides: The sides open where the unit goes in or out (ADR-0067); other openings do not
             count.
         by_hand: Whether people carry the unit in (manual kind, light enough; ADR-0060).
+        rules: The rule set (shoulder band limit); ``None`` uses the defaults.
         roof: Whether the roof way counts (not for AD-04).
     """
+    vehicle = plan.vehicle
     length, width, height = vehicle.interior.as_tuple()
     (x0, y0, z0), (x1, y1, z1) = unit.low, unit.high
     short = min(x1 - x0, y1 - y0)
     walls, roofs = on_sides(vehicle, sides)
     result = []
-    rear = any(
-        o.wall is Wall.REAR
-        and z1 - z0 <= o.height_cm + TOLERANCE_CM
-        and short <= o.width_cm + TOLERANCE_CM
-        and (by_hand or z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM)
-        for o in walls
-    )
-    if rear:
-        bottom = z0 if by_hand else 0.0
-        result.append(("rear", Extent("rear", (x1, y0, bottom), (max(length, x1), y1, z1))))
+    if by_hand:
+        if _rear_spans(unit, vehicle, sides):
+            # The straight corridor names the blockers; the lane model decides (_free).
+            result.append(("rear", Extent("rear", (x1, y0, z0), (max(length, x1), y1, z1))))
+        reach = standing_depth_cm(y1 - y0, z0, z1 - z0, plan.unit(unit.label).article, rules)
+        reach += TOLERANCE_CM
+        within = {Wall.LEFT: y0 <= reach, Wall.RIGHT: width - y1 <= reach}
+    else:
+        if any(o.wall is Wall.REAR and z1 - z0 <= o.height_cm + TOLERANCE_CM
+               and short <= o.width_cm + TOLERANCE_CM
+               and z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM for o in walls):  # fmt: skip
+            result.append(("rear", Extent("rear", (x1, y0, 0.0), (max(length, x1), y1, z1))))
+        forks = fork_reach_cm(plan.load_list.fork_side_reach_cm) + TOLERANCE_CM
+        within = {Wall.LEFT: y1 <= forks, Wall.RIGHT: width - y0 <= forks}
     for wall, low, high in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
                             (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
-        fits = any(
+        fits = within[wall] and any(
             o.wall is wall
             and x0 >= o.offset_cm - TOLERANCE_CM
             and x1 <= o.offset_cm + o.width_cm + TOLERANCE_CM
@@ -195,6 +214,42 @@ def _corridors(unit: Extent, vehicle: Vehicle, sides: Collection[OpeningSide], *
     if roof and within_roof:
         result.append(("top", Extent("top", (x0, y0, z1), (x1, y1, max(height, z1)))))
     return result
+
+
+def _free(name: str, corridor: Extent, unit: Extent, article: Article, plan: LoadPlan,
+          sides: Collection[OpeningSide], blockers: Iterable[Extent], *, by_hand: bool,
+          rules: RuleSet | None, access: bool = False) -> bool:  # fmt: skip
+    """True if a way is clear of the blockers: the lane model for the rear by hand (ADR-0068).
+
+    For ``access`` (AD-04, MA-08) a unit held above the floor counts only by its straight
+    corridor to the rear doors, within a rear opening's span: never held at reach and shifted.
+    """
+    if name == "rear" and by_hand and access and unit.low[2] > TOLERANCE_CM:
+        return (any(a - 2 * TOLERANCE_CM <= unit.low[1] and unit.high[1] <= b + 2 * TOLERANCE_CM
+                    for a, b in _rear_spans(unit, plan.vehicle, sides))
+                and not any(corridor.overlaps(o) for o in blockers))  # fmt: skip
+    if name == "rear" and by_hand:
+        return rear_lane_free(
+            unit, blockers, plan.vehicle.interior.as_tuple(),
+            _rear_spans(unit, plan.vehicle, sides),
+            standing_depth_cm(unit.high[0] - unit.low[0], unit.low[2],
+                              unit.high[2] - unit.low[2], article, rules),
+            lane_cm(unit.high[1] - unit.low[1], article, rules))  # fmt: skip
+    return not any(corridor.overlaps(o) for o in blockers)
+
+
+def _blockers(corridors: Iterable[tuple[str, Extent]], unit: Extent, others: list[Extent],
+              length: float) -> list[str]:  # fmt: skip
+    """The labels to name for a unit without a free way.
+
+    Those in its corridors, else every box between it and the doors (a lane closed beside the
+    unit, ADR-0068).
+    """
+    named = sorted({b for _, c in corridors for b in _in(c, others)})
+    if named:
+        return named
+    region = Extent("behind", (unit.high[0], -1e9, -1e9), (max(length, unit.high[0]), 1e9, 1e9))
+    return sorted(_in(region, others))
 
 
 def _in(corridor: Extent, others: Iterable[Extent]) -> list[str]:
@@ -309,16 +364,16 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
         box = unit.box
         on_top = tuple(sorted(o.label for o in slabs.near(box.low[0], box.high[0])
                               if _above(o, box)))  # fmt: skip
-        corridors = tuple(
-            _corridors(box, plan.vehicle, loading, by_hand=carried_by_hand(unit.article, rules))
-        )
+        by_hand = carried_by_hand(unit.article, rules)
+        corridors = tuple(_corridors(box, plan, loading, by_hand=by_hand, rules=rules))
         set_bulkheads = _set_by(bulkheads, deepest) if bulkheads else []
         free: tuple[Way, ...] = ()
         if not on_top:
             free = tuple(
                 cast("Way", name) for name, c in corridors
-                if not any(c.overlaps(o) for o in [*slabs.near(c.low[0], c.high[0]),
-                                                   *set_bulkheads])
+                if _free(name, c, box, unit.article, plan, loading,
+                         [*slabs.near(c.low[0], c.high[0]), *set_bulkheads],
+                         by_hand=by_hand, rules=rules)
             )  # fmt: skip
         earlier: tuple[Extent, ...] = ()
         if not free:
@@ -360,7 +415,7 @@ def _check_loading_access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
         size = (box.high[0] - box.low[0], box.high[1] - box.low[1], box.high[2] - box.low[2])
         if a.free or not passes_an_opening(size, plan.vehicle, plan.load_list.sides_at_loading()):
             continue
-        blocked = sorted({b for _, c in a.corridors for b in _in(c, a.earlier)})
+        blocked = _blockers(a.corridors, box, list(a.earlier), plan.vehicle.interior.length_cm)
         if a.on_top:
             verb = "is" if len(a.on_top) == 1 else "are"
             reason = f"{_named(a.on_top)} placed earlier {verb} above it"
@@ -404,8 +459,8 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
         # A unit with a stop sequence has a stop id; the rear only is the narrowest set.
         sides = (plan.load_list.sides_at_stop(unit.stop_id) if unit.stop_id is not None
                  else (OpeningSide.REAR,))  # fmt: skip
-        corridors = _corridors(unit.box, plan.vehicle, sides,
-                               by_hand=carried_by_hand(unit.article, rules))  # fmt: skip
+        by_hand = carried_by_hand(unit.article, rules)
+        corridors = _corridors(unit.box, plan, sides, by_hand=by_hand, rules=rules)
         if not corridors:
             if later:
                 found.append(_error(ViolationCode.DELIVERY_ORDER,
@@ -413,17 +468,18 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
                                     "opening: the delivery order cannot be verified",
                                     (unit.id,)))  # fmt: skip
             continue
-        blocked = [_in(c, later) for _, c in corridors]
-        if all(blocked):
-            closed = sorted({b for group in blocked for b in group})
-            found.append(
-                _error(
-                    ViolationCode.DELIVERY_ORDER,
-                    f"{unit.id} (stop {unit.stop_id}) cannot be unloaded: blocked by "
-                    f"{_named(closed)} of later stops",
-                    (unit.id, *_units_only(closed)),
-                )
+        if any(_free(name, c, unit.box, unit.article, plan, sides, later, by_hand=by_hand,
+                     rules=rules) for name, c in corridors):  # fmt: skip
+            continue
+        closed = _blockers(corridors, unit.box, later, plan.vehicle.interior.length_cm)
+        found.append(
+            _error(
+                ViolationCode.DELIVERY_ORDER,
+                f"{unit.id} (stop {unit.stop_id}) cannot be unloaded: blocked by "
+                f"{_named(closed)} of later stops",
+                (unit.id, *_units_only(closed)),
             )
+        )
     return found
 
 
@@ -459,8 +515,11 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
         others = [*others, *_active(_bulkheads(plan), others)]
         # The roof never counts: an incident needs access without a crane (ADR-0061).
         by_hand = carried_by_hand(unit.article, rules)
-        corridors = _corridors(unit.box, plan.vehicle, everywhere, by_hand=by_hand, roof=False)
-        free = any(not _in(c, others) for _, c in corridors)
+        corridors = _corridors(unit.box, plan, everywhere, by_hand=by_hand, rules=rules,
+                               roof=False)  # fmt: skip
+        free = any(_free(name, c, unit.box, unit.article, plan, everywhere, others,
+                         by_hand=by_hand, rules=rules, access=True)
+                   for name, c in corridors)  # fmt: skip
         if on_top:
             found.append(
                 _error(

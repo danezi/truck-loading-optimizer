@@ -45,20 +45,19 @@ def test_texts_on_the_screens_match_the_data() -> None:
         for name in ("round", "move")
     )
     units = round_["units"]
-    # "On the floor, against the left wall, 230 cm from the front wall", for stop 2.
-    assert (units[16]["position_cm"], units[16]["stop"]) == ([230, 0, 0], "S2")
+    # "On the floor, against the left wall", for stop 2 (the distance is read from the data).
+    assert (units[16]["position_cm"][1:], units[16]["stop"]) == ([0, 0], "S2")
     assert {unit["stop"] for unit in units[:16]} == {"S3"}  # "Freiburg is done"
     assert {unit["stop"] for unit in units[31:]} == {"S1"}  # "Kehl comes last"
-    # "Space left at the doors": on the floor and up to the rear opening.
-    space = round_["free_spaces"][4]
-    assert space["floor"] == "floor"
-    assert space["box"]["origin"]["x_cm"] + space["box"]["size"]["length_cm"] == 720
-    # Mattress: "flat on the floor, against the right wall, behind the chest of drawers".
-    chest, mattress = move["units"][3], move["units"][4]
-    assert (chest["line"], mattress["line"]) == ("CHEST", "MATT")
+    # "Space left at the doors": a free space up to the rear opening.
+    assert any(space["box"]["origin"]["x_cm"] + space["box"]["size"]["length_cm"] == 720
+               for space in round_["free_spaces"])  # fmt: skip
+    # Mattress: "flat on the floor, beside the chest of drawers".
+    (chest,) = [unit for unit in move["units"] if unit["line"] == "CHEST"]
+    (mattress,) = [unit for unit in move["units"] if unit["line"] == "MATT"]
     assert mattress["position_cm"][2] == 0
-    assert mattress["position_cm"][1] + mattress["size_cm"][1] == 175
-    assert mattress["position_cm"][0] == chest["position_cm"][0] + chest["size_cm"][0]
+    assert mattress["position_cm"][0] == chest["position_cm"][0]
+    assert mattress["position_cm"][1] == chest["position_cm"][1] + chest["size_cm"][1]
 
 
 def test_every_picture_is_shown_once() -> None:

@@ -17,6 +17,7 @@
       "ergonomic_height",
       "floor_not_checked",
       "openings_assumed",
+      "reach_assumed",
       "void"
     ]
   },

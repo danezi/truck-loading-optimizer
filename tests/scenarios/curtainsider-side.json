@@ -1,6 +1,6 @@
 {
   "name": "curtainsider-side",
-  "description": "Curtainsider semi-trailer with its rear portal closed, loaded from both sides by forklift: 33 Euro pallets, three across the width. Every pallet needs a free way in through a side (ST-05, ADR-0061).",
+  "description": "Curtainsider semi-trailer with its rear portal closed, loaded from both sides by forklift: 33 Euro pallets, three across the width. Every pallet needs a free way in through a side (ST-05, ADR-0061). The forks reach 180 cm from the side wall, enough for the middle row (ADR-0068).",
   "seed": 1,
   "parameters": {},
   "rule_sets": [
@@ -91,6 +91,7 @@
       "left",
       "right"
     ],
+    "fork_side_reach_cm": 180,
     "stops": [],
     "lines": [
       {

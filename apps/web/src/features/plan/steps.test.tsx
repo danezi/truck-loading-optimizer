@@ -233,10 +233,10 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
   it("never says 'no void' for a unit whose void is filled at a later step (AR-03)", async () => {
     await open();
     fireEvent.change(screen.getByRole("slider", { name: "Loading step" }), {
-      target: { value: "11" },
+      target: { value: "9" },
     });
     const card = screen.getByRole("region", { name: /./ });
-    expect(within(card).getByText("A void next to it is filled at step 22.")).toBeDefined();
+    expect(within(card).getByText("A void next to it is filled at step 20.")).toBeDefined();
     expect(card.textContent).not.toMatch(/No void larger than/);
   });
 

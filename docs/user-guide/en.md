@@ -186,9 +186,18 @@ loading and at every stop, never the roof; if there is none, they are left out a
 says why. Tick a side for a stop only if it can be opened away from traffic.
 
 A unit shown as loaded through the roof also needs lifting gear where it is loaded and, if it
-is delivered from the roof, at its stop. The way in is a straight path at the unit's height:
-the plan does not check how far you can reach or where you stand, so a box planned deep inside
-over a full lower layer may still need a step or a second person.
+is delivered from the roof, at its stop.
+
+An item carried by hand through the rear doors is planned where a person can carry it: a free
+lane at least 60 cm wide (wider than the item by 15 cm, at least 120 cm for an item two people carry)
+leads from the doors to where you stand, and from there the item is within reach (about 60 cm
+when you push it on the floor, less when you hold it or lift it above your shoulders) and at
+most 25 cm to the side. Through a side door, an item carried by hand stays within reach of
+that wall, from a dock or a platform at floor level; loading or unloading from the ground is
+not checked.
+When a side is open at loading, the **Forklift reach from the side wall** field of the
+**Openings in use** card says how far your forklift sets a unit down from that wall; left empty,
+120 cm is assumed and the plan says so. Lifting an item over lower ones is not planned.
 
 In a multi-temperature vehicle with movable bulkheads, the plan chooses where each bulkhead
 stands from the positions its rail allows, and puts every item in a compartment whose

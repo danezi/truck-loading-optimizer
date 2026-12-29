@@ -1,0 +1,455 @@
+{
+  "name": "private-move-van",
+  "description": "A private move in a rented 3.5 t van loaded by hand through its rear door only (the common items of the list editor). Every unit carried by hand needs a loader standing in a free lane within reach, and the loading order lets the units beside the sofa go in before the bicycle and the fridge behind them (ST-03, ST-05, ADR-0068). More than fits: the rest is a second trip.",
+  "seed": 0,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "Large van",
+    "model_designation": "Renault Master or similar",
+    "kind": "van",
+    "body_type": "box",
+    "interior": {
+      "length_cm": 420.0,
+      "width_cm": 175.0,
+      "height_cm": 190.0
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "offset_cm": 10.0,
+        "sill_cm": 0.0,
+        "width_cm": 155.0,
+        "height_cm": 180.0
+      }
+    ],
+    "roof_openings": [],
+    "weights": {
+      "gross_vehicle_weight_kg": 3500.0,
+      "tare_kg": 2350.0,
+      "payload_kg": 1150.0,
+      "tare_source": "estimated"
+    },
+    "supports": [
+      {
+        "label": "Front axle",
+        "kind": "axle_group",
+        "x_cm": -100.0,
+        "steering": true,
+        "driven": false,
+        "axle_count": 1,
+        "liftable": false,
+        "max_load_kg": 1650.0,
+        "min_load_kg": 0.0,
+        "tare_load_kg": 1350.0
+      },
+      {
+        "label": "Rear axle",
+        "kind": "axle_group",
+        "x_cm": 270.0,
+        "steering": false,
+        "driven": true,
+        "axle_count": 1,
+        "liftable": false,
+        "max_load_kg": 2100.0,
+        "min_load_kg": 0.0,
+        "tare_load_kg": 1000.0
+      }
+    ],
+    "load_sharing": [],
+    "operating_masses": [],
+    "floor": {},
+    "equipment": {
+      "lashing_points": [],
+      "has_rails": false,
+      "locking_bar_count": 0,
+      "has_double_deck": false,
+      "body_certification": "unknown"
+    },
+    "zones": [],
+    "archived": false
+  },
+  "tractor": null,
+  "load_list": {
+    "name": "private-move-van",
+    "stops": [],
+    "lines": [
+      {
+        "id": "moving-box",
+        "article": {
+          "reference": "moving-box",
+          "designation": "Moving box",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60.0,
+              "width_cm": 40.0,
+              "height_cm": 40.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 15.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "general"
+            ],
+            "fragility": "low",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 8,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "book-box",
+        "article": {
+          "reference": "book-box",
+          "designation": "Book box",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 40.0,
+              "width_cm": 30.0,
+              "height_cm": 30.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 15.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "general"
+            ],
+            "fragility": "low",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 4,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "washing-machine",
+        "article": {
+          "reference": "washing-machine",
+          "designation": "Washing machine",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60.0,
+              "width_cm": 60.0,
+              "height_cm": 85.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 70.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "electronics"
+            ],
+            "fragility": "medium",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "fridge-freezer",
+        "article": {
+          "reference": "fridge-freezer",
+          "designation": "Fridge-freezer",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60.0,
+              "width_cm": 65.0,
+              "height_cm": 185.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 70.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "electronics"
+            ],
+            "fragility": "medium",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "sofa-3-seat",
+        "article": {
+          "reference": "sofa-3-seat",
+          "designation": "Sofa, three seats",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 210.0,
+              "width_cm": 90.0,
+              "height_cm": 85.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 60.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "furniture"
+            ],
+            "fragility": "medium",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "armchair",
+        "article": {
+          "reference": "armchair",
+          "designation": "Armchair",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 90.0,
+              "width_cm": 85.0,
+              "height_cm": 90.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 25.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "furniture"
+            ],
+            "fragility": "medium",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "dining-table",
+        "article": {
+          "reference": "dining-table",
+          "designation": "Dining table",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 160.0,
+              "width_cm": 90.0,
+              "height_cm": 75.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 40.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "furniture"
+            ],
+            "fragility": "medium",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "tv-boxed",
+        "article": {
+          "reference": "tv-boxed",
+          "designation": "Television in its box",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 130.0,
+              "width_cm": 20.0,
+              "height_cm": 80.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 20.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "electronics"
+            ],
+            "fragility": "high",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      },
+      {
+        "id": "bicycle",
+        "article": {
+          "reference": "bicycle",
+          "designation": "Bicycle",
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 180.0,
+              "width_cm": 60.0,
+              "height_cm": 100.0
+            }
+          },
+          "dimensions_source": "estimated",
+          "gross_mass_kg": 15.0,
+          "mass_source": "estimated",
+          "photos": [],
+          "contents": {
+            "categories": [
+              "general"
+            ],
+            "fragility": "medium",
+            "emits_odour": false,
+            "odour_sensitive": false,
+            "soiling": false
+          },
+          "packaging": {
+            "type": "unknown"
+          },
+          "orientation": {
+            "this_side_up": false
+          },
+          "stacking": {},
+          "handling_points": [],
+          "lashing_points": []
+        },
+        "quantity": 1,
+        "priority": "mandatory",
+        "position_wishes": [],
+        "remarks": "typical size and weight: measure it"
+      }
+    ]
+  }
+}
