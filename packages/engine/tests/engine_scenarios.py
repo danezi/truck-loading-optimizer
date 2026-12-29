@@ -12,6 +12,7 @@ from tlo_domain.rules import load_default_rule_sets, strictest
 from tlo_domain.vehicle import Tractor, Vehicle
 from tlo_engine import build_plan
 from tlo_validator import (
+    check_airflow,
     check_axles,
     check_cargo,
     check_floor,
@@ -94,6 +95,7 @@ def errors(plan: LoadPlan) -> list[str]:
         + list(check_stacking(plan, RULES, COMPAT))
         + list(check_loads(plan, RULES, COMPAT))
         + list(check_floor(plan))
+        + list(check_airflow(plan, RULES))
         + list(check_axles(plan, RULES))
         + list(check_cargo(plan, COMPAT, ADR, RULES))
         + list(check_securing(plan, RULES).violations)

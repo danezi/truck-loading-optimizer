@@ -47,6 +47,7 @@ from tlo_domain.vehicle import Tractor, Vehicle
 from tlo_engine import EngineParameters, build_plan
 from tlo_engine.fleet import FleetObjective, FleetSplit, FleetVehicle, KeepTogether, split_load
 from tlo_validator import (
+    check_airflow,
     check_axles,
     check_cargo,
     check_ergonomics,
@@ -140,6 +141,7 @@ def validator_findings(plan: LoadPlan, rules: RuleSet) -> list[tuple[Severity, s
         *check_loads(plan, rules, COMPATIBILITY),
         *check_floor(plan),
         *check_ergonomics(plan, rules),
+        *check_airflow(plan, rules),
         *check_axles(plan, rules),
         *check_cargo(plan, COMPATIBILITY, ADR_TABLES, rules),
         *check_securing(plan, rules).violations,

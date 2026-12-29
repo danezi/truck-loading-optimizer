@@ -80,6 +80,66 @@
         "title": "AiStatus",
         "type": "object"
       },
+      "AirflowClearances": {
+        "additionalProperties": false,
+        "description": "Free space a reefer keeps for the air of its refrigeration unit (TE-03, ADR-0063).\n\nEach gap is a full slab of the cargo space that no unit may enter: under the ceiling (the\nsupply air), in front of the refrigeration unit at the headboard (the return air), in front\nof the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need\nno wall gap). A gap left out (``None``) takes the rule set's default (none for the walls),\nflagged as estimated by the validator, like a cooled body without these values.\n\nExample:\n    >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).rear_cm is None\n    True",
+        "properties": {
+          "ceiling_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling Cm"
+          },
+          "front_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front Cm"
+          },
+          "rear_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rear Cm"
+          },
+          "walls_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walls Cm"
+          }
+        },
+        "title": "AirflowClearances",
+        "type": "object"
+      },
       "Article": {
         "additionalProperties": false,
         "description": "One kind of load unit with everything the rules need (MA-01 to MA-07).\n\nExample:\n    >>> carton = Article(\n    ...     reference=\"C-4030\",\n    ...     designation=\"Moving box\",\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ...     gross_mass_kg=12,\n    ... )\n    >>> carton.bounding_box().volume_cm3\n    96000.0",
@@ -7403,6 +7463,16 @@
         "additionalProperties": false,
         "description": "A load carrier with everything the optimizer and the validator need (FL-01 to FL-07).\n\nOne type serves both as a catalogue model and as a registered vehicle: a fleet vehicle is\na copy of a model with its registration and deviations (FL-08, ADR-0008).\n\n``body_temperature_min_c`` and ``body_temperature_max_c`` give the band the body *keeps on\nthis trip* (set point and tolerance), not what the unit could reach; a temperature\ncompartment's range has the same meaning. ``atp_class`` is the ATP marking of the\nequipment, e.g. ``FRC`` (mechanically refrigerated, reinforced insulation, class C) or\n``IN``; the rules check that it can hold the band (TE-01, ADR-0016).\n\nExample:\n    >>> van = Vehicle(\n    ...     name=\"Van 3.5 t\",\n    ...     kind=VehicleKind.VAN,\n    ...     body_type=BodyType.BOX,\n    ...     interior=Dimensions(length_cm=420, width_cm=175, height_cm=190),\n    ...     openings=(Opening(wall=Wall.REAR, width_cm=155, height_cm=180),),\n    ...     weights=VehicleWeights(\n    ...         gross_vehicle_weight_kg=3500, tare_kg=2300, payload_kg=1200\n    ...     ),\n    ...     supports=(\n    ...         Support(label=\"front\", kind=SupportKind.AXLE_GROUP, x_cm=-150,\n    ...                 steering=True, driven=True, max_load_kg=1850),\n    ...         Support(label=\"rear\", kind=SupportKind.AXLE_GROUP, x_cm=250,\n    ...                 max_load_kg=2300),\n    ...     ),\n    ... )\n    >>> van.interior.volume_cm3 / 1e6\n    13.965",
         "properties": {
+          "airflow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AirflowClearances"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "archived": {
             "default": false,
             "title": "Archived",
@@ -7855,7 +7925,8 @@
           "ergonomic_height",
           "ergonomics_not_checked",
           "loading_access",
-          "bulkhead_position"
+          "bulkhead_position",
+          "airflow"
         ],
         "title": "ViolationCode",
         "type": "string"

@@ -1,0 +1,133 @@
+"""Air-flow clearances of a reefer: the engine's own version (TE-03, ADR-0063).
+
+The definition is written in ``docs/algorithms.md`` and implemented here independently of the
+validator (ADR-0004). A reefer keeps free slabs for the air of its refrigeration unit: under the
+ceiling, in front of the unit at the headboard, in front of the doors and along each side wall.
+A temperature-controlled body (a reefer, or temperature limits, a multi-temperature layout or a
+temperature compartment) keeps them: the vehicle's own values apply, else the rule set's
+defaults (no wall gap). Any other body keeps none.
+
+The engine adds them to the hold's vehicle as forbidden ``airflow_clearance`` zones, so every
+existing zone rule keeps units out of them, and starts its extreme points at the usable corner.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from tlo_domain.rules import RuleSet
+from tlo_domain.vehicle import BodyType, Vehicle, Zone, ZoneKind
+
+__all__ = ["Clearances", "clearances", "with_airflow"]
+
+
+@dataclass(frozen=True)
+class Clearances:
+    """The four air gaps of a reefer, in cm (0: none).
+
+    Attributes:
+        ceiling_cm: Free height under the ceiling.
+        front_cm: Free length in front of the refrigeration unit (from the headboard).
+        rear_cm: Free length in front of the doors.
+        walls_cm: Free width along each side wall.
+    """
+
+    ceiling_cm: float
+    front_cm: float
+    rear_cm: float
+    walls_cm: float
+
+    @property
+    def low(self) -> tuple[float, float, float]:
+        """The usable corner nearest the headboard, the left wall and the floor (cm)."""
+        return (self.front_cm, self.walls_cm, 0.0)
+
+
+def _cooled(vehicle: Vehicle) -> bool:
+    """A temperature-controlled body: a reefer, or temperature limits, bands or compartments."""
+    return (
+        vehicle.body_type is BodyType.REEFER
+        or vehicle.body_temperature_min_c is not None
+        or vehicle.multi_temperature is not None
+        or any(z.kind is ZoneKind.TEMPERATURE_COMPARTMENT for z in vehicle.zones)
+    )
+
+
+def clearances(vehicle: Vehicle, rules: RuleSet) -> Clearances | None:
+    """The air gaps the engine keeps free in ``vehicle`` (TE-03, ADR-0063 section 3).
+
+    Args:
+        vehicle: The vehicle as given.
+        rules: The combined rule set; its ``airflow`` section gives the defaults.
+
+    Returns:
+        For a cooled body the vehicle's own gaps, each one left out taking the rule set's
+        default (a default the rule set does not define counts as 0: the validator flags it);
+        ``None`` for any other body. A default larger than the body leaves no room: nothing is
+        loaded (conservative).
+    """
+    if not _cooled(vehicle):
+        return None
+    own = vehicle.airflow
+
+    def value(field: str) -> float:
+        # The vehicle's value, else the rule set's default (none for the walls).
+        declared = getattr(own, field) if own is not None else None
+        if declared is not None:
+            return float(declared)
+        sourced = getattr(rules.airflow, field, None)
+        return float(sourced.value) if sourced is not None else 0.0
+
+    return Clearances(value("ceiling_cm"), value("front_cm"), value("rear_cm"),
+                      value("walls_cm"))  # fmt: skip
+
+
+def _slab(label: str, low: tuple[float, float, float],
+          high: tuple[float, float, float]) -> Zone:  # fmt: skip
+    return Zone.model_validate({
+        "label": label, "kind": ZoneKind.AIRFLOW_CLEARANCE, "forbidden": True,
+        "region": {"origin": {"x_cm": low[0], "y_cm": low[1], "z_cm": low[2]},
+                   "size": {"length_cm": high[0] - low[0], "width_cm": high[1] - low[1],
+                            "height_cm": high[2] - low[2]}},
+    })  # fmt: skip
+
+
+def _zones(vehicle: Vehicle, gaps: Clearances) -> list[Zone]:
+    length, width, height = vehicle.interior.as_tuple()
+    # Each slab is clipped to the body: a default larger than a small body fills it.
+    gaps = Clearances(min(gaps.ceiling_cm, height), min(gaps.front_cm, length),
+                      min(gaps.rear_cm, length), min(gaps.walls_cm, width))  # fmt: skip
+    zones = []
+    if gaps.ceiling_cm > 0:
+        zones.append(_slab("air gap ceiling", (0.0, 0.0, height - gaps.ceiling_cm),
+                           (length, width, height)))  # fmt: skip
+    if gaps.front_cm > 0:
+        zones.append(_slab("air gap front", (0.0, 0.0, 0.0), (gaps.front_cm, width, height)))
+    if gaps.rear_cm > 0:
+        zones.append(_slab("air gap rear", (length - gaps.rear_cm, 0.0, 0.0),
+                           (length, width, height)))  # fmt: skip
+    if gaps.walls_cm > 0:
+        zones.append(_slab("air gap left wall", (0.0, 0.0, 0.0),
+                           (length, gaps.walls_cm, height)))  # fmt: skip
+        zones.append(_slab("air gap right wall", (0.0, width - gaps.walls_cm, 0.0),
+                           (length, width, height)))  # fmt: skip
+    return zones
+
+
+def with_airflow(vehicle: Vehicle, rules: RuleSet) -> Vehicle:
+    """The vehicle with its air gaps appended as forbidden zones, or ``vehicle`` itself.
+
+    Args:
+        vehicle: The vehicle, possibly already carrying derived compartments (ADR-0062).
+        rules: The combined rule set.
+
+    Returns:
+        A copy with up to five ``airflow_clearance`` zones appended, or the same vehicle when
+        it keeps no gap.
+    """
+    gaps = clearances(vehicle, rules)
+    zones = _zones(vehicle, gaps) if gaps is not None else []
+    if not zones:
+        return vehicle
+    # model_copy skips validation: the zones are derived within the body (domain bounds).
+    return vehicle.model_copy(update={"zones": (*vehicle.zones, *zones)})

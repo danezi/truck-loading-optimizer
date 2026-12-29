@@ -5,7 +5,7 @@ Re-checks every plan with its own implementation of each hard constraint and nev
 (:mod:`tlo_validator.geometry`); support, loading order, orientation and stacking
 (:mod:`tlo_validator.stacking`); load propagation and crush (:mod:`tlo_validator.loads`);
 floor pressure and forklift floor load (:mod:`tlo_validator.floor`); ergonomic placing height
-(:mod:`tlo_validator.ergonomics`);
+(:mod:`tlo_validator.ergonomics`); air-flow clearances of a reefer (:mod:`tlo_validator.airflow`);
 payload, axle loads, load curve and centre of gravity (:mod:`tlo_validator.axles`); delivery
 order, dangerous goods, food separation, compatibility and temperature
 (:mod:`tlo_validator.cargo`); tipping, wall blocking and voids (:mod:`tlo_validator.securing`);
@@ -14,6 +14,7 @@ free-space reports (:mod:`tlo_validator.free_space`).
 
 from tlo_domain import describe
 
+from tlo_validator.airflow import check_airflow
 from tlo_validator.axles import LoadState, check_axles, load_states
 from tlo_validator.cargo import check_cargo
 from tlo_validator.ergonomics import check_ergonomics
@@ -28,6 +29,7 @@ __all__ = [
     "LoadDistribution",
     "LoadState",
     "SecuringReport",
+    "check_airflow",
     "check_axles",
     "check_cargo",
     "check_ergonomics",

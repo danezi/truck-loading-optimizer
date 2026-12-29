@@ -77,6 +77,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Rounding | a relative margin inside every limit (tipping, mass limits, carton strength, axle loads) |
 | Temperature | the band and the ATP class, as the shared definitions; with movable bulkheads a unit without a range is kept out of a compartment whose band can go below 0 °C when a band reaching 0 °C or more exists |
 | Movable bulkheads (TE-02) | the compartments and slabs at the chosen positions, a bulkhead set in the way in once a unit on board lies behind it (ADR-0062) |
+| Air flow (TE-03) | the air gaps of a reefer as forbidden zones; extreme points and wall grids start at the usable corner (ADR-0063) |
 
 A unit with no feasible candidate is left out with the rule that blocked most candidates (any
 rule before plain lack of space) and the count per rule. The plan carries its provenance (engine version, rule set,
@@ -621,6 +622,34 @@ The PDF draws:
 
 The ADR tables come from ADR 2025 (UNECE ECE/TRANS/352), read in the official Czech
 publication of Part 7; a test compares them with an independent transcription.
+
+## Air-flow clearances (P2.37, ADR-0063)
+
+A cooled body keeps free slabs for the air of its refrigeration unit (TE-03): under the ceiling
+(`ceiling_cm`), in front of the unit at the headboard (`front_cm`), in front of the doors
+(`rear_cm`) and along each side wall (`walls_cm`). A body is cooled when it is a `reefer` or
+has body temperature limits, a multi-temperature layout or a temperature compartment. Each
+`airflow` value the vehicle declares applies; each one it leaves out takes the rule set's
+default (22.5, 10 and 10 cm, unverified secondary sources; no wall gap, ribbed or ducted walls
+assumed). Other bodies keep none. Each slab spans the body and is clipped to it. A space
+touching a full-height gap that spans the whole rear or side wall reaches the door in that wall
+(the loader reaches through the empty gap).
+
+**Engine.** The hold adds the gaps as forbidden `airflow_clearance` zones, so a unit in a gap
+is refused with `zone`; the extreme points and the wall grids start at the usable corner (behind
+the front gap, beside the wall gap); the free-space analysis leaves the gaps out.
+
+**Validator.** `check_airflow(plan, rules)` derives the gaps with its own code:
+
+| Check | Rule | Violation |
+| --- | --- | --- |
+| Air gap (TE-03) | no unit enters a gap by more than the tolerance; one finding per gap with every unit in it | `airflow` (error) |
+| Defaults used | a cooled body that leaves gaps undeclared | `estimated_data` warning |
+| Below default | a declared gap smaller than the rule set's default | `estimated_data` warning |
+| Defaults missing | a default the rule set lacks is not checked | `estimated_data` warning |
+
+`check_free_spaces(plan, report, rules)` counts the gaps as obstacles. Load securing needs no
+change: a unit behind a gap does not touch the wall, so it gets no blocking credit from it.
 
 ## Movable bulkheads (P2.36, ADR-0062)
 

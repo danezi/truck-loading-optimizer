@@ -154,6 +154,7 @@ from tlo_domain.units import (
     to_newton,
 )
 from tlo_domain.vehicle import (
+    AirflowClearances,
     BodyCertification,
     BodyType,
     CompartmentBand,
@@ -190,6 +191,7 @@ __all__ = [
     "VIOLATION_REQUIREMENTS",
     "AccelerationCoefficients",
     "AdrClass",
+    "AirflowClearances",
     "Article",
     "ArticleLashingPoint",
     "BagShape",

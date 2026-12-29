@@ -123,6 +123,7 @@ class ViolationCode(StrEnum):
     ERGONOMICS_NOT_CHECKED = "ergonomics_not_checked"
     LOADING_ACCESS = "loading_access"
     BULKHEAD_POSITION = "bulkhead_position"
+    AIRFLOW = "airflow"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -186,6 +187,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.ERGONOMICS_NOT_CHECKED: ("ST-04", "DM-03"),
         ViolationCode.LOADING_ACCESS: ("ST-03", "ST-05"),
         ViolationCode.BULKHEAD_POSITION: ("TE-02", "FL-07"),
+        ViolationCode.AIRFLOW: ("TE-03",),
     }
 )
 
@@ -205,6 +207,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.DOOR,
         ViolationCode.LOADING_ACCESS,
         ViolationCode.BULKHEAD_POSITION,
+        ViolationCode.AIRFLOW,
         ViolationCode.ZONE,
         ViolationCode.FLOOR_LOAD,
         ViolationCode.ROTATION,

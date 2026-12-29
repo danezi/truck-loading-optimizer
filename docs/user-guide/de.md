@@ -188,6 +188,12 @@ gilt als Trennung zwischen Gefahrgut und Lebensmitteln, ein Thermovorhang nicht.
 Fahrzeug keine Trennwand stehen (zum Beispiel wegen einer Seitentür über die ganze Schiene),
 lädt der Plan nichts und sagt, warum.
 
+Ein Kühlfahrzeug hält Platz für die Kaltluft frei: unter der Decke, vor dem Kühlaggregat und
+vor den Türen sowie an glatten Seitenwänden. Geben Sie dem Fahrzeug seine eigenen Luftspalte (auch einem Kühlcontainer);
+ohne sie nutzt der Plan vorsichtige Standardwerte (22,5 cm unter der Decke, 10 cm vorn und an
+den Türen, keiner an gerippten Wänden) und weist darauf hin. Ware in einem Luftspalt macht den
+Plan ungültig. Da die Ladung die Stirnwand nicht berührt, braucht sie dort eine eigene Sicherung.
+
 ## An der Rampe mit dem Tablet laden
 
 **Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe

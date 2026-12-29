@@ -71,7 +71,7 @@ def crate(size: tuple[float, float, float], mass: float, on_top_kg: float) -> di
 
 def analyse(plan: LoadPlan, **kwargs: Any) -> FreeSpaceReport:
     report = analyse_free_space(plan, RULES, COMPAT, ADR, **kwargs)
-    assert check_free_spaces(plan, report) == ()
+    assert check_free_spaces(plan, report, RULES) == ()
     return report
 
 
@@ -162,7 +162,7 @@ def test_the_floor_rating_limits_what_a_space_may_take() -> None:
     inflated = floor_space.model_copy(update={"admissible_load_kg": 1000.0})
     spaces = tuple(inflated if s is floor_space else s for s in loaded.spaces)
     problems = check_free_spaces(plan_of([(crate((100, 100, 50), 50, 1000), (0, 0, 0))], rated),
-                                 loaded.model_copy(update={"spaces": spaces}))  # fmt: skip
+                                 loaded.model_copy(update={"spaces": spaces}), RULES)  # fmt: skip
     assert any("floor rating" in p for p in problems)
 
 

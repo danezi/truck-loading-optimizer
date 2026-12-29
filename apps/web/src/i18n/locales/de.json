@@ -499,7 +499,8 @@
     "ergonomic_height": "Für sein Gewicht zu hoch abgesetzt",
     "ergonomics_not_checked": "Absetzhöhen nicht geprüft: Grenzwerte fehlen",
     "loading_access": "In dieser Reihenfolge nicht durch die Öffnungen ladbar",
-    "bulkhead_position": "Verschiebbare Trennwand an einer unzulässigen Position"
+    "bulkhead_position": "Verschiebbare Trennwand an einer unzulässigen Position",
+    "airflow": "Ware in einem Luftspalt des Kühlaggregats"
   },
   "reason": {
     "no_space": "Kein Platz mehr",

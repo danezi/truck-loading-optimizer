@@ -255,6 +255,23 @@
       "verified": false
     }
   },
+  "airflow": {
+    "ceiling_cm": {
+      "value": 22.5,
+      "source": "Project assumption (secondary sources: USDA Agriculture Handbook 669, unit makers' loading guidance, GCCA refrigerated transportation guide; not verified against the primary text) (TE-03, ADR-0063): about 20 to 25 cm under the ceiling for the supply air",
+      "verified": false
+    },
+    "front_cm": {
+      "value": 10,
+      "source": "Project assumption (secondary sources: USDA Agriculture Handbook 669, unit makers' loading guidance, GCCA refrigerated transportation guide; not verified against the primary text) (TE-03, ADR-0063): free return air in front of the refrigeration unit",
+      "verified": false
+    },
+    "rear_cm": {
+      "value": 10,
+      "source": "Project assumption (secondary sources: USDA Agriculture Handbook 669, unit makers' loading guidance, GCCA refrigerated transportation guide; not verified against the primary text) (TE-03, ADR-0063): return path for the air in front of the doors",
+      "verified": false
+    }
+  },
   "ergonomics": {
     "manual_handling_max_kg": {
       "value": 25,

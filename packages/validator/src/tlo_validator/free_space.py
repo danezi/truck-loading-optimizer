@@ -30,8 +30,10 @@ from typing import Final
 from tlo_domain.free_space import FreeSpace, FreeSpaceReport
 from tlo_domain.geometry import Box
 from tlo_domain.plan import LoadPlan
+from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Wall
 
+from tlo_validator.airflow import airflow_gaps
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 
@@ -109,8 +111,16 @@ def _face_blocked(space: Corners, axis: int, upper: bool, limits: tuple[float, f
     return False
 
 
-def _door_contact(space: Corners, plan: LoadPlan, minimum: float) -> bool:
+def _door_contact(space: Corners, plan: LoadPlan, minimum: float,
+                  rules: RuleSet) -> bool:  # fmt: skip
+    """True if a space reaches an opening; an air gap along a wall is reached through."""
     length, width, _ = plan.vehicle.interior.as_tuple()
+    gaps = dict(airflow_gaps(plan.vehicle, rules))
+    if "rear" in gaps:
+        length = gaps["rear"][0][0]
+    left = gaps["left wall"][1][1] if "left wall" in gaps else 0.0
+    if "right wall" in gaps:
+        width = gaps["right wall"][0][1]
     (x0, y0, z0), (x1, y1, z1) = space
     need = minimum - TOLERANCE_CM
     for opening in plan.vehicle.openings:
@@ -120,7 +130,7 @@ def _door_contact(space: Corners, plan: LoadPlan, minimum: float) -> bool:
             reached = x1 >= length - TOLERANCE_CM
             wide = _share(y0, y1, *along) >= need
         elif opening.wall is Wall.LEFT:
-            reached, wide = y0 <= TOLERANCE_CM, _share(x0, x1, *along) >= need
+            reached, wide = y0 <= left + TOLERANCE_CM, _share(x0, x1, *along) >= need
         else:
             reached, wide = y1 >= width - TOLERANCE_CM, _share(x0, x1, *along) >= need
         if reached and tall and wide:
@@ -128,11 +138,11 @@ def _door_contact(space: Corners, plan: LoadPlan, minimum: float) -> bool:
     return False
 
 
-def _reach(spaces: list[Corners], large: list[bool], plan: LoadPlan, minimum: float
-           ) -> list[int | None]:  # fmt: skip
+def _reach(spaces: list[Corners], large: list[bool], plan: LoadPlan, minimum: float,
+           rules: RuleSet) -> list[int | None]:  # fmt: skip
     """Fewest passes from an opening for each space (Bellman-Ford style relaxation)."""
     hops: list[int | None] = [
-        0 if ok and _door_contact(s, plan, minimum) else None
+        0 if ok and _door_contact(s, plan, minimum, rules) else None
         for s, ok in zip(spaces, large, strict=True)
     ]
     need = minimum - TOLERANCE_CM
@@ -220,13 +230,16 @@ def _check_space(space: FreeSpace, corners: Corners, plan: LoadPlan, report: Fre
 
 
 @with_compartments
-def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport) -> tuple[str, ...]:
+def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport,
+                      rules: RuleSet) -> tuple[str, ...]:  # fmt: skip
     """Every problem of a free-space report for this plan; empty when it is right.
 
     Args:
         plan: The plan the report was computed for. Its placements are checked elsewhere
             (``check_geometry`` and the other checks); here they are the obstacles.
         report: The engine's free-space report.
+        rules: The rule set the report was computed with: the air gaps of a cooled body are
+            obstacles, and a space reaches a door through them (TE-03, ADR-0063).
 
     Returns:
         Human-readable problems, in a fixed order (spaces by rank, then the indicators).
@@ -245,6 +258,7 @@ def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport) -> tuple[str, ...
             hi = tuple(min(high[i], limits[i]) for i in range(3))
             if all(hi[i] - lo[i] > TOLERANCE_CM for i in range(3)):
                 forbidden.append(((lo[0], lo[1], lo[2]), (hi[0], hi[1], hi[2])))
+    forbidden += [box for _, box in airflow_gaps(plan.vehicle, rules)]
     obstacles = units + forbidden
     spaces = [_corners(s.box) for s in report.spaces]
     problems: list[str] = []
@@ -252,7 +266,7 @@ def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport) -> tuple[str, ...
         problems.extend(_check_space(space, corners, plan, report, obstacles, placed))
 
     large = [s.large_enough for s in report.spaces]
-    expected = _reach(spaces, large, plan, report.min_usable_cm)
+    expected = _reach(spaces, large, plan, report.min_usable_cm, rules)
     for space, hops in zip(report.spaces, expected, strict=True):
         if space.hops != hops:
             problems.append(f"space {space.rank}: hops {space.hops}, expected {hops}")

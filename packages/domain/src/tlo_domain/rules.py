@@ -44,6 +44,7 @@ from tlo_domain.load_list import Identifier
 __all__ = [
     "OVERRIDE_PREFIX",
     "AccelerationCoefficients",
+    "AirflowDefaults",
     "DensityBands",
     "ErgonomicLimits",
     "LegalWeights",
@@ -445,6 +446,24 @@ class SecuringFactors(_Section):
     )
 
 
+class AirflowDefaults(_Section):
+    """Air-flow gaps of a reefer that declares none (TE-03, ADR-0063), in cm.
+
+    A larger gap is the conservative value. Side walls get no default gap: trailers have ribbed
+    or ducted walls; the validator's warning states that assumption.
+    """
+
+    ceiling_cm: SourcedValue | None = _field(
+        _H, "Free height under the ceiling of a reefer", high=100.0,
+    )  # fmt: skip
+    front_cm: SourcedValue | None = _field(
+        _H, "Free length in front of the refrigeration unit (headboard)", high=100.0,
+    )  # fmt: skip
+    rear_cm: SourcedValue | None = _field(
+        _H, "Free length in front of the doors of a reefer", high=100.0,
+    )  # fmt: skip
+
+
 class ErgonomicLimits(_Section):
     """Manual placing heights by mass band (ST-04, ADR-0060), in cm from the cargo floor.
 
@@ -677,7 +696,7 @@ class DensityBands(_Section):
 
 #: The sections of a rule set, in order.
 _SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing", "densities",
-                    "ergonomics")  # fmt: skip
+                    "ergonomics", "airflow")  # fmt: skip
 
 
 class RuleSetKind(StrEnum):
@@ -713,6 +732,7 @@ class RuleSet(DomainModel):
     securing: SecuringFactors = SecuringFactors()
     densities: DensityBands = DensityBands()
     ergonomics: ErgonomicLimits = ErgonomicLimits()
+    airflow: AirflowDefaults = AirflowDefaults()
     components: tuple[Annotated[str, Strict(), Field(max_length=120)], ...] = ()
 
     @model_validator(mode="after")
