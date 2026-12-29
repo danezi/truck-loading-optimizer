@@ -454,7 +454,8 @@ def analyse_free_space(
         raise ValueError("min_usable_cm must be positive")
     # The bulkheads are forbidden slabs; their compartments carry no load limit (ADR-0062).
     # The air gaps of a reefer are no free space (TE-03, ADR-0063).
-    vehicle = with_airflow(effective_vehicle(plan.vehicle, plan.bulkhead_positions_cm), rules)
+    vehicle = with_airflow(effective_vehicle(plan.vehicle, plan.bulkhead_positions_cm), rules,
+                           plan.bulkhead_positions_cm)  # fmt: skip
     limits = vehicle.interior.as_tuple()
     axles: AxleModel | None = None
     if with_loads:

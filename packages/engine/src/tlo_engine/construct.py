@@ -53,6 +53,7 @@ from tlo_domain.rotation import Rotation
 from tlo_domain.rules import ErgonomicLimits, RuleSet
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, Wall, ZoneKind
 
+from tlo_engine.airflow import with_airflow
 from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.compartments import admissible, band_count, candidate_layouts, compartment_rank
 from tlo_engine.geometry import (
@@ -979,7 +980,8 @@ def build_plan(
     if bulkhead_positions_cm == () and layout is None:
         bulkhead_positions_cm = None  # a plan's own empty positions: nothing to pin
     if bulkhead_positions_cm is not None:
-        problem = admissible(vehicle, bulkhead_positions_cm) if layout is not None else (
+        # The front and rear air gaps count for a slab (ADR-0069): judged with the air gaps.
+        problem = admissible(with_airflow(vehicle, rules), bulkhead_positions_cm) if layout else (
             "the vehicle has no movable bulkheads"
         )  # fmt: skip
         if problem is not None:
@@ -1005,7 +1007,8 @@ def build_plan(
     layouts: list[tuple[float, ...]] = []
     if layout is not None:
         layouts = ([bulkhead_positions_cm] if bulkhead_positions_cm is not None else
-                   candidate_layouts(vehicle, units, parameters.bulkhead_candidates,
+                   candidate_layouts(with_airflow(vehicle, rules), units,
+                                     parameters.bulkhead_candidates,
                                      parameters.bulkhead_radius_steps))  # fmt: skip
     no_layout = layout is not None and not layouts
     if no_layout and blocked is None:

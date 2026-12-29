@@ -59,6 +59,21 @@
       "void"
     ]
   },
+  "multi-temperature-declared": {
+    "error_codes": [],
+    "fill_rate": 0.3584,
+    "loaded_kg": 12396.0,
+    "mandatory_unplaced": 0,
+    "placed": 34,
+    "unplaced": 0,
+    "violation_codes": [
+      "estimated_data",
+      "floor_not_checked",
+      "forklift_floor_load",
+      "openings_assumed",
+      "void"
+    ]
+  },
   "private-move-van": {
     "error_codes": [],
     "fill_rate": 0.29,

@@ -15,7 +15,15 @@ in ``docs/algorithms.md``:
 - **The rule.** No unit may enter a gap by more than the tolerance: one ``airflow`` error per
   gap with every unit in it. A hard constraint: temperature control is one (CLAUDE.md §2).
 
-A movable bulkhead may cross a gap (ADR-0062); goods may not.
+With movable bulkheads (ADR-0069 section 2) the plan's positions add, as further gaps:
+
+- **under each declared evaporator** ``[e, e + l] x [0, W] x [H - drop - ceiling, H]``;
+- **at each face of each bulkhead** a return-air gap of its ``return_gap_cm`` (else the rule
+  set's rear gap) across the whole cross-section, clipped to the compartment.
+
+A bulkhead may cross the ceiling and wall gaps; a slab in the front or rear gap is a
+``bulkhead_position`` error (the return air of the unit, or the doors' air). Goods may not enter
+any gap.
 """
 
 from __future__ import annotations
@@ -24,7 +32,7 @@ from typing import Final, NamedTuple
 
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet
-from tlo_domain.vehicle import BodyType, Vehicle, ZoneKind
+from tlo_domain.vehicle import BodyType, MultiTemperatureLayout, Vehicle, ZoneKind
 
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, extents
@@ -80,16 +88,25 @@ def _sizes(vehicle: Vehicle, rules: RuleSet) -> _Sizes | None:
     return _Sizes(sizes, declared, missing)
 
 
-def airflow_gaps(vehicle: Vehicle, rules: RuleSet) -> list[tuple[str, Box]]:
+def airflow_gaps(vehicle: Vehicle, rules: RuleSet,
+                 positions: tuple[float, ...] = ()) -> list[tuple[str, Box]]:  # fmt: skip
     """The air gaps of a vehicle as named boxes (cm); empty when it keeps none.
 
     Args:
         vehicle: The vehicle of the plan.
         rules: The combined rule set (its ``airflow`` defaults).
+        positions: The plan's bulkhead positions (cm), for the evaporator and return-air gaps
+            of a multi-temperature layout (ADR-0069); empty without one.
 
     Returns:
         ``(name, (low, high))`` for each gap of positive size, clipped to the body.
     """
+    return [(name, box) for name, _, box in _gaps(vehicle, rules, positions)]
+
+
+def _gaps(vehicle: Vehicle, rules: RuleSet,
+          positions: tuple[float, ...]) -> list[tuple[str, float, Box]]:  # fmt: skip
+    """The named gaps with their size (cm) and box."""
     found = _sizes(vehicle, rules)
     if found is None:
         return []
@@ -105,7 +122,47 @@ def airflow_gaps(vehicle: Vehicle, rules: RuleSet) -> list[tuple[str, Box]]:
         ("left wall", walls, ((0.0, 0.0, 0.0), (length, walls, height))),
         ("right wall", walls, ((0.0, width - walls, 0.0), (length, width, height))),
     ]
-    return [(name, box) for name, size, box in boxes if size > 0]
+    layout = vehicle.multi_temperature
+    if layout is not None and positions:
+        boxes += _evaporator_gaps(layout, vehicle, ceiling)
+        # Without a declared gap, the larger of the body's rear gap and the rule set's default:
+        # a body with no rear gap must not silently give a bulkhead none (DM-03, ADR-0069).
+        sourced = rules.airflow.rear_cm
+        default = max(sizes["rear"], float(sourced.value) if sourced is not None else 0.0)
+        boxes += _return_gaps(layout, vehicle, positions, default)
+    return [(name, size, box) for name, size, box in boxes if size > 0]
+
+
+def _evaporator_gaps(layout: MultiTemperatureLayout, vehicle: Vehicle,
+                     ceiling: float) -> list[tuple[str, float, Box]]:  # fmt: skip
+    """The air layer under each declared evaporator, the whole width (ADR-0069 section 2)."""
+    _, width, height = vehicle.interior.as_tuple()
+    found: list[tuple[str, float, Box]] = []
+    for band in layout.bands:
+        e = band.evaporator
+        if e is None or e.length_cm <= 0:
+            continue
+        depth = min(e.drop_cm + ceiling, height)
+        box = ((e.x_cm, 0.0, height - depth), (e.x_cm + e.length_cm, width, height))
+        found.append((f"air under evaporator {e.label}", depth, box))
+    return found
+
+
+def _return_gaps(layout: MultiTemperatureLayout, vehicle: Vehicle, positions: tuple[float, ...],
+                 default: float) -> list[tuple[str, float, Box]]:  # fmt: skip
+    """The return-air gap at both faces of each bulkhead, clipped to its compartment."""
+    length, width, height = vehicle.interior.as_tuple()
+    backs = [x + b.thickness_cm for b, x in zip(layout.bulkheads, positions, strict=True)]
+    found: list[tuple[str, float, Box]] = []
+    for k, (bulkhead, x) in enumerate(zip(layout.bulkheads, positions, strict=True)):
+        gap = bulkhead.return_gap_cm if bulkhead.return_gap_cm is not None else default
+        start = backs[k - 1] if k > 0 else 0.0
+        stop = positions[k + 1] if k + 1 < len(positions) else length
+        front = ((max(start, x - gap), 0.0, 0.0), (x, width, height))
+        rear = ((backs[k], 0.0, 0.0), (min(stop, backs[k] + gap), width, height))
+        found.append((f"return-air gap at the front face of bulkhead {bulkhead.label}", gap, front))
+        found.append((f"return-air gap at the rear face of bulkhead {bulkhead.label}", gap, rear))
+    return found
 
 
 def _enters(low: tuple[float, ...], high: tuple[float, ...], box: Box) -> bool:
@@ -135,14 +192,13 @@ def check_airflow(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
         return ()
     sizes, declared, missing = found
     placed = list(extents(plan))
-    result = []
-    for name, box in airflow_gaps(plan.vehicle, rules):
+    result = _slabs_in_gaps(plan, rules)
+    for name, size, box in _gaps(plan.vehicle, rules, plan.bulkhead_positions_cm):
         inside = sorted(e.label for e in placed if _enters(e.low, e.high, box))
         if inside:
-            size = sizes["walls" if name.endswith("wall") else name]
             result.append(_violation(
                 ViolationCode.AIRFLOW, Severity.ERROR,
-                f"{_named(inside)} block the {name} air gap of {size:g} cm (TE-03)", inside,
+                f"{_named(inside)} block the {_gap_name(name)} of {size:g} cm (TE-03)", inside,
             ))  # fmt: skip
     defaulted = [n for _, n in _DEFAULTS if n not in declared and n not in missing]
     if defaulted or "walls" not in declared:
@@ -158,6 +214,7 @@ def check_airflow(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
             f"air-flow clearances {how}: {'; '.join(parts)} (TE-03)", [],
         ))  # fmt: skip
     result += _below_defaults(sizes, declared, rules)
+    result += _return_below_default(plan.vehicle, rules)
     if missing:
         result.append(_violation(
             ViolationCode.ESTIMATED_DATA, Severity.WARNING,
@@ -181,6 +238,47 @@ def _below_defaults(sizes: dict[str, float], declared: frozenset[str],
                 f"declared {name} air gap {sizes[name]:g} cm is below the default "
                 f"{float(default.value):g} cm: check the body, or that the unit is off (TE-03)",
                 [],
+            ))  # fmt: skip
+    return found
+
+
+def _gap_name(name: str) -> str:
+    """How a message names a gap: the body's gaps by their place, the others as they are."""
+    return name if name.startswith(("return-air", "air under")) else f"{name} air gap"
+
+
+def _slabs_in_gaps(plan: LoadPlan, rules: RuleSet) -> list[Violation]:
+    """A bulkhead slab in the front or rear gap blocks that air (TE-03, ADR-0069 section 2)."""
+    layout = plan.vehicle.multi_temperature
+    if layout is None or not plan.bulkhead_positions_cm:
+        return []
+    ends = {name: box for name, _, box in _gaps(plan.vehicle, rules, ())
+            if name in ("front", "rear")}  # fmt: skip
+    found = []
+    for bulkhead, x in zip(layout.bulkheads, plan.bulkhead_positions_cm, strict=True):
+        for name, (low, high) in ends.items():
+            if min(x + bulkhead.thickness_cm, high[0]) - max(x, low[0]) > TOLERANCE_CM:
+                found.append(_violation(
+                    ViolationCode.BULKHEAD_POSITION, Severity.ERROR,
+                    f"bulkhead {bulkhead.label} at {x:g} cm: stands in the {name} air gap of "
+                    f"{high[0] - low[0]:g} cm (TE-03)", [],
+                ))  # fmt: skip
+    return found
+
+
+def _return_below_default(vehicle: Vehicle, rules: RuleSet) -> list[Violation]:
+    """One warning per declared return-air gap below the rule set's rear gap (ADR-0069)."""
+    layout, default = vehicle.multi_temperature, rules.airflow.rear_cm
+    if layout is None or default is None:
+        return []
+    found = []
+    for bulkhead in layout.bulkheads:
+        gap = bulkhead.return_gap_cm
+        if gap is not None and gap < float(default.value) - TOLERANCE_CM:
+            found.append(_violation(
+                ViolationCode.ESTIMATED_DATA, Severity.WARNING,
+                f"declared return-air gap of bulkhead {bulkhead.label} {gap:g} cm is below the "
+                f"default {float(default.value):g} cm: check the body (TE-03)", [],
             ))  # fmt: skip
     return found
 

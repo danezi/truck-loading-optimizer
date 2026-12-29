@@ -50,7 +50,7 @@ from bisect import bisect_left
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from math import hypot, inf
-from typing import Final, Literal, cast
+from typing import Final, Literal, NamedTuple, cast
 
 from tlo_domain.adr import AdrTables
 from tlo_domain.article import AdrClass, Article, DangerousGoods
@@ -907,9 +907,8 @@ _HEATED_MIN_C: Final = 12.0
 _ATP_MARKING: Final = re.compile(r"^(?:([FRC])([NR])([A-F])|I[NR])$")
 
 
-def _atp_problem(vehicle: Vehicle, band_low: float) -> str | None:
-    """Why the ATP class cannot hold a band starting at ``band_low`` (°C), or ``None``."""
-    marking = vehicle.atp_class
+def _atp_problem(marking: str | None, band_low: float) -> str | None:
+    """Why the ATP class ``marking`` cannot hold a band starting at ``band_low`` (°C)."""
     if marking is None:
         return None
     match = _ATP_MARKING.match(marking.replace(" ", "").upper())
@@ -928,6 +927,41 @@ def _atp_problem(vehicle: Vehicle, band_low: float) -> str | None:
     if band_low < lowest:
         return f"the ATP class {marking} reaches only {lowest:g} °C"
     return None
+
+
+class _Class(NamedTuple):
+    """The ATP class that applies where a unit travels (TE-01, ADR-0069 section 4).
+
+    ``marking`` is ``None`` when none applies; ``remote`` is true for a compartment of a
+    multi-temperature layout behind a bulkhead without its own class (its remote evaporator
+    may only reach class A); ``own`` is true when the class is the band's own.
+    """
+
+    marking: str | None
+    remote: bool = False
+    own: bool = False
+
+
+def _class_of(vehicle: Vehicle, where: str) -> _Class:
+    """The class of the body or compartment ``where`` (as :func:`_band_of` names it).
+
+    A band's own class comes first; the vehicle's class covers the body, fixed compartment
+    zones and the front compartment of a layout when the host unit cools it (no remote
+    evaporator declared there) only.
+    """
+    layout = vehicle.multi_temperature
+    if layout is None:
+        return _Class(vehicle.atp_class)
+    for index, band in enumerate(layout.bands):
+        if where == f"compartment {band.label}":
+            if band.atp_class is not None:
+                return _Class(band.atp_class, own=True)
+            # The vehicle's class is the host unit's: it covers the front compartment unless that
+            # compartment declares a remote evaporator of its own (ADR-0069).
+            evaporator = band.evaporator
+            hosted = index == 0 and (evaporator is None or evaporator.x_cm == 0)
+            return _Class(vehicle.atp_class) if hosted else _Class(None, remote=True)
+    return _Class(vehicle.atp_class)
 
 
 def _band_of(unit: _Unit, vehicle: Vehicle) -> tuple[str, float | None, float | None] | None:
@@ -959,17 +993,22 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
     """The band where a unit travels lies within the unit's range (TE-01, inclusive).
 
     Without an ATP marking the declared band is trusted but flagged (CLAUDE.md section 2.5).
+    With a multi-temperature layout each compartment has its own class (ADR-0069): a band
+    below 0 °C behind a bulkhead without one is refused.
     """
     found = []
+    layout = plan.vehicle.multi_temperature
     ranged = [u.id for u in units if u.article.contents.temperature_min_c is not None
               or u.article.contents.temperature_max_c is not None]  # fmt: skip
-    if ranged and plan.vehicle.atp_class is None:
+    if ranged and plan.vehicle.atp_class is None and layout is None:
         found.append(Violation.model_validate({
             "code": ViolationCode.ESTIMATED_DATA, "severity": Severity.WARNING,
             "message": "the vehicle has no ATP class: the temperature band it declares is not "
                        "verified against its equipment (TE-01)",
             "unit_ids": tuple(ranged),
         }))  # fmt: skip
+    classless: dict[str, list[str]] = {}
+    band_classes = False
     freezing = []
     for unit in units:
         contents = unit.article.contents
@@ -1003,7 +1042,17 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
                                 f"{unit.id} needs {wanted}; {where} keeps {low:g} to {high:g} °C",
                                 (unit.id,)))  # fmt: skip
             continue
-        problem = _atp_problem(plan.vehicle, low)
+        marking, remote, own = _class_of(plan.vehicle, where)
+        if remote and low < 0:
+            found.append(_error(ViolationCode.TEMPERATURE,
+                                f"{unit.id} needs {wanted}; {where} has no ATP class: a remote "
+                                "evaporator may only reach class A (TE-01, TE-02)",
+                                (unit.id,)))  # fmt: skip
+            continue
+        if marking is None:
+            classless.setdefault(where, []).append(unit.id)
+        band_classes = band_classes or own
+        problem = _atp_problem(marking, low)
         if problem is not None:
             found.append(
                 _error(
@@ -1012,6 +1061,19 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
                     (unit.id,),
                 )
             )
+    if layout is not None and classless:
+        found.append(Violation.model_validate({
+            "code": ViolationCode.ESTIMATED_DATA, "severity": Severity.WARNING,
+            "message": f"no ATP class applies to {', '.join(sorted(classless))}: the band it "
+                       "declares is not verified against its equipment (TE-01, TE-02)",
+            "unit_ids": tuple(sorted(u for ids in classless.values() for u in ids)),
+        }))  # fmt: skip
+    if band_classes:
+        found.append(Violation.model_validate({
+            "code": ViolationCode.ESTIMATED_DATA, "severity": Severity.WARNING,
+            "message": "per-compartment ATP classes are assumed valid for every bulkhead "
+                       "position in the declared range: check the certificate (TE-01, TE-02)",
+        }))  # fmt: skip
     if freezing:
         # Freezing can destroy goods without a declared range (drinks, eggs, liquids): a data gap
         # to confirm, not an error (TE-01, ADR-0062).

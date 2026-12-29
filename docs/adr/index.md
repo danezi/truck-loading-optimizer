@@ -75,3 +75,4 @@ a safety rule needs a new ADR.
 | [0066](0066-dismountable-objects.md) | Dismountable objects: taken apart only when the assembled form can never be loaded, every part or none | accepted |
 | [0067](0067-openings-in-use.md) | Openings in use: declared per plan and per stop, the rear only by default | accepted |
 | [0068](0068-hand-reach-and-loading-sequence.md) | Hand reach and loading sequence: a lane model for units carried by hand | accepted |
+| [0069](0069-cooling-and-bulkhead-mass-per-compartment.md) | Cooling and bulkhead mass per compartment: an evaporator and an ATP class per band, the bulkhead mass in both axle checks, the bulkhead face as a void and return-air boundary | accepted |

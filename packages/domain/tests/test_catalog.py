@@ -12,8 +12,10 @@ from importlib import resources
 import pytest
 from tlo_domain.catalog import (
     REQUIRED_FIELDS,
+    CatalogEntry,
     CatalogError,
     CatalogField,
+    CatalogLayout,
     CatalogValue,
     EntryKind,
     IncompleteEntryError,
@@ -72,9 +74,11 @@ def test_every_value_has_a_source_or_is_flagged_missing() -> None:
 @pytest.mark.req("LO-09")
 def test_nothing_is_marked_verified_without_a_manufacturer_or_partner_confirmation() -> None:
     # The shipped data come from public pages only; "verified" needs a confirmation (ADR-0024).
-    statuses = {v.status for e in CATALOG.entries for v in e.values} | {
-        e.licence.status for e in CATALOG.entries
-    }
+    statuses = (
+        {v.status for e in CATALOG.entries for v in e.values}
+        | {e.licence.status for e in CATALOG.entries}
+        | {e.multi_temperature.status for e in CATALOG.entries if e.multi_temperature}
+    )
     assert ValueStatus.VERIFIED not in statuses
     assert ValueStatus.USER not in statuses
 
@@ -209,3 +213,60 @@ def test_a_door_wider_than_the_body_is_refused() -> None:
     wide = adjust(container, {CatalogField.REAR_DOOR_WIDTH_CM: 300}, new_id="wide", name="Wide")
     with pytest.raises(ValueError, match="offset_cm"):
         to_vehicle(wide, accept_unverified=True)
+
+
+# --- multi-temperature models (P2.75, ADR-0069) ---------------------------------------------
+
+
+@pytest.mark.req("FL-08", "LO-09", "TE-02")
+def test_the_multi_temperature_reefer_gives_what_its_sheet_prints_and_no_layout() -> None:
+    reefer = CATALOG.entry("semi-trailer-reefer-multitemp")
+    assert (reefer.value(CatalogField.INTERIOR_LENGTH_CM).value,
+            reefer.value(CatalogField.INTERIOR_WIDTH_CM).value,
+            reefer.value(CatalogField.INTERIOR_HEIGHT_CM).value) == (1331, 246, 263)  # fmt: skip
+    # The tare printed is without the cooling unit: not taken (it would overstate the payload).
+    assert reefer.value(CatalogField.TARE_KG).status is ValueStatus.MISSING
+    layout = reefer.multi_temperature
+    assert layout is not None
+    assert layout.layout is None
+    assert layout.status is ValueStatus.MISSING
+    assert layout.note is not None
+    assert "bulkhead" in layout.note
+
+
+LAYOUT = {
+    "bulkheads": [{"label": "B1", "min_x_cm": 200, "max_x_cm": 400, "step_cm": 50,
+                   "thickness_cm": 6}],
+    "bands": [{"label": "frozen", "temperature_min_c": -20, "temperature_max_c": -18},
+              {"label": "chilled", "temperature_min_c": 2, "temperature_max_c": 6}],
+}  # fmt: skip
+
+
+def reefer_box(status: str = "unverified") -> CatalogEntry:
+    """The 20 ft container entry as a reefer with a catalogue layout (test data)."""
+    data = CATALOG.entry("container-20-gp").model_dump(mode="json")
+    data.update({"id": "reefer-test", "body_type": "container"})
+    data["multi_temperature"] = {"layout": LAYOUT, "status": status,
+                                 "source": "test data, https://example.org"}  # fmt: skip
+    return CatalogEntry.model_validate(data)
+
+
+@pytest.mark.req("FL-08", "LO-09", "TE-02")
+def test_an_unverified_layout_is_copied_only_once_accepted() -> None:
+    with pytest.raises(IncompleteEntryError, match="unverified multi-temperature layout"):
+        to_vehicle(reefer_box())
+    vehicle = to_vehicle(reefer_box(), accept_unverified=True)
+    assert vehicle.multi_temperature is not None
+    assert vehicle.multi_temperature.bulkheads[0].label == "B1"
+    assert to_vehicle(CATALOG.entry("container-20-gp"),
+                      accept_unverified=True).multi_temperature is None  # fmt: skip
+
+
+@pytest.mark.req("LO-09", "TE-02")
+def test_a_catalogue_layout_is_missing_exactly_when_it_says_so_and_names_its_source() -> None:
+    with pytest.raises(ValueError, match="missing exactly when"):
+        CatalogLayout.model_validate({"status": "unverified", "source": "x"})
+    with pytest.raises(ValueError, match="missing exactly when"):
+        CatalogLayout.model_validate({"layout": LAYOUT, "status": "missing"})
+    with pytest.raises(ValueError, match="names its source"):
+        CatalogLayout.model_validate({"layout": LAYOUT, "status": "unverified"})

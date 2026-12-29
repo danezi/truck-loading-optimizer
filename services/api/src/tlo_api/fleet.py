@@ -294,6 +294,10 @@ def copy_vehicle(body: CatalogueCopy, request: Request, principal: Creator) -> C
                    for f in error.missing] + [
                   FieldError(path=f"changes.{f}", message="unverified: confirm or replace it",
                              type="unverified") for f in error.unverified]  # fmt: skip
+        if error.layout_unverified:
+            # The multi-temperature layout of the model is unverified (LO-09, ADR-0069).
+            details.append(FieldError(path="multi_temperature", message="unverified: confirm it",
+                                      type="unverified"))  # fmt: skip
         raise ApiError(422, "validation_error", "the catalogue model is incomplete",
                        details) from None  # fmt: skip
     except ValidationError as error:

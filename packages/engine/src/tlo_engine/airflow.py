@@ -9,10 +9,17 @@ defaults (no wall gap). Any other body keeps none.
 
 The engine adds them to the hold's vehicle as forbidden ``airflow_clearance`` zones, so every
 existing zone rule keeps units out of them, and starts its extreme points at the usable corner.
+
+With movable bulkheads at chosen positions (ADR-0069 section 2) it adds the air layer under
+each declared evaporator (the whole width, from the ceiling down by the evaporator's drop and
+the ceiling gap) and a return-air gap at both faces of each bulkhead (its ``return_gap_cm``,
+else the larger of the rear-door gap and the rule set's default), clipped to the bulkhead's
+compartments.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from tlo_domain.rules import RuleSet
@@ -114,19 +121,60 @@ def _zones(vehicle: Vehicle, gaps: Clearances) -> list[Zone]:
     return zones
 
 
-def with_airflow(vehicle: Vehicle, rules: RuleSet) -> Vehicle:
+def _per_compartment(vehicle: Vehicle, gaps: Clearances, positions: Sequence[float],
+                     default_cm: float) -> list[Zone]:  # fmt: skip
+    """The evaporator layers and bulkhead return-air gaps at ``positions`` (ADR-0069)."""
+    layout = vehicle.multi_temperature
+    if layout is None or not positions:
+        return []
+    length, width, height = vehicle.interior.as_tuple()
+    zones = []
+    ceiling = min(gaps.ceiling_cm, height)
+    for band in layout.bands:
+        e = band.evaporator
+        if e is not None and e.length_cm > 0:
+            depth = min(e.drop_cm + ceiling, height)
+            zones.append(_slab(f"evaporator {e.label}", (e.x_cm, 0.0, height - depth),
+                               (e.x_cm + e.length_cm, width, height)))  # fmt: skip
+    backs = [x + b.thickness_cm for b, x in zip(layout.bulkheads, positions, strict=True)]
+    for k, (bulkhead, x) in enumerate(zip(layout.bulkheads, positions, strict=True)):
+        gap = bulkhead.return_gap_cm if bulkhead.return_gap_cm is not None else default_cm
+        if gap <= 0:
+            continue
+        start = backs[k - 1] if k > 0 else 0.0
+        stop = positions[k + 1] if k + 1 < len(positions) else length
+        name = f"return air {bulkhead.label[:90]}"
+        if x - start > 0:
+            zones.append(
+                _slab(f"{name} front", (max(start, x - gap), 0.0, 0.0), (x, width, height))
+            )
+        if stop - backs[k] > 0:
+            zones.append(_slab(f"{name} rear", (backs[k], 0.0, 0.0),
+                               (min(stop, backs[k] + gap), width, height)))  # fmt: skip
+    return zones
+
+
+def with_airflow(vehicle: Vehicle, rules: RuleSet, bulkheads: Sequence[float] = ()) -> Vehicle:
     """The vehicle with its air gaps appended as forbidden zones, or ``vehicle`` itself.
 
     Args:
         vehicle: The vehicle, possibly already carrying derived compartments (ADR-0062).
         rules: The combined rule set.
+        bulkheads: The chosen bulkhead positions (cm), for the evaporator layers and the
+            return-air gaps of a multi-temperature layout (ADR-0069); empty for none.
 
     Returns:
-        A copy with up to five ``airflow_clearance`` zones appended, or the same vehicle when
-        it keeps no gap.
+        A copy with the ``airflow_clearance`` zones appended, or the same vehicle when it keeps
+        no gap.
     """
     gaps = clearances(vehicle, rules)
-    zones = _zones(vehicle, gaps) if gaps is not None else []
+    if gaps is None:
+        return vehicle
+    # A bulkhead's return gap, when not declared: the larger of the body's rear gap and the rule
+    # set's default, so a body without a rear gap does not give its bulkheads none (DM-03).
+    sourced = rules.airflow.rear_cm
+    default = max(gaps.rear_cm, float(sourced.value) if sourced is not None else 0.0)
+    zones = _zones(vehicle, gaps) + _per_compartment(vehicle, gaps, bulkheads, default)
     if not zones:
         return vehicle
     # model_copy skips validation: the zones are derived within the body (domain bounds).

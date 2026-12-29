@@ -1655,6 +1655,7 @@ export interface components {
       id: string;
       kind: components["schemas"]["EntryKind"];
       licence: components["schemas"]["CatalogLicence"];
+      multi_temperature?: components["schemas"]["CatalogLayout"] | null;
       /** Name */
       name: string;
       /** Values */
@@ -1677,6 +1678,23 @@ export interface components {
       | "payload_kg"
       | "load_volume_m3"
       | "pallet_spaces";
+    /**
+     * CatalogLayout
+     * @description The multi-temperature layout of a model with its provenance (TE-02, LO-09, ADR-0069).
+     *
+     *     ``layout`` is ``None`` exactly when the status is ``missing``: the bulkhead rail, the
+     *     evaporators or the bands are not published, and nothing is estimated in their place.
+     *     The bands of a catalogue layout are the model's usual ones; the user sets the bands of each
+     *     trip on the copy.
+     */
+    CatalogLayout: {
+      layout?: components["schemas"]["MultiTemperatureLayout"] | null;
+      /** Note */
+      note?: string | null;
+      /** Source */
+      source?: string | null;
+      status: components["schemas"]["ValueStatus"];
+    };
     /**
      * CatalogLicence
      * @description The licence a vehicle needs, with its provenance (LO-01, LO-05).
@@ -1799,9 +1817,16 @@ export interface components {
     };
     /**
      * CompartmentBand
-     * @description The temperature band one compartment keeps on this trip (TE-02, ADR-0062).
+     * @description The temperature band one compartment keeps on this trip (TE-02, ADR-0062, ADR-0069).
+     *
+     *     ``evaporator`` is the unit that cools the compartment (``None``: not declared, flagged);
+     *     ``atp_class`` the compartment's class on the ATP certificate (``None``: the vehicle's class
+     *     applies to the front compartment only, cooled by the host unit).
      */
     CompartmentBand: {
+      /** Atp Class */
+      atp_class?: string | null;
+      evaporator?: components["schemas"]["Evaporator"] | null;
       /** Label */
       label: string;
       /** Temperature Max C */
@@ -2263,6 +2288,31 @@ export interface components {
      */
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
+    };
+    /**
+     * Evaporator
+     * @description The evaporator that cools one compartment, under the ceiling (TE-02, TE-03, ADR-0069).
+     *
+     *     The host unit in the headboard has ``x_cm`` 0 and may have ``length_cm`` 0; a remote
+     *     evaporator hangs ``drop_cm`` below the ceiling over ``[x_cm, x_cm + length_cm]``. Its
+     *     compartment must contain it, and no unit may enter the air layer below it.
+     *
+     *     Example:
+     *         >>> Evaporator(label="E2", x_cm=900, length_cm=60, drop_cm=25).drop_cm
+     *         25.0
+     */
+    Evaporator: {
+      /**
+       * Drop Cm
+       * @default 0
+       */
+      drop_cm: number;
+      /** Label */
+      label: string;
+      /** Length Cm */
+      length_cm: number;
+      /** X Cm */
+      x_cm: number;
     };
     /**
      * EventType
@@ -3146,6 +3196,8 @@ export interface components {
       max_x_cm: number;
       /** Min X Cm */
       min_x_cm: number;
+      /** Return Gap Cm */
+      return_gap_cm?: number | null;
       /**
        * Rigid
        * @default false

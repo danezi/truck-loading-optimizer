@@ -43,8 +43,35 @@ BULKHEAD_PREFIX: Final = "bulkhead "
 #: domain's grid tolerance (ADR-0062 section 3), kept separate so the check is independent.
 _GRID_TOLERANCE_CM: Final = 0.01
 
-#: Forbidden zones a bulkhead may cross: the air gap under the ceiling is empty space.
-_CROSSABLE: Final = frozenset({ZoneKind.AIRFLOW_CLEARANCE})
+
+def _crossable(zone: Zone, vehicle: Vehicle) -> bool:
+    """True for an air-flow clearance a bulkhead may cross (TE-03, ADR-0069 section 2).
+
+    Only a full ceiling layer (the whole length and width, up to the ceiling, above the floor)
+    or a wall channel (the whole length along one side wall, narrower than half the body): the
+    bulkhead
+    seals the compartments there. Any other clearance (a return-air gap, the air under an
+    evaporator, a local gap) is an obstacle.
+    """
+    if zone.kind is not ZoneKind.AIRFLOW_CLEARANCE:
+        return False
+    length, width, height = vehicle.interior.as_tuple()
+    (x0, y0, z0), (x1, y1, z1) = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+    if x0 > _TOLERANCE_CM or x1 < length - _TOLERANCE_CM:
+        return False
+    left, right = y0 <= _TOLERANCE_CM, y1 >= width - _TOLERANCE_CM
+    if left and right:
+        return z1 >= height - _TOLERANCE_CM and z0 > _TOLERANCE_CM
+    return (left or right) and y1 - y0 < width / 2
+
+
+#: Until P2.82 the bulkheads' mass does not follow their position in the axle loads.
+_MASS_NOT_MODELLED: Final = (
+    "the shift of the bulkheads' mass with their position is not in the axle loads: the tare is "
+    "taken to include them. Check on the vehicle that the registered tare includes the "
+    "bulkheads (else reduce the payload by their mass) and the axle loads, the minimum on the "
+    "steering axle or kingpin included (RE-01, TE-02)"
+)
 
 
 class BulkheadDataError(ValueError):
@@ -179,9 +206,17 @@ def _problem(vehicle: Vehicle, index: int, x: float, behind: float) -> str | Non
         return f"not on its {bulkhead.step_cm:g} cm grid from {bulkhead.min_x_cm:g} cm"
     if x <= behind + _TOLERANCE_CM or end >= vehicle.interior.length_cm - _TOLERANCE_CM:
         return "leaves no room for the compartment in front of it or behind it"
+    # Each compartment holds the evaporator that cools it (TE-02, ADR-0069 section 2).
+    ahead, behind_it = layout.bands[index].evaporator, layout.bands[index + 1].evaporator
+    if ahead is not None and x < ahead.x_cm + ahead.length_cm - _TOLERANCE_CM:
+        return (f"leaves evaporator {ahead.label} of compartment {layout.bands[index].label} "
+                "outside it")  # fmt: skip
+    if behind_it is not None and end > behind_it.x_cm + _TOLERANCE_CM:
+        return (f"leaves evaporator {behind_it.label} of compartment "
+                f"{layout.bands[index + 1].label} outside it")  # fmt: skip
     for zone in _own_zones(vehicle):
         x0, x1 = zone.region.origin.x_cm, zone.region.max_corner_cm[0]
-        solid = zone.forbidden and zone.kind not in _CROSSABLE
+        solid = zone.forbidden and not _crossable(zone, vehicle)
         if (solid or zone.kind is ZoneKind.DOOR_CLEARANCE) and min(end, x1) - max(x, x0) > (
             _TOLERANCE_CM
         ):
@@ -196,14 +231,16 @@ def _problem(vehicle: Vehicle, index: int, x: float, behind: float) -> str | Non
 
 
 def check_bulkheads(plan: LoadPlan) -> list[Violation]:
-    """The bulkhead positions of a plan are admissible (TE-02, FL-07, ADR-0062 section 3).
+    """The bulkhead positions of a plan are admissible (TE-02, TE-03, FL-07, ADR-0062, ADR-0069).
 
     One ``bulkhead_position`` error per bulkhead that is outside its range, off its grid, leaves
-    a compartment without length, or stands in a solid forbidden zone, a door clearance or a
-    side door. One ``estimated_data`` warning per plan with a layout: where and when to set
-    each bulkhead (until the web app shows it, P2.76), and that the cooling of each compartment
-    at these positions and the shift of the bulkheads' mass are not verified. A plan that
-    places nothing and records no positions (no admissible layout) gets nothing.
+    a compartment without length, leaves an evaporator outside its compartment, or stands in a
+    solid forbidden zone, an air-flow clearance it may not cross, a door clearance or a side
+    door. ``estimated_data`` warnings for a plan with a layout: where and when to set each
+    bulkhead (until the web app shows it, P2.76); the compartments whose evaporator or
+    bulkheads whose return-air gap is not declared (their cooling is not verified); the shift
+    of the bulkheads' mass, not yet in the axle loads (P2.82). A plan that places nothing and
+    records no positions (no admissible layout) gets nothing.
 
     Args:
         plan: The plan, as given or effective (only the vehicle's own zones are obstacles).
@@ -235,17 +272,42 @@ def check_bulkheads(plan: LoadPlan) -> list[Violation]:
                                     "FL-07)"))  # fmt: skip
         behind = x + bulkhead.thickness_cm
         settings.append(f"set bulkhead {bulkhead.label} at {x:g} cm {_when(plan, behind)}")
-    found.append(_violation(ViolationCode.ESTIMATED_DATA, Severity.WARNING,
-                            f"movable bulkheads: {'; '.join(settings)}; the cooling of each "
-                            "compartment at these positions and the shift of the bulkheads' "
-                            "mass are not verified (TE-02, ADR-0062)"))  # fmt: skip
+    found.append(_warning(f"movable bulkheads: {'; '.join(settings)} (TE-02, ADR-0062)"))
+    cooling = _cooling_gaps(vehicle)
+    if cooling:
+        found.append(_warning(f"the cooling of each compartment is not verified: "
+                              f"{'; '.join(cooling)} (TE-02, TE-03)"))  # fmt: skip
+    found.append(_warning(_MASS_NOT_MODELLED))
     return found
+
+
+def _cooling_gaps(vehicle: Vehicle) -> list[str]:
+    """What is missing to verify the cooling of every compartment (ADR-0069 section 4)."""
+    layout = vehicle.multi_temperature
+    assert layout is not None  # noqa: S101 - callers check; keeps mypy narrow
+    gaps = []
+    bands = [band.label for band in layout.bands if band.evaporator is None]
+    if bands:
+        gaps.append(f"no evaporator declared for {_plural('compartment', bands)}")
+    walls = [bulkhead.label for bulkhead in layout.bulkheads if bulkhead.return_gap_cm is None]
+    if walls:
+        kept = "the larger of the rear-door air gap and the rule-set default is kept at each face"
+        gaps.append(f"no return-air gap declared for {_plural('bulkhead', walls)} ({kept})")
+    return gaps
+
+
+def _plural(noun: str, labels: list[str]) -> str:
+    return f"{noun}{'s' if len(labels) > 1 else ''} {', '.join(labels)}"
 
 
 def _when(plan: LoadPlan, back: float) -> str:
     """When to set a bulkhead whose back face is at ``back``: before the first unit behind it."""
     ranks = [p.loading_rank for p in plan.placements if p.position.x_cm >= back - _TOLERANCE_CM]
     return f"before loading step {min(ranks)}" if ranks else "after loading"
+
+
+def _warning(message: str) -> Violation:
+    return _violation(ViolationCode.ESTIMATED_DATA, Severity.WARNING, message)
 
 
 def _violation(code: ViolationCode, severity: Severity, message: str) -> Violation:

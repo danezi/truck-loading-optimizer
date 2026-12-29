@@ -209,7 +209,7 @@ class Hold:
         # No layout chosen: nothing may be loaded, the compartments are unknown (ADR-0062).
         self._closed = vehicle.multi_temperature is not None and not bulkheads
         if check_positions and bulkheads:
-            problem = admissible(vehicle, bulkheads)
+            problem = admissible(with_airflow(vehicle, rules), bulkheads)
             if problem is not None:
                 raise ValueError(f"bulkhead positions not admissible: {problem}")
         self.bulkheads = bulkheads
@@ -231,7 +231,7 @@ class Hold:
             self.usable_high = (max(length - gaps.rear_cm, self.usable_low[0]),
                                 max(width - gaps.walls_cm, self.usable_low[1]),
                                 max(height - gaps.ceiling_cm, 0.0))  # fmt: skip
-        vehicle = with_airflow(vehicle, rules)
+        vehicle = with_airflow(vehicle, rules, bulkheads)
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self._placed: list[Placed] = []
@@ -462,11 +462,16 @@ class Hold:
         if need_low is None and need_high is None:
             return self._freezing(c, compartments)
         band: tuple[float | None, float | None]
+        marking = self.vehicle.atp_class
         if compartments:
             inside = [z for z in compartments if self._inside_zone(c, z)]
             if len(inside) != 1:
                 return UnplacedReason.TEMPERATURE
             band = (inside[0].temperature_min_c, inside[0].temperature_max_c)
+            marking, remote = self._atp_class(inside[0])
+            # A frozen band behind a bulkhead without its own class (ADR-0069 section 4).
+            if remote and band[0] is not None and band[0] < 0:
+                return UnplacedReason.TEMPERATURE
         else:
             band = (self.vehicle.body_temperature_min_c, self.vehicle.body_temperature_max_c)
         low, high = band
@@ -476,7 +481,6 @@ class Hold:
             need_high is not None and high > need_high
         ):
             return UnplacedReason.TEMPERATURE
-        marking = self.vehicle.atp_class
         if marking is not None:
             match = _ATP.match(marking.replace(" ", "").upper())
             if match is None or match.group(1) is None:
@@ -486,6 +490,24 @@ class Hold:
             if lowest is None or low < lowest:
                 return UnplacedReason.TEMPERATURE
         return None
+
+    def _atp_class(self, compartment: Zone) -> tuple[str | None, bool]:
+        """The ATP class of a compartment and whether it is a classless remote one (ADR-0069).
+
+        A band's own class first; the vehicle's class covers fixed compartments and the front
+        compartment of a layout when the host unit cools it (no remote evaporator there) only.
+        """
+        layout = self.vehicle.multi_temperature
+        if layout is None:
+            return self.vehicle.atp_class, False
+        for index, band in enumerate(layout.bands):
+            if band.label == compartment.label:
+                if band.atp_class is not None:
+                    return band.atp_class, False
+                evaporator = band.evaporator
+                hosted = index == 0 and (evaporator is None or evaporator.x_cm == 0)
+                return (self.vehicle.atp_class, False) if hosted else (None, True)
+        return self.vehicle.atp_class, False
 
     def _freezing(self, c: Placed, compartments: list[Zone]) -> UnplacedReason | None:
         """Keep goods without a range out of a compartment below 0 °C (TE-02, ADR-0062).

@@ -115,7 +115,7 @@ def _door_contact(space: Corners, plan: LoadPlan, minimum: float,
                   rules: RuleSet) -> bool:  # fmt: skip
     """True if a space reaches an opening; an air gap along a wall is reached through."""
     length, width, _ = plan.vehicle.interior.as_tuple()
-    gaps = dict(airflow_gaps(plan.vehicle, rules))
+    gaps = dict(airflow_gaps(plan.vehicle, rules, plan.bulkhead_positions_cm))
     if "rear" in gaps:
         length = gaps["rear"][0][0]
     left = gaps["left wall"][1][1] if "left wall" in gaps else 0.0
@@ -259,7 +259,7 @@ def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport,
             hi = tuple(min(high[i], limits[i]) for i in range(3))
             if all(hi[i] - lo[i] > TOLERANCE_CM for i in range(3)):
                 forbidden.append(((lo[0], lo[1], lo[2]), (hi[0], hi[1], hi[2])))
-    forbidden += [box for _, box in airflow_gaps(plan.vehicle, rules)]
+    forbidden += [box for _, box in airflow_gaps(plan.vehicle, rules, plan.bulkhead_positions_cm)]
     obstacles = units + forbidden
     spaces = [_corners(s.box) for s in report.spaces]
     problems: list[str] = []

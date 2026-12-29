@@ -153,3 +153,84 @@ def test_a_plan_without_a_layout_has_no_positions() -> None:
     assert pl.LoadPlan.model_validate(plan_data()).bulkhead_positions_cm == ()
     with pytest.raises(ValidationError, match="1 bulkhead positions for 0"):
         pl.LoadPlan.model_validate(plan_data(bulkhead_positions_cm=[100]))
+
+
+# --- cooling per compartment (P2.75, ADR-0069) ----------------------------------------------
+
+
+def evaporator(label: str = "E2", x: float = 600, length: float = 60, drop: float = 25
+               ) -> dict[str, Any]:  # fmt: skip
+    """A remote evaporator under the ceiling."""
+    return {"label": label, "x_cm": x, "length_cm": length, "drop_cm": drop}
+
+
+@pytest.mark.req("TE-02", "TE-03", "TE-01")
+def test_evaporators_return_gaps_and_band_classes_are_optional_and_round_trip() -> None:
+    old = v.Vehicle.model_validate(layered())
+    assert old.multi_temperature is not None
+    assert old.multi_temperature.bands[0].evaporator is None
+    assert old.multi_temperature.bands[0].atp_class is None
+    assert old.multi_temperature.bulkheads[0].return_gap_cm is None
+    host, remote = evaporator("host", 0, 0, 0), evaporator()
+    data = layered(bulkheads=[bulkhead(return_gap_cm=10)],
+                   bands=[FROZEN | {"evaporator": host},
+                          CHILLED | {"evaporator": remote, "atp_class": "F R A"}])  # fmt: skip
+    vehicle = v.Vehicle.model_validate(data)
+    assert v.Vehicle.model_validate_json(vehicle.model_dump_json()) == vehicle
+
+
+@pytest.mark.req("TE-02", "TE-03", "TE-01")
+@pytest.mark.parametrize(
+    ("layout", "message"),
+    [
+        ({"bands": [FROZEN, CHILLED | {"evaporator": evaporator(x=600, length=0)}]},
+         "a remote evaporator needs a length"),
+        ({"bands": [FROZEN | {"evaporator": evaporator("E1", 100)},
+                    CHILLED | {"evaporator": evaporator("E1", 600)}]},
+         "evaporator labels must be unique"),
+        ({"bands": [FROZEN | {"evaporator": evaporator("E1", 600)},
+                    CHILLED | {"evaporator": evaporator("E2", 100)}]},
+         "evaporators must follow their bands"),
+        ({"bands": [FROZEN, CHILLED | {"evaporator": evaporator(x=1300, length=60)}]},
+         "evaporator E2 lies outside the cargo space"),
+        ({"bands": [FROZEN, CHILLED | {"evaporator": evaporator(drop=500)}]},
+         "evaporator E2 lies outside the cargo space"),
+        ({"bands": [FROZEN, CHILLED | {"atp_class": "FRX"}]}, "not an ATP marking"),
+        ({"bands": [FROZEN, CHILLED | {"atp_class": "frozen"}]}, "not an ATP marking"),
+        # The chilled evaporator stands where the bulkhead's back face would have to go.
+        ({"bands": [FROZEN, CHILLED | {"evaporator": evaporator(x=205)}]},
+         "no admissible bulkhead layout"),
+        ({"bands": [FROZEN | {"evaporator": evaporator("E1", 450, 60)}, CHILLED]},
+         "no admissible bulkhead layout"),
+    ],
+)  # fmt: skip
+def test_evaporators_and_classes_are_checked_at_the_boundary(layout: dict[str, Any],
+                                                            message: str) -> None:  # fmt: skip
+    with pytest.raises(ValidationError, match=message):
+        v.Vehicle.model_validate(layered(**layout))
+
+
+@pytest.mark.req("TE-02", "TE-03")
+def test_the_foremost_layout_keeps_each_evaporator_in_its_compartment() -> None:
+    data = layered(bands=[FROZEN | {"evaporator": evaporator("E1", 100, 160)},
+                          CHILLED | {"evaporator": evaporator()}])  # fmt: skip
+    layout = v.Vehicle.model_validate(data).multi_temperature
+    assert layout is not None
+    # The frozen evaporator ends at 260 cm: the first grid position at or behind it is 300.
+    assert layout.foremost() == (300,)
+    assert layout.evaporator_bounds(0) == (260, 600)
+    touching = layered(bands=[FROZEN | {"evaporator": evaporator("E1", 100, 150)}, CHILLED])
+    touched = v.Vehicle.model_validate(touching).multi_temperature
+    assert touched is not None
+    assert touched.foremost() == (250,)
+
+
+@pytest.mark.req("TE-02")
+def test_an_evaporator_name_may_not_be_taken_by_a_fixed_zone() -> None:
+    data = layered(bands=[FROZEN, CHILLED | {"evaporator": evaporator()}])
+    data["zones"] = [{"label": "evaporator E2", "kind": "other", "forbidden": True,
+                      "region": {"origin": {"x_cm": 0, "y_cm": 0, "z_cm": 0},
+                                 "size": {"length_cm": 10, "width_cm": 10,
+                                          "height_cm": 10}}}]  # fmt: skip
+    with pytest.raises(ValidationError, match="zone evaporator E2 has the name"):
+        v.Vehicle.model_validate(data)

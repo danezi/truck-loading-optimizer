@@ -90,7 +90,8 @@
         "status": "missing",
         "source": null,
         "note": "a container is carried by another vehicle; the licence depends on that vehicle"
-      }
+      },
+      "multi_temperature": null
     },
     {
       "id": "semi-trailer-standard",
@@ -176,7 +177,8 @@
         "status": "derived",
         "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
         "note": "a semi-trailer is drawn by a category C tractor with a trailer above 750 kg"
-      }
+      },
+      "multi_temperature": null
     },
     {
       "id": "rigid-7t5",
@@ -262,7 +264,8 @@
         "status": "derived",
         "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
         "note": "category C1 covers a maximum authorised mass above 3,500 kg and up to 7,500 kg"
-      }
+      },
+      "multi_temperature": null
     }
   ],
   "items": [

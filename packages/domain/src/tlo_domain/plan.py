@@ -196,7 +196,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.ERGONOMIC_HEIGHT: ("ST-04",),
         ViolationCode.ERGONOMICS_NOT_CHECKED: ("ST-04", "DM-03"),
         ViolationCode.LOADING_ACCESS: ("ST-03", "ST-05"),
-        ViolationCode.BULKHEAD_POSITION: ("TE-02", "FL-07"),
+        ViolationCode.BULKHEAD_POSITION: ("TE-02", "FL-07", "TE-03"),
         ViolationCode.AIRFLOW: ("TE-03",),
         ViolationCode.LOADING_DIRECTION: ("MA-08", "MA-04"),
         ViolationCode.CUSTOMER_ACCESS: ("MA-08",),

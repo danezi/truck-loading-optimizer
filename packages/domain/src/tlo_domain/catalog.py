@@ -34,6 +34,7 @@ from tlo_domain.base import DomainModel, Label
 from tlo_domain.geometry import Dimensions
 from tlo_domain.vehicle import (
     BodyType,
+    MultiTemperatureLayout,
     Opening,
     Support,
     TareSource,
@@ -49,6 +50,7 @@ __all__ = [
     "CatalogEntry",
     "CatalogError",
     "CatalogField",
+    "CatalogLayout",
     "CatalogValue",
     "EntryKind",
     "IncompleteEntryError",
@@ -78,14 +80,18 @@ class IncompleteEntryError(ValueError):
     """
 
     def __init__(self, entry_id: str, missing: tuple[CatalogField, ...],
-                 unverified: tuple[CatalogField, ...]) -> None:  # fmt: skip
+                 unverified: tuple[CatalogField, ...], layout_unverified: bool = False,
+                 ) -> None:  # fmt: skip
         """Name the entry and the fields that stop the vehicle from being built."""
         self.missing, self.unverified = missing, unverified
+        self.layout_unverified = layout_unverified
         parts = []
         if missing:
             parts.append("missing " + ", ".join(missing))
         if unverified:
             parts.append("unverified " + ", ".join(unverified))
+        if layout_unverified:
+            parts.append("unverified multi-temperature layout")
         super().__init__(f"catalogue entry {entry_id}: {'; '.join(parts)}")
 
 
@@ -191,6 +197,29 @@ class CatalogLicence(DomainModel):
         return self
 
 
+class CatalogLayout(DomainModel):
+    """The multi-temperature layout of a model with its provenance (TE-02, LO-09, ADR-0069).
+
+    ``layout`` is ``None`` exactly when the status is ``missing``: the bulkhead rail, the
+    evaporators or the bands are not published, and nothing is estimated in their place.
+    The bands of a catalogue layout are the model's usual ones; the user sets the bands of each
+    trip on the copy.
+    """
+
+    layout: MultiTemperatureLayout | None = None
+    status: ValueStatus
+    source: Text | None = None
+    note: Text | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if (self.layout is None) != (self.status is ValueStatus.MISSING):
+            raise ValueError("multi-temperature layout: missing exactly when its status says so")
+        if self.status is not ValueStatus.MISSING and self.source is None:
+            raise ValueError("multi-temperature layout: a layout names its source")
+        return self
+
+
 class CatalogEntry(DomainModel):
     """A standard model or rental category with every catalogue field listed once."""
 
@@ -202,6 +231,8 @@ class CatalogEntry(DomainModel):
     example_models: Text | None = None
     values: tuple[CatalogValue, ...]
     licence: CatalogLicence
+    # Movable bulkheads and compartments of a multi-temperature model (ADR-0069).
+    multi_temperature: CatalogLayout | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -309,7 +340,8 @@ def to_vehicle(entry: CatalogEntry, *, accept_unverified: bool = False,
 
     Args:
         entry: A catalogue entry or an adjusted copy.
-        accept_unverified: True once a person has confirmed the unverified values shown.
+        accept_unverified: True once a person has confirmed the unverified values shown, the
+            multi-temperature layout included (ADR-0069).
         supports: Axle groups and kingpin of the actual vehicle, front to back.
 
     Returns:
@@ -322,8 +354,15 @@ def to_vehicle(entry: CatalogEntry, *, accept_unverified: bool = False,
     missing = tuple(f for f in REQUIRED_FIELDS if entry.value(f).value is None)
     unverified = () if accept_unverified else tuple(
         f for f in REQUIRED_FIELDS if entry.value(f).status is ValueStatus.UNVERIFIED)  # fmt: skip
-    if missing or unverified:
-        raise IncompleteEntryError(entry.id, missing, unverified)
+    catalog_layout = entry.multi_temperature
+    layout = catalog_layout.layout if catalog_layout is not None else None
+    layout_unverified = (
+        not accept_unverified
+        and catalog_layout is not None
+        and catalog_layout.status is ValueStatus.UNVERIFIED
+    )
+    if missing or unverified or layout_unverified:
+        raise IncompleteEntryError(entry.id, missing, unverified, layout_unverified)
 
     numbers = {v.field: v.value for v in entry.values if v.value is not None}
 
@@ -346,4 +385,5 @@ def to_vehicle(entry: CatalogEntry, *, accept_unverified: bool = False,
             tare_source=TareSource.ESTIMATED,
         ),
         supports=supports,
+        multi_temperature=layout,
     )  # fmt: skip
