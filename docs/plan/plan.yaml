@@ -1976,9 +1976,9 @@ steps:
         before P2.35 without a loading-access error
     requirement_ids: [ST-03, ST-05, ST-04]
     depends_on: [P2.35]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-29
+    pr: 99
 
   - id: P2.75
     phase: 2
