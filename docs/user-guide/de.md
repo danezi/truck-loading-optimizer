@@ -125,6 +125,15 @@ Scheibe hochkant bleibt, muss der Artikel zudem aufrecht stehen bleiben. Der dek
 wird ausgewiesen (gesamt, geladen, je Haltestelle) und, wenn Sie es wählen, vom Wertziel
 genutzt; er ändert keine Sicherheitsprüfung.
 
+Ist ein Gegenstand zu groß für das Fahrzeug oder seine Türen, und die Liste gibt an, wie er
+zerlegt wird (ein Bett in Rahmen und Lattenrost; über die API, der Editor zeigt es noch
+nicht), lädt der Plan ihn in Teilen und sagt Ihnen für jede Zeile, dass Sie ihn vor dem Laden
+zerlegen müssen. Er tut es nicht, wenn die Teile eine Regel des Gegenstands verbergen würden
+(leichtere Teile, ein Temperaturbereich oder Gefahrgut, das die Teile nicht tragen). Ein
+Gegenstand fährt mit allen Teilen oder gar nicht. Wenn Sie Teile von Hand verschieben und neu
+berechnen, kann ein Plan einen Gegenstand nur teilweise laden; er zeigt dann eine Warnung mit
+den fehlenden Teilen.
+
 ### 4. Den Plan berechnen
 
 Wählen Sie in der gespeicherten Liste **Plan berechnen**, oder öffnen Sie **Ladepläne** und

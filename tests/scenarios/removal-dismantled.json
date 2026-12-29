@@ -1,0 +1,272 @@
+{
+  "name": "removal-dismantled",
+  "description": "Household removal in a 3.5 t van with a bed and a wardrobe that only fit taken apart (LI-05): each travels with all its parts, and the plan says so.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "Van",
+    "kind": "van",
+    "body_type": "box",
+    "interior": {
+      "length_cm": 420,
+      "width_cm": 175,
+      "height_cm": 190
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "width_cm": 175,
+        "height_cm": 190
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 3500,
+      "tare_kg": 2300,
+      "payload_kg": 1200
+    },
+    "supports": [
+      {
+        "label": "f",
+        "kind": "axle_group",
+        "x_cm": -150,
+        "max_load_kg": 1850,
+        "tare_load_kg": 1300,
+        "steering": true,
+        "driven": true
+      },
+      {
+        "label": "r",
+        "kind": "axle_group",
+        "x_cm": 250,
+        "max_load_kg": 2300,
+        "tare_load_kg": 1000
+      }
+    ],
+    "equipment": {
+      "body_certification": "ISO_27956"
+    }
+  },
+  "tractor": null,
+  "load_list": {
+    "name": "removal-dismantled",
+    "stops": [],
+    "lines": [
+      {
+        "id": "BED",
+        "article": {
+          "reference": "BED",
+          "designation": "Bed 200 x 160 (assembled)",
+          "gross_mass_kg": 70,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 210,
+              "width_cm": 170,
+              "height_cm": 200
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "priority": "mandatory",
+        "dismantled_parts": [
+          {
+            "article": {
+              "reference": "BED-RAILS",
+              "designation": "Bed side rails (flat pack)",
+              "gross_mass_kg": 26,
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 205,
+                  "width_cm": 40,
+                  "height_cm": 20
+                }
+              },
+              "contents": {
+                "fragility": "low",
+                "categories": [
+                  "general"
+                ]
+              },
+              "packaging": {
+                "type": "double_wall_carton"
+              }
+            },
+            "quantity": 1
+          },
+          {
+            "article": {
+              "reference": "BED-BOARDS",
+              "designation": "Head and foot boards (flat pack)",
+              "gross_mass_kg": 28,
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 165,
+                  "width_cm": 60,
+                  "height_cm": 20
+                }
+              },
+              "contents": {
+                "fragility": "low",
+                "categories": [
+                  "general"
+                ]
+              },
+              "packaging": {
+                "type": "double_wall_carton"
+              }
+            },
+            "quantity": 1
+          },
+          {
+            "article": {
+              "reference": "BED-SLATS",
+              "designation": "Slatted bases (rolled)",
+              "gross_mass_kg": 18,
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 160,
+                  "width_cm": 45,
+                  "height_cm": 30
+                }
+              },
+              "contents": {
+                "fragility": "low",
+                "categories": [
+                  "general"
+                ]
+              },
+              "packaging": {
+                "type": "double_wall_carton"
+              }
+            },
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "WARDROBE",
+        "article": {
+          "reference": "WARDROBE",
+          "designation": "Wardrobe (assembled)",
+          "gross_mass_kg": 80,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 100,
+              "width_cm": 60,
+              "height_cm": 200
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "priority": "mandatory",
+        "dismantled_parts": [
+          {
+            "article": {
+              "reference": "WR-PANELS",
+              "designation": "Wardrobe panels (flat pack)",
+              "gross_mass_kg": 30,
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 195,
+                  "width_cm": 60,
+                  "height_cm": 15
+                }
+              },
+              "contents": {
+                "fragility": "low",
+                "categories": [
+                  "general"
+                ]
+              },
+              "packaging": {
+                "type": "double_wall_carton"
+              }
+            },
+            "quantity": 2
+          },
+          {
+            "article": {
+              "reference": "WR-SHELVES",
+              "designation": "Shelves and top (flat pack)",
+              "gross_mass_kg": 20,
+              "shape": {
+                "kind": "box",
+                "size": {
+                  "length_cm": 100,
+                  "width_cm": 60,
+                  "height_cm": 15
+                }
+              },
+              "contents": {
+                "fragility": "low",
+                "categories": [
+                  "general"
+                ]
+              },
+              "packaging": {
+                "type": "double_wall_carton"
+              }
+            },
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "BOXES",
+        "article": {
+          "reference": "CARTON",
+          "designation": "Moving carton",
+          "gross_mass_kg": 15,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 40
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "general"
+            ]
+          },
+          "packaging": {
+            "type": "double_wall_carton"
+          }
+        },
+        "quantity": 4,
+        "priority": "mandatory"
+      }
+    ]
+  }
+}

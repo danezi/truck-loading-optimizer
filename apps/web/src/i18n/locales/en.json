@@ -502,7 +502,9 @@
     "bulkhead_position": "Movable bulkhead at a position it cannot take",
     "airflow": "Goods in an air gap of the refrigeration unit",
     "loading_direction": "Not loaded the way the customer requires",
-    "customer_access": "Goods the customer needs to reach are blocked"
+    "customer_access": "Goods the customer needs to reach are blocked",
+    "partial_object": "An item travels without all its parts",
+    "dismantled_parts": "An item must not travel taken apart"
   },
   "reason": {
     "no_space": "No space left",
@@ -1016,7 +1018,7 @@
     "suspicious_density": "The item would be lighter than foam or heavier than lead. Is a figure or a unit wrong?",
     "unknown_fragility": "Stacking is limited as a precaution until you say how fragile it is.",
     "lying_but_upright": "Both cannot be true: the item could not be placed.",
-    "dismantled_parts_too_light": "The plan uses the larger weight.",
+    "dismantled_parts_too_light": "The item is never taken apart automatically.",
     "stop_order_assumed": "The file gives no order, or one that does not go with the stops already in this list. Check which stop is unloaded first.",
     "stop_missing": "This tour has stops, so every item needs one."
   },

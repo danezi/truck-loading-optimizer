@@ -85,6 +85,27 @@ rule before plain lack of space) and the count per rule. The plan carries its pr
 compatibility data, seed, parameters) and the violations it must carry itself (estimated data,
 mandatory units left out); the validator re-checks everything else.
 
+**Dismountable objects (P2.40, LI-05, ADR-0066).** With `dismantle=True` (the API's plans),
+`build_plan` takes a line apart when its assembled form can never be loaded in the vehicle
+(larger than the cargo space in every allowed rotation, or passing no opening) while every
+part can, and gives the line a `dismantling_needed` warning with the reason. It keeps the
+object whole when the line has a loading direction (MA-08), when the parts weigh less than
+the object beyond max(1 kg, 2 %), or when a part drops a safety attribute of the object
+(dangerous goods, temperature range, content categories and flags, fragility, handling
+restrictions; DM-03); the object is then left out as too large. An object travels with all
+its parts or none: when only some are placed, the plan is built again without all the parts
+of that object, which are left out with the reason of the first missing part. Only the
+first round runs on the clock; later rounds replay its starts and iterations without a time
+budget, so the result is reproducible, and the provenance records `dismantle_rounds`.
+"This way up" is waived only when the object declares it for its shape. Running out of
+space is no reason to take an object apart; that stays the minimal-change proposal (RP-03).
+Recompute takes apart the lines added since that need it and keeps earlier dismantled lines
+apart only while their parts are still safe; it keeps the user's placements, so a recomputed
+plan may load an object in part. The validator's `check_objects` warns (`partial_object`)
+for an object loaded only in part, and refuses (`dismantled_parts`, a hard error) a
+dismantled line whose parts are too light or drop a safety attribute, with its own
+comparison of the attributes.
+
 ### Walls and layers (P1.18, ADR-0020)
 
 Within the ordered units of a class, consecutive units with the same article and stop form a

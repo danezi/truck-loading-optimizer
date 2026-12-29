@@ -54,6 +54,7 @@ from tlo_validator import (
     check_floor,
     check_geometry,
     check_loads,
+    check_objects,
     check_securing,
     check_stacking,
 )
@@ -127,10 +128,14 @@ def scenario_paths(directory: Path = SCENARIO_DIR) -> list[Path]:
 
 
 def run(scenario: Scenario) -> LoadPlan:
-    """Build the plan of a scenario (no clock: a time budget is not allowed in a golden case)."""
+    """Build the plan of a scenario as the API does (objects taken apart when needed, LI-05).
+
+    No clock: a time budget is not allowed in a golden case.
+    """
     return build_plan(scenario.load_list, scenario.vehicle, scenario.rules, COMPATIBILITY,
                       ADR_TABLES, seed=scenario.seed, tractor=scenario.tractor,
-                      parameters=scenario.parameters, name=scenario.name)  # fmt: skip
+                      parameters=scenario.parameters, name=scenario.name,
+                      dismantle=True)  # fmt: skip
 
 
 def validator_findings(plan: LoadPlan, rules: RuleSet) -> list[tuple[Severity, str]]:
@@ -145,6 +150,7 @@ def validator_findings(plan: LoadPlan, rules: RuleSet) -> list[tuple[Severity, s
         *check_axles(plan, rules),
         *check_cargo(plan, COMPATIBILITY, ADR_TABLES, rules),
         *check_securing(plan, rules).violations,
+        *check_objects(plan, COMPATIBILITY),
     ]
     return [(v.severity, str(v.code)) for v in found]
 

@@ -5158,7 +5158,9 @@ export interface components {
       | "bulkhead_position"
       | "airflow"
       | "loading_direction"
-      | "customer_access";
+      | "customer_access"
+      | "partial_object"
+      | "dismantled_parts";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

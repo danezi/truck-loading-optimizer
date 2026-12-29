@@ -350,13 +350,16 @@ def test_a_pocket_behind_a_wall_is_never_suggested() -> None:
         add_item(plan, item, inside, RULES, COMPAT, ADR)
 
 
-@pytest.mark.req("RP-03")
-def test_no_larger_vehicle_is_proposed_when_the_plan_has_dismantled_lines() -> None:
-    plan = hand_plan([(box((100, 100, 100), 50, packaging=CRATE), (0, 0, 0))])
-    parts = [{"article": box((150, 60, 20), 15, packaging=CRATE), "quantity": 4}]
-    shelf = line("shelf", (500, 60, 80), 60, dismantled_parts=parts)
+@pytest.mark.req("RP-03", "LI-05")
+def test_no_larger_vehicle_is_proposed_when_a_line_was_taken_apart_only_for_space() -> None:
+    # The shelf fits the van assembled, but not beside the block: taking it apart was the
+    # user's choice on a proposal, which a new plan would not repeat (ADR-0066).
+    plan = hand_plan([(box((270, 175, 190), 50, packaging=CRATE), (0, 0, 0))])
+    parts = [{"article": box((150, 40, 20), 15, packaging=CRATE), "quantity": 4}]
+    shelf = line("shelf", (300, 60, 80), 60, dismantled_parts=parts)
     result = minimal_changes(plan, shelf, RULES, COMPAT, ADR)
     assert not isinstance(result, UnplacedUnit)
+    assert result[0].kind is ProposalKind.DISMANTLE
     dismantled = result[0].plan
     another = line("bed", (500, 60, 80), 60)
     again = minimal_changes(dismantled, another, RULES, COMPAT, ADR,

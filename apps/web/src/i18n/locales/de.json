@@ -502,7 +502,9 @@
     "bulkhead_position": "Verschiebbare Trennwand an einer unzulässigen Position",
     "airflow": "Ware in einem Luftspalt des Kühlaggregats",
     "loading_direction": "Nicht so geladen, wie der Kunde es verlangt",
-    "customer_access": "Ware, die der Kunde erreichen muss, ist verstellt"
+    "customer_access": "Ware, die der Kunde erreichen muss, ist verstellt",
+    "partial_object": "Ein Gegenstand fährt nicht mit allen Teilen",
+    "dismantled_parts": "Ein Gegenstand darf nicht zerlegt fahren"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -1016,7 +1018,7 @@
     "suspicious_density": "Der Gegenstand wäre leichter als Schaumstoff oder schwerer als Blei. Stimmt eine Zahl oder Einheit nicht?",
     "unknown_fragility": "Bis Sie angeben, wie zerbrechlich es ist, wird vorsichtshalber nur begrenzt gestapelt.",
     "lying_but_upright": "Beides geht nicht: Der Gegenstand könnte nicht geladen werden.",
-    "dismantled_parts_too_light": "Der Plan rechnet mit dem größeren Gewicht.",
+    "dismantled_parts_too_light": "Der Gegenstand wird nie automatisch zerlegt.",
     "stop_order_assumed": "Die Datei nennt keine Reihenfolge oder eine, die nicht zu den Stopps dieser Liste passt. Prüfen Sie, welcher Stopp zuerst entladen wird.",
     "stop_missing": "Diese Tour hat Stopps, also braucht jeder Gegenstand einen."
   },

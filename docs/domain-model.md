@@ -212,8 +212,10 @@ declared values (ISO 4217 code such as `EUR`, MA-08).
 
 `LoadList.expand(dismantle=...)` turns the list into `ExpandedUnit` values: one per item, in list
 order, with stable identifiers (`boxes/2` is the second unit of line `boxes`, `bed/1/2/1` the
-first copy of part 2 of the first dismantled bed). The same list always gives the same units in
-the same order (OP-05). The engine decides which lines to dismantle and reports it (LI-05);
+first copy of part 2 of the first dismantled bed; the object is `bed/1`). The same list always
+gives the same units in the same order (OP-05). The engine decides which lines to dismantle and
+reports it (LI-05, ADR-0066); an object travels with all its parts or none, and the validator
+warns (`partial_object`) when a plan loads it in part;
 whether a plan respects the delivery order is a rule of the engine and the validator.
 
 - **Identifiers** of stops and lines are case-sensitive, at most 64 characters, and never
@@ -383,7 +385,7 @@ and nothing disappears unseen ([ADR-0011](adr/0011-shared-data-preparation.md)).
 | Density outside 10 to 12 000 kg/m³ (SA-05) | warning, e.g. a 2 m³ carton declared at 0.5 kg |
 | Unknown fragility (DM-03) | warning; stacking limited to one item on top carrying at most the article's own low mass |
 | High fragility | nothing on top, whatever else is declared |
-| Dismantled parts lighter than the object by more than max(1 kg, 2 %) | warning; payload uses the larger value |
+| Dismantled parts lighter than the object by more than max(1 kg, 2 %) | warning; the parts' masses count, so the engine never takes the object apart and the validator refuses a plan that loads it in parts (`dismantled_parts`, ADR-0066) |
 
 Draft lines carry where their values come from (`declared`, `measured`, `estimated`), so that a
 value proposed by a photo or an assistant stays marked until the user confirms it.

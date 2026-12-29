@@ -119,6 +119,14 @@ keep a pane on edge, the article must also stay upright. The declared value is r
 loaded, per stop) and, if you choose it, used by the value objective; it never changes a safety
 check.
 
+If an item is too large for the vehicle or its doors but the list says how it comes apart
+(a bed in frames and slats; set through the API, the editor does not show it yet), the plan
+loads it in parts and tells you, for each line, to take it apart before loading. It does not
+when the parts would hide a rule of the item (lighter parts, a temperature range or dangerous
+goods the parts do not carry). An item travels with all its parts or none. After you move
+items by hand and recompute, a plan may load an item only in part; it then shows a warning
+naming the missing parts.
+
 ### 4. Compute the plan
 
 In the saved list, select **Compute a plan**; or open **Load plans** and select

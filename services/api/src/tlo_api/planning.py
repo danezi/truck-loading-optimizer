@@ -57,6 +57,7 @@ from tlo_validator import (
     check_floor,
     check_geometry,
     check_loads,
+    check_objects,
     check_securing,
     check_stacking,
 )
@@ -181,6 +182,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         *check_axles(plan, rules),
         *check_cargo(plan, data.compatibility, data.adr, rules),
         *securing.violations,
+        *check_objects(plan, data.compatibility),
     )
     if any(v.severity is Severity.ERROR for v in found):
         status = PlanStatus.REFUSED
@@ -200,11 +202,14 @@ class Planner:
     def build(self, load_list: LoadList, vehicle: Vehicle, rules: RuleSet, *, seed: int,
               tractor: Tractor | None, parameters: EngineParameters, name: str
               ) -> LoadPlan:  # fmt: skip
-        """A new plan (CA-01); the search stops at its time budget."""
+        """A new plan (CA-01); the search stops at its time budget.
+
+        Objects that can only travel taken apart are taken apart (LI-05, ADR-0066).
+        """
         data = reference()
         return build_plan(load_list, vehicle, rules, data.compatibility, data.adr, seed=seed,
                           tractor=tractor, parameters=parameters, name=name,
-                          clock=time.monotonic)  # fmt: skip
+                          clock=time.monotonic, dismantle=True)  # fmt: skip
 
     def recompute(self, previous: LoadPlan, load_list: LoadList, rules: RuleSet) -> LoadPlan:
         """The plan after a change of the list, keeping what still holds (CA-07)."""
