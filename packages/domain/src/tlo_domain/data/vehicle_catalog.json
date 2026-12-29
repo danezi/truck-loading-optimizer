@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.06",
+  "version": "2026.12.30",
   "entries": [
     {
       "id": "container-20-gp",
@@ -379,6 +379,79 @@
         "status": "derived",
         "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
         "note": "a semi-trailer is drawn by a category C tractor with a trailer above 750 kg"
+      }
+    },
+    {
+      "id": "semi-trailer-reefer-multitemp",
+      "kind": "standard_model",
+      "name": "Reefer semi-trailer, multi-temperature",
+      "vehicle_kind": "semi_trailer",
+      "body_type": "reefer",
+      "example_models": "Krone Cool Liner Duoplex Steel Multitemp SDR 27 eL4-MT or similar",
+      "values": [
+        {
+          "field": "interior_length_cm",
+          "status": "unverified",
+          "value": 1331.0,
+          "source": "Krone, Cool Liner Duoplex Steel Multitemp SDR 27 eL4-MT data sheet, issue 05/2021, https://www.krone-trailer.com/fileadmin/media/downloads/EN/Kuehlsattelauflieger/Datenblaetter/Cool_Liner/Cool_Liner_DuoplexSteel_MT_GB.pdf (read 2026-12-30)",
+          "note": "dimensions for standard units, as printed"
+        },
+        {
+          "field": "interior_width_cm",
+          "status": "unverified",
+          "value": 246.0,
+          "source": "Krone, Cool Liner Duoplex Steel Multitemp SDR 27 eL4-MT data sheet, issue 05/2021, https://www.krone-trailer.com/fileadmin/media/downloads/EN/Kuehlsattelauflieger/Datenblaetter/Cool_Liner/Cool_Liner_DuoplexSteel_MT_GB.pdf (read 2026-12-30)"
+        },
+        {
+          "field": "interior_height_cm",
+          "status": "unverified",
+          "value": 263.0,
+          "source": "Krone, Cool Liner Duoplex Steel Multitemp SDR 27 eL4-MT data sheet, issue 05/2021, https://www.krone-trailer.com/fileadmin/media/downloads/EN/Kuehlsattelauflieger/Datenblaetter/Cool_Liner/Cool_Liner_DuoplexSteel_MT_GB.pdf (read 2026-12-30)"
+        },
+        {
+          "field": "rear_door_width_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "rear_door_height_cm",
+          "status": "missing",
+          "note": "not printed"
+        },
+        {
+          "field": "gross_vehicle_weight_kg",
+          "status": "missing",
+          "note": "the sheet prints 39,000 kg as technically possible; the legal limit may be lower: take it from the registration"
+        },
+        {
+          "field": "tare_kg",
+          "status": "missing",
+          "note": "the sheet prints about 7,830 kg without the cooling unit: take the tare with the unit from the registration"
+        },
+        {
+          "field": "payload_kg",
+          "status": "missing",
+          "note": "not printed: take it from the registration"
+        },
+        {
+          "field": "load_volume_m3",
+          "status": "missing"
+        },
+        {
+          "field": "pallet_spaces",
+          "status": "missing",
+          "note": "not printed (the 36 Euro pallets of the sheet are its pallet box, not load spaces)"
+        }
+      ],
+      "licence": {
+        "category": "CE",
+        "status": "derived",
+        "source": "Directive 2006/126/EC on driving licences, Article 4 (licence categories)",
+        "note": "a semi-trailer is drawn by a category C tractor with a trailer above 750 kg"
+      },
+      "multi_temperature": {
+        "status": "missing",
+        "note": "the sheet names an ATP FRC certificate and a hinged, movable bulkhead with an overhead locking device, but no rail range, pitch, thickness, mass or evaporator position: declare them from the vehicle"
       }
     },
     {

@@ -44,8 +44,25 @@ __all__ = [
 #: A bulkhead slab: low corner, high corner and the x from which a unit lies behind it.
 Slab = tuple[tuple[float, float, float], tuple[float, float, float], float]
 
-#: Forbidden zones a bulkhead may cross: the air gap under the ceiling is empty space.
-_CROSSABLE: Final = frozenset({ZoneKind.AIRFLOW_CLEARANCE})
+#: Slack of the evaporator bounds (cm): the engine is stricter than the validator's tolerance.
+_EVAPORATOR_SLACK_CM: Final = 1e-6
+
+
+def _crossable(zone: Zone, vehicle: Vehicle) -> bool:
+    """An air-flow clearance a bulkhead may cross: under the whole ceiling or a wall channel.
+
+    ADR-0069 section 2: the bulkhead seals the compartments there. A return-air gap, the air
+    under an evaporator or any local clearance is an obstacle. Compared without slack, so the
+    engine crosses no clearance the validator would refuse.
+    """
+    if zone.kind is not ZoneKind.AIRFLOW_CLEARANCE:
+        return False
+    length, width, height = vehicle.interior.as_tuple()
+    low, high = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+    if low[0] > 0 or high[0] < length:
+        return False
+    left, right = low[1] <= 0, high[1] >= width
+    return (left and right and high[2] >= height and low[2] > TOLERANCE_CM) or left != right
 
 
 def _layout(vehicle: Vehicle) -> MultiTemperatureLayout:
@@ -115,17 +132,23 @@ def admissible(vehicle: Vehicle, positions: Sequence[float]) -> str | None:
     """Why the bulkheads cannot stand at ``positions``, or ``None`` if they can (ADR-0062).
 
     Each position lies in its range and on its grid; every compartment keeps a positive
-    length; no slab crosses a solid forbidden zone, a door clearance or a side door. The
-    engine is at least as strict as the validator: it adds the tolerance on the safe side.
+    length and holds its declared evaporator (ADR-0069); no slab crosses a solid forbidden
+    zone, an air-flow clearance other than the ceiling layer or a wall channel, a door
+    clearance or a side door. The engine is at least as strict as the validator: it adds the
+    tolerance on the safe side. Pass the vehicle with its air gaps
+    (:func:`tlo_engine.airflow.with_airflow`) so that the front and rear gaps count.
     """
     layout = _layout(vehicle)
     if len(positions) != len(layout.bulkheads):
         return f"{len(positions)} positions for {len(layout.bulkheads)} bulkheads"
     behind = 0.0
     length = vehicle.interior.length_cm
-    for bulkhead, x in zip(layout.bulkheads, positions, strict=True):
+    for index, (bulkhead, x) in enumerate(zip(layout.bulkheads, positions, strict=True)):
         end = x + bulkhead.thickness_cm
         name = f"bulkhead {bulkhead.label} at {x:g} cm"
+        front, back = _evaporator_bounds(layout, index)
+        if x < front - _EVAPORATOR_SLACK_CM or end > back + _EVAPORATOR_SLACK_CM:
+            return f"{name} leaves an evaporator outside its compartment"
         if not bulkhead.min_x_cm <= x <= bulkhead.max_x_cm or not on_grid(
             x, bulkhead.min_x_cm, bulkhead.step_cm
         ):
@@ -133,7 +156,7 @@ def admissible(vehicle: Vehicle, positions: Sequence[float]) -> str | None:
         if x <= behind + 2 * TOLERANCE_CM or end >= length - 2 * TOLERANCE_CM:
             return f"{name} leaves a compartment without length"
         for zone in vehicle.zones:
-            if not (zone.forbidden and zone.kind not in _CROSSABLE) and (
+            if not (zone.forbidden and not _crossable(zone, vehicle)) and (
                 zone.kind is not ZoneKind.DOOR_CLEARANCE
             ):
                 continue
@@ -149,6 +172,13 @@ def admissible(vehicle: Vehicle, positions: Sequence[float]) -> str | None:
                 return f"{name} stands in the {opening.wall} door"
         behind = end
     return None
+
+
+def _evaporator_bounds(layout: MultiTemperatureLayout, index: int) -> tuple[float, float]:
+    """Lowest front face and highest back face of bulkhead ``index`` (ADR-0069 section 2)."""
+    ahead, behind = layout.bands[index].evaporator, layout.bands[index + 1].evaporator
+    return (ahead.x_cm + ahead.length_cm if ahead is not None else 0.0,
+            behind.x_cm if behind is not None else math.inf)  # fmt: skip
 
 
 def _fits(band: CompartmentBand, unit: ExpandedUnit) -> bool:
@@ -217,9 +247,11 @@ def _ideal(vehicle: Vehicle, units: Sequence[ExpandedUnit]) -> list[float]:
     total = sum(need)
     shares = [n / total for n in need] if total > 0 else [1 / len(need)] * len(need)
     ideal, x = [], 0.0
-    for bulkhead, share in zip(layout.bulkheads, shares, strict=False):
+    for index, (bulkhead, share) in enumerate(zip(layout.bulkheads, shares, strict=False)):
         x += share * free
-        ideal.append(x)
+        # Each compartment keeps its evaporator (ADR-0069): the ideal stays within the bounds.
+        front, back = _evaporator_bounds(layout, index)
+        ideal.append(min(max(x, front), max(back - bulkhead.thickness_cm, front)))
         x += bulkhead.thickness_cm
     return ideal
 

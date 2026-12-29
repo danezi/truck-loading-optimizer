@@ -27,6 +27,7 @@ available (risk R1 of the Phase 0 gate).
 from __future__ import annotations
 
 import math
+import re
 from enum import StrEnum
 from itertools import pairwise
 from typing import Annotated, Final, Self
@@ -57,6 +58,7 @@ __all__ = [
     "BodyType",
     "CompartmentBand",
     "Equipment",
+    "Evaporator",
     "Floor",
     "FloorMaterial",
     "LashingPoint",
@@ -475,6 +477,17 @@ MAX_BULKHEAD_POSITIONS = 2000
 #: at most 120 characters.
 MAX_BULKHEAD_LABEL = 111
 
+#: Longest evaporator label: its air layer is the zone "evaporator {label}" (ADR-0069).
+MAX_EVAPORATOR_LABEL = 109
+
+#: Slack of the evaporator bounds (cm): far below the validator's tolerance, so that a layout the
+#: domain calls admissible is one the engine accepts too (ADR-0069 section 2).
+_EVAPORATOR_SLACK_CM: Final = 1e-6
+
+#: ATP markings (ATP Annex 1, Appendix 4): a class of a refrigerated or heated body, or an
+#: insulated body. The domain's own pattern; the validator has its own (ADR-0004).
+_ATP_MARKING: Final = re.compile(r"^(?:[FRC][NR][A-F]|I[NR])$")
+
 
 def on_grid(x_cm: float, start_cm: float, step_cm: float) -> bool:
     """True if ``x_cm`` is ``start_cm + k * step_cm`` for an integer ``k >= 0`` (ADR-0062).
@@ -510,6 +523,8 @@ class MovableBulkhead(DomainModel):
     step_cm: Annotated[float, Strict(), Field(ge=1, le=10_000, allow_inf_nan=False)]
     thickness_cm: PositiveCm
     rigid: Flag = False
+    # Free air at each face (TE-03, ADR-0069); None: the rule set's rear-door gap, flagged.
+    return_gap_cm: NonNegativeCm | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -525,17 +540,53 @@ class MovableBulkhead(DomainModel):
         return self
 
 
+class Evaporator(DomainModel):
+    """The evaporator that cools one compartment, under the ceiling (TE-02, TE-03, ADR-0069).
+
+    The host unit in the headboard has ``x_cm`` 0 and may have ``length_cm`` 0; a remote
+    evaporator hangs ``drop_cm`` below the ceiling over ``[x_cm, x_cm + length_cm]``. Its
+    compartment must contain it, and no unit may enter the air layer below it.
+
+    Example:
+        >>> Evaporator(label="E2", x_cm=900, length_cm=60, drop_cm=25).drop_cm
+        25.0
+    """
+
+    label: Label
+    x_cm: NonNegativeCm
+    length_cm: NonNegativeCm
+    drop_cm: NonNegativeCm = 0.0
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.x_cm > 0 and self.length_cm <= 0:
+            raise ValueError(f"evaporator {self.label}: a remote evaporator needs a length")
+        if len(self.label) > MAX_EVAPORATOR_LABEL:
+            raise ValueError(f"an evaporator label has at most {MAX_EVAPORATOR_LABEL} characters")
+        return self
+
+
 class CompartmentBand(DomainModel):
-    """The temperature band one compartment keeps on this trip (TE-02, ADR-0062)."""
+    """The temperature band one compartment keeps on this trip (TE-02, ADR-0062, ADR-0069).
+
+    ``evaporator`` is the unit that cools the compartment (``None``: not declared, flagged);
+    ``atp_class`` the compartment's class on the ATP certificate (``None``: the vehicle's class
+    applies to the front compartment only, cooled by the host unit).
+    """
 
     label: Label
     temperature_min_c: Celsius
     temperature_max_c: Celsius
+    evaporator: Evaporator | None = None
+    atp_class: Label | None = None
 
     @model_validator(mode="after")
     def _ordered(self) -> Self:
         if self.temperature_min_c > self.temperature_max_c:
             raise ValueError(f"band {self.label}: temperature_min_c is above temperature_max_c")
+        marking = self.atp_class
+        if marking is not None and not _ATP_MARKING.match(marking.replace(" ", "").upper()):
+            raise ValueError(f"band {self.label}: {marking} is not an ATP marking such as FRC")
         return self
 
 
@@ -581,6 +632,12 @@ class MultiTemperatureLayout(DomainModel):
         for first, second in pairwise(self.bulkheads):
             if second.min_x_cm < first.min_x_cm or second.max_x_cm < first.max_x_cm:
                 raise ValueError("bulkheads must be listed from front to back")
+        evaporators = [b.evaporator for b in self.bands if b.evaporator is not None]
+        if len({e.label for e in evaporators}) != len(evaporators):
+            raise ValueError("evaporator labels must be unique")
+        for ahead, behind in pairwise(evaporators):
+            if behind.x_cm < ahead.x_cm + ahead.length_cm:
+                raise ValueError("evaporators must follow their bands front to back, apart")
         if self.foremost() is None:
             raise ValueError("no admissible bulkhead layout: the ranges leave no room")
         return self
@@ -589,20 +646,44 @@ class MultiTemperatureLayout(DomainModel):
         """The foremost admissible positions, or ``None`` if the ranges admit none.
 
         Each bulkhead stands at its first grid position strictly behind the previous one (or the
-        headboard): every compartment keeps a positive length.
+        headboard) and behind the evaporator of the compartment in front of it: every
+        compartment keeps a positive length. The layout is admissible only if each bulkhead's
+        back face also stays in front of the next compartment's evaporator (ADR-0069).
         """
         positions: list[float] = []
         behind = 0.0
-        for bulkhead in self.bulkheads:
+        for index, bulkhead in enumerate(self.bulkheads):
             x = bulkhead.min_x_cm
             if x <= behind + GRID_TOLERANCE_CM:
                 gap = behind - bulkhead.min_x_cm + GRID_TOLERANCE_CM
                 x += (math.floor(gap / bulkhead.step_cm) + 1) * bulkhead.step_cm
+            front, back = self.evaporator_bounds(index)
+            if x < front - _EVAPORATOR_SLACK_CM:
+                x += math.ceil((front - _EVAPORATOR_SLACK_CM - x) / bulkhead.step_cm) * (
+                    bulkhead.step_cm
+                )
             if x > bulkhead.max_x_cm + GRID_TOLERANCE_CM:
+                return None
+            if x + bulkhead.thickness_cm > back + _EVAPORATOR_SLACK_CM:
                 return None
             positions.append(x)
             behind = x + bulkhead.thickness_cm
         return tuple(positions)
+
+    def evaporator_bounds(self, index: int) -> tuple[float, float]:
+        """Where bulkhead ``index`` may stand so that both compartments keep their evaporators.
+
+        Args:
+            index: The bulkhead, 0 for the front one.
+
+        Returns:
+            The lowest front face (the end of the evaporator of the compartment in front of it,
+            or 0) and the highest back face (the start of the evaporator of the compartment
+            behind it, or infinity), in cm (ADR-0069 section 2).
+        """
+        ahead, behind = self.bands[index].evaporator, self.bands[index + 1].evaporator
+        return (ahead.x_cm + ahead.length_cm if ahead is not None else 0.0,
+                behind.x_cm if behind is not None else math.inf)  # fmt: skip
 
 
 def _boxes_overlap(a: Box, b: Box) -> bool:
@@ -786,11 +867,18 @@ class Vehicle(DomainModel):
         for bulkhead in layout.bulkheads:
             if bulkhead.max_x_cm + bulkhead.thickness_cm >= self.interior.length_cm:
                 raise ValueError(f"bulkhead {bulkhead.label} can stand outside the cargo space")
-        # The derived zones are named after the bands and bulkheads: a fixed zone of the same
-        # name would make findings ambiguous (ADR-0062 section 2).
-        derived = {band.label for band in layout.bands} | {
-            f"bulkhead {bulkhead.label}" for bulkhead in layout.bulkheads
-        }
+        length, _, height = self.interior.as_tuple()
+        evaporators = [band.evaporator for band in layout.bands if band.evaporator is not None]
+        for evaporator in evaporators:
+            if evaporator.x_cm + evaporator.length_cm > length or evaporator.drop_cm >= height:
+                raise ValueError(f"evaporator {evaporator.label} lies outside the cargo space")
+        # The derived zones are named after the bands, bulkheads and evaporators: a fixed zone
+        # of the same name would make findings ambiguous (ADR-0062 section 2, ADR-0069).
+        derived = (
+            {band.label for band in layout.bands}
+            | {f"bulkhead {bulkhead.label}" for bulkhead in layout.bulkheads}
+            | {f"evaporator {evaporator.label}" for evaporator in evaporators}
+        )
         clash = sorted(derived & {zone.label for zone in self.zones})
         if clash:
             raise ValueError(f"zone {clash[0]} has the name of a compartment or bulkhead of "

@@ -78,7 +78,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Rounding | a relative margin inside every limit (tipping, mass limits, carton strength, axle loads) |
 | Temperature | the band and the ATP class, as the shared definitions; with movable bulkheads a unit without a range is kept out of a compartment whose band can go below 0 °C when a band reaching 0 °C or more exists |
 | Movable bulkheads (TE-02) | the compartments and slabs at the chosen positions, a bulkhead set in the way in once a unit on board lies behind it (ADR-0062) |
-| Air flow (TE-03) | the air gaps of a reefer as forbidden zones; extreme points and wall grids start at the usable corner (ADR-0063) |
+| Air flow (TE-03) | the air gaps of a reefer as forbidden zones; extreme points and wall grids start at the usable corner (ADR-0063); with movable bulkheads also the air under each evaporator and the return-air gap at each bulkhead face (ADR-0069) |
 
 A unit with no feasible candidate is left out with the rule that blocked most candidates (any
 rule before plain lack of space) and the count per rule. The plan carries its provenance (engine version, rule set,
@@ -737,7 +737,10 @@ free-space rules apply to the compartments. `check_geometry` adds:
 | Check | Rule | Violation |
 | --- | --- | --- |
 | Position (TE-02, FL-07) | one position per bulkhead, in its range, on its grid, every compartment of positive length, no slab in a solid forbidden zone, a door clearance or a side door | `bulkhead_position` |
-| Not verified | where and before which step to set each bulkhead; the cooling of each compartment at these positions and the shift of the bulkheads' mass are not verified | `estimated_data` warning |
+| Evaporator (TE-02, ADR-0069) | each compartment holds its declared evaporator: no slab crosses one or leaves it in the next compartment | `bulkhead_position` |
+| Setting | where and before which step to set each bulkhead | `estimated_data` warning |
+| Cooling not verified | a compartment without a declared evaporator or a bulkhead without a declared return-air gap | `estimated_data` warning |
+| Mass not modelled | the shift of the bulkheads' mass with their position (until P2.82) | `estimated_data` warning |
 
 A wrong number of positions, or derived zones that do not match them, raise
 `BulkheadDataError` (fail closed). A plan with no positions and no placements (no admissible
@@ -745,6 +748,39 @@ layout) gets no bulkhead finding. `check_cargo` adds an `estimated_data` warning
 without a temperature range in a compartment whose band can go below 0 °C, and the conditional obstacle of the shared definitions to the way in,
 the delivery order and AD-04. `InstructionsOut.bulkheads` tells the loader when to set each
 bulkhead: before the first unit behind it.
+
+## Cooling per compartment (P2.75, ADR-0069)
+
+Each band of a multi-temperature layout may name the `evaporator` that cools it (`x_cm`,
+`length_cm`, `drop_cm`; the host unit in the headboard has `x_cm` 0 and may have length 0) and
+its own `atp_class`; each bulkhead may declare its `return_gap_cm`.
+
+- **Containment.** Compartment `j` holds its evaporator: bulkhead `k` stands at or behind the
+  end of the evaporator of compartment `k` and its back face at or in front of the start of the
+  evaporator of compartment `k + 1`. The domain's foremost layout honours these bounds, so an
+  admissible layout still exists for every valid vehicle.
+- **Air under an evaporator.** `[e, e + l] × [0, W] × [H − drop − ceiling gap, H]`, clipped to
+  the body: no unit may enter it (`airflow`).
+- **Return air.** At both faces of each bulkhead a full cross-section gap of its
+  `return_gap_cm`, else the body's rear-door gap (declared, or the rule set's default), clipped
+  to the compartment: no unit may enter it (`airflow`). A declared gap below the default is
+  flagged.
+- **Crossing clearances.** A slab may cross only a full ceiling layer (the whole length and
+  width, up to the ceiling, above the floor) or a wall channel (the whole length along one side
+  wall); any other air-flow clearance is an obstacle (`bulkhead_position`), and so are the
+  derived front and rear gaps (`check_airflow`).
+- **ATP class per compartment.** A band's own class applies first; the vehicle's class covers
+  only the front compartment, cooled by the host unit. A compartment behind a bulkhead without
+  its own class has none: a ranged unit there is unverified (warning), and refused
+  (`temperature`) when the band goes below 0 °C, since a remote evaporator may only reach class
+  A. Whenever a band class is used, a warning says that it is assumed valid for every position
+  in the declared range.
+
+The engine applies the same definitions with its own code (it adds the evaporator layers and the
+return-air gaps as forbidden zones, judges a layout with the air gaps of the body, and keeps each
+ideal position within the evaporator bounds); every plan it returns passes these checks. The
+cooling warning disappears only when every band has an evaporator and every bulkhead a return-air
+gap. The bulkheads' mass and the voids at a bulkhead face follow in P2.82.
 
 ## Validator: tipping, wall blocking and voids (P1.15, ADR-0017)
 
@@ -869,8 +905,9 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   `x_k + t_k − t`, in front when its high x is at most `x_k + t`. Every compartment has a
   positive length (`x_1 > 0`, `x_k > x_(k−1) + t_(k−1)`, `x_n + t_n < L`). A position is
   **admissible** when it is a grid position of its bulkhead (`min_x_cm + k × step_cm` up to
-  `max_x_cm`) and its slab crosses no solid forbidden zone, no door clearance and no side
-  opening's span (an air-flow clearance may be crossed).
+  `max_x_cm`), each compartment holds its declared evaporator, and its slab crosses no solid
+  forbidden zone, no door clearance and no side opening's span; of the air-flow clearances it
+  may cross only a full ceiling layer and a wall channel (ADR-0069).
 - **passing an opening** (LO-04, ST-05): through a wall opening turned only about the vertical
   axis (`sz` within its height, `min(sx, sy)` within its width); through a roof opening lowered,
   `min(sx, sy)` within the shorter and `max(sx, sy)` within the longer side of the rectangle.

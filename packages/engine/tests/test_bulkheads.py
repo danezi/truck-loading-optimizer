@@ -289,3 +289,114 @@ def test_the_layout_search_moves_an_earlier_bulkhead_back_when_a_later_one_has_n
     vehicle = Vehicle.model_validate(data)
     # Greedy, B1 at 600 leaves B2 nowhere to stand (650 is in the door clearance).
     assert _nearest_admissible(vehicle, [600.0, 650.0]) == (550.0, 600.0)
+
+
+# --- cooling per compartment (P2.75, ADR-0069) ----------------------------------------------
+
+
+def cooled(evaporators: list[float | None], gap: float | None = None,
+           classes: list[str | None] | None = None, **extra: Any) -> dict[str, Any]:  # fmt: skip
+    """The reefer with an evaporator per band at x (``None``: not declared; 0: the host unit)."""
+    data = reefer(bulkheads=len(evaporators) - 1, **extra)
+    layout = data["multi_temperature"]
+    for k, (band, x) in enumerate(zip(layout["bands"], evaporators, strict=True)):
+        if x is not None:
+            band["evaporator"] = {"label": f"E{k}", "x_cm": x, "length_cm": 0 if x == 0 else 50,
+                                  "drop_cm": 0 if x == 0 else 25}  # fmt: skip
+        if classes is not None and classes[k] is not None:
+            band["atp_class"] = classes[k]
+    for bulkhead in layout["bulkheads"]:
+        bulkhead["return_gap_cm"] = gap
+    return data
+
+
+@pytest.mark.req("TE-02", "TE-03")
+def test_the_bulkhead_stays_in_front_of_the_rear_compartment_evaporator() -> None:
+    lines = [{"article": FROZEN, "quantity": 10}, {"article": CHILLED, "quantity": 2}]
+    free = build(lines, reefer())
+    (x,) = free.bulkhead_positions_cm
+    # Many frozen goods push the bulkhead back; an evaporator just behind 300 cm stops it there.
+    assert x > 300
+    held = build(lines, cooled([0, 306], gap=10))
+    (y,) = held.bulkhead_positions_cm
+    assert y + 6 <= 306
+    assert errors(held) == []
+    vehicle = Vehicle.model_validate(cooled([0, 306]))
+    assert admissible(vehicle, (310.0,)) == (
+        "bulkhead B1 at 310 cm leaves an evaporator outside its compartment"
+    )
+    with pytest.raises(ValueError, match="leaves an evaporator outside"):
+        build_plan(load_list(lines), vehicle, RULES, COMPAT, ADR, seed=7,
+                   bulkhead_positions_cm=(310.0,))  # fmt: skip
+
+
+@pytest.mark.req("TE-02", "TE-03")
+def test_no_unit_is_placed_in_a_return_air_gap_or_under_an_evaporator() -> None:
+    plan = build([{"article": FROZEN, "quantity": 6}, {"article": CHILLED, "quantity": 6}],
+                 cooled([0, 500], gap=20))  # fmt: skip
+    assert errors(plan) == []
+    (x,) = plan.bulkhead_positions_cm
+    for p in plan.placements:
+        box_ = plan.placed_box(p)
+        low, high = box_.origin.x_cm, box_.max_corner_cm[0]
+        assert high <= x - 20 + 1e-4 or low >= x + 26 - 1e-4
+
+
+@pytest.mark.req("TE-01", "TE-02")
+def test_a_frozen_compartment_behind_a_bulkhead_needs_its_own_class() -> None:
+    lines = [{"article": CHILLED, "quantity": 2}, {"article": FROZEN, "quantity": 2}]
+    bands = [{"label": "chilled", "temperature_min_c": 2, "temperature_max_c": 6},
+             {"label": "frozen", "temperature_min_c": -20, "temperature_max_c": -18}]  # fmt: skip
+    data = reefer()
+    data["multi_temperature"]["bands"] = bands
+    plan = build(lines, data)
+    assert errors(plan) == []
+    assert {u.unit_id: u.reason for u in plan.unplaced} == {
+        "L1/1": UnplacedReason.TEMPERATURE, "L1/2": UnplacedReason.TEMPERATURE
+    }  # fmt: skip
+    data["multi_temperature"]["bands"][1]["atp_class"] = "FRC"
+    plan = build(lines, data)
+    assert errors(plan) == []
+    assert plan.unplaced == ()
+
+
+@pytest.mark.req("TE-02", "TE-03", "TE-01")
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    frozen=st.integers(0, 5), chilled=st.integers(0, 5), bulkheads=st.integers(1, 2),
+    evaporators=st.lists(st.one_of(st.none(), st.integers(0, 12)), min_size=3, max_size=3),
+    gap=st.one_of(st.none(), st.sampled_from([0.0, 5.0, 30.0])), host=st.booleans(),
+    classed=st.booleans(), seed=st.integers(0, 3),
+)  # fmt: skip
+def test_every_plan_with_evaporators_and_return_gaps_passes_the_validator(
+    frozen: int,
+    chilled: int,
+    bulkheads: int,
+    evaporators: list[int | None],
+    gap: float | None,
+    host: bool,
+    classed: bool,
+    seed: int,
+) -> None:
+    from pydantic import ValidationError
+
+    small = (60, 40, 50)
+    lines = [{"article": goods(-25, -18, small, 20), "quantity": frozen},
+             {"article": goods(0, 8, small, 20), "quantity": chilled}]  # fmt: skip
+    lines = [line for line in lines if line["quantity"]] or [lines[0] | {"quantity": 1}]
+    # Remote evaporators of the rear compartments, 50 cm long, on a 50 cm pitch.
+    xs: list[float | None] = [0.0 if host else None]
+    xs += [None if e is None else 120.0 + 50 * e for e in evaporators[:bulkheads]]
+    classes: list[str | None] = [None] + ["FRC" if classed else None] * bulkheads
+    try:
+        vehicle = Vehicle.model_validate(cooled(xs, gap, classes))
+    except ValidationError:
+        return  # evaporators out of order or leaving no layout: refused at the boundary
+    plan = build(lines, vehicle.model_dump(mode="json"), seed=seed)
+    assert errors(plan) == []
+    layout = vehicle.multi_temperature
+    assert layout is not None
+    for k, x in enumerate(plan.bulkhead_positions_cm):
+        front, back = layout.evaporator_bounds(k)
+        assert front - 1e-6 <= x
+        assert x + 6 <= back + 1e-6

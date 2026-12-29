@@ -199,3 +199,30 @@ def test_a_fleet_scenario_name_and_rule_sets_are_checked(tmp_path: Path) -> None
     (tmp_path / "other.json").write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(golden.ScenarioError, match="unknown rule sets"):
         golden.load_fleet_scenario(tmp_path / "other.json")
+
+
+@pytest.mark.req("TE-02", "TE-03", "TE-01")
+def test_declaring_the_cooling_removes_its_warnings_in_the_reefer_scenarios() -> None:
+    """P2.75 (ADR-0069): each assumption's warning goes once its data are declared."""
+    from tlo_validator import check_cargo, check_geometry
+
+    def warnings(name: str) -> list[str]:
+        scenario = golden.load_scenario(golden.SCENARIO_DIR / f"{name}.json")
+        plan = golden.run(scenario)
+        found = [
+            *check_geometry(plan),
+            *check_cargo(plan, golden.COMPATIBILITY, golden.ADR_TABLES, scenario.rules),
+        ]
+        return [v.message for v in found if v.code == "estimated_data"]  # fmt: skip
+
+    def having(found: list[str], text: str) -> list[str]:
+        return [message for message in found if text in message]
+
+    assumed, declared = warnings("multi-temperature"), warnings("multi-temperature-declared")
+    assert len(having(assumed, "cooling of each compartment is not verified")) == 1
+    assert len(having(assumed, "no ATP class applies to compartment chilled")) == 1
+    assert having(assumed, "check the certificate") == []
+    assert having(declared, "cooling of each compartment") == []
+    assert having(declared, "no ATP class") == []
+    assert len(having(declared, "check the certificate")) == 1
+    assert len(having(declared, "set bulkhead B1")) == 1

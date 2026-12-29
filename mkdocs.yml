@@ -173,6 +173,7 @@ nav:
       - adr/0066-dismountable-objects.md
       - adr/0067-openings-in-use.md
       - adr/0068-hand-reach-and-loading-sequence.md
+      - adr/0069-cooling-and-bulkhead-mass-per-compartment.md
   - Design:
       - design/index.md
   - Development:

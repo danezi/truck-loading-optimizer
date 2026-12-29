@@ -225,10 +225,15 @@ où poser chaque cloison et avant quelle étape. Posez chaque cloison juste avan
 placée derrière elle : par les portes arrière, le compartiment avant est chargé en premier. Une
 cloison ne retient pas la charge : arrimez les unités de chaque compartiment séparément. Dès qu'une unité se trouve derrière une
 cloison, le plan considère cette cloison comme fermée ; avec plusieurs arrêts, le compartiment
-avant a donc besoin de sa propre porte latérale ou des dernières livraisons. Le plan ne vérifie
-pas que le groupe froid de chaque compartiment peut tenir sa température à cette position, ni
-comment le poids de la cloison déplace les charges à l'essieu : vérifiez les deux sur le
-véhicule. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
+avant a donc besoin de sa propre porte latérale ou des dernières livraisons. Donnez à chaque compartiment son
+évaporateur (le groupe froid en face avant pour le premier, l'évaporateur sous le plafond pour
+les autres) et à chaque cloison son espace de retour d'air : le plan garde alors chaque
+évaporateur dans son compartiment, laisse libre l'air dessous et de chaque côté de la cloison, et
+n'avertit plus que le froid n'est pas vérifié. Donnez à chaque compartiment derrière une cloison
+sa propre classe ATP, celle du certificat : la classe du véhicule ne vaut que pour le
+compartiment avant, et un compartiment surgelé derrière une cloison sans classe propre est
+refusé. Le plan ne calcule pas encore comment le poids de la cloison déplace les charges à
+l'essieu : vérifiez-le sur le véhicule. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
 denrées alimentaires ; un rideau thermique ne compte pas. Si aucune cloison ne peut être posée
 dans le véhicule (par exemple une porte latérale sur toute la longueur du rail), le plan ne
 charge rien et indique pourquoi.

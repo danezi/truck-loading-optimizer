@@ -822,6 +822,16 @@
           "licence": {
             "$ref": "#/components/schemas/CatalogLicence"
           },
+          "multi_temperature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "maxLength": 120,
             "minLength": 1,
@@ -868,6 +878,56 @@
         ],
         "title": "CatalogField",
         "type": "string"
+      },
+      "CatalogLayout": {
+        "additionalProperties": false,
+        "description": "The multi-temperature layout of a model with its provenance (TE-02, LO-09, ADR-0069).\n\n``layout`` is ``None`` exactly when the status is ``missing``: the bulkhead rail, the\nevaporators or the bands are not published, and nothing is estimated in their place.\nThe bands of a catalogue layout are the model's usual ones; the user sets the bands of each\ntrip on the copy.",
+        "properties": {
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiTemperatureLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ValueStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CatalogLayout",
+        "type": "object"
       },
       "CatalogLicence": {
         "additionalProperties": false,
@@ -1188,8 +1248,32 @@
       },
       "CompartmentBand": {
         "additionalProperties": false,
-        "description": "The temperature band one compartment keeps on this trip (TE-02, ADR-0062).",
+        "description": "The temperature band one compartment keeps on this trip (TE-02, ADR-0062, ADR-0069).\n\n``evaporator`` is the unit that cools the compartment (``None``: not declared, flagged);\n``atp_class`` the compartment's class on the ATP certificate (``None``: the vehicle's class\napplies to the front compartment only, cooled by the host unit).",
         "properties": {
+          "atp_class": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atp Class"
+          },
+          "evaporator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evaporator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "label": {
             "maxLength": 120,
             "minLength": 1,
@@ -2244,6 +2328,45 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "Evaporator": {
+        "additionalProperties": false,
+        "description": "The evaporator that cools one compartment, under the ceiling (TE-02, TE-03, ADR-0069).\n\nThe host unit in the headboard has ``x_cm`` 0 and may have ``length_cm`` 0; a remote\nevaporator hangs ``drop_cm`` below the ceiling over ``[x_cm, x_cm + length_cm]``. Its\ncompartment must contain it, and no unit may enter the air layer below it.\n\nExample:\n    >>> Evaporator(label=\"E2\", x_cm=900, length_cm=60, drop_cm=25).drop_cm\n    25.0",
+        "properties": {
+          "drop_cm": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Drop Cm",
+            "type": "number"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Label",
+            "type": "string"
+          },
+          "length_cm": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Length Cm",
+            "type": "number"
+          },
+          "x_cm": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "X Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "x_cm",
+          "length_cm"
+        ],
+        "title": "Evaporator",
         "type": "object"
       },
       "EventType": {
@@ -4074,6 +4197,19 @@
             "minimum": 0.0,
             "title": "Min X Cm",
             "type": "number"
+          },
+          "return_gap_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Gap Cm"
           },
           "rigid": {
             "default": false,

@@ -1,0 +1,217 @@
+{
+  "name": "multi-temperature-declared",
+  "description": "The multi-temperature reefer semi-trailer with its cooling declared (P2.75, ADR-0069): the host unit cools the frozen compartment, a remote evaporator under the ceiling at 1100 cm the chilled one, a 10 cm return-air gap at each face of the bulkhead, and an ATP class per compartment. Illustrative values, not a manufacturer's data. Expected: every unit loaded, no error, the bulkhead in front of the remote evaporator, and no cooling warning.",
+  "seed": 1,
+  "parameters": {},
+  "rule_sets": [
+    "EU-96-53",
+    "TLO-DEFAULTS",
+    "EN-12195-1",
+    "VDI-2700",
+    "EN-12642",
+    "ISO-1496"
+  ],
+  "vehicle": {
+    "name": "Reefer semi-trailer, two compartments",
+    "kind": "semi_trailer",
+    "body_type": "reefer",
+    "interior": {
+      "length_cm": 1340,
+      "width_cm": 246,
+      "height_cm": 260
+    },
+    "openings": [
+      {
+        "wall": "rear",
+        "width_cm": 246,
+        "height_cm": 255
+      }
+    ],
+    "weights": {
+      "gross_vehicle_weight_kg": 39000,
+      "tare_kg": 7000,
+      "payload_kg": 32000
+    },
+    "supports": [
+      {
+        "label": "kingpin",
+        "kind": "kingpin",
+        "x_cm": 100,
+        "max_load_kg": 12000,
+        "tare_load_kg": 2000
+      },
+      {
+        "label": "tridem",
+        "kind": "axle_group",
+        "x_cm": 1050,
+        "max_load_kg": 27000,
+        "tare_load_kg": 5000,
+        "axle_count": 3,
+        "axle_spacing_cm": 131
+      }
+    ],
+    "equipment": {
+      "body_certification": "EN12642_XL"
+    },
+    "atp_class": "FRC",
+    "body_temperature_min_c": -20,
+    "body_temperature_max_c": 12,
+    "multi_temperature": {
+      "bulkheads": [
+        {
+          "label": "B1",
+          "min_x_cm": 200,
+          "max_x_cm": 1200,
+          "step_cm": 10,
+          "thickness_cm": 6,
+          "rigid": true,
+          "return_gap_cm": 10
+        }
+      ],
+      "bands": [
+        {
+          "label": "frozen",
+          "temperature_min_c": -20,
+          "temperature_max_c": -18,
+          "evaporator": {
+            "label": "host",
+            "x_cm": 0,
+            "length_cm": 0
+          },
+          "atp_class": "FRC"
+        },
+        {
+          "label": "chilled",
+          "temperature_min_c": 2,
+          "temperature_max_c": 6,
+          "evaporator": {
+            "label": "E2",
+            "x_cm": 1100,
+            "length_cm": 60,
+            "drop_cm": 25
+          },
+          "atp_class": "FRA"
+        }
+      ]
+    }
+  },
+  "tractor": {
+    "name": "Tractor",
+    "tare_kg": 7400,
+    "gross_vehicle_weight_kg": 19000,
+    "gross_combination_weight_kg": 44000,
+    "fifth_wheel_x_cm": 295,
+    "fifth_wheel_max_load_kg": 12000,
+    "supports": [
+      {
+        "label": "front",
+        "kind": "axle_group",
+        "x_cm": 0,
+        "max_load_kg": 7500,
+        "tare_load_kg": 5000,
+        "steering": true
+      },
+      {
+        "label": "drive",
+        "kind": "axle_group",
+        "x_cm": 360,
+        "max_load_kg": 11500,
+        "tare_load_kg": 2400,
+        "driven": true
+      }
+    ]
+  },
+  "load_list": {
+    "name": "multi-temperature",
+    "stops": [],
+    "lines": [
+      {
+        "id": "F1",
+        "article": {
+          "reference": "EUR-FROZEN",
+          "designation": "Euro pallet of frozen food",
+          "gross_mass_kg": 500,
+          "shape": {
+            "kind": "pallet",
+            "pallet_type": "eur",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 80,
+              "height_cm": 120
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "food"
+            ],
+            "temperature_min_c": -25,
+            "temperature_max_c": -18
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "quantity": 12
+      },
+      {
+        "id": "C1",
+        "article": {
+          "reference": "EUR-CHILLED",
+          "designation": "Euro pallet of chilled food",
+          "gross_mass_kg": 450,
+          "shape": {
+            "kind": "pallet",
+            "pallet_type": "eur",
+            "size": {
+              "length_cm": 120,
+              "width_cm": 80,
+              "height_cm": 120
+            }
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "food"
+            ],
+            "temperature_min_c": 0,
+            "temperature_max_c": 8
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "quantity": 14
+      },
+      {
+        "id": "D1",
+        "article": {
+          "reference": "DRY-60",
+          "designation": "Carton of dry goods",
+          "gross_mass_kg": 12,
+          "shape": {
+            "kind": "box",
+            "size": {
+              "length_cm": 60,
+              "width_cm": 40,
+              "height_cm": 40
+            }
+          },
+          "packaging": {
+            "type": "double_wall_carton"
+          },
+          "contents": {
+            "fragility": "low",
+            "categories": [
+              "food"
+            ]
+          },
+          "orientation": {
+            "this_side_up": true
+          }
+        },
+        "quantity": 8
+      }
+    ]
+  }
+}

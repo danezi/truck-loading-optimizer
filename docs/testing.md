@@ -57,6 +57,8 @@ accepted in `tests/scenarios/expected.json`. The build fails when:
 | `multi-stop` | Three stops on a rigid truck: later stops load deeper (LI-04) |
 | `removal` | A household removal: appliances, furniture, moving cartons, glassware |
 | `private-move-van` | The web rental removal in a large van: units carried by hand reach their place through a free lane (ST-03, ADR-0068) |
+| `multi-temperature` | A reefer semi-trailer with one movable bulkhead: frozen in front, chilled behind (TE-02, ADR-0062) |
+| `multi-temperature-declared` | The same reefer with its evaporators, return-air gap and an ATP class per compartment declared: no cooling warning (TE-02, TE-03, ADR-0069) |
 
 Fleet cases (P2.26, CA-03) live in `tests/scenarios/fleet/<name>.json` with their own
 `expected.json`: a `fleet` array (identifier, vehicle, optional tractor, cost and count) replaces
