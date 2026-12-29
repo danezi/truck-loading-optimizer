@@ -2023,7 +2023,7 @@ steps:
       - The step card names the bulkhead before the first unit behind it (unit and e2e tests)
     requirement_ids: [TE-02, SI-03, FL-07]
     depends_on: [P2.36]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
