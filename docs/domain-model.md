@@ -182,13 +182,17 @@ fixes where the centre of gravity and the handling and lashing points end up and
 item is upright, upside down or lying. "This way up" and upright-only shapes require an upright
 rotation. The design is recorded in [ADR-0009](adr/0009-placement-rotations.md).
 
-## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, MA-08, SA-06, SA-07)
+## Load lists (`tlo_domain.load_list`, LI-01, LI-04, LI-05, MA-08, SA-06, SA-07, ST-05)
 
-A `LoadList` has a name, optional stops, at least one line and an optional `currency` of the
-declared values (ISO 4217 code such as `EUR`, MA-08).
+A `LoadList` has a name, optional stops, at least one line, an optional `currency` of the
+declared values (ISO 4217 code such as `EUR`, MA-08) and optional `loading_openings`.
 
-- **Stop:** identifier, `sequence` in delivery order (1 is unloaded first, so it is loaded last)
-  and an optional name. Identifiers and sequence numbers are unique.
+- **Stop:** identifier, `sequence` in delivery order (1 is unloaded first, so it is loaded last),
+  an optional name and optional `openings`. Identifiers and sequence numbers are unique.
+- **Openings in use (ST-05, ADR-0067):** `loading_openings` and `Stop.openings` name the sides
+  (`OpeningSide`: `rear`, `left`, `right`, `top` for the roof) that can be opened at loading and
+  at that stop. At least one side, each once, stored in that fixed order. Undeclared (`null`)
+  means the rear only: `sides_at_loading()` and `sides_at_stop(id)` give the set in use.
 - **Line (LI-01):** identifier, article, quantity (1 to 10 000), stop, free group such as a
   customer or a room (LI-04), priority (`mandatory`, `desired`, `optional`; SA-06; default
   `mandatory`), position wishes (on the floor, on top, near the doors, left or right side;

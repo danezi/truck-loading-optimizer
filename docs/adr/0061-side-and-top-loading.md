@@ -5,6 +5,9 @@ date: 2026-12-28
 
 # 0061 Side and top loading: roof openings as a separate model and a hard loading-access rule shared by engine and validator
 
+> Amended by [ADR-0067](0067-openings-in-use.md): the openings in use are declared per plan
+> and per stop, the rear only by default.
+
 ## Context and Problem Statement
 
 Plan step P2.35 implements ST-05: loading "par l'arrière, par le côté (bâché coulissant) ou par

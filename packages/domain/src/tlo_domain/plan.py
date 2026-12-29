@@ -130,6 +130,7 @@ class ViolationCode(StrEnum):
     CUSTOMER_ACCESS = "customer_access"
     PARTIAL_OBJECT = "partial_object"
     DISMANTLED_PARTS = "dismantled_parts"
+    OPENINGS_ASSUMED = "openings_assumed"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -146,7 +147,7 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
         UnplacedReason.SUPPORT: ("ST-01",),
         UnplacedReason.TIPPING: ("AR-04",),
         UnplacedReason.DELIVERY_ORDER: ("LI-04",),
-        UnplacedReason.INCOMPATIBLE_GOODS: ("CO-01", "CO-02", "AD-01", "AD-02"),
+        UnplacedReason.INCOMPATIBLE_GOODS: ("CO-01", "CO-02", "AD-01", "AD-02", "AD-04"),
         UnplacedReason.TEMPERATURE: ("TE-01",),
         UnplacedReason.ZONE: ("FL-07",),
         UnplacedReason.FLOOR_LOAD: ("ST-02", "FL-05"),
@@ -200,6 +201,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.CUSTOMER_ACCESS: ("MA-08",),
         ViolationCode.PARTIAL_OBJECT: ("LI-05",),
         ViolationCode.DISMANTLED_PARTS: ("LI-05", "DM-03", "SA-05"),
+        ViolationCode.OPENINGS_ASSUMED: ("ST-05", "DM-03"),
     }
 )
 

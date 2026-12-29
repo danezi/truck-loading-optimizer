@@ -140,6 +140,30 @@ describe("[SA-02] imported files in the editor", () => {
   });
 });
 
+describe("[ST-05] openings in use", () => {
+  it("keeps the declared sides of the list and of each stop, and null when none", () => {
+    const declared = {
+      ...stored,
+      loading_openings: ["rear", "left"],
+      stops: stored.stops.map((stop, index) => ({
+        ...stop,
+        openings: index === 0 ? ["right"] : null,
+      })),
+    } as typeof stored;
+    expect(loadListOf(draftOf(declared), new Map())).toEqual(declared);
+    const draft = draftOf(stored);
+    expect(draft.loadingOpenings).toBeNull();
+    expect(loadListOf(draft, new Map())?.loading_openings).toBeNull();
+  });
+
+  it("keeps the declared openings and the currency when a file is imported", () => {
+    const draft = { ...draftOf(stored), loadingOpenings: ["left"] as const, currency: "EUR" };
+    const merged = withImport(draft, atStops(["A"]), "b.csv");
+    expect(merged.loadingOpenings).toEqual(["left"]);
+    expect(merged.currency).toBe("EUR");
+  });
+});
+
 describe("[LI-04] stops", () => {
   // The order in the list first, then the order in the file, then whether it must be confirmed.
   it.each([

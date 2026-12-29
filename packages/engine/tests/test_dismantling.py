@@ -14,7 +14,7 @@ import pytest
 from engine_scenarios import ADR, COMPAT, RULES, TRUCK, VAN, box, errors, load_list
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from tlo_domain.load_list import LoadLine, LoadList
+from tlo_domain.load_list import LoadLine, LoadList, OpeningSide
 from tlo_domain.plan import LoadPlan, UnplacedReason, ViolationCode
 from tlo_domain.vehicle import Vehicle
 from tlo_engine import EngineParameters, build_plan
@@ -22,6 +22,8 @@ from tlo_engine.fill import ProposalKind, minimal_changes
 from tlo_engine.geometry import static_fit
 from tlo_engine.recompute import recompute
 from tlo_validator.objects import check_objects
+
+REAR = (OpeningSide.REAR,)
 
 CRATE = {"type": "wooden_crate"}
 UPRIGHT = {"this_side_up": True}
@@ -154,8 +156,8 @@ def test_objects_are_taken_apart_only_when_needed_and_never_split(
     vehicle = plan.vehicle
     for line in plan.load_list.lines:
         if line.id in plan.dismantled_lines:
-            assert static_fit(line.article, vehicle, COMPAT) is not None
-            assert all(static_fit(p.article, vehicle, COMPAT) is None
+            assert static_fit(line.article, vehicle, COMPAT, None, REAR) is not None
+            assert all(static_fit(p.article, vehicle, COMPAT, None, REAR) is None
                        for p in line.dismantled_parts or ())  # fmt: skip
             assert any(line.id in v.line_ids for v in plan.violations
                        if v.code is ViolationCode.DISMANTLING_NEEDED)  # fmt: skip

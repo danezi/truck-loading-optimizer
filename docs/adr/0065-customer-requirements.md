@@ -5,6 +5,9 @@ date: 2026-12-29
 
 # 0065 Customer requirements: loading direction and accessibility as hard rules checked independently by engine and validator, declared value for reporting only
 
+> Amended by [ADR-0067](0067-openings-in-use.md): the openings in use are declared per plan
+> and per stop, the rear only by default.
+
 ## Context and Problem Statement
 
 Plan step P2.39 implements MA-08 (C): "declared value and customer requirements (loading

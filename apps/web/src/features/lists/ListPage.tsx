@@ -53,6 +53,7 @@ import {
 } from "./list";
 import { PickDialog, type Chosen, type PickDialogProps } from "./PickDialog";
 import { checkQuery, LISTS_KEY, useList, useListCheck } from "./queries";
+import { OpeningsEditor } from "./OpeningsEditor";
 import { StopsEditor } from "./StopsEditor";
 import { useCommonGoods } from "./useCommonGoods";
 import { useStopName } from "./useStopName";
@@ -461,6 +462,17 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
                   ? null
                   : { text: t("lists.removed", { name: removed }), before: draft },
               );
+            }}
+          />
+        )}
+        {(editable ||
+          draft.loadingOpenings != null ||
+          draft.stops.some(({ openings }) => openings != null)) && (
+          <OpeningsEditor
+            draft={draft}
+            editable={editable}
+            onChange={(next) => {
+              change(next, null);
             }}
           />
         )}

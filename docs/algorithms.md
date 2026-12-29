@@ -826,8 +826,13 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
   The set is the units loaded before it for the way in (`loading_access`), the units of later
   stops for the delivery order, all other units for AD-04, where the top way never counts. A
   unit without any way out cannot be verified and is reported when a later stop is on board.
-  Every opening of the vehicle counts, at loading and at every stop: there is no input yet
-  for the openings in use (assumption U1). Known limits: the loader's reach and standing space,
+  **Openings in use** (ST-05, ADR-0067): only the openings on the sides the load list declares
+  open count, the rear only when it declares none. The way in, the door passage, free-space
+  reachability and the dismantling fit use the sides open at loading; the delivery order of a
+  unit uses the sides open at its stop; AD-04 and customer access use the sides open at
+  loading and at every stop of the list's lines (intersection). The engine adds one
+  `openings_assumed` warning for undeclared places and one per declared side the vehicle
+  lacks (ignored). Known limits: the loader's reach and standing space,
   a sideways shift and a lift over low units are not modelled, nor the side reach of forks.
   A movable bulkhead joins a set as soon as one unit of the set lies behind it (ADR-0062).
 - **compartments of movable bulkheads** (TE-02, FL-07, ADR-0062): for positions

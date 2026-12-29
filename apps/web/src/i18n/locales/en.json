@@ -504,7 +504,8 @@
     "loading_direction": "Not loaded the way the customer requires",
     "customer_access": "Goods the customer needs to reach are blocked",
     "partial_object": "An item travels without all its parts",
-    "dismantled_parts": "An item must not travel taken apart"
+    "dismantled_parts": "An item must not travel taken apart",
+    "openings_assumed": "Openings in use assumed or ignored"
   },
   "reason": {
     "no_space": "No space left",
@@ -968,6 +969,18 @@
       "offline": "Not imported: no connection to the server. Try again.",
       "failed": "Not imported: the server could not answer. Try again."
     }
+  },
+  "openings": {
+    "title": "Openings in use",
+    "hint": "Which sides can be opened, at loading and at each stop. The plan uses only these sides; if nothing is ticked, only the rear doors are used.",
+    "loading": "Openings when loading",
+    "stop": "Openings at stop {{number}}: {{name}}",
+    "rear": "Rear doors",
+    "left": "Left side (driving direction)",
+    "right": "Right side (driving direction)",
+    "top": "Roof (crane)",
+    "default": "Not declared: rear doors assumed.",
+    "atLeastOne": "At least one opening. Tick another one before unticking this one."
   },
   "stops": {
     "title": "Stops",

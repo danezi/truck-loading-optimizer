@@ -1,16 +1,18 @@
 """Loading access, delivery order, dangerous goods, food separation, compatibility, temperature.
 
 Requirements: ST-03, ST-05, LI-04, AD-01, AD-02, AD-04, CO-01, CO-02, TE-01, MA-08 (ADR-0016,
-ADR-0061, ADR-0065).
+ADR-0061, ADR-0065, ADR-0067).
 
 The validator re-checks the plan with its own code (ADR-0004):
 
 - **Loading access (ST-03, ST-05).** At its loading rank, a unit has a free way in from an
   opening (rear, left, right or roof): nothing loaded before it is above it or in that
-  corridor. Every opening of the vehicle counts (assumption U1 of ADR-0061).
+  corridor. Only the openings on the sides the list declares open at loading count, the rear
+  only when it declares none (ADR-0067).
 - **Delivery order (LI-04).** Stop 1 is unloaded first. A unit is blocked when a unit of a
-  later stop is above it, or lies in every way out (corridor) to an opening; a unit without
-  any way out cannot be verified and is reported when a later stop is on board.
+  later stop is above it, or lies in every way out (corridor) to an opening open at its stop;
+  a unit without any way out cannot be verified and is reported when a later stop is on
+  board.
 - **Mixed loading (AD-01).** Every pair of labelled dangerous-goods units against the tables of
   ADR 7.5.2.1 (by label) and 7.5.2.2 (class 1 by compatibility group), read from the
   versioned data of :mod:`tlo_domain.adr`. A cell allowed only under a note is accepted when
@@ -18,9 +20,10 @@ The validator re-checks the plan with its own code (ADR-0004):
   UN 3268; the same UN number for groups L and N), otherwise reported for the safety adviser.
   Limited quantities only follow 7.5.2.4; excepted quantities are exempt.
 - **Accessible (AD-04, MA-08).** Dangerous goods and chemicals, and units the customer requires
-  to stay accessible, have nothing above them and one empty way out; the roof never counts,
-  since an incident or a roadside inspection needs access without a crane. A unit that is
-  both is reported once, under dangerous goods.
+  to stay accessible, have nothing above them and one empty way out through a side open at
+  loading and at every stop of the list's lines; the roof never counts, since an incident or
+  a roadside inspection needs access without a crane. A unit that is both is reported once,
+  under dangerous goods.
 - **Loading direction (MA-08).** A face the customer names points the required way and a
   required travel axis lies along x, read from the recorded rotation with the validator's own
   matrix (never the canonical rotation).
@@ -44,7 +47,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from math import hypot, inf
 from typing import Final, Literal, cast
@@ -59,13 +62,14 @@ from tlo_domain.compatibility import (
     effective_handling,
     tags_of,
 )
+from tlo_domain.load_list import OpeningSide
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, Wall, Zone, ZoneKind
 
 from tlo_validator.compartments import BULKHEAD_PREFIX, with_compartments
 from tlo_validator.ergonomics import carried_by_hand
-from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, passes_an_opening
+from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, on_sides, passes_an_opening
 
 __all__ = ["Way", "check_cargo", "horizontal_distance_cm", "ways_in"]
 
@@ -133,8 +137,8 @@ def horizontal_distance_cm(a: Extent, b: Extent) -> float:
 # --- delivery order (LI-04) -----------------------------------------------------------------
 
 
-def _corridors(unit: Extent, vehicle: Vehicle, *, by_hand: bool, roof: bool = True
-               ) -> list[tuple[str, Extent]]:  # fmt: skip
+def _corridors(unit: Extent, vehicle: Vehicle, sides: Collection[OpeningSide], *, by_hand: bool,
+               roof: bool = True) -> list[tuple[str, Extent]]:  # fmt: skip
     """The ways in and out of a unit, as boxes swept from it to an opening (shared definition).
 
     Rear: when the unit passes a rear opening, from its back face to the end of the body across
@@ -149,19 +153,22 @@ def _corridors(unit: Extent, vehicle: Vehicle, *, by_hand: bool, roof: bool = Tr
     Args:
         unit: The placed box.
         vehicle: The vehicle with its openings.
+        sides: The sides open where the unit goes in or out (ADR-0067); other openings do not
+            count.
         by_hand: Whether people carry the unit in (manual kind, light enough; ADR-0060).
         roof: Whether the roof way counts (not for AD-04).
     """
     length, width, height = vehicle.interior.as_tuple()
     (x0, y0, z0), (x1, y1, z1) = unit.low, unit.high
     short = min(x1 - x0, y1 - y0)
+    walls, roofs = on_sides(vehicle, sides)
     result = []
     rear = any(
         o.wall is Wall.REAR
         and z1 - z0 <= o.height_cm + TOLERANCE_CM
         and short <= o.width_cm + TOLERANCE_CM
         and (by_hand or z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM)
-        for o in vehicle.openings
+        for o in walls
     )
     if rear:
         bottom = z0 if by_hand else 0.0
@@ -174,7 +181,7 @@ def _corridors(unit: Extent, vehicle: Vehicle, *, by_hand: bool, roof: bool = Tr
             and x1 <= o.offset_cm + o.width_cm + TOLERANCE_CM
             and z0 >= o.sill_cm - TOLERANCE_CM
             and z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM
-            for o in vehicle.openings
+            for o in walls
         )
         if fits:
             result.append((wall.value, Extent(wall.value, low, high)))
@@ -183,7 +190,7 @@ def _corridors(unit: Extent, vehicle: Vehicle, *, by_hand: bool, roof: bool = Tr
         and x1 <= r.offset_x_cm + r.length_cm + TOLERANCE_CM
         and y0 >= r.offset_y_cm - TOLERANCE_CM
         and y1 <= r.offset_y_cm + r.width_cm + TOLERANCE_CM
-        for r in vehicle.roof_openings
+        for r in roofs
     )
     if roof and within_roof:
         result.append(("top", Extent("top", (x0, y0, z1), (x1, y1, max(height, z1)))))
@@ -295,6 +302,7 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
     ordered = sorted(((ranks[u.id], u) for u in units), key=lambda pair: (pair[0], pair[1].id))
     slabs = _Slabs()
     bulkheads = _bulkheads(plan)
+    loading = plan.load_list.sides_at_loading()
     deepest = -inf  # Low x of the loaded unit nearest the doors: a running maximum.
     result = []
     for rank, unit in ordered:
@@ -302,7 +310,7 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
         on_top = tuple(sorted(o.label for o in slabs.near(box.low[0], box.high[0])
                               if _above(o, box)))  # fmt: skip
         corridors = tuple(
-            _corridors(box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules))
+            _corridors(box, plan.vehicle, loading, by_hand=carried_by_hand(unit.article, rules))
         )
         set_bulkheads = _set_by(bulkheads, deepest) if bulkheads else []
         free: tuple[Way, ...] = ()
@@ -325,8 +333,8 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
 def ways_in(plan: LoadPlan, rules: RuleSet | None = None) -> Mapping[str, tuple[Way, ...]]:
     """The free ways in of every placed unit at its loading rank (ST-05, ADR-0061).
 
-    A way is free when no unit loaded before it is above the unit or in that corridor; every
-    opening of the vehicle counts (assumption U1).
+    A way is free when no unit loaded before it is above the unit or in that corridor; only
+    the openings on the sides open at loading count (ADR-0067).
 
     Args:
         plan: The plan to read.
@@ -350,7 +358,7 @@ def _check_loading_access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
     for a in _access(plan, units, rules):
         box = a.unit.box
         size = (box.high[0] - box.low[0], box.high[1] - box.low[1], box.high[2] - box.low[2])
-        if a.free or not passes_an_opening(size, plan.vehicle):
+        if a.free or not passes_an_opening(size, plan.vehicle, plan.load_list.sides_at_loading()):
             continue
         blocked = sorted({b for _, c in a.corridors for b in _in(c, a.earlier)})
         if a.on_top:
@@ -392,7 +400,12 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
                                 f"{unit.id} (stop {unit.stop_id}) is under {_named(on_top)} "
                                 "of later stops", (unit.id, *on_top)))  # fmt: skip
             continue
-        corridors = _corridors(unit.box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules))
+        # Unloaded through the sides open at its own stop (ADR-0067).
+        # A unit with a stop sequence has a stop id; the rear only is the narrowest set.
+        sides = (plan.load_list.sides_at_stop(unit.stop_id) if unit.stop_id is not None
+                 else (OpeningSide.REAR,))  # fmt: skip
+        corridors = _corridors(unit.box, plan.vehicle, sides,
+                               by_hand=carried_by_hand(unit.article, rules))  # fmt: skip
         if not corridors:
             if later:
                 found.append(_error(ViolationCode.DELIVERY_ORDER,
@@ -422,11 +435,17 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
     at all, whatever its stop. Nothing above also means it is never under a heavy load. The
     units are dangerous goods and chemicals (``dangerous_goods``) and units the customer
     requires accessible (``customer_access``, ADR-0065); a unit that is both is reported once,
-    under dangerous goods, naming both requirements. Unloading only removes units, so a unit
-    accessible at departure stays accessible for the whole trip.
+    under dangerous goods, naming both requirements. Only the sides open at loading and at
+    every stop of the list's lines count (ADR-0067): an incident can happen anywhere on the
+    tour. Unloading only removes units, so a unit accessible at departure through such a side
+    stays accessible for the whole trip.
     """
     found = []
     boxes = [u.box for u in units]
+    everywhere = set(plan.load_list.sides_at_loading())
+    for stop_id in sorted({line.stop_id for line in plan.load_list.lines
+                           if line.stop_id is not None}):  # fmt: skip
+        everywhere &= set(plan.load_list.sides_at_stop(stop_id))
     for unit in units:
         hazardous = effective_handling(unit.article, data).handling.accessible
         wanted = plan.unit(unit.id).customer_requirements
@@ -439,8 +458,8 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
         on_top = sorted(o.label for o in others if _above(o, unit.box))
         others = [*others, *_active(_bulkheads(plan), others)]
         # The roof never counts: an incident needs access without a crane (ADR-0061).
-        corridors = _corridors(unit.box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules),
-                               roof=False)  # fmt: skip
+        by_hand = carried_by_hand(unit.article, rules)
+        corridors = _corridors(unit.box, plan.vehicle, everywhere, by_hand=by_hand, roof=False)
         free = any(not _in(c, others) for _, c in corridors)
         if on_top:
             found.append(
@@ -453,7 +472,8 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
             )
         elif not corridors:
             found.append(_error(code, f"{unit.id} must stay accessible but has no way out to "
-                                f"any rear or side opening ({cited})", (unit.id,)))  # fmt: skip
+                                "a rear or side opening usable at loading and at every stop "
+                                f"({cited})", (unit.id,)))  # fmt: skip
         elif not free:
             found.append(_error(code, f"{unit.id} must stay accessible: every way out to an "
                                 f"opening is blocked by other units ({cited})",

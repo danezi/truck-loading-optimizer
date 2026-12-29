@@ -73,3 +73,4 @@ a safety rule needs a new ADR.
 | [0064](0064-load-sharing-axle-groups.md) | Load-sharing axle groups: declared ratios turn three or four supports into two lever points, every band end and lift state checked by engine and validator independently | accepted |
 | [0065](0065-customer-requirements.md) | Customer requirements: loading direction and accessibility as hard rules checked independently by engine and validator, declared value for reporting only | accepted |
 | [0066](0066-dismountable-objects.md) | Dismountable objects: taken apart only when the assembled form can never be loaded, every part or none | accepted |
+| [0067](0067-openings-in-use.md) | Openings in use: declared per plan and per stop, the rear only by default | accepted |

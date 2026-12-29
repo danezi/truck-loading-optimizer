@@ -35,7 +35,7 @@ from tlo_domain.compatibility import (
     tags_of,
 )
 from tlo_domain.data_quality import conservative_stacking, has_strength_model
-from tlo_domain.load_list import ExpandedUnit
+from tlo_domain.load_list import ExpandedUnit, OpeningSide
 from tlo_domain.plan import LoadPlan, UnplacedReason
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet, SourcedValue
@@ -61,6 +61,7 @@ from tlo_engine.geometry import (
     placed_from_plan,
     placed_size,
 )
+from tlo_engine.openings import OpeningsInUse
 from tlo_engine.strength import admissible_n
 
 __all__ = ["G", "Hold", "hold_for_plan"]
@@ -179,9 +180,14 @@ class Hold:
 
     def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet,
                  compatibility: CompatibilityData, adr: AdrTables, axles: AxleModel,
-                 later_stops: dict[int, bool], *, bulkheads: tuple[float, ...] = (),
-                 check_positions: bool = True) -> None:  # fmt: skip
+                 later_stops: dict[int, bool], *, openings: OpeningsInUse,
+                 bulkheads: tuple[float, ...] = (), check_positions: bool = True
+                 ) -> None:  # fmt: skip
         """Start with an empty vehicle.
+
+        ``openings`` are the sides open at loading, at each stop and everywhere (ST-05,
+        ADR-0067): door passage and ways in use the loading set, the delivery order the set of
+        the unit's stop, units kept accessible the set open everywhere.
 
         ``later_stops`` tells, for each stop sequence, whether a later stop exists in the load
         list (a unit without a way out may then not be loaded). ``bulkheads`` gives the front
@@ -237,6 +243,7 @@ class Hold:
         # per pair of tag sets, instead of one per pair of units.
         self._pairs: dict[tuple[frozenset[Tag], frozenset[Tag]], PairCheck] = {}
         self._later_stops = later_stops
+        self.openings = openings
         self._limits = vehicle.interior.as_tuple()
         accelerations = rules.accelerations
         side = _v(accelerations.sideways_tipping_g)
@@ -366,13 +373,13 @@ class Hold:
         return None
 
     def fits_a_door(self, size: tuple[float, float, float]) -> bool:
-        """True if a placed size passes an opening (LO-04, ST-05).
+        """True if a placed size passes an opening open at loading (LO-04, ST-05).
 
         Through a wall opening turned only about the vertical axis; through a roof opening
         lowered, with both sides of the footprint inside the rectangle, turned if needed
-        (ADR-0061).
+        (ADR-0061). Only the sides open at loading count (ADR-0067).
         """
-        return passes_an_opening(self.vehicle, size)
+        return passes_an_opening(self.vehicle, size, self.openings.loading)
 
     def set_later_stops(self, later_stops: dict[int, bool]) -> None:
         """Replace the look-ahead of later stops (one per priority class, ADR-0019).
@@ -729,9 +736,9 @@ class Hold:
     # --- delivery order (LI-04) and accessibility (AD-04) -----------------------------------
 
     def _corridors(
-        self, p: Placed, *, roof: bool = True
+        self, p: Placed, sides: frozenset[OpeningSide], *, roof: bool = True
     ) -> list[tuple[tuple[float, float, float], tuple[float, float, float]]]:
-        """The ways in and out of a unit to the openings (shared definition, ADR-0061).
+        """The ways in and out of a unit to the openings on ``sides`` (ADR-0061, ADR-0067).
 
         The rear way needs a rear opening the unit passes; it is free from the floor up for a
         unit moved with equipment (the forklift's mast), which must also lie below the top of
@@ -743,21 +750,24 @@ class Hold:
         short = min(p.size[0], p.size[1])
         result = []
         carried = self.carried_by_hand(p.article)
-        if any(o.wall is Wall.REAR and p.size[2] <= o.height_cm + TOLERANCE_CM
+        if OpeningSide.REAR in sides and any(
+               o.wall is Wall.REAR and p.size[2] <= o.height_cm + TOLERANCE_CM
                and short <= o.width_cm + TOLERANCE_CM
                and (carried or z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM)
                for o in self.vehicle.openings):  # fmt: skip
             bottom = z0 if carried else 0.0
             result.append(((x1, y0, bottom), (max(length, x1), y1, z1)))
-        for wall, lo, hi in ((Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
-                             (Wall.RIGHT, (x0, y1, z0), (x1, max(width, y1), z1))):  # fmt: skip
-            if any(o.wall is wall and x0 >= o.offset_cm - TOLERANCE_CM
+        right_wall = (x1, max(width, y1), z1)
+        for side, wall, lo, hi in (
+                (OpeningSide.LEFT, Wall.LEFT, (x0, 0.0, z0), (x1, y0, z1)),
+                (OpeningSide.RIGHT, Wall.RIGHT, (x0, y1, z0), right_wall)):  # fmt: skip
+            if side in sides and any(o.wall is wall and x0 >= o.offset_cm - TOLERANCE_CM
                    and x1 <= o.offset_cm + o.width_cm + TOLERANCE_CM
                    and z0 >= o.sill_cm - TOLERANCE_CM
                    and z1 <= o.sill_cm + o.height_cm + TOLERANCE_CM
                    for o in self.vehicle.openings):  # fmt: skip
                 result.append((lo, hi))
-        if roof and any(x0 >= r.offset_x_cm - TOLERANCE_CM
+        if roof and OpeningSide.TOP in sides and any(x0 >= r.offset_x_cm - TOLERANCE_CM
                         and x1 <= r.offset_x_cm + r.length_cm + TOLERANCE_CM
                         and y0 >= r.offset_y_cm - TOLERANCE_CM
                         and y1 <= r.offset_y_cm + r.width_cm + TOLERANCE_CM
@@ -785,19 +795,21 @@ class Hold:
         rearmost = max((u.low[0] for u in units), default=-inf)
         return any(_boxes_meet(s[0], s[1], lo, hi) for s in self._set_slabs(rearmost))
 
-    def _blocked(self, target: Placed, blockers: Sequence[Placed]) -> bool:
+    def _blocked(self, target: Placed, blockers: Sequence[Placed],
+                 sides: frozenset[OpeningSide]) -> bool:  # fmt: skip
         if any(is_above(b, target) for b in blockers):
             return True
-        corridors = self._corridors(target)
+        corridors = self._corridors(target, sides)
         return not corridors or all(self._in(k, blockers) for k in corridors)
 
     def can_take_out(self, unit: Placed) -> bool:
         """True if nothing on board is above ``unit`` and one way to an opening is free.
 
-        The same corridors as the delivery-order check (LI-04): a unit that can be unloaded
-        at its stop can also be taken out to make room (RP-03).
+        The same corridors as the delivery-order check (LI-04), through the sides open at
+        loading: a unit is taken out to make room before departure (RP-03, ADR-0067).
         """
-        return not self._blocked(unit, [p for p in self.placed if p is not unit])
+        return not self._blocked(unit, [p for p in self.placed if p is not unit],
+                                 self.openings.loading)  # fmt: skip
 
     def carried_by_hand(self, article: Article) -> bool:
         """True for a manual kind light enough for a team of two (ADR-0060, ADR-0061)."""
@@ -813,7 +825,7 @@ class Hold:
         if any(is_above(p, c) for p in self._index.scan(x0, x1)):
             return UnplacedReason.NO_WAY_IN
         set_slabs = self._set_slabs(self._rearmost_low_x)
-        for lo, hi in self._corridors(c):
+        for lo, hi in self._corridors(c, self.openings.loading):
             if not overlaps_any(self._index.scan(lo[0], hi[0]), lo, hi) and not any(
                 _boxes_meet(s[0], s[1], lo, hi) for s in set_slabs
             ):
@@ -830,13 +842,15 @@ class Hold:
             later = [
                 u for u in units if u is not target and (u.stop is None or u.stop > target.stop)
             ]
-            corridors = self._corridors(target)
+            # Unloaded through the sides open at its own stop (ADR-0067).
+            sides = self.openings.at_stop(target.stop)
+            corridors = self._corridors(target, sides)
             if not corridors:
                 # Stricter than the validator: any later unit on board, or still to come.
                 if later or self._later_stops.get(target.stop, False):
                     return UnplacedReason.DELIVERY_ORDER
                 continue
-            if later and self._blocked(target, later):
+            if later and self._blocked(target, later, sides):
                 return UnplacedReason.DELIVERY_ORDER
         return None
 
@@ -844,7 +858,8 @@ class Hold:
         """Units to keep accessible: dangerous goods (AD-04) and customer requirements (MA-08).
 
         One predicate for both (ADR-0016, ADR-0065): nothing above, and a way out to a rear or
-        side opening (never the roof) free of every other unit and set bulkhead.
+        side opening (never the roof) free of every other unit and set bulkhead, through a side
+        open at loading and at every stop (ADR-0067).
         """
         units = [*self.placed, c]
         for target in units:
@@ -856,7 +871,7 @@ class Hold:
             others = [u for u in units if u is not target]
             if any(is_above(o, target) for o in others):
                 return reason
-            corridors = self._corridors(target, roof=False)
+            corridors = self._corridors(target, self.openings.access, roof=False)
             if not corridors or all(self._in(k, others) for k in corridors):
                 return reason
         return None
@@ -990,7 +1005,8 @@ def hold_for_plan(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityDa
     board against each new one (LI-04).
     """
     hold = Hold(plan.vehicle, plan.tractor, rules, compatibility, adr, axles, {},
-                bulkheads=plan.bulkhead_positions_cm, check_positions=False)  # fmt: skip
+                openings=OpeningsInUse.of(plan.load_list), bulkheads=plan.bulkhead_positions_cm,
+                check_positions=False)  # fmt: skip
     for placed in placed_from_plan(plan):
         hold.info(plan.unit(placed.unit_id))
         hold.place(placed)

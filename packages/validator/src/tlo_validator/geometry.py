@@ -27,15 +27,24 @@ when they share more than ``t`` along all three axes.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Final
 
+from tlo_domain.load_list import OpeningSide
 from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
-from tlo_domain.vehicle import Vehicle
+from tlo_domain.vehicle import Opening, RoofOpening, Vehicle
 
 from tlo_validator.compartments import check_bulkheads, with_compartments
 
-__all__ = ["TOLERANCE_CM", "Extent", "check_geometry", "extents", "passes_an_opening"]
+__all__ = [
+    "TOLERANCE_CM",
+    "Extent",
+    "check_geometry",
+    "extents",
+    "on_sides",
+    "passes_an_opening",
+]
 
 #: Geometric tolerance in cm (0.001 mm).
 TOLERANCE_CM: Final = 1e-4
@@ -171,8 +180,20 @@ def _check_zones(plan: LoadPlan, boxes: tuple[Extent, ...]) -> list[Violation]:
     return found
 
 
-def passes_an_opening(size: tuple[float, float, float], vehicle: Vehicle) -> bool:
-    """True if a box of this placed size passes through at least one opening (LO-04, ST-05).
+def on_sides(vehicle: Vehicle, sides: Collection[OpeningSide]
+             ) -> tuple[tuple[Opening, ...], tuple[RoofOpening, ...]]:  # fmt: skip
+    """The wall and roof openings of the vehicle on the given sides (ST-05, ADR-0067).
+
+    ``rear``, ``left`` and ``right`` select the openings on that wall, ``top`` the roof openings.
+    """
+    walls = tuple(o for o in vehicle.openings if o.wall.value in {s.value for s in sides})
+    roofs = vehicle.roof_openings if OpeningSide.TOP in sides else ()
+    return walls, roofs
+
+
+def passes_an_opening(size: tuple[float, float, float], vehicle: Vehicle,
+                      sides: Collection[OpeningSide]) -> bool:  # fmt: skip
+    """True if a box of this placed size passes through an opening on ``sides`` (LO-04, ST-05).
 
     Through a wall opening the unit is turned only about the vertical axis: the height stays and
     either side can go first. Through a roof opening it is lowered: both sides of its footprint
@@ -182,38 +203,41 @@ def passes_an_opening(size: tuple[float, float, float], vehicle: Vehicle) -> boo
     Args:
         size: Placed size along x, y, z (cm).
         vehicle: The vehicle with its wall and roof openings.
+        sides: The sides open at loading (ADR-0067); openings on other sides do not count.
 
     Returns:
-        Whether some opening lets the unit in.
+        Whether some opening in use lets the unit in.
     """
     sx, sy, sz = size
     short, long = sorted((sx, sy))
+    walls, roofs = on_sides(vehicle, sides)
     through_wall = any(
-        sz <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM
-        for o in vehicle.openings
+        sz <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM for o in walls
     )
     through_roof = any(
         short <= min(r.length_cm, r.width_cm) + TOLERANCE_CM
         and long <= max(r.length_cm, r.width_cm) + TOLERANCE_CM
-        for r in vehicle.roof_openings
+        for r in roofs
     )
     return through_wall or through_roof
 
 
 def _check_doors(plan: LoadPlan) -> list[Violation]:
-    openings = plan.vehicle.openings
+    """Every unit passes an opening on a side open at loading (LO-04, ST-05, ADR-0067)."""
+    sides = plan.load_list.sides_at_loading()
+    walls, roofs = on_sides(plan.vehicle, sides)
+    sizes = ", ".join([f"{o.wall} {o.width_cm:g} x {o.height_cm:g} cm" for o in walls]
+                      + [f"roof {r.length_cm:g} x {r.width_cm:g} cm" for r in roofs])  # fmt: skip
+    open_sides = ", ".join(s.value for s in sides)
     found = []
     for placement in sorted(plan.placements, key=lambda p: p.loading_rank):
         sx, sy, sz = _placed_size(plan, placement)
-        if not passes_an_opening((sx, sy, sz), plan.vehicle):
-            sizes = ", ".join(
-                [f"{o.wall} {o.width_cm:g} x {o.height_cm:g}" for o in openings]
-                + [f"roof {r.length_cm:g} x {r.width_cm:g}" for r in plan.vehicle.roof_openings]
-            )
+        if not passes_an_opening((sx, sy, sz), plan.vehicle, sides):
+            where = f"({sizes})" if sizes else "(none on these sides)"
             found.append(_error(
                 ViolationCode.DOOR,
                 f"{placement.unit_id} ({sx:g} x {sy:g} x {sz:g} cm as placed) does not pass "
-                f"through any opening ({sizes} cm)",
+                f"through any opening open at loading ({open_sides}): {where}",
                 (placement.unit_id,),
             ))  # fmt: skip
     return found

@@ -504,7 +504,8 @@
     "loading_direction": "Pas chargé dans le sens exigé par le client",
     "customer_access": "Marchandise que le client doit atteindre bloquée",
     "partial_object": "Un objet voyage sans toutes ses pièces",
-    "dismantled_parts": "Un objet ne doit pas voyager démonté"
+    "dismantled_parts": "Un objet ne doit pas voyager démonté",
+    "openings_assumed": "Ouvertures utilisées supposées ou ignorées"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -968,6 +969,18 @@
       "offline": "Non importé : pas de connexion au serveur. Réessayez.",
       "failed": "Non importé : le serveur n'a pas pu répondre. Réessayez."
     }
+  },
+  "openings": {
+    "title": "Ouvertures utilisées",
+    "hint": "Quels côtés peuvent être ouverts, au chargement et à chaque arrêt. Le plan n'utilise que ces côtés ; sans choix, seules les portes arrière sont utilisées.",
+    "loading": "Ouvertures au chargement",
+    "stop": "Ouvertures à l'arrêt {{number}} : {{name}}",
+    "rear": "Portes arrière",
+    "left": "Côté gauche (sens de marche)",
+    "right": "Côté droit (sens de marche)",
+    "top": "Toit (grue)",
+    "default": "Non indiqué : portes arrière par défaut.",
+    "atLeastOne": "Au moins une ouverture. Cochez-en une autre avant de décocher celle-ci."
   },
   "stops": {
     "title": "Arrêts",

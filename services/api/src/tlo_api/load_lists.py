@@ -43,7 +43,7 @@ from tlo_domain.data_quality import (
     complete_drafts,
 )
 from tlo_domain.items import CommonItem, load_common_items
-from tlo_domain.load_list import LoadLine, LoadList, Stop
+from tlo_domain.load_list import LoadLine, LoadList, OpeningSide, Stop
 from tlo_domain.plan import ExcludedLine
 from tlo_domain.rules import RuleSet
 
@@ -87,6 +87,10 @@ class Drafts(BaseModel):
     name: Label
     drafts: Annotated[list[DraftLine], Field(min_length=1, max_length=MAX_ROWS)]
     stops: Annotated[list[Stop], Field(max_length=1000)] | None = None
+    #: The sides open at loading (ST-05, ADR-0067); ``null``: the rear only.
+    loading_openings: (
+        Annotated[tuple[OpeningSide, ...], Field(min_length=1, max_length=4)] | None
+    ) = None
 
 
 class Completion(BaseModel):
@@ -229,8 +233,8 @@ def _assumed_stops(lines: tuple[LoadLine, ...], findings: list[Finding]) -> list
     return [Stop(id=s, sequence=i) for i, s in enumerate(order, start=1)]
 
 
-def _complete(name: str, drafts: tuple[DraftLine, ...],
-              stops: Sequence[Stop] | None = None) -> Completion:  # fmt: skip
+def _complete(name: str, drafts: tuple[DraftLine, ...], stops: Sequence[Stop] | None = None,
+              loading_openings: Sequence[OpeningSide] | None = None) -> Completion:  # fmt: skip
     """Estimate, exclude and check drafts exactly as for manual entry (SA-02, SA-05).
 
     ``stops`` gives the unloading sequence; without it the order of first appearance is used
@@ -252,6 +256,7 @@ def _complete(name: str, drafts: tuple[DraftLine, ...],
         load_list = LoadList.model_validate({
             "name": name, "lines": [line.model_dump() for line in done.lines],
             "stops": [stop.model_dump() for stop in stops],
+            "loading_openings": None if loading_openings is None else tuple(loading_openings),
         })  # fmt: skip
     except ValidationError as error:
         details = [FieldError(path=".".join(str(p) for p in e["loc"]) or "lines",
@@ -284,7 +289,7 @@ def items(_: Reader) -> list[Item]:
              summary="Complete draft lines into a load list")  # fmt: skip
 def complete(body: Drafts, _: Writer) -> Completion:
     """Estimate missing weights, exclude lines without dimensions, report findings (SA-05)."""
-    return _complete(body.name, tuple(body.drafts), body.stops)
+    return _complete(body.name, tuple(body.drafts), body.stops, body.loading_openings)
 
 
 @router.post("/load-lists/import", tags=["load lists"], summary="Import a CSV or Excel file")

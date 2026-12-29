@@ -27,6 +27,12 @@ export type Completion = Schemas["Completion"];
 /** A finding of the server about the data of a line. */
 export type Finding = Schemas["Finding"];
 
+/** A side of the vehicle that can be opened: rear, left, right or the roof (ST-05, ADR-0067). */
+export type OpeningSide = Schemas["OpeningSide"];
+
+/** Every side, in the order the server stores them. */
+export const OPENING_SIDES: readonly OpeningSide[] = ["rear", "left", "right", "top"];
+
 /** How important a line is. */
 export const PRIORITIES = [
   "mandatory",
@@ -60,6 +66,8 @@ export interface StopRow {
   id: string;
   /** Name, or empty. */
   name: string;
+  /** The sides that can be opened to unload here; `null` or absent: the rear only (ST-05). */
+  openings?: readonly OpeningSide[] | null;
 }
 
 /** The list in the editor. */
@@ -74,6 +82,8 @@ export interface ListDraft {
   stopsAssumed: boolean;
   /** ISO 4217 code of the declared values, which the editor does not show; `null` when none. */
   currency?: string | null;
+  /** The sides that can be opened at loading; `null` or absent: the rear only (ST-05). */
+  loadingOpenings?: readonly OpeningSide[] | null;
 }
 
 /** A list without lines. */
@@ -99,7 +109,7 @@ function rowOf(line: LoadLine): Row {
 function stopRows(stops: LoadList["stops"]): StopRow[] {
   return stops
     .toSorted((a, b) => a.sequence - b.sequence)
-    .map(({ id, name }) => ({ id, name: name ?? "" }));
+    .map(({ id, name, openings }) => ({ id, name: name ?? "", openings: openings ?? null }));
 }
 
 /**
@@ -115,6 +125,7 @@ export function draftOf(list: LoadList): ListDraft {
     stops: stopRows(list.stops),
     stopsAssumed: false,
     currency: list.currency ?? null,
+    loadingOpenings: list.loading_openings ?? null,
   };
 }
 
@@ -245,6 +256,8 @@ export function withImport(draft: ListDraft, file: Completion, fileName: string)
     }
   }
   return {
+    // What the editor does not take from the file (currency, openings in use) stays.
+    ...draft,
     name: draft.name.trim() === "" ? fileName.replace(/\.[^.]*$/, "").slice(0, 120) : draft.name,
     rows,
     stops,
@@ -403,12 +416,14 @@ export function loadListOf(
     : {
         name: draft.name.trim() || "-",
         lines,
-        stops: draft.stops.map(({ id, name }, index) => ({
+        stops: draft.stops.map(({ id, name, openings }, index) => ({
           id,
           name: name.trim() || null,
           sequence: index + 1,
+          openings: openings ? [...openings] : null,
         })),
         currency: draft.currency ?? null,
+        loading_openings: draft.loadingOpenings ? [...draft.loadingOpenings] : null,
       };
 }
 

@@ -37,7 +37,7 @@ Example:
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from math import fsum, hypot
@@ -46,13 +46,14 @@ from typing import Final
 from tlo_domain.adr import AdrTables
 from tlo_domain.catalog import LicenceCategory
 from tlo_domain.compatibility import CompatibilityData
-from tlo_domain.load_list import ExpandedUnit, LoadLine, LoadList
+from tlo_domain.load_list import ExpandedUnit, LoadLine, LoadList, OpeningSide
 from tlo_domain.plan import LoadPlan, Severity, ViolationCode
 from tlo_domain.rules import RuleSet
-from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind
+from tlo_domain.vehicle import Opening, Tractor, Vehicle, VehicleKind
 
 from tlo_engine.construct import EngineParameters, build_plan
 from tlo_engine.geometry import TOLERANCE_CM, allowed_rotations, placed_size
+from tlo_engine.openings import in_use
 
 __all__ = [
     "Candidate",
@@ -205,18 +206,21 @@ def covers(held: frozenset[LicenceCategory], needed: LicenceCategory | None) -> 
     return needed is not None and any(needed in _COVERS[h] for h in held)
 
 
-def _passes_door(size: tuple[float, float, float], vehicle: Vehicle) -> bool:
-    """True if a box of this size goes through an opening, any way round (no diagonal)."""
+def _passes_door(size: tuple[float, float, float], doors: Iterable[Opening]) -> bool:
+    """True if a box of this size goes through one of the doors, any way round (no diagonal)."""
     a, b, _ = sorted(size)
     return any(
         (a <= o.width_cm + TOLERANCE_CM and b <= o.height_cm + TOLERANCE_CM)
         or (a <= o.height_cm + TOLERANCE_CM and b <= o.width_cm + TOLERANCE_CM)
-        for o in vehicle.openings
+        for o in doors
     )
 
 
-def _door_status(unit: ExpandedUnit, vehicle: Vehicle, compatibility: CompatibilityData
-                 ) -> DoorStatus:  # fmt: skip
+def _door_status(unit: ExpandedUnit, vehicle: Vehicle, compatibility: CompatibilityData,
+                 sides: Collection[OpeningSide]) -> DoorStatus:  # fmt: skip
+    # Only the doors open at loading count (ADR-0067); roof openings need a crane, which a
+    # private move does not have.
+    doors = in_use(vehicle, sides)[0]
     interior = vehicle.interior.as_tuple()
     # Only the rotations the customer's loading direction allows pass as placed (MA-08); tilting
     # while loading, below, may still turn the item.
@@ -227,7 +231,7 @@ def _door_status(unit: ExpandedUnit, vehicle: Vehicle, compatibility: Compatibil
         return DoorStatus.TOO_LARGE_FOR_BODY
     # Loaded as placed: the placed height under the door, the narrower side across it.
     if any(s[2] <= o.height_cm + TOLERANCE_CM and min(s[0], s[1]) <= o.width_cm + TOLERANCE_CM
-           for s in inside for o in vehicle.openings):  # fmt: skip
+           for s in inside for o in doors):  # fmt: skip
         return DoorStatus.PASSES
     # Tilting is advice only for an item that may be tilted and can be stood up again inside:
     # its diagonal in the tilt plane (placed height and thinner side) under the ceiling.
@@ -238,7 +242,7 @@ def _door_status(unit: ExpandedUnit, vehicle: Vehicle, compatibility: Compatibil
     height = interior[2] + TOLERANCE_CM
     # Room along the cargo length to stand it up is not checked: advice for a person.
     stands_up = any(hypot(s[2], min(s[0], s[1])) <= height for s in inside)
-    if stands_up and _passes_door(unit.article.bounding_box().as_tuple(), vehicle):
+    if stands_up and _passes_door(unit.article.bounding_box().as_tuple(), doors):
         return DoorStatus.NEEDS_TILTING
     return DoorStatus.TOO_LARGE_FOR_DOOR
 
@@ -247,10 +251,13 @@ def check_doors(load_list: LoadList, vehicle: Vehicle, compatibility: Compatibil
                 ) -> tuple[DoorCheck, ...]:  # fmt: skip
     """The door and ceiling check of every unit that does not simply pass (LO-04).
 
+    Only the doors on the sides open at loading count (ADR-0067).
+
     Returns:
         One check per unit with a status other than ``passes``, in list order.
     """
-    checks = (DoorCheck(u.id, _door_status(u, vehicle, compatibility))
+    sides = load_list.sides_at_loading()
+    checks = (DoorCheck(u.id, _door_status(u, vehicle, compatibility, sides))
               for u in load_list.expand())  # fmt: skip
     return tuple(c for c in checks if c.status is not DoorStatus.PASSES)
 
@@ -278,7 +285,8 @@ def _left_over(load_list: LoadList, plan: LoadPlan) -> LoadList | None:
                              for line in load_list.lines if left[line.id]]  # fmt: skip
     return LoadList.model_validate({"name": load_list.name, "stops": load_list.stops,
                                     "lines": [dict(line) for line in lines],
-                                    "currency": load_list.currency})  # fmt: skip
+                                    "currency": load_list.currency,
+                                    "loading_openings": load_list.loading_openings})  # fmt: skip
 
 
 def _errors_besides_left_out(plan: LoadPlan) -> bool:

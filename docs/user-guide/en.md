@@ -177,9 +177,13 @@ The movement is only an illustration: only the final position is part of the pla
 
 The loading order can be followed through the vehicle's openings: at each step the unit has a
 free way in through the rear doors, a side opening (curtainsider) or a roof opening, and nothing
-loaded before it stands in that way. The plan assumes that every opening of the vehicle can be
-used. If a side or the roof cannot be opened where you load, do not follow the plan: change the
-vehicle's openings and compute it again.
+loaded before it stands in that way. The plan uses only the openings you can open: in the
+**Openings in use** card of the load list, tick the sides that can be opened at loading and at
+each stop. Nothing ticked means the rear doors only, and the plan says so. A curtainsider with a
+closed rear needs its sides ticked before it gets a plan. Items that must stay within reach
+(dangerous goods, items the customer needs) use only the rear or a side that can be opened at
+loading and at every stop, never the roof; if there is none, they are left out and the plan
+says why. Tick a side for a stop only if it can be opened away from traffic.
 
 A unit shown as loaded through the roof also needs lifting gear where it is loaded and, if it
 is delivered from the roof, at its stop. The way in is a straight path at the unit's height:

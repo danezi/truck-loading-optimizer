@@ -17,7 +17,7 @@ from sqlalchemy import Engine
 from test_plans import VEHICLE, Tenant, overlapping, poll, small_list
 from tlo_api.planning import DEFAULT_RULE_SETS, Planner, rules_for
 from tlo_api.splits import plan_name, split_problems
-from tlo_domain.load_list import LoadList, Stop
+from tlo_domain.load_list import LoadList, OpeningSide, Stop
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle
 from tlo_engine.fleet import FleetObjective, FleetSplit, FleetVehicle, KeepTogether
@@ -81,6 +81,14 @@ def reordering(answer: FleetSplit) -> FleetSplit:
     own = first.plan.load_list
     stops = [*own.stops, Stop(id="ghost", sequence=len(own.stops) + 1)]
     plan = first.plan.model_copy(update={"load_list": own.model_copy(update={"stops": stops})})
+    return dataclasses.replace(answer, loads=(dataclasses.replace(first, plan=plan), *rest))
+
+
+def widening(answer: FleetSplit) -> FleetSplit:
+    """A vehicle list that opens every side, wider than the stored list (ADR-0067)."""
+    first, *rest = answer.loads
+    own = first.plan.load_list.model_copy(update={"loading_openings": tuple(OpeningSide)})
+    plan = first.plan.model_copy(update={"load_list": own})
     return dataclasses.replace(answer, loads=(dataclasses.replace(first, plan=plan), *rest))
 
 
@@ -209,7 +217,8 @@ def test_lost_or_mixed_up_units_store_nothing_and_refuse_the_split(
 
 @pytest.mark.req("OP-07", "CA-03")
 @pytest.mark.parametrize(("fault", "code"), [(miscounting, "mandatory_count"),
-                                             (reordering, "vehicle_list_changed")])  # fmt: skip
+                                             (reordering, "vehicle_list_changed"),
+                                             (widening, "vehicle_list_changed")])  # fmt: skip
 def test_a_miscounted_or_reordered_split_is_refused(
     engines: tuple[Engine, Engine], fault: Callable[[FleetSplit], FleetSplit], code: str
 ) -> None:

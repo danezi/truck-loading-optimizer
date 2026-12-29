@@ -42,7 +42,11 @@ def test_a_plan_from_the_api_takes_apart_what_needs_it_and_checks_it() -> None:
     plan = Planner().build(load_list, Vehicle.model_validate(VAN), rules, seed=1, tractor=None,
                            parameters=EngineParameters(), name="p")  # fmt: skip
     assert plan.dismantled_lines == ("shelf",)
-    assert [v.code for v in plan.violations] == [ViolationCode.DISMANTLING_NEEDED]
+    # The list declares no openings: the rear only, said by a notice (ADR-0067).
+    assert [v.code for v in plan.violations] == [
+        ViolationCode.DISMANTLING_NEEDED,
+        ViolationCode.OPENINGS_ASSUMED,
+    ]
     assert not [f for f in check(plan, rules).findings if f.code is ViolationCode.PARTIAL_OBJECT]
     # One part taken out by hand: the API's check names the incomplete object.
     partial = plan.model_copy(update={

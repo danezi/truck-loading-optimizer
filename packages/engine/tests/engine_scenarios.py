@@ -69,21 +69,30 @@ def box(size: tuple[float, float, float], mass: float = 20, categories: tuple[st
     return data
 
 
-def load_list(lines: list[dict[str, Any]], stops: int = 0) -> LoadList:
-    data: dict[str, Any] = {"name": "l", "lines": []}
+#: Every side open at loading and at every stop: the meaning of the tests written before the
+#: openings in use (ADR-0067). ``None`` leaves them undeclared (the rear only).
+EVERY_SIDE: tuple[str, ...] = ("rear", "left", "right", "top")
+
+
+def load_list(lines: list[dict[str, Any]], stops: int = 0,
+              openings: tuple[str, ...] | None = EVERY_SIDE) -> LoadList:  # fmt: skip
+    data: dict[str, Any] = {"name": "l", "lines": [], "loading_openings": openings}
     for i, line in enumerate(lines):
         entry = {"id": f"L{i}", **line}
         if stops:
             entry.setdefault("stop_id", "S1")
         data["lines"].append(entry)
     if stops:
-        data["stops"] = [{"id": f"S{s}", "sequence": s} for s in range(1, stops + 1)]
+        data["stops"] = [{"id": f"S{s}", "sequence": s, "openings": openings}
+                         for s in range(1, stops + 1)]  # fmt: skip
     return LoadList.model_validate(data)
 
 
 def build(lines: list[dict[str, Any]], vehicle: dict[str, Any] = TRUCK, stops: int = 0,
-          seed: int = 7, tractor: dict[str, Any] | None = None) -> LoadPlan:  # fmt: skip
-    return build_plan(load_list(lines, stops), Vehicle.model_validate(vehicle), RULES, COMPAT,
+          seed: int = 7, tractor: dict[str, Any] | None = None,
+          openings: tuple[str, ...] | None = EVERY_SIDE) -> LoadPlan:  # fmt: skip
+    return build_plan(load_list(lines, stops, openings), Vehicle.model_validate(vehicle), RULES,
+                      COMPAT,
                       ADR, seed=seed,
                       tractor=Tractor.model_validate(tractor) if tractor else None)  # fmt: skip
 

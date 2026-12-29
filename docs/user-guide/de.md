@@ -191,10 +191,15 @@ Die Bewegung ist nur eine Veranschaulichung: Zum Plan gehört nur die Endlage.
 
 Die Ladereihenfolge lässt sich durch die Öffnungen des Fahrzeugs umsetzen: Bei jedem Schritt hat
 die Einheit einen freien Weg durch die Hecktüren, eine Seitenöffnung (Planenaufbau) oder eine
-Dachöffnung, und nichts, was vorher geladen wurde, steht in diesem Weg. Der Plan nimmt an, dass
-jede Öffnung des Fahrzeugs genutzt werden kann. Lässt sich eine Seite oder das Dach dort, wo Sie
-laden, nicht öffnen, folgen Sie dem Plan nicht: Ändern Sie die Öffnungen des Fahrzeugs und
-berechnen Sie den Plan neu.
+Dachöffnung, und nichts, was vorher geladen wurde, steht in diesem Weg. Der Plan nutzt nur die
+Öffnungen, die sich öffnen lassen: Kreuzen Sie in der Karte **Genutzte Öffnungen** der Ladeliste
+die Seiten an, die sich beim Laden und an jedem Stopp öffnen lassen. Ohne Auswahl gelten nur die
+Hecktüren, und der Plan sagt das. Ein Planenaufbau mit geschlossenem Heck braucht angekreuzte
+Seiten, bevor er einen Plan erhält. Einheiten, die erreichbar bleiben müssen (Gefahrgut, vom
+Kunden benötigte Einheiten), nutzen nur das Heck oder eine Seite, die sich beim Laden und an
+jedem Stopp öffnen lässt, nie das Dach; gibt es keine, bleiben sie draußen, und der Plan sagt
+warum. Kreuzen Sie eine Seite für einen Stopp nur an, wenn sie sich abseits des Verkehrs öffnen
+lässt.
 
 Eine Einheit, die durch das Dach geladen wird, braucht dort, wo sie geladen wird, ein Hebezeug,
 und an ihrer Haltestelle ebenfalls, wenn sie über das Dach entladen wird. Der Weg hinein ist ein

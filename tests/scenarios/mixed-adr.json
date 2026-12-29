@@ -62,6 +62,10 @@
   "tractor": null,
   "load_list": {
     "name": "mixed-adr",
+    "loading_openings": [
+      "rear",
+      "left"
+    ],
     "stops": [],
     "lines": [
       {

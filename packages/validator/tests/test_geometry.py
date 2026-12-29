@@ -42,6 +42,7 @@ def plan(
     vehicle: dict[str, Any] | None = None,
     rotation: str = "+L+W+H",
     articles: list[dict[str, Any]] | None = None,
+    openings: tuple[str, ...] | None = ("rear", "left", "right", "top"),
 ) -> LoadPlan:
     """One line per item; each item is ((x, y, z), (length, width, height))."""
     lines, placements = [], []
@@ -53,7 +54,8 @@ def plan(
                                                 strict=True))})  # fmt: skip
     return LoadPlan.model_validate({
         "name": "p", "vehicle": vehicle or container(),
-        "load_list": {"name": "l", "lines": lines}, "placements": placements,
+        "load_list": {"name": "l", "lines": lines, "loading_openings": openings},
+        "placements": placements,
         "provenance": {"engine_version": "0.1.0", "seed": 1},
     })  # fmt: skip
 

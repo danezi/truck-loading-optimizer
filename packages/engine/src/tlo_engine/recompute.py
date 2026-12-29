@@ -62,6 +62,7 @@ from tlo_engine.fill import search_positions
 from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM
 from tlo_engine.geometry import Placed, placed_size
 from tlo_engine.hold import Hold
+from tlo_engine.openings import OpeningsInUse, openings_notices
 
 __all__ = ["RECOMPUTE_PARAMETER", "recompute"]
 
@@ -125,8 +126,9 @@ def recompute(
     # (LI-05), with a notice when it was not apart before.
     lines = {line.id: line for line in load_list.lines}
     vehicle = previous.vehicle
-    kept_apart = {d for d in previous.dismantled_lines
-                  if d in lines and dismantle_safe(lines[d], vehicle, compatibility)}  # fmt: skip
+    sides = load_list.sides_at_loading()
+    kept_apart = {d for d in previous.dismantled_lines if d in lines
+                  and dismantle_safe(lines[d], vehicle, compatibility, sides)}  # fmt: skip
     needed = dismantling_needed(load_list, previous.vehicle, compatibility)
     added = {k: v for k, v in needed.items() if k not in previous.dismantled_lines}
     dismantled = tuple(sorted(kept_apart | set(needed)))
@@ -136,6 +138,7 @@ def recompute(
     def run(keep: Callable[[ExpandedUnit], bool]) -> tuple[list[Placed], list[UnplacedUnit]]:
         # The bulkheads stay where the crew may already have set them (ADR-0062).
         hold = Hold(previous.vehicle, previous.tractor, rules, compatibility, adr, axles, {},
+                    openings=OpeningsInUse.of(load_list),
                     bulkheads=previous.bulkhead_positions_cm)  # fmt: skip
         kept = _keep(previous, by_id, hold, keep, check_axles=False)
         # Payload and axle loads are checked once for the kept set; only if it fails is each
@@ -221,13 +224,16 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
     # mandatory units are recomputed, the rest is for the validator to find again. The errors
     # for excluded lines are rebuilt (a line fixed since is no longer left out); other notices
     # about lines still in the plan (dismantling, while the line stays taken apart) are kept;
-    # ``notices`` adds those of lines taken apart now (LI-05).
+    # ``notices`` adds those of lines taken apart now (LI-05). The openings in use may have
+    # changed: their notices are rebuilt (ADR-0067).
     violations = [v for v in previous.violations
                   if not v.unit_ids and v.code is not ViolationCode.MANDATORY_NOT_LOADED
+                  and v.code is not ViolationCode.OPENINGS_ASSUMED
                   and set(v.line_ids) <= known_lines
                   and (v.code is not ViolationCode.DISMANTLING_NEEDED
                        or set(v.line_ids) <= set(dismantled))]  # fmt: skip
     violations.extend(notices)
+    violations.extend(openings_notices(load_list, previous.vehicle))
     violations.extend(excluded_line_violations(excluded))
     violations.extend(estimated_data_violations(units))
     priority = {u.id: u.priority for u in units}

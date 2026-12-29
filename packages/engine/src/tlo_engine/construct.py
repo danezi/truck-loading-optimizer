@@ -22,7 +22,7 @@ from __future__ import annotations
 import math
 import random
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Final
@@ -31,7 +31,14 @@ from tlo_domain.adr import AdrTables
 from tlo_domain.article import Article, Fragility
 from tlo_domain.compatibility import CompatibilityData, effective_handling, tags_of
 from tlo_domain.data_quality import estimated_data_violations
-from tlo_domain.load_list import ExpandedUnit, LineVariant, LoadLine, LoadList, Priority
+from tlo_domain.load_list import (
+    ExpandedUnit,
+    LineVariant,
+    LoadLine,
+    LoadList,
+    OpeningSide,
+    Priority,
+)
 from tlo_domain.plan import (
     LoadPlan,
     Parameter,
@@ -57,6 +64,7 @@ from tlo_engine.geometry import (
     static_fit,
 )
 from tlo_engine.hold import Hold
+from tlo_engine.openings import OpeningsInUse, in_use, openings_notices
 from tlo_engine.search import Candidate, Score, SearchSpace, search
 from tlo_engine.walls import WallLayout, choose_layout
 
@@ -247,22 +255,24 @@ def _order(units: list[ExpandedUnit], objective: Objective, per_kg: bool,
 class _Points:
     """The extreme points: corners where the next unit may go."""
 
-    def __init__(self, vehicle: Vehicle,
-                 low: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> None:  # fmt: skip
+    def __init__(self, vehicle: Vehicle, low: tuple[float, float, float] = (0.0, 0.0, 0.0),
+                 sides: Collection[OpeningSide] = tuple(OpeningSide)) -> None:  # fmt: skip
         """Start at the headboard corner and at the corners zones create on the floor.
 
         A temperature compartment starts at its own corner; a forbidden zone on the floor adds
         the corners beyond it, so that the cargo space behind it is reachable before any unit
         is placed there. A side or roof opening adds the floor corner at its front edge: a unit
-        must lie within its span to come in through it (ST-05, ADR-0061). ``low`` is the usable
+        must lie within its span to come in through it (ST-05, ADR-0061); only the openings on
+        ``sides``, the sides open at loading, add one (ADR-0067). ``low`` is the usable
         corner left by the air gaps of a reefer (TE-03, ADR-0063): every starting point is
         moved into the usable space.
         """
         self.points: set[Point] = {(0.0, 0.0, 0.0)}
-        for opening in vehicle.openings:
+        walls, roofs = in_use(vehicle, sides)
+        for opening in walls:
             if opening.wall is not Wall.REAR and opening.offset_cm > TOLERANCE_CM:
                 self.points.add((opening.offset_cm, 0.0, 0.0))
-        for roof in vehicle.roof_openings:
+        for roof in roofs:
             self.points.add((roof.offset_x_cm, roof.offset_y_cm, 0.0))
         for zone in vehicle.zones:
             (x0, y0, z0), (x1, y1, _) = zone.region.origin.as_tuple(), zone.region.max_corner_cm
@@ -616,6 +626,8 @@ class _Setup:
     seed: int
     scoring: Scoring
     parameters: EngineParameters
+    #: The sides open at loading and at each stop (ST-05, ADR-0067).
+    openings: OpeningsInUse
     #: Front face x of each movable bulkhead (TE-02, ADR-0062); empty without them.
     bulkheads: tuple[float, ...] = ()
 
@@ -624,9 +636,9 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     """Build every class in turn; ``candidate`` overrides the orders and prefers rotations."""
     units, vehicle, parameters = setup.units, setup.vehicle, setup.parameters
     hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
-                {}, bulkheads=setup.bulkheads)  # fmt: skip
+                {}, openings=setup.openings, bulkheads=setup.bulkheads)  # fmt: skip
     # The hold's vehicle carries the compartments: each one adds its corner (ADR-0062).
-    points = _Points(hold.vehicle, hold.usable_low)
+    points = _Points(hold.vehicle, hold.usable_low, setup.openings.loading)
     by_id = {u.id: u for u in units}
     preferred = candidate.preferred_map() if candidate is not None else {}
     built = _Built([], [], {}, (), [])
@@ -759,7 +771,7 @@ def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None,
     parameters = setup.parameters
     by_id = {u.id: u for u in setup.units}
     hold = Hold(setup.vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr,
-                setup.axles, {}, bulkheads=setup.bulkheads)  # fmt: skip
+                setup.axles, {}, openings=setup.openings, bulkheads=setup.bulkheads)  # fmt: skip
     rotations: dict[str, tuple[Rotation, ...]] = {}
     for unit in setup.units:
         options = _options(unit, hold, setup.compatibility)
@@ -907,7 +919,8 @@ def build_plan(
     # The coefficients come from the rules alone: the bulkheads play no part here.
     plain = vehicle.model_copy(update={"multi_temperature": None})
     if axles is not None and None in Hold(plain, tractor, rules, compatibility, adr, axles,
-                                          {}).coefficients:  # fmt: skip
+                                          {}, openings=OpeningsInUse.every()
+                                          ).coefficients:  # fmt: skip
         blocked = "tipping cannot be checked: acceleration coefficients missing"
     layouts: list[tuple[float, ...]] = []
     if layout is not None:
@@ -943,7 +956,8 @@ def build_plan(
             active = tuple(u for u in units if u.id not in left_out)
             setup, built, ran_layouts = _choose_layout(
                 _Setup(active, vehicle, tractor, rules, compatibility, adr, axles, seed,
-                       scoring, round_parameters), round_layouts, round_clock, started)  # fmt: skip
+                       scoring, round_parameters, OpeningsInUse.of(load_list)),
+                round_layouts, round_clock, started)  # fmt: skip
             if round_parameters.searches:
                 built, searched = _improve(setup, built, round_clock, started)
                 if rounds == 1:
@@ -969,6 +983,7 @@ def build_plan(
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
     violations += dismantling_notices(needed, (str(p["unit_id"]) for p in placements))
+    violations += openings_notices(load_list, vehicle)
     missing = sorted(u.unit_id for u in unplaced
                      if by_id[u.unit_id].priority is Priority.MANDATORY)  # fmt: skip
     if missing:
@@ -1071,13 +1086,15 @@ def _as_strict(part: Article, whole: Article, compatibility: CompatibilityData) 
     return all(kept[name] for name, on in wanted.items() if on)
 
 
-def dismantle_safe(line: LoadLine, vehicle: Vehicle, compatibility: CompatibilityData) -> bool:
+def dismantle_safe(line: LoadLine, vehicle: Vehicle, compatibility: CompatibilityData,
+                   sides: Collection[OpeningSide]) -> bool:  # fmt: skip
     """True if a line may travel taken apart in this vehicle (LI-05, MA-08, DM-03, SA-05).
 
     It has a dismantled form and no loading direction; every part fits the cargo space and an
-    opening; the parts weigh at least the object less max(1 kg, 2 %), so the payload is never
-    understated; and every part keeps the object's safety attributes (:func:`_as_strict`).
-    The engine's proposals and recalculations take a line apart only when this holds.
+    opening on ``sides``, the sides open at loading (ADR-0067); the parts weigh at least the
+    object less max(1 kg, 2 %), so the payload is never understated; and every part keeps the
+    object's safety attributes (:func:`_as_strict`). The engine's proposals and
+    recalculations take a line apart only when this holds.
     """
     wanted = line.customer_requirements
     parts = line.dismantled_parts
@@ -1087,14 +1104,15 @@ def dismantle_safe(line: LoadLine, vehicle: Vehicle, compatibility: Compatibilit
     parts_kg = sum(p.article.gross_mass_kg * p.quantity for p in parts)
     tolerance = max(_DISMANTLED_TOLERANCE_KG, _DISMANTLED_TOLERANCE_SHARE * whole.gross_mass_kg)
     return (parts_kg >= whole.gross_mass_kg - tolerance
-            and all(static_fit(p.article, vehicle, compatibility) is None for p in parts)
+            and all(static_fit(p.article, vehicle, compatibility, None, sides) is None
+                    for p in parts)
             and all(_as_strict(p.article, whole, compatibility) for p in parts))  # fmt: skip
 
 
 #: Why an assembled object cannot be loaded, for the ``dismantling_needed`` notice.
 _WHY: Final = {
     "cargo_space": "it is larger than the cargo space in every allowed orientation",
-    "opening": "it passes no opening in any allowed orientation",
+    "opening": "it passes no opening in use in any allowed orientation",
 }
 
 
@@ -1126,10 +1144,11 @@ def dismantling_needed(load_list: LoadList, vehicle: Vehicle, compatibility: Com
     object stays assembled and is left out as too large.
     """
     needed: dict[str, str] = {}
+    sides = load_list.sides_at_loading()
     for line in load_list.lines:
         if line.dismantled_parts is None:
             continue
-        why = static_fit(line.article, vehicle, compatibility, line.customer_requirements)
-        if why is not None and dismantle_safe(line, vehicle, compatibility):
+        why = static_fit(line.article, vehicle, compatibility, line.customer_requirements, sides)
+        if why is not None and dismantle_safe(line, vehicle, compatibility, sides):
             needed[line.id] = _WHY[why]
     return needed
