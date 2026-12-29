@@ -1188,6 +1188,27 @@
     {
       "box": {
         "origin": {
+          "x_cm": 150.0,
+          "y_cm": 0.0,
+          "z_cm": 120.0
+        },
+        "size": {
+          "length_cm": 260.0,
+          "width_cm": 245.0,
+          "height_cm": 140.0
+        }
+      },
+      "large_enough": true,
+      "hops": 0,
+      "floor": "on_top",
+      "supported_fraction": 0.37676609105180536,
+      "admissible_load_kg": 0.0,
+      "load_area": null,
+      "rank": 3
+    },
+    {
+      "box": {
+        "origin": {
           "x_cm": 530.0,
           "y_cm": 0.0,
           "z_cm": 80.0
@@ -1215,7 +1236,7 @@
           "height_cm": 180.0
         }
       },
-      "rank": 3
+      "rank": 4
     },
     {
       "box": {
@@ -1247,27 +1268,6 @@
           "height_cm": 260.0
         }
       },
-      "rank": 4
-    },
-    {
-      "box": {
-        "origin": {
-          "x_cm": 150.0,
-          "y_cm": 0.0,
-          "z_cm": 120.0
-        },
-        "size": {
-          "length_cm": 260.0,
-          "width_cm": 245.0,
-          "height_cm": 140.0
-        }
-      },
-      "large_enough": true,
-      "hops": 1,
-      "floor": "on_top",
-      "supported_fraction": 0.37676609105180536,
-      "admissible_load_kg": 0.0,
-      "load_area": null,
       "rank": 5
     },
     {
@@ -1284,7 +1284,7 @@
         }
       },
       "large_enough": true,
-      "hops": 1,
+      "hops": 0,
       "floor": "on_top",
       "supported_fraction": 0.1836734693877551,
       "admissible_load_kg": 111.9,

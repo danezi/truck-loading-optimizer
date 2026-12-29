@@ -65,10 +65,13 @@ ROUND = {
     "vehicle": golden.load_scenario(golden.SCENARIO_DIR / "multi-stop.json").vehicle,
     "load_list": {
         "name": "round",
+        # The curtain on the left (pavement side) opens at the depot and at every stop,
+        # like the multi-stop golden scenario (ADR-0067).
+        "loading_openings": ["rear", "left"],
         "stops": [
-            {"id": "S1", "sequence": 1, "name": "Kehl"},
-            {"id": "S2", "sequence": 2, "name": "Offenburg"},
-            {"id": "S3", "sequence": 3, "name": "Freiburg"},
+            {"id": "S1", "sequence": 1, "name": "Kehl", "openings": ["rear", "left"]},
+            {"id": "S2", "sequence": 2, "name": "Offenburg", "openings": ["rear", "left"]},
+            {"id": "S3", "sequence": 3, "name": "Freiburg", "openings": ["rear", "left"]},
         ],
         "lines": [
             # Bottles: fragile, which the "fragile only" filter of the control view shows.
