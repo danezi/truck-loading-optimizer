@@ -165,8 +165,7 @@ def _request(plan: LoadPlan, item: Item, dismantle: bool = False) -> _Request:
         raise ValueError(f"line {item.id}: add one unit at a time (quantity 1)")
     if item.id in {line.id for line in plan.load_list.lines}:
         raise ValueError(f"line {item.id} is already in the load list")
-    load_list = LoadList(name=plan.load_list.name, stops=plan.load_list.stops,
-                         lines=(*plan.load_list.lines, item))  # fmt: skip
+    load_list = plan.load_list.model_copy(update={"lines": (*plan.load_list.lines, item)})
     if dismantle:
         dismantled.add(item.id)
     units = [u for u in load_list.expand(frozenset(dismantled)) if u.line_id == item.id]
@@ -180,12 +179,17 @@ def _axles(plan: LoadPlan, rules: RuleSet) -> AxleModel | None:
         return None
 
 
-def _rotations(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData
-               ) -> list[tuple[Rotation, Size]]:  # fmt: skip
-    """Allowed rotations that fit the cargo space and pass an opening."""
+def _rotations(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData,
+               directed: bool = True) -> list[tuple[Rotation, Size]]:  # fmt: skip
+    """Allowed rotations that fit the cargo space and pass an opening.
+
+    ``directed=False`` ignores the loading direction the customer requires (MA-08), to tell
+    whether that direction is what leaves no rotation.
+    """
     interior = hold.vehicle.interior.as_tuple()
+    wanted = unit.customer_requirements if directed else None
     result = []
-    for rotation in allowed_rotations(unit.article, compatibility):
+    for rotation in allowed_rotations(unit.article, compatibility, wanted):
         size = placed_size(unit.article, rotation)
         if all(size[i] <= interior[i] + TOLERANCE_CM for i in range(3)) and hold.fits_a_door(size):
             result.append((rotation, size))
@@ -203,10 +207,13 @@ def search_positions(unit: ExpandedUnit, hold: Hold, compatibility: Compatibilit
     """Checked positions for ``unit`` in the hold's current state, best first.
 
     The reason is the most frequent refusal (the first in enum order on a tie) when nothing is
-    found, ``no_space`` when no candidate exists.
+    found, ``no_space`` when no candidate exists, ``loading_direction`` when only the
+    direction the customer requires leaves no rotation that fits (MA-08).
     """
     rotations = _rotations(unit, hold, compatibility)
     if not rotations:
+        if _rotations(unit, hold, compatibility, directed=False):
+            return [], UnplacedReason.LOADING_DIRECTION
         return [], UnplacedReason.DOES_NOT_FIT_VEHICLE
     length = hold.vehicle.interior.length_cm
     spaces = reachable_spaces(hold.vehicle, [(p.low, p.high) for p in hold.placed], min_usable_cm)
@@ -458,6 +465,9 @@ def _dismantled(plan: LoadPlan, item: Item, rules: RuleSet, compatibility: Compa
     """Load every part of the item's dismantled form (LI-05), each at its best position."""
     if isinstance(item, str) or item.dismantled_parts is None:
         return None
+    wanted = item.customer_requirements
+    if wanted is not None and wanted.directed:
+        return None  # the parts have their own axes: a loading direction forbids it (MA-08)
     request = _request(plan, item, dismantle=True)
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
     parts = [u for u in request.load_list.expand(frozenset(request.dismantled))

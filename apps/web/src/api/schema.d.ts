@@ -1927,6 +1927,32 @@ export interface components {
       reference: string | null;
     };
     /**
+     * CustomerRequirements
+     * @description What the customer requires for the units of a line (MA-08, ADR-0065). Hard rules.
+     *
+     *     ``facing``: a face of the article must point ``toward`` a side of the vehicle (labels or
+     *     barcodes to the rear for scanning, the operating side of a machine). ``travel_axis``: an
+     *     own axis must lie along the direction of travel, either way round (long goods, panes on
+     *     edge; keeping a pane on edge also needs ``this_side_up``). ``accessible``: the units must stay
+     *     reachable during the trip without moving any other unit: nothing on top and a free way out
+     *     to a rear or side opening (inspection, customs, sampling).
+     *
+     *     A line with a loading direction is never loaded dismantled: the parts have their own axes.
+     *
+     *     Example:
+     *         >>> CustomerRequirements(facing=Facing(face=Face.PLUS_L, toward=Toward.REAR)).accessible
+     *         False
+     */
+    CustomerRequirements: {
+      /**
+       * Accessible
+       * @default false
+       */
+      accessible: boolean;
+      facing?: components["schemas"]["Facing"] | null;
+      travel_axis?: components["schemas"]["TravelAxis"] | null;
+    };
+    /**
      * CylinderAxis
      * @description Direction of a cylinder's axis: coil "eye to sky" is ``vertical``, "eye to side" lies.
      *
@@ -2259,6 +2285,24 @@ export interface components {
       quantity: number;
       /** @default missing_data */
       reason: components["schemas"]["UnplacedReason"];
+    };
+    /**
+     * Face
+     * @description A vertical face of an article in its own frame (ADR-0009): the end of its L or W axis.
+     *
+     *     ``+L`` is the face at the far end of the length axis as the article is described, ``-L`` the
+     *     opposite one. The top and bottom faces (``±H``) are the business of the orientation rules
+     *     (MA-04), not of a loading direction.
+     * @enum {string}
+     */
+    Face: "+L" | "-L" | "+W" | "-W";
+    /**
+     * Facing
+     * @description A marked face that must point a given way: labels to the rear, fork pockets to a side.
+     */
+    Facing: {
+      face: components["schemas"]["Face"];
+      toward: components["schemas"]["Toward"];
     };
     /**
      * FieldError
@@ -2815,11 +2859,13 @@ export interface components {
      *     ``group`` is a free grouping such as a customer or a room (LI-04). ``dismantled_parts``
      *     describe the object taken apart; the engine decides whether dismantling is needed and says
      *     so (LI-05). The default priority is ``mandatory``: a line nobody marked as optional must be
-     *     loaded or reported. ``value`` is the worth of one unit in the client's own currency, used
-     *     only by the value objective (CA-04); it never affects a safety rule.
+     *     loaded or reported. ``value`` is the declared worth of one unit in the list's currency
+     *     (MA-08), used only by the value objective (CA-04) and the totals; it never affects a safety
+     *     rule. ``customer_requirements`` are hard rules (MA-08).
      */
     LoadLine: {
       article: components["schemas"]["Article"];
+      customer_requirements?: components["schemas"]["CustomerRequirements"] | null;
       /** Dismantled Parts */
       dismantled_parts?: components["schemas"]["DismantledPart"][] | null;
       /** Group */
@@ -2865,6 +2911,8 @@ export interface components {
      *         ['boxes/1', 'boxes/2']
      */
     LoadList: {
+      /** Currency */
+      currency?: string | null;
       /** Lines */
       lines: components["schemas"]["LoadLine"][];
       /** Name */
@@ -3390,7 +3438,8 @@ export interface components {
      *     ``units_total`` counts the loaded and the unloaded units and the pieces of lines that could
      *     not be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.
      *     ``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).
-     *     ``axles`` is empty when the vehicle has no axle data or nothing is loaded.
+     *     ``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is
+     *     null when no line of the list declares a value.
      */
     PlanFigures: {
       /** Axles */
@@ -3403,6 +3452,7 @@ export interface components {
       units_loaded: number;
       /** Units Total */
       units_total: number;
+      values?: components["schemas"]["ValueFigures"] | null;
       /** Volume Share */
       volume_share: number;
     };
@@ -4332,6 +4382,16 @@ export interface components {
       sequence: number;
     };
     /**
+     * StopValue
+     * @description The declared value loaded for one stop (``stop_id`` null: units without a stop).
+     */
+    StopValue: {
+      /** Loaded */
+      loaded: number;
+      /** Stop Id */
+      stop_id: string | null;
+    };
+    /**
      * StoredList
      * @description A stored load list, its customer (``null``: none) and its data-quality findings.
      */
@@ -4522,6 +4582,15 @@ export interface components {
      */
     TareSource: "registration" | "weighed" | "estimated";
     /**
+     * Toward
+     * @description A horizontal direction in the vehicle frame (CLAUDE.md §8).
+     *
+     *     ``rear`` is +x (toward the rear end, where the rear doors are when there are any),
+     *     ``front`` -x (the headboard), ``left`` -y and ``right`` +y in driving direction.
+     * @enum {string}
+     */
+    Toward: "rear" | "front" | "left" | "right";
+    /**
      * Tractor
      * @description The tractor unit of a semi-trailer combination (FL-03, FL-04, ADR-0008).
      *
@@ -4571,6 +4640,12 @@ export interface components {
       /** @default registration */
       tare_source: components["schemas"]["TareSource"];
     };
+    /**
+     * TravelAxis
+     * @description An own horizontal axis of an article that must lie along the direction of travel (x).
+     * @enum {string}
+     */
+    TravelAxis: "L" | "W";
     /**
      * TunnelCode
      * @description ADR tunnel restriction code of table A (secondary source; verify).
@@ -4642,7 +4717,9 @@ export interface components {
       | "floor_load"
       | "missing_data"
       | "lower_priority"
-      | "no_way_in";
+      | "no_way_in"
+      | "loading_direction"
+      | "customer_access";
     /**
      * UnplacedUnit
      * @description A unit left out, with its reason (CA-06, OP-06).
@@ -4653,6 +4730,27 @@ export interface components {
       reason: components["schemas"]["UnplacedReason"];
       /** Unit Id */
       unit_id: string;
+    };
+    /**
+     * ValueFigures
+     * @description Declared value of the load list and of what the plan loads (MA-08, ADR-0065).
+     *
+     *     Reporting only: the value never changes a safety check. ``currency`` is the list's ISO 4217
+     *     code, null when the list does not state one. ``total`` sums the value of every object of
+     *     the list, loaded or not; ``loaded`` only the objects the plan loads complete: a dismantled
+     *     object counts when all its parts are loaded, never partly. ``by_stop`` lists every stop
+     *     with a valued line (0 when nothing of it is loaded) in the stop sequence, units without a
+     *     stop last.
+     */
+    ValueFigures: {
+      /** By Stop */
+      by_stop: components["schemas"]["StopValue"][];
+      /** Currency */
+      currency: string | null;
+      /** Loaded */
+      loaded: number;
+      /** Total */
+      total: number;
     };
     /**
      * ValueStatus
@@ -5058,7 +5156,9 @@ export interface components {
       | "ergonomics_not_checked"
       | "loading_access"
       | "bulkhead_position"
-      | "airflow";
+      | "airflow"
+      | "loading_direction"
+      | "customer_access";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

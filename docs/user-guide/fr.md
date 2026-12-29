@@ -115,6 +115,18 @@ Choisissez le bouton de chaque constat pour le corriger, puis **Enregistrer**.
 
 ![Une liste de chargement avec sa vérification des données](img/load-list.png)
 
+Un client peut exiger le sens de transport d'une marchandise : une face vers les portes
+(étiquettes à scanner), un axe dans le sens de la marche (produits longs, vitrages sur chant),
+ou qu'elle reste accessible pendant le trajet (contrôle, douane). Ces exigences et la valeur
+déclarée arrivent uniquement par l'API (pas par l'import de fichier) ; l'éditeur les conserve
+mais ne les affiche pas encore. Le plan les traite comme des règles strictes : une marchandise
+impossible à charger ainsi reste à quai avec la raison, et une marchandise qui doit rester
+accessible ne porte rien et garde un passage libre vers une ouverture arrière ou latérale. Une
+ligne avec un sens de chargement n'est jamais démontée. Pour qu'un vitrage reste sur chant,
+l'article doit aussi rester debout. La valeur déclarée est indiquée (totale, chargée, par arrêt)
+et, si vous le choisissez, utilisée par l'objectif de valeur ; elle ne modifie aucun contrôle de
+sécurité.
+
 ### 4. Calculer le plan
 
 Dans la liste enregistrée, choisissez **Calculer un plan** ; ou ouvrez

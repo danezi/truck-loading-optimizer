@@ -531,6 +531,7 @@
       "id": "00000000-0000-4000-8000-000000000401",
       "load_list": {
         "name": "Tour 118",
+        "currency": null,
         "stops": [
           {
             "id": "Market",
@@ -602,6 +603,7 @@
             "priority": "mandatory",
             "value": null,
             "position_wishes": [],
+            "customer_requirements": null,
             "remarks": null,
             "dismantled_parts": null
           },
@@ -663,6 +665,7 @@
             "priority": "mandatory",
             "value": null,
             "position_wishes": [],
+            "customer_requirements": null,
             "remarks": null,
             "dismantled_parts": null
           },
@@ -724,6 +727,7 @@
             "priority": "mandatory",
             "value": null,
             "position_wishes": [],
+            "customer_requirements": null,
             "remarks": null,
             "dismantled_parts": null
           },
@@ -785,6 +789,7 @@
             "priority": "mandatory",
             "value": null,
             "position_wishes": [],
+            "customer_requirements": null,
             "remarks": null,
             "dismantled_parts": null
           }
@@ -800,6 +805,7 @@
       "answer": {
         "load_list": {
           "name": "Imported list",
+          "currency": null,
           "stops": [
             {
               "id": "Market",
@@ -871,6 +877,7 @@
               "priority": "mandatory",
               "value": null,
               "position_wishes": [],
+              "customer_requirements": null,
               "remarks": null,
               "dismantled_parts": null
             },
@@ -932,6 +939,7 @@
               "priority": "mandatory",
               "value": null,
               "position_wishes": [],
+              "customer_requirements": null,
               "remarks": null,
               "dismantled_parts": null
             },
@@ -993,6 +1001,7 @@
               "priority": "mandatory",
               "value": null,
               "position_wishes": [],
+              "customer_requirements": null,
               "remarks": null,
               "dismantled_parts": null
             },
@@ -1054,6 +1063,7 @@
               "priority": "mandatory",
               "value": null,
               "position_wishes": [],
+              "customer_requirements": null,
               "remarks": null,
               "dismantled_parts": null
             }
@@ -1069,6 +1079,7 @@
       "answer": {
         "load_list": {
           "name": "Imported list",
+          "currency": null,
           "stops": [],
           "lines": [
             {
@@ -1129,6 +1140,7 @@
               "priority": "mandatory",
               "value": null,
               "position_wishes": [],
+              "customer_requirements": null,
               "remarks": null,
               "dismantled_parts": null
             },
@@ -1190,6 +1202,7 @@
               "priority": "mandatory",
               "value": null,
               "position_wishes": [],
+              "customer_requirements": null,
               "remarks": null,
               "dismantled_parts": null
             }

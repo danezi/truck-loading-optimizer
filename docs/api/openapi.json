@@ -1447,6 +1447,39 @@
         "title": "CustomerOut",
         "type": "object"
       },
+      "CustomerRequirements": {
+        "additionalProperties": false,
+        "description": "What the customer requires for the units of a line (MA-08, ADR-0065). Hard rules.\n\n``facing``: a face of the article must point ``toward`` a side of the vehicle (labels or\nbarcodes to the rear for scanning, the operating side of a machine). ``travel_axis``: an\nown axis must lie along the direction of travel, either way round (long goods, panes on\nedge; keeping a pane on edge also needs ``this_side_up``). ``accessible``: the units must stay\nreachable during the trip without moving any other unit: nothing on top and a free way out\nto a rear or side opening (inspection, customs, sampling).\n\nA line with a loading direction is never loaded dismantled: the parts have their own axes.\n\nExample:\n    >>> CustomerRequirements(facing=Facing(face=Face.PLUS_L, toward=Toward.REAR)).accessible\n    False",
+        "properties": {
+          "accessible": {
+            "default": false,
+            "title": "Accessible",
+            "type": "boolean"
+          },
+          "facing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Facing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "travel_axis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TravelAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "CustomerRequirements",
+        "type": "object"
+      },
       "CylinderAxis": {
         "description": "Direction of a cylinder's axis: coil \"eye to sky\" is ``vertical``, \"eye to side\" lies.\n\n``longitudinal``: axis along the vehicle (x), the cylinder can roll sideways.\n``transverse``: axis across the vehicle (y), it can roll forwards and backwards.\n``horizontal``: lying, either direction. ``any``: may stand or lie (paper reels, drums).",
         "enum": [
@@ -2243,6 +2276,35 @@
           "priority"
         ],
         "title": "ExcludedLine",
+        "type": "object"
+      },
+      "Face": {
+        "description": "A vertical face of an article in its own frame (ADR-0009): the end of its L or W axis.\n\n``+L`` is the face at the far end of the length axis as the article is described, ``-L`` the\nopposite one. The top and bottom faces (``±H``) are the business of the orientation rules\n(MA-04), not of a loading direction.",
+        "enum": [
+          "+L",
+          "-L",
+          "+W",
+          "-W"
+        ],
+        "title": "Face",
+        "type": "string"
+      },
+      "Facing": {
+        "additionalProperties": false,
+        "description": "A marked face that must point a given way: labels to the rear, fork pockets to a side.",
+        "properties": {
+          "face": {
+            "$ref": "#/components/schemas/Face"
+          },
+          "toward": {
+            "$ref": "#/components/schemas/Toward"
+          }
+        },
+        "required": [
+          "face",
+          "toward"
+        ],
+        "title": "Facing",
         "type": "object"
       },
       "FieldError": {
@@ -3434,10 +3496,20 @@
       },
       "LoadLine": {
         "additionalProperties": false,
-        "description": "One line of a load list (LI-01): an article, a quantity and how to treat it.\n\n``group`` is a free grouping such as a customer or a room (LI-04). ``dismantled_parts``\ndescribe the object taken apart; the engine decides whether dismantling is needed and says\nso (LI-05). The default priority is ``mandatory``: a line nobody marked as optional must be\nloaded or reported. ``value`` is the worth of one unit in the client's own currency, used\nonly by the value objective (CA-04); it never affects a safety rule.",
+        "description": "One line of a load list (LI-01): an article, a quantity and how to treat it.\n\n``group`` is a free grouping such as a customer or a room (LI-04). ``dismantled_parts``\ndescribe the object taken apart; the engine decides whether dismantling is needed and says\nso (LI-05). The default priority is ``mandatory``: a line nobody marked as optional must be\nloaded or reported. ``value`` is the declared worth of one unit in the list's currency\n(MA-08), used only by the value objective (CA-04) and the totals; it never affects a safety\nrule. ``customer_requirements`` are hard rules (MA-08).",
         "properties": {
           "article": {
             "$ref": "#/components/schemas/Article"
+          },
+          "customer_requirements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "dismantled_parts": {
             "anyOf": [
@@ -3541,6 +3613,18 @@
         "additionalProperties": false,
         "description": "A load list: stops and lines (LI-01, LI-04).\n\nStops must have unique identifiers and unique sequence numbers. When the list has stops,\nevery line must name one of them; a list without stops has a single destination. The\nassembled list may not exceed :data:`MAX_UNITS` units.\n\nExample:\n    >>> from tlo_domain.article import BoxShape\n    >>> from tlo_domain.geometry import Dimensions\n    >>> box = Article(\n    ...     reference=\"MB\", designation=\"Moving box\", gross_mass_kg=15,\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ... )\n    >>> units = LoadList(name=\"Move\", lines=(LoadLine(id=\"boxes\", article=box, quantity=2),))\n    >>> [u.id for u in units.expand()]\n    ['boxes/1', 'boxes/2']",
         "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/LoadLine"
@@ -4533,7 +4617,7 @@
         "type": "object"
       },
       "PlanFigures": {
-        "description": "What the top bar of a plan shows (CF-06).\n\n``units_total`` counts the loaded and the unloaded units and the pieces of lines that could\nnot be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.\n``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).\n``axles`` is empty when the vehicle has no axle data or nothing is loaded.",
+        "description": "What the top bar of a plan shows (CF-06).\n\n``units_total`` counts the loaded and the unloaded units and the pieces of lines that could\nnot be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.\n``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).\n``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is\nnull when no line of the list declares a value.",
         "properties": {
           "axles": {
             "items": {
@@ -4559,6 +4643,16 @@
           "units_total": {
             "title": "Units Total",
             "type": "integer"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "volume_share": {
             "minimum": 0.0,
@@ -6496,6 +6590,33 @@
         "title": "Stop",
         "type": "object"
       },
+      "StopValue": {
+        "description": "The declared value loaded for one stop (``stop_id`` null: units without a stop).",
+        "properties": {
+          "loaded": {
+            "minimum": 0.0,
+            "title": "Loaded",
+            "type": "number"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
+          }
+        },
+        "required": [
+          "stop_id",
+          "loaded"
+        ],
+        "title": "StopValue",
+        "type": "object"
+      },
       "StoredList": {
         "description": "A stored load list, its customer (``null``: none) and its data-quality findings.",
         "properties": {
@@ -6895,6 +7016,17 @@
         "title": "TareSource",
         "type": "string"
       },
+      "Toward": {
+        "description": "A horizontal direction in the vehicle frame (CLAUDE.md §8).\n\n``rear`` is +x (toward the rear end, where the rear doors are when there are any),\n``front`` -x (the headboard), ``left`` -y and ``right`` +y in driving direction.",
+        "enum": [
+          "rear",
+          "front",
+          "left",
+          "right"
+        ],
+        "title": "Toward",
+        "type": "string"
+      },
       "Tractor": {
         "additionalProperties": false,
         "description": "The tractor unit of a semi-trailer combination (FL-03, FL-04, ADR-0008).\n\nIts own coordinate axis runs like the trailer's (x toward the rear) with the origin at its\nfront axle, so the first support is at ``x_cm = 0``. The fifth wheel sits between the front\naxle and the last axle; behind the last axle it would unload the steering axle. The\ntrailer's kingpin load acts on the fifth wheel at ``fifth_wheel_x_cm``.\nThe combination is composed per load plan; the rules take the minimum of the trailer's\nkingpin rating, ``fifth_wheel_max_load_kg`` and what the tractor's axles can still carry.",
@@ -7026,6 +7158,15 @@
         "title": "Tractor",
         "type": "object"
       },
+      "TravelAxis": {
+        "description": "An own horizontal axis of an article that must lie along the direction of travel (x).",
+        "enum": [
+          "L",
+          "W"
+        ],
+        "title": "TravelAxis",
+        "type": "string"
+      },
       "TunnelCode": {
         "description": "ADR tunnel restriction code of table A (secondary source; verify).",
         "enum": [
@@ -7146,7 +7287,9 @@
           "floor_load",
           "missing_data",
           "lower_priority",
-          "no_way_in"
+          "no_way_in",
+          "loading_direction",
+          "customer_access"
         ],
         "title": "UnplacedReason",
         "type": "string"
@@ -7183,6 +7326,47 @@
           "reason"
         ],
         "title": "UnplacedUnit",
+        "type": "object"
+      },
+      "ValueFigures": {
+        "description": "Declared value of the load list and of what the plan loads (MA-08, ADR-0065).\n\nReporting only: the value never changes a safety check. ``currency`` is the list's ISO 4217\ncode, null when the list does not state one. ``total`` sums the value of every object of\nthe list, loaded or not; ``loaded`` only the objects the plan loads complete: a dismantled\nobject counts when all its parts are loaded, never partly. ``by_stop`` lists every stop\nwith a valued line (0 when nothing of it is loaded) in the stop sequence, units without a\nstop last.",
+        "properties": {
+          "by_stop": {
+            "items": {
+              "$ref": "#/components/schemas/StopValue"
+            },
+            "title": "By Stop",
+            "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "loaded": {
+            "minimum": 0.0,
+            "title": "Loaded",
+            "type": "number"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "currency",
+          "total",
+          "loaded",
+          "by_stop"
+        ],
+        "title": "ValueFigures",
         "type": "object"
       },
       "ValueStatus": {
@@ -7996,7 +8180,9 @@
           "ergonomics_not_checked",
           "loading_access",
           "bulkhead_position",
-          "airflow"
+          "airflow",
+          "loading_direction",
+          "customer_access"
         ],
         "title": "ViolationCode",
         "type": "string"

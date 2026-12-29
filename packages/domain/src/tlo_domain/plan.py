@@ -84,6 +84,8 @@ class UnplacedReason(StrEnum):
     MISSING_DATA = "missing_data"
     LOWER_PRIORITY = "lower_priority"
     NO_WAY_IN = "no_way_in"
+    LOADING_DIRECTION = "loading_direction"
+    CUSTOMER_ACCESS = "customer_access"
 
 
 class ViolationCode(StrEnum):
@@ -124,6 +126,8 @@ class ViolationCode(StrEnum):
     LOADING_ACCESS = "loading_access"
     BULKHEAD_POSITION = "bulkhead_position"
     AIRFLOW = "airflow"
+    LOADING_DIRECTION = "loading_direction"
+    CUSTOMER_ACCESS = "customer_access"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -147,6 +151,8 @@ REASON_REQUIREMENTS: Final = MappingProxyType(
         UnplacedReason.MISSING_DATA: ("DM-01", "SA-05"),
         UnplacedReason.LOWER_PRIORITY: ("SA-06", "CA-04"),
         UnplacedReason.NO_WAY_IN: ("ST-03", "ST-05"),
+        UnplacedReason.LOADING_DIRECTION: ("MA-08", "MA-04"),
+        UnplacedReason.CUSTOMER_ACCESS: ("MA-08",),
     }
 )
 
@@ -188,6 +194,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.LOADING_ACCESS: ("ST-03", "ST-05"),
         ViolationCode.BULKHEAD_POSITION: ("TE-02", "FL-07"),
         ViolationCode.AIRFLOW: ("TE-03",),
+        ViolationCode.LOADING_DIRECTION: ("MA-08", "MA-04"),
+        ViolationCode.CUSTOMER_ACCESS: ("MA-08",),
     }
 )
 
@@ -208,6 +216,8 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.LOADING_ACCESS,
         ViolationCode.BULKHEAD_POSITION,
         ViolationCode.AIRFLOW,
+        ViolationCode.LOADING_DIRECTION,
+        ViolationCode.CUSTOMER_ACCESS,
         ViolationCode.ZONE,
         ViolationCode.FLOOR_LOAD,
         ViolationCode.ROTATION,

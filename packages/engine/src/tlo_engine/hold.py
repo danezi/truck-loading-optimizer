@@ -53,6 +53,7 @@ from tlo_engine.geometry import (
     footprints_overlap,
     intersection,
     is_above,
+    meets_direction,
     moved_by_hand,
     overlaps,
     overlaps_any,
@@ -80,6 +81,12 @@ _ATP_LOWEST: Final = {"F": {"A": 0.0, "B": -10.0, "C": -20.0, "D": 2.0, "E": -10
 _CLASS_1_CODE: Final = re.compile(r"^1\.([1-6])([A-HJKLNS])$")
 
 
+def _customer_access(unit: ExpandedUnit) -> bool:
+    """Whether the customer requires the unit to stay accessible (MA-08)."""
+    wanted = unit.customer_requirements
+    return wanted is not None and wanted.accessible
+
+
 def _v(value: SourcedValue | None) -> float | None:
     return value.value if value is not None else None
 
@@ -91,6 +98,7 @@ class _Info:
     unit: ExpandedUnit
     tags: frozenset[Tag]
     accessible: bool
+    customer_access: bool
     nothing_on_top: bool
     may_rest_on_others: bool
     max_levels: int | None
@@ -252,7 +260,7 @@ class Hold:
         article = unit.article
         same = self._articles.get(id(article))
         if same is not None and same[0] is article:
-            info = replace(same[1], unit=unit)
+            info = replace(same[1], unit=unit, customer_access=_customer_access(unit))
             self._info[unit.id] = info
             return info
         limits = conservative_stacking(article)
@@ -267,6 +275,7 @@ class Hold:
         goods = article.dangerous_goods
         info = _Info(
             unit=unit, tags=tags, accessible=handling.accessible,
+            customer_access=_customer_access(unit),
             nothing_on_top=limits.nothing_on_top or handling.nothing_on_top,
             may_rest_on_others=limits.may_rest_on_others is not False,
             max_levels=limits.max_levels, mass_limit_kg=mass_limit, strength_n=strength,
@@ -337,7 +346,8 @@ class Hold:
                            len(self.placed) + 1)  # fmt: skip
         info = self.info(unit)
         checks = (
-            self._zones, self._temperature, self._support_and_stacking, self._floor,
+            self._direction, self._zones, self._temperature, self._support_and_stacking,
+            self._floor,
             # After the physical rules, so a full or unstackable spot keeps its reason (OP-06).
             self._tipping, self._way_in, self._delivery_order, self._dangerous_goods,
             self._accessible, self._separation,
@@ -671,7 +681,7 @@ class Hold:
             if not any(p is c for p in carried):
                 continue
             info = self._info[lower.unit_id]
-            if info.nothing_on_top or info.accessible:
+            if info.nothing_on_top or info.accessible or info.customer_access:
                 return 0.0
             if info.max_levels is not None and self._tiers(carried) > info.max_levels - 1:
                 return 0.0
@@ -836,17 +846,35 @@ class Hold:
         return None
 
     def _accessible(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Units to keep accessible: dangerous goods (AD-04) and customer requirements (MA-08).
+
+        One predicate for both (ADR-0016, ADR-0065): nothing above, and a way out to a rear or
+        side opening (never the roof) free of every other unit and set bulkhead.
+        """
         units = [*self.placed, c]
         for target in units:
-            if not self.info_of(target).accessible:
+            target_info = self.info_of(target)
+            if not (target_info.accessible or target_info.customer_access):
                 continue
+            reason = (UnplacedReason.INCOMPATIBLE_GOODS if target_info.accessible
+                      else UnplacedReason.CUSTOMER_ACCESS)  # fmt: skip
             others = [u for u in units if u is not target]
             if any(is_above(o, target) for o in others):
-                return UnplacedReason.INCOMPATIBLE_GOODS
+                return reason
             corridors = self._corridors(target, roof=False)
             if not corridors or all(self._in(k, others) for k in corridors):
-                return UnplacedReason.INCOMPATIBLE_GOODS
+                return reason
         return None
+
+    @staticmethod
+    def _direction(c: Placed, info: _Info) -> UnplacedReason | None:
+        """The loading direction the customer requires (MA-08).
+
+        For a rotation given from outside: a recompute keeps the rotation the user chose.
+        """
+        if meets_direction(c.rotation, info.unit.customer_requirements):
+            return None
+        return UnplacedReason.LOADING_DIRECTION
 
     def info_of(self, p: Placed) -> _Info:
         """The cached information of a placed unit (or the candidate)."""

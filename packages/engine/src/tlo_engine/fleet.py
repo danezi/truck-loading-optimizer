@@ -384,7 +384,8 @@ class _Splitter:
                 per_line.setdefault(unit.line_id, []).append(unit.id)
         lines = [dict(line.model_copy(update={"quantity": len(per_line[line.id])}))
                  for line in self.load_list.lines if line.id in per_line]  # fmt: skip
-        data = {"name": self.load_list.name, "stops": self.load_list.stops, "lines": lines}
+        data = {"name": self.load_list.name, "stops": self.load_list.stops, "lines": lines,
+                "currency": self.load_list.currency}  # fmt: skip
         reduced = LoadList.model_validate(data)
         source = tuple(uid for line in self.load_list.lines for uid in per_line.get(line.id, ()))
         return reduced, source

@@ -298,3 +298,88 @@ def test_assembled_units_carry_the_line_value_and_dismantled_parts_none() -> Non
         "dismantled_parts": [{"article": article, "quantity": 2}]}]})  # fmt: skip
     assert [u.value for u in data.expand()] == [99.0]
     assert [u.value for u in data.expand(frozenset({"L"}))] == [None, None]
+
+
+# --- customer requirements and currency (P2.39, MA-08, ADR-0065) ----------------------------
+
+
+@pytest.mark.req("MA-08")
+@pytest.mark.parametrize(("wanted", "ok"), [
+    ({"facing": {"face": "+L", "toward": "rear"}, "travel_axis": "L"}, True),
+    ({"facing": {"face": "-W", "toward": "left"}, "travel_axis": "L"}, True),
+    ({"facing": {"face": "+W", "toward": "rear"}, "travel_axis": "L"}, False),
+    ({"facing": {"face": "+L", "toward": "right"}, "travel_axis": "L"}, False),
+    ({"facing": {"face": "+H", "toward": "rear"}}, False),
+    ({"travel_axis": "H"}, False),
+])  # fmt: skip
+def test_a_facing_must_agree_with_the_travel_axis(wanted: dict[str, Any], ok: bool) -> None:
+    if ok:
+        assert ll.CustomerRequirements.model_validate(wanted).directed
+    else:
+        with pytest.raises(ValidationError):
+            ll.CustomerRequirements.model_validate(wanted)
+
+
+@pytest.mark.req("MA-08")
+def test_accessibility_alone_fixes_no_direction() -> None:
+    assert not ll.CustomerRequirements(accessible=True).directed
+    with pytest.raises(ValidationError):
+        ll.CustomerRequirements.model_validate({"accessible": 1})
+
+
+@pytest.mark.req("MA-08")
+@pytest.mark.parametrize(("currency", "ok"), [("EUR", True), ("CHF", True), ("eur", False),
+                                              ("EURO", False), ("", False)])  # fmt: skip
+def test_the_currency_is_an_iso_4217_code(currency: str, ok: bool) -> None:
+    if ok:
+        assert ll.LoadList.model_validate(list_data(currency=currency)).currency == currency
+    else:
+        with pytest.raises(ValidationError):
+            ll.LoadList.model_validate(list_data(currency=currency))
+
+
+def _bed(wanted: dict[str, Any]) -> ll.LoadList:
+    data = list_data()
+    data["lines"][1]["customer_requirements"] = wanted
+    return ll.LoadList.model_validate(data)
+
+
+@pytest.mark.req("MA-08", "LI-05")
+def test_a_line_with_a_loading_direction_is_never_dismantled() -> None:
+    load_list = _bed({"travel_axis": "L"})
+    with pytest.raises(ll.LoadListExpansionError, match="loading direction"):
+        load_list.expand(dismantle=frozenset({"bed"}))
+    (bed,) = [u for u in load_list.expand() if u.line_id == "bed"]
+    assert bed.customer_requirements == ll.CustomerRequirements(travel_axis=ll.TravelAxis.L)
+
+
+@pytest.mark.req("MA-08", "LI-05")
+def test_dismantled_parts_keep_only_the_accessibility() -> None:
+    parts = [u for u in _bed({"accessible": True}).expand(dismantle=frozenset({"bed"}))
+             if u.line_id == "bed"]  # fmt: skip
+    assert len(parts) == 3
+    assert {u.customer_requirements for u in parts} == {ll.CustomerRequirements(accessible=True)}
+    plain = list_data()
+    units = ll.LoadList.model_validate(plain).expand(dismantle=frozenset({"bed"}))
+    assert {u.customer_requirements for u in units} == {None}
+
+
+@pytest.mark.req("MA-08", "LI-05")
+def test_a_plan_cannot_carry_a_directed_line_dismantled() -> None:
+    from tlo_domain.plan import LoadPlan
+
+    vehicle = {"name": "V", "kind": "van", "body_type": "box",
+               "interior": {"length_cm": 420, "width_cm": 175, "height_cm": 190},
+               "openings": [{"wall": "rear", "width_cm": 175, "height_cm": 190}],
+               "weights": {"gross_vehicle_weight_kg": 3500, "tare_kg": 2300,
+                           "payload_kg": 1200},
+               "supports": [{"label": "f", "kind": "axle_group", "x_cm": -150,
+                             "max_load_kg": 1850, "steering": True, "driven": True,
+                             "tare_load_kg": 1300},
+                            {"label": "r", "kind": "axle_group", "x_cm": 250,
+                             "max_load_kg": 2000, "tare_load_kg": 1000}]}  # fmt: skip
+    with pytest.raises(ValidationError, match="loading direction"):
+        LoadPlan.model_validate({
+            "name": "p", "vehicle": vehicle, "load_list": _bed({"travel_axis": "L"}),
+            "dismantled_lines": ["bed"], "provenance": {"engine_version": "0.1.0", "seed": 1},
+        })  # fmt: skip

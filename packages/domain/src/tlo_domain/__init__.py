@@ -87,8 +87,11 @@ from tlo_domain.free_space import FreeSpace, FreeSpaceReport, SpaceFloor
 from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.load_list import (
     MAX_UNITS,
+    CustomerRequirements,
     DismantledPart,
     ExpandedUnit,
+    Face,
+    Facing,
     LineVariant,
     LoadLine,
     LoadList,
@@ -96,6 +99,8 @@ from tlo_domain.load_list import (
     PositionWish,
     Priority,
     Stop,
+    Toward,
+    TravelAxis,
 )
 from tlo_domain.orientation import Orientation, distinct_orientations, rotate
 from tlo_domain.plan import (
@@ -211,6 +216,7 @@ __all__ = [
     "CompatibilityError",
     "ContentCategory",
     "Contents",
+    "CustomerRequirements",
     "CylinderAxis",
     "CylinderShape",
     "DangerousGoods",
@@ -225,6 +231,8 @@ __all__ = [
     "Equipment",
     "ExcludedLine",
     "ExpandedUnit",
+    "Face",
+    "Facing",
     "Finding",
     "FindingCode",
     "FindingSeverity",
@@ -300,7 +308,9 @@ __all__ = [
     "SupportKind",
     "Tag",
     "TareSource",
+    "Toward",
     "Tractor",
+    "TravelAxis",
     "TunnelCode",
     "UndersideMaterial",
     "UnitConversionError",

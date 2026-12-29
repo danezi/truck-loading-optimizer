@@ -500,7 +500,9 @@
     "ergonomics_not_checked": "Hauteurs de pose non vérifiées : seuils manquants",
     "loading_access": "Impossible à charger dans cet ordre par les ouvertures",
     "bulkhead_position": "Cloison mobile à une position non admise",
-    "airflow": "Marchandise dans un espace d'air du groupe froid"
+    "airflow": "Marchandise dans un espace d'air du groupe froid",
+    "loading_direction": "Pas chargé dans le sens exigé par le client",
+    "customer_access": "Marchandise que le client doit atteindre bloquée"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -520,7 +522,9 @@
     "floor_load": "Charge au sol dépassée",
     "missing_data": "Données manquantes",
     "lower_priority": "Priorité inférieure",
-    "no_way_in": "Aucun accès libre par une ouverture"
+    "no_way_in": "Aucun accès libre par une ouverture",
+    "loading_direction": "Aucune orientation ne donne le sens exigé",
+    "customer_access": "Bloquerait une marchandise qui doit rester accessible"
   },
   "signIn": {
     "title": "Connexion",

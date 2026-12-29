@@ -107,6 +107,7 @@
     "tractor": null,
     "load_list": {
       "name": "round",
+      "currency": null,
       "stops": [
         {
           "id": "S1",
@@ -188,6 +189,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         },
@@ -249,6 +251,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         },
@@ -315,6 +318,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         },
@@ -376,6 +380,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         },
@@ -437,6 +442,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         },
@@ -498,6 +504,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         },
@@ -559,6 +566,7 @@
           "priority": "mandatory",
           "value": null,
           "position_wishes": [],
+          "customer_requirements": null,
           "remarks": null,
           "dismantled_parts": null
         }
@@ -1223,7 +1231,8 @@
         "load_kg": 7026.727272727272,
         "limit_kg": 11500.0
       }
-    ]
+    ],
+    "values": null
   },
   "validation": [
     {

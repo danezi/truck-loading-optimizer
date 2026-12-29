@@ -218,7 +218,10 @@ def _passes_door(size: tuple[float, float, float], vehicle: Vehicle) -> bool:
 def _door_status(unit: ExpandedUnit, vehicle: Vehicle, compatibility: CompatibilityData
                  ) -> DoorStatus:  # fmt: skip
     interior = vehicle.interior.as_tuple()
-    sized = [placed_size(unit.article, r) for r in allowed_rotations(unit.article, compatibility)]
+    # Only the rotations the customer's loading direction allows pass as placed (MA-08); tilting
+    # while loading, below, may still turn the item.
+    directed = allowed_rotations(unit.article, compatibility, unit.customer_requirements)
+    sized = [placed_size(unit.article, r) for r in directed]
     inside = [s for s in sized if all(s[i] <= interior[i] + TOLERANCE_CM for i in range(3))]
     if not inside:
         return DoorStatus.TOO_LARGE_FOR_BODY
@@ -274,7 +277,8 @@ def _left_over(load_list: LoadList, plan: LoadPlan) -> LoadList | None:
     lines: list[LoadLine] = [line.model_copy(update={"quantity": left[line.id]})
                              for line in load_list.lines if left[line.id]]  # fmt: skip
     return LoadList.model_validate({"name": load_list.name, "stops": load_list.stops,
-                                    "lines": [dict(line) for line in lines]})  # fmt: skip
+                                    "lines": [dict(line) for line in lines],
+                                    "currency": load_list.currency})  # fmt: skip
 
 
 def _errors_besides_left_out(plan: LoadPlan) -> bool:
