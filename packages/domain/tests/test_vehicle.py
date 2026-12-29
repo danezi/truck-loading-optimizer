@@ -682,7 +682,14 @@ def test_axle_count_must_be_a_whole_number(count: object) -> None:
 # --- Units in every field name or type -----------------------------------------------------
 
 UNIT_SUFFIXES = ("_cm", "_kg", "_n", "_c", "_kg_per_m2")
-DIMENSIONLESS = {"friction_coefficient", "axle_count", "locking_bar_count", "min_load_fraction"}
+DIMENSIONLESS = {
+    "friction_coefficient",
+    "axle_count",
+    "locking_bar_count",
+    "min_load_fraction",
+    "first_share_min",
+    "first_share_max",
+}
 
 
 def _numeric(annotation: Any) -> bool:
@@ -797,3 +804,113 @@ def test_unordered_collections_are_rejected(container: Any) -> None:
 def test_text_is_strict() -> None:
     with pytest.raises(ValidationError):
         v.Vehicle.model_validate(van_data(name=b"Van"))
+
+
+# --- load sharing (P2.38, RE-04, ADR-0064) --------------------------------------------------
+
+
+def tag_axle_supports() -> list[dict[str, Any]]:
+    """A van with a liftable tag axle behind its rear axle (tares add up to 2300 kg)."""
+    return [axle("front", -150, 1850, steering=True, driven=True, tare_load_kg=1200),
+            axle("rear", 250, 2300, tare_load_kg=660),
+            axle("tag", 330, 1500, liftable=True, tare_load_kg=440)]  # fmt: skip
+
+
+def sharing(first: str = "rear", second: str = "tag", low: float = 0.6, high: float = 0.6,
+            **extra: Any) -> dict[str, Any]:  # fmt: skip
+    return {"supports": [first, second], "first_share_min": low, "first_share_max": high,
+            **extra}  # fmt: skip
+
+
+@pytest.mark.req("RE-04")
+def test_a_load_sharing_pair_is_accepted_and_round_trips() -> None:
+    data = van_data(supports=tag_axle_supports(),
+                    load_sharing=[sharing(low=0.55, high=0.65, lift_control="manual")])  # fmt: skip
+    vehicle = v.Vehicle.model_validate(data)
+    assert vehicle.load_sharing[0].lift_control is v.LiftControl.MANUAL
+    assert v.Vehicle.model_validate_json(vehicle.model_dump_json()) == vehicle
+    assert v.LoadSharing.model_validate(sharing()).lift_control is v.LiftControl.UNKNOWN
+
+
+@pytest.mark.req("RE-04")
+@pytest.mark.parametrize(
+    ("pair", "message"),
+    [
+        (sharing("rear", "rear"), "two different supports"),
+        (sharing(low=0.7, high=0.6), "first_share_min is above"),
+        (sharing(low=0.0), "greater than 0"),
+        (sharing(high=1.0), "less than 1"),
+        (sharing("rear", "spare"), "unknown support"),
+        (sharing("tag", "rear"), "neighbouring supports, front first"),
+        (sharing("front", "tag"), "neighbouring supports, front first"),
+    ],
+)
+def test_inconsistent_load_sharings_are_rejected(pair: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        v.Vehicle.model_validate(van_data(supports=tag_axle_supports(), load_sharing=[pair]))
+
+
+@pytest.mark.req("RE-04")
+def test_a_load_sharing_needs_axle_groups_with_tares_and_two_lever_points() -> None:
+    supports = tag_axle_supports()
+    # Without a sharing, three supports stay valid data: the checks report them not computable.
+    assert v.Vehicle.model_validate(van_data(supports=supports))
+    del supports[2]["tare_load_kg"]
+    supports[1]["tare_load_kg"] = 1100
+    with pytest.raises(ValidationError, match="give the tare load of both"):
+        v.Vehicle.model_validate(van_data(supports=supports, load_sharing=[sharing()]))
+    both = tag_axle_supports()
+    both[1]["liftable"] = True
+    with pytest.raises(ValidationError, match="at most one group is liftable"):
+        v.Vehicle.model_validate(van_data(supports=both, load_sharing=[sharing()]))
+    four = [*tag_axle_supports(), axle("extra", 400, 1000, tare_load_kg=1)]
+    four[0]["tare_load_kg"] = 1199
+    with pytest.raises(ValidationError, match="exactly two lever points"):
+        v.Vehicle.model_validate(van_data(supports=four, load_sharing=[sharing()]))
+    with pytest.raises(ValidationError, match="a support shares one lever only"):
+        v.Vehicle.model_validate(van_data(supports=four, load_sharing=[
+            sharing(), sharing("tag", "extra")]))  # fmt: skip
+
+
+@pytest.mark.req("RE-04")
+def test_a_tractor_may_share_its_rear_load_over_two_axles() -> None:
+    data = tractor_data()
+    data["supports"] = [
+        axle("front", 0, 7500, steering=True, tare_load_kg=4700),
+        axle("pusher", 280, 7500, liftable=True, tare_load_kg=900),
+        axle("drive", 400, 11500, driven=True, tare_load_kg=1900),
+    ]
+    data["load_sharing"] = [sharing("pusher", "drive", 0.4, 0.4)]
+    assert len(v.Tractor.model_validate(data).load_sharing) == 1
+
+
+@pytest.mark.req("RE-04")
+@pytest.mark.parametrize("role", ["driven", "steering"])
+def test_the_only_driven_or_steering_axle_cannot_be_liftable(role: str) -> None:
+    supports = tag_axle_supports()
+    supports[0][role] = False
+    supports[2][role] = True
+    # A steering front axle is required anyway; a lone driven one must not lift.
+    with pytest.raises(ValidationError, match=role):
+        v.Vehicle.model_validate(van_data(supports=supports, load_sharing=[sharing()]))
+
+
+@pytest.mark.req("RE-04")
+def test_a_tractor_cannot_lift_its_only_steering_axle() -> None:
+    data = tractor_data()
+    data["supports"] = [
+        axle("front", 0, 7500, steering=True, liftable=True, tare_load_kg=2800),
+        axle("second", 140, 7500, tare_load_kg=1900),
+        axle("drive", 400, 11500, driven=True, tare_load_kg=2800),
+    ]
+    data["load_sharing"] = [sharing("front", "second", 0.6, 0.6)]
+    with pytest.raises(ValidationError, match="front is the only steering axle"):
+        v.Tractor.model_validate(data)
+
+
+@pytest.mark.req("RE-04")
+def test_with_load_sharing_every_support_needs_its_tare() -> None:
+    supports = tag_axle_supports()
+    del supports[0]["tare_load_kg"]
+    with pytest.raises(ValidationError, match="front has none"):
+        v.Vehicle.model_validate(van_data(supports=supports, load_sharing=[sharing()]))

@@ -73,6 +73,7 @@ semi-trailer combination; the combination is composed per load plan. The design 
 | Roof openings | `roof_openings`: `offset_x_cm`, `offset_y_cm`, `length_cm` (along x), `width_cm` (along y); at most four, none by default (sliding roof, open-top container; ADR-0061) | ST-05 |
 | Weights | `gross_vehicle_weight_kg`, `tare_kg`, `payload_kg`, `tare_source` (registration, weighed, estimated) | FL-03 |
 | Supports | ordered front to back: `kind` (`axle_group`, `kingpin`, `drawbar_coupling`), `x_cm`, `steering`, `driven`, `axle_count`, `axle_spacing_cm`, `air_suspension`, `twin_tyres`, `liftable`, `max_load_kg`, `min_load_kg`, `min_load_fraction`, `tare_load_kg` | FL-03, FL-04 |
+| Load sharing | `load_sharing` (vehicle and tractor, at most two): `supports` (two neighbouring axle groups, front first, both with `tare_load_kg`, at most one liftable), `first_share_min`, `first_share_max` (share of the pair on the first group, 0 to 1), `lift_control` (`unknown`, `automatic`, `manual`); the supports must then form exactly two lever points (ADR-0064) | RE-04 |
 | Operating masses | fuel, driver, AdBlue: `mass_min_kg`, `mass_max_kg`, `x_cm` | RG-03 |
 | Load curve | manufacturer's curve: `x_cm` of the payload's centre of gravity → `max_payload_kg` | RE-03 |
 | Geometry | `track_width_cm`, `floor.floor_height_above_ground_cm` (overturning, RE-02) | FL-04 |

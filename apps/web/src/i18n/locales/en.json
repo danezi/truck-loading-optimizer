@@ -621,6 +621,7 @@
       "sideDoor": "A stored side door would no longer fit. Check the figure.",
       "roofOpening": "A stored roof opening would no longer fit. Check the figure.",
       "bulkhead": "A stored movable bulkhead would no longer fit. Check the figure.",
+      "loadSharing": "A stored load sharing between axles no longer matches: keep its axles side by side, with their empty loads.",
       "upright": "This contradicts the positions stored for these goods: none of them is upright.",
       "systemLabel": "Use letters, digits, spaces and . _ - only. Name the system, not a person.",
       "chooseOne": "Choose at least one.",

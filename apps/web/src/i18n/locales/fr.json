@@ -621,6 +621,7 @@
       "sideDoor": "Une porte latérale enregistrée ne tiendrait plus. Vérifiez la valeur.",
       "roofOpening": "Une ouverture de toit enregistrée ne tiendrait plus. Vérifiez la valeur.",
       "bulkhead": "Une cloison mobile enregistrée ne tiendrait plus. Vérifiez la valeur.",
+      "loadSharing": "Une répartition de charge enregistrée entre essieux ne correspond plus : gardez ses essieux côte à côte, avec leurs charges à vide.",
       "upright": "Cela contredit les positions enregistrées pour cette marchandise : aucune n'est debout.",
       "systemLabel": "Utilisez seulement des lettres, des chiffres, des espaces et . _ -. Nommez le système, pas une personne.",
       "chooseOne": "Choisissez-en au moins un.",

@@ -15,7 +15,12 @@ The validator recomputes every load from the plan's geometry and the vehicle dat
   mass behind B lifts A. A semi-trailer rests on its kingpin and one axle group; the kingpin
   load rests on the tractor's fifth wheel, and the tractor carries it on its two axle groups
   with the same model. More than two load-carrying supports per body are statically
-  indeterminate (RE-04, a later step): such a vehicle is reported as not computable.
+  indeterminate: the vehicle declares how neighbouring axle groups share their load (RE-04,
+  ADR-0064). A sharing pair is one lever point at its ratio's resultant; each end of a
+  declared band and, for a liftable group of unknown or automatic control, the raised state are
+  separate configurations, every one checked (automatic: all but the overload of the group left
+  down beside it, which the control prevents). Without such a declaration the vehicle is not
+  computable.
 - **Worst case.** Every load and every limit is linear in the masses, so each check reaches its
   worst case at a corner of the mass ranges: each mass at its high or low value by the sign of
   its coefficient. A unit behind the rear axle counts at its low mass when the front axle's
@@ -31,14 +36,16 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from itertools import pairwise
+from itertools import pairwise, product
 from math import fsum
 from typing import Final
 
 from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import (
+    LiftControl,
     LoadCurvePoint,
+    LoadSharing,
     OperatingMass,
     Support,
     SupportKind,
@@ -70,6 +77,10 @@ TOLERANCE_KG: Final = 1e-6
 
 #: Tolerance on shares (fractions), for rounding only.
 SHARE_TOLERANCE: Final = 1e-9
+
+#: Allowed gap between the weighed tare split of a sharing pair and its declared ratio (weighbridge
+#: steps of 10 to 20 kg and an unlevel bay), as a share of the pair's tare.
+TARE_SHARE_TOLERANCE: Final = 0.05
 
 #: Directive 96/53/EC covers motor vehicles and trailers above 3.5 t (categories N2, N3, O3,
 #: O4); vans and light trailers up to this mass are bound by their technical limits only.
@@ -270,7 +281,8 @@ def _two_supports(supports: tuple[Support, ...], owner: str) -> tuple[Support, S
     if len(supports) != 2:
         raise _NotComputableError(
             f"the {owner} rests on {len(supports)} supports; more than two are statically "
-            "indeterminate (RE-04, not implemented yet)"
+            "indeterminate: declare how each extra axle group shares the load with its "
+            "neighbour (load_sharing, RE-04)"
         )
     return (supports[0], supports[1])
 
@@ -287,51 +299,233 @@ def _operating(masses: tuple[OperatingMass, ...], owner: str) -> tuple[_Mass, ..
     )
 
 
+def _add_all(loads: Iterable[Affine]) -> Affine:
+    """Sum of loads (kg)."""
+    total = Affine()
+    for load in loads:
+        total = total + load
+    return total
+
+
+@dataclass(frozen=True)
+class _Member:
+    """A support on the road in one configuration (RE-04, ADR-0064).
+
+    ``lever`` is the lever point it belongs to (0 front, 1 rear), ``share`` its fraction of that
+    point's load and ``tare`` its tare load (kg).
+    """
+
+    support: Support
+    lever: int
+    share: float
+    tare: float
+
+
 @dataclass(frozen=True)
 class _Body:
-    """A body resting on two supports: the load carrier or the tractor."""
+    """A body in one configuration: the load carrier or the tractor on two lever points.
+
+    A plain body rests on two supports, each a lever point of its own (spec §5.2). With load
+    sharing (RE-04, ADR-0064) a lever point is a pair of axle groups at the declared ratio ``r``
+    of the first: the pair's resultant acts at ``r x_1 + (1 - r) x_2``, so the lever rule between
+    the two points stays exact, and each group carries its share of its point. A raised group is
+    not a member: it carries nothing.
+
+    ``slack`` and ``excess`` are the unassigned tare shortfall and excess (kg, ADR-0015),
+    ``tare_total`` the tare used for totals, ``config`` names the configuration (empty for a
+    plain body) and ``pairs`` gives the member indices of each lowered sharing pair.
+    ``auto_raised`` are groups an automatic control raised: they still count for the legal gross
+    weight, and the members in ``protected`` (left down beside them) are not checked for
+    overload, as the control lowers the raised group before that.
+    """
 
     owner: str
-    supports: tuple[Support, Support]
-    tare: _Tare
+    members: tuple[_Member, ...]
+    lever_x: tuple[float, float]
+    slack: float
+    excess: float
+    tare_total: float
     operating: tuple[_Mass, ...]
     motor: bool
     legal: bool
+    config: str = ""
+    pairs: tuple[tuple[int, int], ...] = ()
+    auto_raised: tuple[Support, ...] = ()
+    protected: frozenset[str] = frozenset()
 
-    def loads(self, entries: list[tuple[Affine, float]]) -> tuple[Affine, Affine]:
-        """Loads on the front and rear supports, tare and operating masses included."""
-        front, rear = self.supports
+    def loads(self, entries: list[tuple[Affine, float]]) -> list[Affine]:
+        """Load on each member (kg), tare and operating masses included, in member order."""
         own = [(_sum((m,)), m.position[0]) for m in self.operating]
-        on_front, on_rear = _lever(entries + own, front.x_cm, rear.x_cm)
-        return on_front + Affine(self.tare.front), on_rear + Affine(self.tare.rear)
+        points = _lever(entries + own, self.lever_x[0], self.lever_x[1])
+        return [points[m.lever].scaled(m.share) + Affine(m.tare) for m in self.members]
 
     def own_mass(self) -> Affine:
         """Tare and operating masses (kg)."""
-        return _sum(self.operating, self.tare.total)
+        return _sum(self.operating, self.tare_total)
+
+    def on_road(self) -> tuple[Support, ...]:
+        """The supports on the road in this configuration."""
+        return tuple(m.support for m in self.members)
+
+    def counted(self) -> tuple[Support, ...]:
+        """The supports counted for the legal gross weight (an automatic lift lowers in time)."""
+        return self.on_road() + self.auto_raised
 
 
-def _carrier(vehicle: Vehicle) -> _Body:
-    supports = _two_supports(vehicle.supports, "vehicle")
-    return _Body(
-        owner="vehicle",
-        supports=supports,
-        tare=_tare_split(supports, vehicle.weights.tare_kg, "vehicle"),
-        operating=_operating(vehicle.operating_masses, "vehicle"),
-        motor=vehicle.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK),
-        legal=vehicle.weights.gross_vehicle_weight_kg > LEGAL_LIMITS_ABOVE_KG,
-    )
+# Members with their shares, the configuration's name, and the group an automatic control raised.
+_Option = tuple[tuple[tuple[Support, float], ...], str, Support | None]
 
 
-def _tractor(tractor: Tractor) -> _Body:
-    supports = _two_supports(tractor.supports, "tractor")
-    return _Body(
-        owner="tractor",
-        supports=supports,
-        tare=_tare_split(supports, tractor.tare_kg, "tractor"),
-        operating=_operating(tractor.operating_masses, "tractor"),
-        motor=True,
-        legal=tractor.gross_vehicle_weight_kg > LEGAL_LIMITS_ABOVE_KG,
-    )
+def _points(supports: tuple[Support, ...], sharing: tuple[LoadSharing, ...]
+            ) -> list[tuple[tuple[Support, ...], LoadSharing | None]]:  # fmt: skip
+    """The supports grouped into lever points, front first, each pair with its sharing."""
+    pairs = {pair.supports[0]: pair for pair in sharing}
+    points: list[tuple[tuple[Support, ...], LoadSharing | None]] = []
+    index = 0
+    while index < len(supports):
+        pair = pairs.get(supports[index].label)
+        if pair is not None:
+            points.append(((supports[index], supports[index + 1]), pair))
+            index += 2
+        else:
+            points.append(((supports[index],), None))
+            index += 1
+    return points
+
+
+def _options(point: tuple[Support, ...], pair: LoadSharing | None) -> list[_Option]:
+    """Every way a lever point carries its load: ``((support, share), ...)``, name, auto-raised.
+
+    A pair is checked at both ends of its declared band: each member's load is a
+    linear-fractional function of the ratio with a positive denominator (the lever point moves
+    with it), so it only rises or only falls over the band and its extremes are at the ends
+    (ADR-0064). A liftable member is also checked raised, the other member then carrying the
+    whole point (RE-04), unless the driver keeps it lowered (``manual``). An ``automatic``
+    control raises it at light load, after a stop: every check applies except the overload of
+    the member left down, which the control prevents by lowering the axle in time.
+    """
+    if pair is None:
+        return [(((point[0], 1.0),), "", None)]
+    first, second = point
+    options: list[_Option] = []
+    ratios = sorted({pair.first_share_min, pair.first_share_max})
+    digits = 0 if len({f"{r:.0%}" for r in ratios}) == len(ratios) else 1
+    for ratio in ratios:
+        name = f"{first.label} {ratio:.{digits}%} / {second.label} {1.0 - ratio:.{digits}%}"
+        options.append((((first, ratio), (second, 1.0 - ratio)), name, None))
+    if pair.lift_control is not LiftControl.MANUAL:
+        automatic = pair.lift_control is LiftControl.AUTOMATIC
+        for raised, kept in ((first, second), (second, first)):
+            if raised.liftable:
+                options.append((((kept, 1.0),), f"{raised.label} raised",
+                                raised if automatic else None))  # fmt: skip
+    return options
+
+
+def _bodies(supports: tuple[Support, ...], sharing: tuple[LoadSharing, ...], tare_kg: float,
+            owner: str, operating: tuple[_Mass, ...], motor: bool, legal: bool
+            ) -> tuple[_Body, ...]:  # fmt: skip
+    """Every configuration of a body (RE-04, ADR-0064); a single one for a plain body.
+
+    With load sharing every support's tare load must be known (a measured split; an estimate
+    of one support from the total would hide where the rest goes). The unassigned tare shortfall
+    and excess are treated as for two supports (ADR-0015). A raised group's tare load still
+    acts at its own position: it is levered onto the two lever points like any mass.
+
+    Raises:
+        _NotComputableError: If the data do not allow the loads.
+    """
+    if not sharing:
+        pair = _two_supports(supports, owner)
+        tare = _tare_split(pair, tare_kg, owner)
+        plain = (_Member(pair[0], 0, 1.0, tare.front), _Member(pair[1], 1, 1.0, tare.rear))
+        return (_Body(owner, plain, (pair[0].x_cm, pair[1].x_cm), tare.slack, tare.excess,
+                      tare.total, operating, motor, legal),)  # fmt: skip
+    measured: dict[str, float] = {}
+    for support in supports:
+        if support.tare_load_kg is None:
+            raise _NotComputableError(f"with load sharing every support of the {owner} needs "
+                                      f"its tare load; {support.label} has none")  # fmt: skip
+        measured[support.label] = support.tare_load_kg
+    points = _points(supports, sharing)
+    if len(points) != 2:
+        raise _NotComputableError(f"the {owner}'s load sharing leaves {len(points)} lever "
+                                  "points; the lever model needs two (RE-04)")  # fmt: skip
+    known = fsum(measured.values())
+    slack, excess, total = max(tare_kg - known, 0.0), max(known - tare_kg, 0.0), max(tare_kg, known)
+    result = []
+    choices = [_options(point, pair) for point, pair in points]
+    for front, rear in product(*choices):
+        lever_x = (fsum(s.x_cm * r for s, r in front[0]), fsum(s.x_cm * r for s, r in rear[0]))
+        kept = {s.label for option in (front, rear) for s, _ in option[0]}
+        moved = [0.0, 0.0]
+        for support in supports:
+            if support.label not in kept:
+                weight = measured[support.label]
+                to_rear = weight * (support.x_cm - lever_x[0]) / (lever_x[1] - lever_x[0])
+                moved[0] += weight - to_rear
+                moved[1] += to_rear
+        members = tuple(
+            _Member(s, lever, r, measured[s.label] + moved[lever] * r)
+            for lever, option in enumerate((front, rear))
+            for s, r in option[0]
+        )
+        name = ", ".join(option[1] for option in (front, rear) if option[1])
+        auto = tuple(option[2] for option in (front, rear) if option[2] is not None)
+        protected = frozenset(s.label for option in (front, rear) if option[2] is not None
+                              for s, _ in option[0])  # fmt: skip
+        sizes = [len(option[0]) for option in (front, rear)]
+        pairs = tuple((start, start + 1) for start, size in zip((0, sizes[0]), sizes, strict=True)
+                      if size == 2)  # fmt: skip
+        result.append(_Body(owner, members, lever_x, slack, excess, total, operating, motor,
+                            legal, name, pairs, auto, protected))  # fmt: skip
+    return tuple(result)
+
+
+def _carriers(vehicle: Vehicle) -> tuple[_Body, ...]:
+    """The load carrier in every configuration, the nominal one (all lowered) first."""
+    return _bodies(vehicle.supports, vehicle.load_sharing, vehicle.weights.tare_kg, "vehicle",
+                   _operating(vehicle.operating_masses, "vehicle"),
+                   vehicle.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK),
+                   vehicle.weights.gross_vehicle_weight_kg > LEGAL_LIMITS_ABOVE_KG)  # fmt: skip
+
+
+def _tractors(tractor: Tractor | None) -> tuple[_Body | None, ...]:
+    """The tractor in every configuration, ``(None,)`` without a tractor."""
+    if tractor is None:
+        return (None,)
+    return _bodies(tractor.supports, tractor.load_sharing, tractor.tare_kg, "tractor",
+                   _operating(tractor.operating_masses, "tractor"), True,
+                   tractor.gross_vehicle_weight_kg > LEGAL_LIMITS_ABOVE_KG)  # fmt: skip
+
+
+@dataclass(frozen=True)
+class _Statics:
+    """Every configuration of the load carrier and of its tractor (empty: not computed)."""
+
+    carriers: tuple[_Body, ...] = ()
+    tractors: tuple[_Body | None, ...] = (None,)
+
+    def pairs(self) -> list[tuple[_Body, _Body | None, str]]:
+        """Each carrier with each tractor configuration and the name of the combination."""
+        result = []
+        for carrier, tractor in product(self.carriers, self.tractors):
+            parts = [carrier.config, tractor.config if tractor is not None else ""]
+            result.append((carrier, tractor, ", ".join(p for p in parts if p)))
+        return result
+
+    def nominal(self) -> tuple[_Body, _Body | None] | None:
+        """The configuration with every support lowered at its first ratio, if computed."""
+        return (self.carriers[0], self.tractors[0]) if self.carriers else None
+
+
+def _statics(vehicle: Vehicle, tractor: Tractor | None) -> _Statics:
+    """The statics of a vehicle and its tractor.
+
+    Raises:
+        _NotComputableError: If the data do not allow the axle loads.
+    """
+    return _Statics(_carriers(vehicle), _tractors(tractor))
 
 
 @dataclass(frozen=True)
@@ -357,6 +551,8 @@ class _Loads:
     combination_total: Affine | None
     tractor_total: Affine | None
     supports: tuple[_Support, ...]
+    carrier: _Body
+    tractor_body: _Body | None = None
 
 
 def _state_loads(state: _State, carrier: _Body, tractor: Tractor | None,
@@ -364,29 +560,31 @@ def _state_loads(state: _State, carrier: _Body, tractor: Tractor | None,
     ranges = _ranges(state.units + carrier.operating)
     payload = _sum(state.units)
     vehicle_total = carrier.own_mass() + payload
-    front, rear = carrier.loads([(_sum((m,)), m.position[0]) for m in state.units])
-    slack, excess = carrier.tare.slack, carrier.tare.excess
-    supports = [
-        _Support(carrier, carrier.supports[0], front, vehicle_total, vehicle_total, slack, excess),
-        _Support(carrier, carrier.supports[1], rear, vehicle_total, vehicle_total, slack, excess),
-    ]
+    member_loads = carrier.loads([(_sum((m,)), m.position[0]) for m in state.units])
+    slack, excess = carrier.slack, carrier.excess
+    supports = [_Support(carrier, m.support, load, vehicle_total, vehicle_total, slack, excess)
+                for m, load in zip(carrier.members, member_loads, strict=True)]  # fmt: skip
     if tractor is None or tractor_body is None:
-        return _Loads(ranges, payload, vehicle_total, None, None, tuple(supports))
+        return _Loads(ranges, payload, vehicle_total, None, None, tuple(supports), carrier)
+    # The kingpin is a lever point on its own (load sharing joins axle groups only).
+    front = _add_all(load for m, load in zip(carrier.members, member_loads, strict=True)
+                        if m.lever == 0)  # fmt: skip
     ranges.update(_ranges(tractor_body.operating))
     # The kingpin is the trailer's front support; its load rests on the fifth wheel. The
     # trailer's unassigned tare may sit on the kingpin, so it reaches the tractor too.
-    t_front, t_rear = tractor_body.loads([(front, tractor.fifth_wheel_x_cm)])
+    t_loads = tractor_body.loads([(front, tractor.fifth_wheel_x_cm)])
     tractor_total = tractor_body.own_mass() + front + Affine(slack)
     combination_total = vehicle_total + tractor_body.own_mass()
-    first, last = tractor_body.supports
-    rear_share = (tractor.fifth_wheel_x_cm - first.x_cm) / (last.x_cm - first.x_cm)
-    for support, load, share in ((first, t_front, 1.0 - rear_share), (last, t_rear, rear_share)):
+    first_x, last_x = tractor_body.lever_x
+    rear_share = (tractor.fifth_wheel_x_cm - first_x) / (last_x - first_x)
+    for member, load in zip(tractor_body.members, t_loads, strict=True):
+        share = rear_share if member.lever == 1 else 1.0 - rear_share
         on = max(share, 0.0)
-        supports.append(_Support(tractor_body, support, load, tractor_total, combination_total,
-                                 tractor_body.tare.slack + slack * on,
-                                 tractor_body.tare.excess + excess * on))  # fmt: skip
+        supports.append(_Support(tractor_body, member.support, load, tractor_total,
+                                 combination_total, tractor_body.slack + slack * on,
+                                 tractor_body.excess + excess * on))  # fmt: skip
     return _Loads(ranges, payload, vehicle_total, combination_total, tractor_total,
-                  tuple(supports))  # fmt: skip
+                  tuple(supports), carrier, tractor_body)  # fmt: skip
 
 
 # --- legal limits ---------------------------------------------------------------------------
@@ -430,6 +628,28 @@ def _legal_axle_field(support: Support, motor: bool) -> tuple[str | None, str]:
         band = "up_to_130" if spacing <= 130 else "130_140"
         return (f"max_trailer_tridem_spacing_{band}_kg", "")
     return (None, f"no legal limit covers {support.label} ({count} axles {spacing:g} cm apart)")
+
+
+def _legal_pair_field(first: Support, second: Support, motor: bool) -> tuple[str | None, str]:
+    """Name of the legal limit of a lowered sharing pair, ``(None, "")`` if none applies.
+
+    Two single axles sharing a lever form a tandem in Directive 96/53/EC (Annex I points 3.2 and
+    3.5, secondary source): their sum has the tandem limit, by spacing, on top of each axle's
+    own. A trailer tandem has a limit in every band, 1.8 m and more included; a motor vehicle's
+    axles 1.8 m or more apart are single axles. A pair with more than two axles is not covered:
+    a blocking gap (DM-03, ADR-0064).
+    """
+    count = first.axle_count + second.axle_count
+    if count != 2:
+        return (None, f"no legal limit covers {first.label} and {second.label} sharing a lever "
+                      f"({count} axles)")  # fmt: skip
+    band = _tandem_band(second.x_cm - first.x_cm)
+    if not motor:
+        return (f"max_trailer_tandem_spacing_{band}_kg", "")
+    if band == "180_plus":
+        return (None, "")
+    twin = band == "130_180" and any(_air_twin(s) for s in (first, second) if s.driven)
+    return (f"max_motor_tandem_spacing_{band}{'_air_twin' if twin else ''}_kg", "")
 
 
 def _legal(rules: RuleSet, name: str) -> SourcedValue | None:
@@ -532,11 +752,38 @@ def _overload_limit(report: _Report, item: _Support, rules: RuleSet, tractor: Tr
 def _check_overload(report: _Report, loads: _Loads, state: str, rules: RuleSet,
                     tractor: Tractor | None) -> None:  # fmt: skip
     for item in loads.supports:
+        if item.support.label in item.body.protected:
+            continue
         limit, origin = _overload_limit(report, item, rules, tractor)
         load = item.load + Affine(item.over)
         _at_most(report, ViolationCode.AXLE_OVERLOAD, load, limit, loads.ranges,
                  f"{_esc(state)}: {item.body.owner} {_esc(item.support.label)} carries up to "
                  f"{{value}}, above its limit of {{limit}} ({origin})")  # fmt: skip
+
+
+def _check_pairs(report: _Report, loads: _Loads, state: str, rules: RuleSet) -> None:
+    """The legal limit of each lowered sharing pair as a tandem (RG-01, RE-04, ADR-0064)."""
+    for body in (loads.carrier, loads.tractor_body):
+        if body is None or not body.legal:
+            continue
+        items = [item for item in loads.supports if item.body is body]
+        for a, b in body.pairs:
+            first, second = items[a], items[b]
+            names = f"{_esc(first.support.label)} and {_esc(second.support.label)}"
+            name, reason = _legal_pair_field(first.support, second.support, body.motor)
+            legal = _legal(rules, name) if name is not None else None
+            if legal is None:
+                if name is not None or reason:
+                    gap = reason or f"the rule set defines no {name}"
+                    pair = f"{first.support.label} and {second.support.label}"
+                    report.gap(ViolationCode.AXLE_OVERLOAD,
+                               f"{body.owner} {pair}: the legal load of the pair cannot be "
+                               f"checked: {gap} (DM-03)")  # fmt: skip
+                continue
+            load = first.load + second.load + Affine(first.over)
+            _at_most(report, ViolationCode.AXLE_OVERLOAD, load, legal.value, loads.ranges,
+                     f"{_esc(state)}: {body.owner} {names} carry up to {{value}} together, above "
+                     f"their legal limit of {{limit}} (legal, {name})")  # fmt: skip
 
 
 def _check_underload(report: _Report, loads: _Loads, state: str, rules: RuleSet) -> None:
@@ -613,7 +860,14 @@ def _check_shares(report: _Report, loads: _Loads, state: str, rules: RuleSet) ->
                            f"set defines no {name} (DM-03)")  # fmt: skip
                 continue
             on = [i.load + Affine(-i.under) for i in items
-                  if (i.support.steering if kind == "steering" else i.support.driven)]  # fmt: skip
+                  if (_driver_steered(i.support, items) if kind == "steering"
+                      else i.support.driven)]  # fmt: skip
+            if not on:
+                report.gap(
+                    ViolationCode.AXLE_UNDERLOAD,
+                    f"{_esc(state)}: the {owner} has no {kind} axle on the road (RE-04)",
+                )
+                continue
             load_on = sum(on[1:], on[0])
             _at_least(report, ViolationCode.AXLE_UNDERLOAD, load_on, base.scaled(value.value),
                       loads.ranges,
@@ -621,26 +875,39 @@ def _check_shares(report: _Report, loads: _Loads, state: str, rules: RuleSet) ->
                       f"{value.value:.0%} of the mass they refer to ({{limit}})")  # fmt: skip
 
 
+def _driver_steered(support: Support, items: list[_Support]) -> bool:
+    """A steering axle at or ahead of the first driven axle (ADR-0064).
+
+    The minimum steering share of body-builder guidelines refers to the driver-steered front
+    axles; a self-steering tag or pusher axle behind the drive must not count towards it.
+    """
+    driven = [i.support.x_cm for i in items if i.support.driven]
+    return support.steering and (not driven or support.x_cm <= min(driven))
+
+
 def _axle_count(supports: Iterable[Support]) -> int:
     return sum(s.axle_count for s in supports if s.kind is SupportKind.AXLE_GROUP)
 
 
-def _rigid_gross_field(vehicle: Vehicle) -> str | None:
-    axles = _axle_count(vehicle.supports)
+def _rigid_gross_field(on_road: tuple[Support, ...]) -> str | None:
+    """The legal gross weight of a rigid vehicle by the axles on the road (a raised one not)."""
+    axles = _axle_count(on_road)
     if axles == 2:
         return "max_rigid_2_axles_kg"
     if axles == 3:
-        driven = [s for s in vehicle.supports if s.driven]
+        driven = [s for s in on_road if s.driven]
         air_twin = any(_air_twin(s) and s.axle_count == 2 for s in driven)
         return "max_rigid_3_axles_air_twin_kg" if air_twin else "max_rigid_3_axles_kg"
     return None
 
 
-def _articulated_gross_field(vehicle: Vehicle, tractor: Tractor) -> tuple[str | None, str]:
-    axles = _axle_count(vehicle.supports) + _axle_count(tractor.supports)
+def _articulated_gross_field(trailer: tuple[Support, ...], tractor: tuple[Support, ...]
+                            ) -> tuple[str | None, str]:  # fmt: skip
+    """The legal gross weight of an articulated vehicle by the axles on the road."""
+    axles = _axle_count(trailer) + _axle_count(tractor)
     if axles in (5, 6):
         return ("max_articulated_5_6_axles_kg", "")
-    trailer_groups = [s for s in vehicle.supports if s.kind is SupportKind.AXLE_GROUP]
+    trailer_groups = [s for s in trailer if s.kind is SupportKind.AXLE_GROUP]
     spacing = trailer_groups[0].axle_spacing_cm if len(trailer_groups) == 1 else None
     if axles == 4 and spacing is not None and spacing >= 130:
         return ("max_articulated_4_axles_kg", "")
@@ -649,7 +916,7 @@ def _articulated_gross_field(vehicle: Vehicle, tractor: Tractor) -> tuple[str | 
 
 
 def _check_weights(report: _Report, loads: _Loads, vehicle: Vehicle, tractor: Tractor | None,
-                   rules: RuleSet) -> None:  # fmt: skip
+                   rules: RuleSet, config: str = "") -> None:  # fmt: skip
     """Payload and gross weights of the full load, which only fall at each stop (RG-01, FL-03).
 
     The tractor's own gross weight carries the kingpin load, which can grow when units behind
@@ -663,11 +930,13 @@ def _check_weights(report: _Report, loads: _Loads, vehicle: Vehicle, tractor: Tr
              "of {limit}")  # fmt: skip
     legal = weights.gross_vehicle_weight_kg > LEGAL_LIMITS_ABOVE_KG
     if vehicle.kind in (VehicleKind.VAN, VehicleKind.RIGID_TRUCK) and legal:
-        name = _rigid_gross_field(vehicle)
+        name = _rigid_gross_field(loads.carrier.counted())
         reason = "" if name else "no legal limit covers a rigid vehicle with this number of axles"
-        _gross(report, rules, name, reason, f"the {vehicle.kind.value.replace('_', ' ')}",
+        _gross(report, rules, name, reason,
+               f"the {vehicle.kind.value.replace('_', ' ')}{_named(config)}",
                loads.vehicle_total, ranges)  # fmt: skip
-    if tractor is None or loads.tractor_total is None or loads.combination_total is None:
+    if (tractor is None or loads.tractor_total is None or loads.combination_total is None
+            or loads.tractor_body is None):  # fmt: skip
         return
     _at_most(report, ViolationCode.PAYLOAD, loads.combination_total,
              tractor.gross_combination_weight_kg, ranges,
@@ -675,9 +944,16 @@ def _check_weights(report: _Report, loads: _Loads, vehicle: Vehicle, tractor: Tr
              "weight of {limit}")  # fmt: skip
     if tractor.gross_vehicle_weight_kg <= LEGAL_LIMITS_ABOVE_KG:
         return
-    name, reason = _articulated_gross_field(vehicle, tractor)
-    _gross(report, rules, name, reason, "the articulated vehicle", loads.combination_total,
+    name, reason = _articulated_gross_field(loads.carrier.counted(),
+                                            loads.tractor_body.counted())  # fmt: skip
+    _gross(report, rules, name, reason, f"the articulated vehicle{_named(config)}",
+           loads.combination_total,
            ranges)  # fmt: skip
+
+
+def _named(config: str) -> str:
+    """`` (configuration)`` for a message, empty without one (RE-04, ADR-0064)."""
+    return f" ({_esc(config)})" if config else ""
 
 
 def _check_unsupported_weights(report: _Report, vehicle: Vehicle, state: _State) -> None:
@@ -879,12 +1155,9 @@ def _check_vehicle_notes(report: _Report, plan: LoadPlan) -> None:
         report.add(ViolationCode.COMBINATION_NOT_CHECKED,
                    f"the axle loads of the vehicle carrying this {kind} are not checked",
                    severity=Severity.WARNING)  # fmt: skip
-    supports = vehicle.supports + (tractor.supports if tractor is not None else ())
-    for support in supports:
-        if support.liftable:
-            report.add(ViolationCode.COMBINATION_NOT_CHECKED,
-                       f"{support.label} is liftable: checked lowered; the lifted state is not "
-                       "checked (RE-04)", severity=Severity.WARNING)  # fmt: skip
+    _check_lift_notes(report, vehicle.supports, vehicle.load_sharing)
+    if tractor is not None:
+        _check_lift_notes(report, tractor.supports, tractor.load_sharing)
     sources = [("vehicle", vehicle.weights.tare_source)]
     if tractor is not None:
         sources.append(("tractor", tractor.tare_source))
@@ -893,6 +1166,49 @@ def _check_vehicle_notes(report: _Report, plan: LoadPlan) -> None:
             report.add(ViolationCode.ESTIMATED_DATA,
                        f"the {owner}'s tare is estimated: its axle loads and weights rest on "
                        "an estimate (DM-02)", severity=Severity.WARNING)  # fmt: skip
+
+
+def _check_lift_notes(report: _Report, supports: tuple[Support, ...],
+                      sharing: tuple[LoadSharing, ...]) -> None:  # fmt: skip
+    """Say how each liftable axle group is checked (RE-04, ADR-0064).
+
+    Without a load sharing the group is checked lowered only. In a sharing pair with unknown
+    lift control both states are checked: no note. An automatic control is checked lowered and
+    raised, the overload beside the raised group left to the control; a manual one is the
+    driver's task: checked lowered. Both are said. The weighed tare loads of a pair should
+    split as declared (weighed with every group lowered): a clear mismatch is a warning (RG-03).
+    """
+    by_label = {s.label: s for s in supports}
+    for pair in sharing:
+        first, second = (by_label[label] for label in pair.supports)
+        t1, t2 = first.tare_load_kg or 0.0, second.tare_load_kg or 0.0
+        share = t1 / (t1 + t2) if t1 + t2 > 0 else 0.0
+        low, high = pair.first_share_min, pair.first_share_max
+        if not low - TARE_SHARE_TOLERANCE <= share <= high + TARE_SHARE_TOLERANCE:
+            report.add(ViolationCode.ESTIMATED_DATA,
+                       f"the tare loads of {first.label} and {second.label} split "
+                       f"{share:.0%} / {1 - share:.0%}, not as their declared sharing "
+                       f"({low:.0%} to {high:.0%}): weigh them with every axle lowered (RG-03)",
+                       severity=Severity.WARNING)  # fmt: skip
+    controls = {label: pair.lift_control for pair in sharing for label in pair.supports}
+    for support in supports:
+        if not support.liftable:
+            continue
+        control = controls.get(support.label)
+        label = support.label
+        if control is None:
+            text = (f"{label} is liftable: checked lowered; the lifted state is not checked "
+                    "(declare its load sharing, RE-04)")  # fmt: skip
+        elif control is LiftControl.AUTOMATIC:
+            text = (f"{label} is lifted by an automatic control: checked lowered and raised; "
+                    "raised, the control must lower it before the axle beside it is "
+                    "overloaded (RE-04)")  # fmt: skip
+        elif control is LiftControl.MANUAL:
+            text = (f"{label} is lifted by hand: checked lowered; keep it lowered while the "
+                    "vehicle is loaded (RE-04)")  # fmt: skip
+        else:
+            continue
+        report.add(ViolationCode.COMBINATION_NOT_CHECKED, text, severity=Severity.WARNING)
 
 
 @with_compartments
@@ -923,17 +1239,14 @@ def check_axles(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
     report = _Report()
     _check_vehicle_notes(report, plan)
     vehicle, tractor = plan.vehicle, plan.tractor
-    carrier: _Body | None = None
-    tractor_body: _Body | None = None
+    statics = _Statics()
     if vehicle.supports:
         try:
-            carrier = _carrier(vehicle)
-            tractor_body = _tractor(tractor) if tractor is not None else None
+            statics = _statics(vehicle, tractor)
         except _NotComputableError as error:
             report.add(ViolationCode.AXLE_OVERLOAD, f"the axle loads cannot be checked: {error}")
-            carrier = None
     for index, state in enumerate(states):
-        _check_state(report, state, _Context(vehicle, tractor, carrier, tractor_body, rules),
+        _check_state(report, state, _Context(vehicle, tractor, statics, rules),
                      full=index == 0)  # fmt: skip
     return report.violations()
 
@@ -944,12 +1257,12 @@ class _Context:
 
     vehicle: Vehicle
     tractor: Tractor | None
-    carrier: _Body | None
-    tractor_body: _Body | None
+    statics: _Statics
     rules: RuleSet
 
 
-def _check_state(report: _Report, state: _State, ctx: _Context, *, full: bool) -> _Loads | None:
+def _check_state(report: _Report, state: _State, ctx: _Context, *, full: bool
+                 ) -> tuple[_Loads, ...]:  # fmt: skip
     """Every check of one load state (RE-01), for the plan check and the distribution plan.
 
     The single path of both (ADR-0033): a new axle or weight check belongs here.
@@ -958,27 +1271,36 @@ def _check_state(report: _Report, state: _State, ctx: _Context, *, full: bool) -
     without mass (the empty vehicle of the distribution plan) has no centre of gravity: the
     load curve and the centre-of-gravity checks need one, so they are skipped for it.
 
+    With load sharing (RE-04, ADR-0064) the axle checks run in every configuration (each end of
+    a sharing band, a liftable group raised), the configuration named after the state.
+
     Returns:
-        The state's loads, or ``None`` when the axle loads are not computed.
+        The state's loads in every configuration, the nominal one first; empty when the axle
+        loads are not computed.
     """
     vehicle, tractor, rules = ctx.vehicle, ctx.tractor, ctx.rules
-    loads = None
-    if ctx.carrier is not None:
-        loads = _state_loads(state, ctx.carrier, tractor, ctx.tractor_body)
+    pairs = ctx.statics.pairs()
+    found = []
+    for carrier, tractor_body, config in pairs:
+        loads = _state_loads(state, carrier, tractor, tractor_body)
+        label = f"{state.label} ({config})" if len(pairs) > 1 else state.label
         if full:
-            _check_weights(report, loads, vehicle, tractor, rules)
-        _check_tractor_weight(report, loads, state.label, tractor)
-        _check_overload(report, loads, state.label, rules, tractor)
-        _check_underload(report, loads, state.label, rules)
-        _check_shares(report, loads, state.label, rules)
-    elif full:
+            _check_weights(report, loads, vehicle, tractor, rules,
+                           config if len(pairs) > 1 else "")  # fmt: skip
+        _check_tractor_weight(report, loads, label, tractor)
+        _check_overload(report, loads, label, rules, tractor)
+        _check_pairs(report, loads, label, rules)
+        _check_underload(report, loads, label, rules)
+        _check_shares(report, loads, label, rules)
+        found.append(loads)
+    if not pairs and full:
         _check_unsupported_weights(report, vehicle, state)
     if sum(m.high for m in state.units) > 0:
         if not vehicle.supports:
             _check_halves(report, vehicle, state, rules)
         _check_curve(report, vehicle, state)
         _check_centre(report, vehicle, state, rules)
-    return loads
+    return tuple(found)
 
 
 @dataclass(frozen=True)
@@ -1008,8 +1330,9 @@ class LoadState:
 def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
     """The full load and the load left after each stop, with centre of gravity and axle loads.
 
-    Requirements: RE-01, RE-02. The values are nominal (high masses); the checks of
-    :func:`check_axles` use the worst case over the mass ranges.
+    Requirements: RE-01, RE-02. The values are nominal (high masses, every axle group lowered,
+    each load sharing at its first ratio); the checks of :func:`check_axles` use the worst case
+    over the mass ranges and the configurations.
 
     Args:
         plan: The plan.
@@ -1018,14 +1341,12 @@ def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
         One state per moment with load on board; empty for a plan without placements.
     """
     vehicle, tractor = plan.vehicle, plan.tractor
-    carrier: _Body | None = None
-    tractor_body: _Body | None = None
+    nominal = None
     if vehicle.supports:
         try:
-            carrier = _carrier(vehicle)
-            tractor_body = _tractor(tractor) if tractor is not None else None
+            nominal = _statics(vehicle, tractor).nominal()
         except _NotComputableError:
-            carrier = None
+            nominal = None
     result = []
     for state in _states(plan):
         if not state.units:
@@ -1033,8 +1354,8 @@ def load_states(plan: LoadPlan) -> tuple[LoadState, ...]:
         mass = fsum(m.high for m in state.units)
         cog = [fsum(m.high * m.position[i] for m in state.units) / mass for i in range(3)]
         supports: tuple[tuple[str, float], ...] = ()
-        if carrier is not None:
-            loads = _state_loads(state, carrier, tractor, tractor_body)
+        if nominal is not None:
+            loads = _state_loads(state, nominal[0], tractor, nominal[1])
             heavy = {name: high for name, (_, high) in loads.ranges.items()}
             supports = tuple((f"{i.body.owner} {i.support.label}", i.load.at(heavy))
                              for i in loads.supports)  # fmt: skip
@@ -1066,7 +1387,9 @@ def support_loads(plan: LoadPlan, rules: RuleSet) -> tuple[SupportLoad, ...]:
     """The loads of the full vehicle with the limits they are checked against (RE-01, RE-02).
 
     The figures are those of the overload check of :func:`check_axles`: a load above its limit
-    here is an ``axle_overload`` error there. The load left after a stop and the minimum loads
+    here is an ``axle_overload`` error there. With load sharing each support gets its highest
+    load over the configurations (RE-04); the tandem limit of a sharing pair is not listed here:
+    read the violations for it. The load left after a stop and the minimum loads
     are not covered: read the violations for them.
 
     Args:
@@ -1082,20 +1405,23 @@ def support_loads(plan: LoadPlan, rules: RuleSet) -> tuple[SupportLoad, ...]:
     if not state.units or not vehicle.supports:
         return ()
     try:
-        carrier = _carrier(vehicle)
-        tractor_body = _tractor(tractor) if tractor is not None else None
+        statics = _statics(vehicle, tractor)
     except _NotComputableError:
         return ()
-    loads = _state_loads(state, carrier, tractor, tractor_body)
-    result = []
-    for item in loads.supports:
-        report = _Report()
-        limit, _ = _overload_limit(report, item, rules, tractor)
-        load = item.load + Affine(item.over)
-        result.append(SupportLoad(item.body is tractor_body, item.support.label,
-                                  load.at(_corner(load, loads.ranges, highest=True)),
-                                  None if report.gaps else limit))  # fmt: skip
-    return tuple(result)
+    found: dict[tuple[bool, str], SupportLoad] = {}
+    for carrier, tractor_body, _ in statics.pairs():
+        loads = _state_loads(state, carrier, tractor, tractor_body)
+        for item in loads.supports:
+            if item.support.label in item.body.protected:
+                continue  # its overload is the automatic control's, as in the check
+            report = _Report()
+            limit, _ = _overload_limit(report, item, rules, tractor)
+            load = item.load + Affine(item.over)
+            key = (item.body is tractor_body, item.support.label)
+            value = load.at(_corner(load, loads.ranges, highest=True))
+            if key not in found or value > found[key].load_kg:
+                found[key] = SupportLoad(key[0], key[1], value, None if report.gaps else limit)
+    return tuple(found.values())
 
 
 @dataclass(frozen=True)
@@ -1130,7 +1456,9 @@ def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep
     a support does not depend on the other units (lever rule, spec §5.2), so the highest load
     over the mass ranges is a running sum: each unit adds its coefficient times its low or high
     mass, whichever is larger. The lowest load, for lift-off, is the same sum with the smaller of
-    the two. This keeps a 500-unit plan linear instead of quadratic.
+    the two. This keeps a 500-unit plan linear instead of quadratic. With load sharing the sums
+    run in every configuration and each support shows its highest and lowest (RE-04); a raised
+    group, which carries nothing, does not count towards its lowest.
 
     Args:
         plan: The plan.
@@ -1147,23 +1475,32 @@ def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep
     state = _states(plan)[0]
     if not state.units:
         return ()
-    supports = _progress_supports(plan, state, rules) if rules is not None else []
-    highest = [item.highest for item in supports]
-    lowest = [item.lowest for item in supports]
+    configs = _progress_supports(plan, state, rules) if rules is not None else []
+    highest = [[item.highest for item in supports] for supports in configs]
+    lowest = [[item.lowest for item in supports] for supports in configs]
     mass, moments = 0.0, [0.0, 0.0, 0.0]
     result = []
     for unit in state.units:
         mass += unit.high
         moments = [moments[i] + unit.high * unit.position[i] for i in range(3)]
-        loads = []
-        for index, item in enumerate(supports):
-            coef = item.coefs.get(unit.name, 0.0)
-            highest[index] += max(coef * unit.low, coef * unit.high)
-            lowest[index] += min(coef * unit.low, coef * unit.high)
-            loads.append(SupportLoad(item.tractor, item.label, highest[index], item.limit_kg))
+        top: dict[tuple[bool, str], SupportLoad] = {}
+        bottom: dict[tuple[bool, str], float] = {}
+        for config, supports in enumerate(configs):
+            for index, item in enumerate(supports):
+                coef = item.coefs.get(unit.name, 0.0)
+                highest[config][index] += max(coef * unit.low, coef * unit.high)
+                lowest[config][index] += min(coef * unit.low, coef * unit.high)
+                key = (item.tractor, item.label)
+                if key not in top:
+                    top[key] = SupportLoad(item.tractor, item.label, -float("inf"), item.limit_kg)
+                # Beside a group an automatic control raised, the overload is the control's.
+                if not item.protected and highest[config][index] > top[key].load_kg:
+                    top[key] = SupportLoad(item.tractor, item.label, highest[config][index],
+                                           item.limit_kg)  # fmt: skip
+                bottom[key] = min(bottom.get(key, lowest[config][index]), lowest[config][index])
         result.append(LoadingStep(unit.name, mass,
                                   (moments[0] / mass, moments[1] / mass, moments[2] / mass),
-                                  tuple(loads), tuple(lowest)))  # fmt: skip
+                                  tuple(top.values()), tuple(bottom.values())))  # fmt: skip
     return tuple(result)
 
 
@@ -1177,19 +1514,26 @@ class _ProgressSupport:
     highest: float
     lowest: float
     coefs: Mapping[str, float]
+    protected: bool = False
 
 
 def _progress_supports(plan: LoadPlan, state: _State, rules: RuleSet
-                       ) -> list[_ProgressSupport]:  # fmt: skip
-    """Per support: label, limit, highest and lowest load without units (kg), unit coefficients."""
+                       ) -> list[list[_ProgressSupport]]:  # fmt: skip
+    """Per configuration and support: label, limit, loads without units (kg), unit coefficients."""
     vehicle, tractor = plan.vehicle, plan.tractor
     if not vehicle.supports:
         return []
     try:
-        carrier = _carrier(vehicle)
-        tractor_body = _tractor(tractor) if tractor is not None else None
+        statics = _statics(vehicle, tractor)
     except _NotComputableError:
         return []
+    return [_progress_config(state, carrier, tractor, tractor_body, rules)
+            for carrier, tractor_body, _ in statics.pairs()]  # fmt: skip
+
+
+def _progress_config(state: _State, carrier: _Body, tractor: Tractor | None,
+                     tractor_body: _Body | None, rules: RuleSet
+                     ) -> list[_ProgressSupport]:  # fmt: skip
     loads = _state_loads(state, carrier, tractor, tractor_body)
     units = {m.name for m in state.units}
     result = []
@@ -1208,5 +1552,6 @@ def _progress_supports(plan: LoadPlan, state: _State, rules: RuleSet
             highest=high.const + fsum(c * top[n] for n, c in high.coefs.items() if n not in units),
             lowest=low.const + fsum(c * bottom[n] for n, c in low.coefs.items() if n not in units),
             coefs=item.load.coefs,
+            protected=item.support.label in item.body.protected,
         ))  # fmt: skip
     return result

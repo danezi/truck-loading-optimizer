@@ -2025,6 +2025,67 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.77
+    phase: 2
+    title: Tare tolerance by source and the running-order flag
+    description: >-
+      Split from P2.38 (ADR-0064). The tolerance between the weighed support tares and the
+      registered tare depends on where the figures come from (weighbridge, registration
+      document, manufacturer), and a tare may already include the driver, fuel and equipment:
+      a flag on the vehicle and the tractor keeps them from being counted twice as operating
+      masses, never from being left out.
+    deliverables:
+      - Domain fields with defaults that keep today's behaviour, validator and engine
+      - Domain-expert review
+    acceptance_criteria:
+      - The tolerance follows the tare source; an unknown source takes the strictest
+      - A tare that includes the running order adds no second driver or fuel (tests both ways)
+    requirement_ids: [RG-03, DM-02]
+    depends_on: [P2.38]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.78
+    phase: 2
+    title: Rigid truck with a centre-axle or drawbar trailer
+    description: >-
+      Split from P2.38 (ADR-0064). The towing truck and its trailer checked as one road train:
+      the coupling load on the truck's rear overhang, the gross weight of the combination
+      (Directive 96/53/EC) and the drive axle share of the whole train, which are today only
+      named as not checked.
+    deliverables:
+      - Road-train model in the validator and the engine, plan request field for the truck
+      - Domain-expert review
+    acceptance_criteria:
+      - Property tests against the reference solver of P2.38 for the coupled bodies
+      - The "towing vehicle not checked" warning disappears when the truck is given
+    requirement_ids: [RE-01, RE-04, RG-01]
+    depends_on: [P2.38]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.79
+    phase: 2
+    title: Lift axles inside axle groups and four-axle rigid trucks
+    description: >-
+      Split from P2.38 (ADR-0064). A liftable axle inside a multi-axle group (a semi-trailer
+      tridem with a lift axle drops to the tandem limit and its centre moves by half a spacing),
+      the legal gross weight of a four-axle rigid truck (Directive 96/53/EC Annex I 2.2.3) and
+      the 26 t of a 6x2 whose single drive axle has twin tyres and air suspension.
+    deliverables:
+      - Rule-set fields with sources, validator and engine
+      - Domain-expert review
+    acceptance_criteria:
+      - A tridem with a lift axle is checked raised against the tandem limit (both shifts)
+      - An 8x4 rigid above 3.5 t is checked against its legal gross weight instead of refused
+    requirement_ids: [RE-04, RG-01]
+    depends_on: [P2.38]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic

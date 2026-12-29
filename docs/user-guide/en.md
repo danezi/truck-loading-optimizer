@@ -76,6 +76,15 @@ when empty of at least one axle to check the axle loads: without it, it places n
 that data is missing. With one axle known, TLO gives the other the rest of the empty weight, so that
 value is only as good as the empty weight.
 
+A truck with three or four axle groups (a tag or pusher axle, a twin front axle) also needs to
+know how each extra axle shares the load with its neighbour: the ratio from the body builder or
+the suspension maker, or a range when the pair does not equalise, and whether a liftable axle is
+raised automatically, by hand or in an unknown way. These figures come with the vehicle data
+(import or API); the form does not show them yet. Without them TLO places nothing on such a
+vehicle and says why. With them it checks every ratio at both ends of its range and, unless the
+driver keeps the lift axle lowered by hand, the axle raised as well (with an automatic control,
+which lowers the axle under load, the axle beside it is not judged for overload then).
+
 ![Choosing a model from the catalogue](img/catalogue.png)
 
 ### 3. Make a load list

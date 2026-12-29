@@ -516,6 +516,20 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
       ) {
         wrong("length", "bulkhead");
       }
+      // Load sharing has no fields yet: the edited axles must still match it (ADR-0064), else
+      // the server would refuse the vehicle and the form could not remove the sharing.
+      const sharing = base?.load_sharing ?? [];
+      if (sharing.length > 0) {
+        const order = read.supports.toSorted((a, b) => a.x_cm - b.x_cm);
+        const at = (label: string) => order.findIndex((support) => support.label === label);
+        const broken = sharing.some(({ supports: [first = "", second = ""] }) => {
+          const index = at(first);
+          return index < 0 || at(second) !== index + 1;
+        });
+        if (broken || order.some((support) => support.tare_load_kg === null)) {
+          wrong("supports", "loadSharing");
+        }
+      }
       return {
         site: read.site === "" ? null : read.site,
         vehicle: {
@@ -532,6 +546,9 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
           zones: [],
           // The form has no roof openings yet: an edited vehicle keeps its own (ADR-0061).
           roof_openings: [],
+          // Nor load sharing between axle groups: an edited vehicle keeps its own, and the
+          // server rejects it if the edited supports no longer match (ADR-0064).
+          load_sharing: [],
           ...base,
           name: read.name,
           make: read.make,

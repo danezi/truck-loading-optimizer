@@ -22,13 +22,12 @@ from tlo_domain.rules import SourcedValue, load_default_rule_sets, strictest, wi
 from tlo_domain.vehicle import Support
 from tlo_validator.axles import (
     Affine,
-    _carrier,
     _corner,
     _legal_axle_field,
     _state_loads,
     _states,
+    _statics,
     _tare_split,
-    _tractor,
     check_axles,
     load_states,
     loading_progress,
@@ -497,7 +496,7 @@ def test_three_load_carrying_supports_cannot_be_computed() -> None:
                                           axle("mid", 300, 9000, 2500, driven=True),
                                           axle("rear", 450, 9000, 2500)])  # fmt: skip
     found = check([unit(box(1000), 200, Y_TRUCK)], three)
-    assert any("statically indeterminate (RE-04" in v.message for v in found)
+    assert any("statically indeterminate: declare how each extra" in v.message for v in found)
 
 
 @pytest.mark.req("RE-01")
@@ -1072,9 +1071,9 @@ def loading_cases(draw: st.DrawFn) -> tuple[list[dict[str, Any]], dict[str, Any]
 def _lowest(prefix: LoadPlan) -> list[float]:
     """The lowest load of every support, as the lift-off check evaluates it (independently)."""
     state = _states(prefix)[0]
-    carrier = _carrier(prefix.vehicle)
-    tractor = _tractor(prefix.tractor) if prefix.tractor is not None else None
-    loads = _state_loads(state, carrier, prefix.tractor, tractor)
+    nominal = _statics(prefix.vehicle, prefix.tractor).nominal()
+    assert nominal is not None
+    loads = _state_loads(state, nominal[0], prefix.tractor, nominal[1])
     result = []
     for item in loads.supports:
         low = item.load + Affine(-item.under)

@@ -383,6 +383,7 @@
             "tare_load_kg": null
           }
         ],
+        "load_sharing": [],
         "operating_masses": [],
         "load_curve": null,
         "track_width_cm": null,

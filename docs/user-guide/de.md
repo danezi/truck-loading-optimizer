@@ -80,6 +80,16 @@ nie. TLO braucht die Last im Leerzustand mindestens einer Achse, um die Achslast
 sie plant TLO nichts ein und meldet fehlende Daten. Ist eine Achse bekannt, gibt TLO der anderen den
 Rest des Leergewichts; dieser Wert ist also nur so gut wie das Leergewicht.
 
+Ein Lkw mit drei oder vier Achsgruppen (Nachlauf- oder Vorlaufachse, doppelte Vorderachse) muss
+außerdem wissen, wie jede zusätzliche Achse die Last mit ihrer Nachbarachse teilt: das Verhältnis
+vom Aufbauhersteller oder vom Hersteller der Federung, oder einen Bereich, wenn das Paar keinen
+Ausgleich hat, und ob eine Liftachse automatisch, von Hand oder auf unbekannte Weise angehoben
+wird. Diese Werte kommen mit den Fahrzeugdaten (Import oder API); das Formular zeigt sie noch
+nicht. Ohne sie belädt TLO ein solches Fahrzeug nicht und nennt den Grund. Mit ihnen prüft es jedes
+Verhältnis an beiden Enden seines Bereichs und, außer wenn der Fahrer die Liftachse von Hand unten
+hält, auch die angehobene Achse (bei einer automatischen Steuerung, die die Achse unter Last
+absenkt, wird die Achse daneben dann nicht auf Überlast geprüft).
+
 ![Ein Modell aus dem Katalog wählen](img/catalogue.png)
 
 ### 3. Eine Ladeliste erstellen
