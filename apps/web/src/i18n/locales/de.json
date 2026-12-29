@@ -504,7 +504,8 @@
     "loading_direction": "Nicht so geladen, wie der Kunde es verlangt",
     "customer_access": "Ware, die der Kunde erreichen muss, ist verstellt",
     "partial_object": "Ein Gegenstand fährt nicht mit allen Teilen",
-    "dismantled_parts": "Ein Gegenstand darf nicht zerlegt fahren"
+    "dismantled_parts": "Ein Gegenstand darf nicht zerlegt fahren",
+    "openings_assumed": "Genutzte Öffnungen angenommen oder ignoriert"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -968,6 +969,18 @@
       "offline": "Nicht importiert: keine Verbindung zum Server. Versuchen Sie es erneut.",
       "failed": "Nicht importiert: Der Server konnte nicht antworten. Versuchen Sie es erneut."
     }
+  },
+  "openings": {
+    "title": "Genutzte Öffnungen",
+    "hint": "Welche Seiten sich beim Laden und an jedem Stopp öffnen lassen. Der Plan nutzt nur diese Seiten; ohne Auswahl gelten nur die Hecktüren.",
+    "loading": "Öffnungen beim Laden",
+    "stop": "Öffnungen an Stopp {{number}}: {{name}}",
+    "rear": "Hecktüren",
+    "left": "Linke Seite (in Fahrtrichtung)",
+    "right": "Rechte Seite (in Fahrtrichtung)",
+    "top": "Dach (Kran)",
+    "default": "Nicht angegeben: Hecktüren angenommen.",
+    "atLeastOne": "Mindestens eine Öffnung. Erst eine andere wählen, dann abwählen."
   },
   "stops": {
     "title": "Stopps",

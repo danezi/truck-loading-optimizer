@@ -1,6 +1,6 @@
 """Load lists: lines, stops, priorities and their expansion into expanded units.
 
-Requirements: LI-01, LI-04, LI-05, SA-06, SA-07, MA-08.
+Requirements: LI-01, LI-04, LI-05, SA-06, SA-07, MA-08, ST-05.
 
 A :class:`LoadList` is what a user or an import delivers: free lines, each with an article, a
 quantity and remarks (LI-01), grouped by stop, customer or room (LI-04), with a priority
@@ -20,6 +20,10 @@ doors. Sequence numbers may have gaps, and stops no line uses are allowed. Wheth
 respects the order is a rule of the engine and the validator (LI-04, ADR-0004); this module
 only guarantees that every unit names an existing stop.
 
+The openings in use (ST-05, ADR-0067) say which sides of the vehicle can be opened: at loading
+(``LoadList.loading_openings``) and at each stop (``Stop.openings``). Undeclared, only the rear
+is used: a side or roof opening is used only where the list says it can be opened.
+
 Identifiers are case-sensitive (``S1`` and ``s1`` are two stops), at most 64 characters, and
 never contain ``/``, which separates the parts of a unit identifier.
 """
@@ -29,7 +33,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Self
 
-from pydantic import Field, Strict, model_validator
+from pydantic import Field, Strict, field_validator, model_validator
 
 from tlo_domain.article import Article
 from tlo_domain.base import DomainModel, Flag, Label
@@ -45,6 +49,7 @@ __all__ = [
     "LoadLine",
     "LoadList",
     "LoadListExpansionError",
+    "OpeningSide",
     "PositionWish",
     "Priority",
     "Stop",
@@ -184,12 +189,55 @@ Quantity = Annotated[int, Strict(), Field(ge=1, le=_MAX_QUANTITY)]
 StopSequence = Annotated[int, Strict(), Field(ge=1, le=1000)]
 
 
+class OpeningSide(StrEnum):
+    """A side of the vehicle that can be opened (ST-05, ADR-0067).
+
+    ``rear``, ``left`` and ``right`` name every opening on that wall; ``top`` names every roof
+    opening. The names match the ways in and out of the validator (ADR-0061).
+    """
+
+    REAR = "rear"
+    LEFT = "left"
+    RIGHT = "right"
+    TOP = "top"
+
+
+#: The fixed order of the sides: a set is stored in it, so the same sides always give the same
+#: output, whatever order the input used (ADR-0005).
+_SIDE_ORDER = tuple(OpeningSide)
+
+#: The sides used where nothing is declared (ADR-0067): the rear only, the conservative choice.
+REAR_ONLY: tuple[OpeningSide, ...] = (OpeningSide.REAR,)
+
+#: A declared set of sides: at least one, at most the four, no duplicates.
+OpeningSides = Annotated[tuple[OpeningSide, ...], Field(min_length=1, max_length=4)]
+
+
+def _ordered(sides: tuple[OpeningSide, ...] | None) -> tuple[OpeningSide, ...] | None:
+    """Refuse duplicates and store the sides in the fixed order (ADR-0005)."""
+    if sides is None:
+        return None
+    if len(set(sides)) != len(sides):
+        raise ValueError("each opening side may be named once")
+    return tuple(s for s in _SIDE_ORDER if s in sides)
+
+
 class Stop(DomainModel):
-    """A delivery stop. ``sequence`` 1 is the first stop to be unloaded."""
+    """A delivery stop. ``sequence`` 1 is the first stop to be unloaded.
+
+    ``openings`` are the sides that can be opened to unload at this stop (ST-05, ADR-0067);
+    ``None`` means the rear only.
+    """
 
     id: Identifier
     sequence: StopSequence
     name: Label | None = None
+    openings: OpeningSides | None = None
+
+    @field_validator("openings")
+    @classmethod
+    def _sides(cls, value: tuple[OpeningSide, ...] | None) -> tuple[OpeningSide, ...] | None:
+        return _ordered(value)
 
 
 class DismantledPart(DomainModel):
@@ -295,7 +343,8 @@ class LoadList(DomainModel):
 
     Stops must have unique identifiers and unique sequence numbers. When the list has stops,
     every line must name one of them; a list without stops has a single destination. The
-    assembled list may not exceed :data:`MAX_UNITS` units.
+    assembled list may not exceed :data:`MAX_UNITS` units. ``loading_openings`` are the sides
+    that can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.
 
     Example:
         >>> from tlo_domain.article import BoxShape
@@ -313,6 +362,12 @@ class LoadList(DomainModel):
     currency: Currency | None = None
     stops: tuple[Stop, ...] = Field(default=(), max_length=1000)
     lines: tuple[LoadLine, ...] = Field(min_length=1, max_length=2000)
+    loading_openings: OpeningSides | None = None
+
+    @field_validator("loading_openings")
+    @classmethod
+    def _sides(cls, value: tuple[OpeningSide, ...] | None) -> tuple[OpeningSide, ...] | None:
+        return _ordered(value)
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -335,6 +390,21 @@ class LoadList(DomainModel):
         if total > MAX_UNITS:
             raise ValueError(f"the list has {total} units; at most {MAX_UNITS} are accepted")
         return self
+
+    def sides_at_loading(self) -> tuple[OpeningSide, ...]:
+        """The sides that can be opened at loading: as declared, else the rear only (ST-05)."""
+        return self.loading_openings if self.loading_openings is not None else REAR_ONLY
+
+    def sides_at_stop(self, stop_id: str) -> tuple[OpeningSide, ...]:
+        """The sides that can be opened to unload at a stop: as declared, else the rear only.
+
+        Raises:
+            KeyError: If the list has no stop ``stop_id``.
+        """
+        stop = next((s for s in self.stops if s.id == stop_id), None)
+        if stop is None:
+            raise KeyError(stop_id)
+        return stop.openings if stop.openings is not None else REAR_ONLY
 
     def ordered_stops(self) -> tuple[Stop, ...]:
         """Stops in delivery order (first to unload first)."""

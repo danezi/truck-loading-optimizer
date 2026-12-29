@@ -32,7 +32,7 @@ from typing import Any, Final
 from tlo_domain.adr import AdrTables, load_default_adr_tables
 from tlo_domain.catalog import LicenceCategory
 from tlo_domain.compatibility import CompatibilityData, load_default_compatibility
-from tlo_domain.load_list import LoadLine, LoadList
+from tlo_domain.load_list import LoadLine, LoadList, OpeningSide
 from tlo_domain.plan import LoadPlan, Parameter, Severity, UnplacedUnit, Violation
 from tlo_domain.rules import RuleSet, load_default_rule_sets, strictest
 from tlo_domain.vehicle import Tractor, Vehicle
@@ -47,6 +47,7 @@ from tlo_engine.fill import (
     what_fits,
 )
 from tlo_engine.fleet import FleetObjective, FleetSplit, FleetVehicle, KeepTogether, split_load
+from tlo_engine.openings import sides_of
 from tlo_engine.recompute import recompute
 from tlo_engine.rental import Candidate, RentalAnswer, recommend_vehicle
 from tlo_validator import (
@@ -76,6 +77,7 @@ __all__ = [
     "Reference",
     "check",
     "reference",
+    "require_openings",
     "rules_for",
     "rules_of",
 ]
@@ -160,6 +162,32 @@ class Checked:
     hints: tuple[Hint, ...] = ()
     #: The rule set the plan was checked with (for the load distribution plan, DO-02).
     rules: RuleSet | None = None
+
+
+def require_openings(load_list: LoadList, vehicle: Vehicle) -> None:
+    """Refuse a single-vehicle plan that no opening in use could load or unload (ST-05).
+
+    The sides open at loading, and at each stop with lines, must name at least one opening of
+    the vehicle (ADR-0067): undeclared means the rear only, so a vehicle without a rear door
+    needs its side or roof openings declared. The engine and the validator handle an empty set
+    on their own as well (no unit passes an opening); this answer tells the caller why.
+
+    Raises:
+        ApiError: 422 when the loading set or a stop set names no opening of the vehicle.
+    """
+    present = sides_of(vehicle)
+    has = ", ".join(s.value for s in OpeningSide if s in present) or "no opening"
+    if not present & set(load_list.sides_at_loading()):
+        raise ApiError(422, "validation_error", "no opening of the vehicle is open at loading: "
+                       f"declare loading_openings (the vehicle has {has}; undeclared means the "
+                       "rear only, ST-05)")  # fmt: skip
+    used = {line.stop_id for line in load_list.lines if line.stop_id is not None}
+    for stop in load_list.ordered_stops():
+        if stop.id in used and not present & set(load_list.sides_at_stop(stop.id)):
+            raise ApiError(422, "validation_error",
+                           f"no opening of the vehicle is open at stop {stop.id}: declare its "
+                           f"openings (the vehicle has {has}; undeclared means the rear only, "
+                           "ST-05)")  # fmt: skip
 
 
 def check(plan: LoadPlan, rules: RuleSet) -> Checked:

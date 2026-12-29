@@ -71,7 +71,18 @@ def unit(article: dict[str, Any], x: float, y: float = 0.0, z: float = 0.0,
     return {"article": article, "position": (x, y, z), "stop": stop}
 
 
-def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN) -> LoadPlan:
+#: Every side open at loading and at every stop: the meaning of the tests written before the
+#: openings in use (ADR-0067); the default (rear only) has its own tests.
+EVERY_SIDE: tuple[str, ...] = ("rear", "left", "right", "top")
+
+
+def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN,
+         openings: tuple[str, ...] | None = EVERY_SIDE,
+         stop_openings: dict[int, tuple[str, ...] | None] | None = None) -> LoadPlan:  # fmt: skip
+    """A plan of single-unit lines; ``openings`` at loading, ``stop_openings`` per stop.
+
+    Without ``stop_openings`` every stop opens ``openings``.
+    """
     stops = sorted({u["stop"] for u in units if u["stop"] is not None})
     lines, placements = [], []
     for i, u in enumerate(units):
@@ -82,8 +93,10 @@ def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN) -> Load
         x, y, z = u["position"]
         placements.append({"unit_id": f"L{i}/1", "loading_rank": i + 1, "rotation": "+L+W+H",
                            "position": {"x_cm": x, "y_cm": y, "z_cm": z}})  # fmt: skip
+    at_stop = stop_openings if stop_openings is not None else dict.fromkeys(stops, openings)
     load_list = LoadList.model_validate({
-        "name": "l", "lines": lines, "stops": [{"id": f"S{s}", "sequence": s} for s in stops],
+        "name": "l", "lines": lines, "loading_openings": openings,
+        "stops": [{"id": f"S{s}", "sequence": s, "openings": at_stop.get(s)} for s in stops],
     })  # fmt: skip
     return LoadPlan.model_validate({
         "name": "p", "vehicle": vehicle, "load_list": load_list, "placements": placements,

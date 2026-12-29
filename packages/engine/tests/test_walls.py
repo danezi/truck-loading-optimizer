@@ -14,6 +14,7 @@ from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
 from tlo_domain.vehicle import Tractor, Vehicle
 from tlo_engine import Builder, EngineParameters, Objective, build_plan
+from tlo_engine.openings import OpeningsInUse
 from tlo_engine.walls import choose_layout
 
 CRATE = {"type": "wooden_crate"}
@@ -95,7 +96,16 @@ def test_the_expected_stack_height_follows_the_weakest_limit() -> None:
     from tlo_engine.hold import Hold
 
     vehicle = Vehicle.model_validate(TRUCK)
-    hold = Hold(vehicle, None, RULES, COMPAT, ADR, AxleModel(vehicle, None, RULES), {})
+    hold = Hold(
+        vehicle,
+        None,
+        RULES,
+        COMPAT,
+        ADR,
+        AxleModel(vehicle, None, RULES),
+        {},
+        openings=OpeningsInUse.every(),
+    )
     units = make_list([
         {"article": box((60, 40, 40), 10, stacking={"nothing_on_top": True})},
         {"article": box((60, 40, 40), 10, packaging=CRATE, stacking={"max_levels": 3})},

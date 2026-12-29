@@ -87,6 +87,10 @@
   },
   "load_list": {
     "name": "curtainsider-side",
+    "loading_openings": [
+      "left",
+      "right"
+    ],
     "stops": [],
     "lines": [
       {

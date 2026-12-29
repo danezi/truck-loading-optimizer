@@ -244,6 +244,26 @@ describe("[LI-01] working in the list", () => {
     expect(screen.queryByText("Stop missing (2)")).toBeNull();
   });
 
+  it("[ST-05] shows the rear as the openings in use until other sides are ticked", async () => {
+    await opened();
+    const loading = within(screen.getByRole("group", { name: "Openings when loading" }));
+    const box = (name: string) => loading.getByRole("checkbox", { name });
+    expect(box("Rear doors").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getAllByText("Not declared: rear doors assumed.").length).toBeGreaterThan(0);
+    expect(box("Left side (driving direction)").getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(box("Left side (driving direction)"));
+    expect(box("Left side (driving direction)").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("Not saved yet")).toBeDefined();
+    // The last ticked side stays, and the group says why.
+    fireEvent.click(box("Rear doors"));
+    fireEvent.click(box("Left side (driving direction)"));
+    expect(box("Left side (driving direction)").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/At least one opening/)).toBeDefined();
+    expect(screen.getAllByRole("group", { name: /^Openings at stop/ })).toHaveLength(
+      STORED.load_list.stops.length,
+    );
+  });
+
   it("asks before the entries of a dialog are lost", async () => {
     await opened();
     fireEvent.click(within(lines()).getByRole("button", { name: /Cable drum ?2/ }));

@@ -8,7 +8,7 @@ export interface CheckGroupProps<T extends string> {
   /** Name of the group. */
   legend: string;
   /** What to know before choosing. */
-  hint?: string;
+  hint?: string | undefined;
   /** The choices, with their labels. */
   options: readonly { value: T; label: string }[];
   /** What is chosen. */
@@ -17,6 +17,10 @@ export interface CheckGroupProps<T extends string> {
   onChange: (value: T[]) => void;
   /** Error text, e.g. that nothing is chosen. */
   error?: string | undefined;
+  /** Whether the choices are shown but cannot be changed. */
+  disabled?: boolean;
+  /** Columns on large screens: 2 (default) or 4 for short labels. */
+  columns?: 2 | 4;
 }
 
 /**
@@ -26,7 +30,7 @@ export interface CheckGroupProps<T extends string> {
  * @returns The group.
  */
 export function CheckGroup<T extends string>(props: CheckGroupProps<T>) {
-  const { legend, hint, options, value, onChange, error } = props;
+  const { legend, hint, options, value, onChange, error, disabled = false, columns = 2 } = props;
   const id = useId();
   return (
     <fieldset
@@ -36,11 +40,12 @@ export function CheckGroup<T extends string>(props: CheckGroupProps<T>) {
     >
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
       {/* Two columns at most: a resource's reading and writing stay side by side. */}
-      <div className="grid gap-x-6 sm:grid-cols-2">
+      <div className={`grid gap-x-6 sm:grid-cols-2${columns === 4 ? " lg:grid-cols-4" : ""}`}>
         {options.map((option) => (
           <Checkbox
             key={option.value}
             label={option.label}
+            disabled={disabled}
             checked={value.includes(option.value)}
             onCheckedChange={(checked) => {
               const next = new Set(value);

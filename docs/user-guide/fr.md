@@ -193,9 +193,14 @@ Le mouvement n'est qu'une illustration : seule la position finale fait partie du
 L'ordre de chargement peut être suivi par les ouvertures du véhicule : à chaque étape, l'unité a
 un passage libre par les portes arrière, une ouverture latérale (bâché coulissant) ou une
 ouverture de toit, et rien de ce qui a été chargé avant elle ne se trouve sur ce passage. Le plan
-suppose que toutes les ouvertures du véhicule peuvent être utilisées. Si un côté ou le toit ne
-peut pas être ouvert là où vous chargez, ne suivez pas le plan : modifiez les ouvertures du
-véhicule et calculez-le à nouveau.
+n'utilise que les ouvertures que vous pouvez ouvrir : dans la carte **Ouvertures utilisées** de
+la liste, cochez les côtés qui peuvent être ouverts au chargement et à chaque arrêt. Sans choix,
+seules les portes arrière sont utilisées, et le plan l'indique. Un véhicule bâché à rideaux
+coulissants dont l'arrière est fermé a besoin de ses côtés cochés avant de recevoir un plan.
+Les unités qui doivent rester accessibles (marchandises dangereuses, unités demandées par le
+client) n'utilisent que l'arrière ou un côté ouvrable au chargement et à chaque arrêt, jamais le
+toit ; s'il n'y en a aucun, elles restent à quai et le plan explique pourquoi. Ne cochez un côté
+pour un arrêt que s'il peut être ouvert à l'écart de la circulation.
 
 Une unité chargée par le toit a aussi besoin d'un engin de levage là où elle est chargée et, si
 elle est livrée par le toit, à son arrêt. Le passage est un chemin droit à la hauteur de

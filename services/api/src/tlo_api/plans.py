@@ -71,6 +71,7 @@ from tlo_api.planning import (
     PlanStatus,
     check,
     reference,
+    require_openings,
     rules_for,
     rules_of,
     with_rule_sets,
@@ -529,6 +530,7 @@ async def compute(body: PlanRequest, request: Request, principal: Creator) -> An
     # Database reads and parsing off the event loop (a large list blocks it otherwise).
     vehicle, stored = await run_in_threadpool(load)
     load_list = stored.load_list
+    require_openings(load_list, vehicle.vehicle)
     budget: float = request.app.state.search_budget_s
     parameters = EngineParameters(
         objective=body.objective,
@@ -701,6 +703,7 @@ async def recompute_plan(plan_id: uuid.UUID, body: Recompute, request: Request,
     # against the current data, never the copy in the old plan (no silent stale data, RG-03).
     # Every kept unit is checked again in the current vehicle.
     previous = record.plan.model_copy(update={"vehicle": current.vehicle})
+    require_openings(load_list, current.vehicle)
 
     def work() -> PlanOut:
         rules = rules_for(names)

@@ -2185,6 +2185,8 @@ export interface components {
     Drafts: {
       /** Drafts */
       drafts: components["schemas"]["DraftLine"][];
+      /** Loading Openings */
+      loading_openings?: components["schemas"]["OpeningSide"][] | null;
       /** Name */
       name: string;
       /** Stops */
@@ -2897,7 +2899,8 @@ export interface components {
      *
      *     Stops must have unique identifiers and unique sequence numbers. When the list has stops,
      *     every line must name one of them; a list without stops has a single destination. The
-     *     assembled list may not exceed :data:`MAX_UNITS` units.
+     *     assembled list may not exceed :data:`MAX_UNITS` units. ``loading_openings`` are the sides
+     *     that can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.
      *
      *     Example:
      *         >>> from tlo_domain.article import BoxShape
@@ -2915,6 +2918,8 @@ export interface components {
       currency?: string | null;
       /** Lines */
       lines: components["schemas"]["LoadLine"][];
+      /** Loading Openings */
+      loading_openings?: components["schemas"]["OpeningSide"][] | null;
       /** Name */
       name: string;
       /**
@@ -3238,6 +3243,15 @@ export interface components {
       /** Width Cm */
       width_cm: number;
     };
+    /**
+     * OpeningSide
+     * @description A side of the vehicle that can be opened (ST-05, ADR-0067).
+     *
+     *     ``rear``, ``left`` and ``right`` name every opening on that wall; ``top`` names every roof
+     *     opening. The names match the ways in and out of the validator (ADR-0061).
+     * @enum {string}
+     */
+    OpeningSide: "rear" | "left" | "right" | "top";
     /**
      * OperatingMass
      * @description A mass that varies during operation: fuel, driver, AdBlue, removable equipment (RG-03).
@@ -4372,12 +4386,17 @@ export interface components {
     /**
      * Stop
      * @description A delivery stop. ``sequence`` 1 is the first stop to be unloaded.
+     *
+     *     ``openings`` are the sides that can be opened to unload at this stop (ST-05, ADR-0067);
+     *     ``None`` means the rear only.
      */
     Stop: {
       /** Id */
       id: string;
       /** Name */
       name?: string | null;
+      /** Openings */
+      openings?: components["schemas"]["OpeningSide"][] | null;
       /** Sequence */
       sequence: number;
     };
@@ -5160,7 +5179,8 @@ export interface components {
       | "loading_direction"
       | "customer_access"
       | "partial_object"
-      | "dismantled_parts";
+      | "dismantled_parts"
+      | "openings_assumed";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

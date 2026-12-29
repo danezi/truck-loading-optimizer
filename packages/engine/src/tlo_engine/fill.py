@@ -217,7 +217,9 @@ def search_positions(unit: ExpandedUnit, hold: Hold, compatibility: Compatibilit
             return [], UnplacedReason.LOADING_DIRECTION
         return [], UnplacedReason.DOES_NOT_FIT_VEHICLE
     length = hold.vehicle.interior.length_cm
-    spaces = reachable_spaces(hold.vehicle, [(p.low, p.high) for p in hold.placed], min_usable_cm)
+    spaces = reachable_spaces(
+        hold.vehicle, [(p.low, p.high) for p in hold.placed], min_usable_cm, hold.openings.loading
+    )
     candidates: dict[tuple[Point, str], tuple[tuple[object, ...], Rotation, Size, int]] = {}
     for (low, high), hops in spaces:
         for rotation, size in rotations:
@@ -464,7 +466,9 @@ def _dismantled(plan: LoadPlan, item: Item, rules: RuleSet, compatibility: Compa
                 adr: AdrTables, axles: AxleModel, min_usable_cm: float
                 ) -> Proposal | None:  # fmt: skip
     """Load every part of the item's dismantled form (LI-05), each at its best position."""
-    if isinstance(item, str) or not dismantle_safe(item, plan.vehicle, compatibility):
+    if isinstance(item, str) or not dismantle_safe(
+        item, plan.vehicle, compatibility, plan.load_list.sides_at_loading()
+    ):
         # No dismantled form, a loading direction (MA-08), or parts that would hide a rule of
         # the object or understate its mass (DM-03, SA-05): never proposed (ADR-0066).
         return None

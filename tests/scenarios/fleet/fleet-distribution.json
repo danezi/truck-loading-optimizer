@@ -159,21 +159,37 @@
   ],
   "load_list": {
     "name": "multi-stop",
+    "loading_openings": [
+      "rear",
+      "left"
+    ],
     "stops": [
       {
         "id": "S1",
         "sequence": 1,
-        "name": "Stop 1"
+        "name": "Stop 1",
+        "openings": [
+          "rear",
+          "left"
+        ]
       },
       {
         "id": "S2",
         "sequence": 2,
-        "name": "Stop 2"
+        "name": "Stop 2",
+        "openings": [
+          "rear",
+          "left"
+        ]
       },
       {
         "id": "S3",
         "sequence": 3,
-        "name": "Stop 3"
+        "name": "Stop 3",
+        "openings": [
+          "rear",
+          "left"
+        ]
       }
     ],
     "lines": [

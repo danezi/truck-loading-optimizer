@@ -61,7 +61,10 @@ def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN) -> Load
         placements.append({"unit_id": f"L{i}/1", "loading_rank": i + 1,
                            "rotation": u.get("rotation", "+L+W+H"),
                            "position": {"x_cm": x, "y_cm": y, "z_cm": z}})  # fmt: skip
-    load_list = LoadList.model_validate({"name": "l", "lines": lines})
+    # Every side open, as before the openings in use (ADR-0067).
+    load_list = LoadList.model_validate(
+        {"name": "l", "lines": lines, "loading_openings": ("rear", "left", "right", "top")}
+    )
     return LoadPlan.model_validate({
         "name": "p", "vehicle": vehicle, "load_list": load_list, "placements": placements,
         "provenance": {"engine_version": "0.1.0", "seed": 1},

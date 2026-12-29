@@ -863,7 +863,8 @@
           "remarks": "typical size and weight: measure it",
           "dismantled_parts": null
         }
-      ]
+      ],
+      "loading_openings": null
     },
     "findings": [
       {
@@ -1642,7 +1643,8 @@
                   "remarks": "typical size and weight: measure it",
                   "dismantled_parts": null
                 }
-              ]
+              ],
+              "loading_openings": null
             },
             "dismantled_lines": [],
             "excluded_lines": [],
@@ -1973,6 +1975,16 @@
                 "severity": "warning",
                 "message": "Bicycle: weight and dimensions estimated",
                 "unit_ids": ["bicycle/1"],
+                "line_ids": [],
+                "measured": null,
+                "limit": null,
+                "unit_of_measure": null
+              },
+              {
+                "code": "openings_assumed",
+                "severity": "warning",
+                "message": "no openings declared for loading: only the rear is used; declare the side or roof openings that can be opened (ST-05)",
+                "unit_ids": [],
                 "line_ids": [],
                 "measured": null,
                 "limit": null,
@@ -2905,7 +2917,8 @@
                   "remarks": "typical size and weight: measure it",
                   "dismantled_parts": null
                 }
-              ]
+              ],
+              "loading_openings": null
             },
             "dismantled_lines": [],
             "excluded_lines": [],
@@ -3139,6 +3152,16 @@
                 "severity": "warning",
                 "message": "Bicycle: weight and dimensions estimated",
                 "unit_ids": ["bicycle/1"],
+                "line_ids": [],
+                "measured": null,
+                "limit": null,
+                "unit_of_measure": null
+              },
+              {
+                "code": "openings_assumed",
+                "severity": "warning",
+                "message": "no openings declared for loading: only the rear is used; declare the side or roof openings that can be opened (ST-05)",
+                "unit_ids": [],
                 "line_ids": [],
                 "measured": null,
                 "limit": null,
@@ -3797,7 +3820,8 @@
                   "remarks": "typical size and weight: measure it",
                   "dismantled_parts": null
                 }
-              ]
+              ],
+              "loading_openings": null
             },
             "dismantled_lines": [],
             "excluded_lines": [],
@@ -4038,6 +4062,16 @@
                 "severity": "warning",
                 "message": "Television in its box: weight and dimensions estimated",
                 "unit_ids": ["tv-boxed/1"],
+                "line_ids": [],
+                "measured": null,
+                "limit": null,
+                "unit_of_measure": null
+              },
+              {
+                "code": "openings_assumed",
+                "severity": "warning",
+                "message": "no openings declared for loading: only the rear is used; declare the side or roof openings that can be opened (ST-05)",
+                "unit_ids": [],
                 "line_ids": [],
                 "measured": null,
                 "limit": null,
@@ -4903,7 +4937,8 @@
             "remarks": "typical size and weight: measure it",
             "dismantled_parts": null
           }
-        ]
+        ],
+        "loading_openings": null
       },
       "dismantled_lines": [],
       "excluded_lines": [],
@@ -5234,6 +5269,16 @@
           "severity": "warning",
           "message": "Bicycle: weight and dimensions estimated",
           "unit_ids": ["bicycle/1"],
+          "line_ids": [],
+          "measured": null,
+          "limit": null,
+          "unit_of_measure": null
+        },
+        {
+          "code": "openings_assumed",
+          "severity": "warning",
+          "message": "no openings declared for loading: only the rear is used; declare the side or roof openings that can be opened (ST-05)",
+          "unit_ids": [],
           "line_ids": [],
           "measured": null,
           "limit": null,

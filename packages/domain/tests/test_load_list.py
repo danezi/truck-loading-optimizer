@@ -383,3 +383,43 @@ def test_a_plan_cannot_carry_a_directed_line_dismantled() -> None:
             "name": "p", "vehicle": vehicle, "load_list": _bed({"travel_axis": "L"}),
             "dismantled_lines": ["bed"], "provenance": {"engine_version": "0.1.0", "seed": 1},
         })  # fmt: skip
+
+
+# --- openings in use (ST-05, ADR-0067) ------------------------------------------------------
+
+
+@pytest.mark.req("ST-05")
+def test_undeclared_openings_mean_the_rear_only() -> None:
+    load_list = ll.LoadList.model_validate(list_data())
+    assert load_list.loading_openings is None
+    assert load_list.sides_at_loading() == (ll.OpeningSide.REAR,)
+    assert load_list.sides_at_stop("S1") == (ll.OpeningSide.REAR,)
+    with pytest.raises(KeyError):
+        load_list.sides_at_stop("S9")
+
+
+@pytest.mark.req("ST-05")
+@given(st.permutations(["top", "right", "left", "rear"]), st.integers(1, 4))
+def test_declared_sides_are_stored_in_a_fixed_order(order: list[str], count: int) -> None:
+    chosen = order[:count]
+    stops = [{"id": "S2", "sequence": 2, "openings": chosen},
+             {"id": "S1", "sequence": 1, "openings": list(reversed(chosen))}]  # fmt: skip
+    load_list = ll.LoadList.model_validate(list_data(loading_openings=chosen, stops=stops))
+    expected = tuple(s for s in ll.OpeningSide if s.value in chosen)
+    assert load_list.sides_at_loading() == expected
+    assert load_list.sides_at_stop("S1") == load_list.sides_at_stop("S2") == expected
+
+
+@pytest.mark.req("ST-05")
+@pytest.mark.parametrize(("sides", "message"), [
+    (["rear", "rear"], "named once"),
+    ([], "at least 1"),
+    (["front"], "rear"),
+])  # fmt: skip
+def test_invalid_opening_sets_are_rejected(sides: list[str], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        ll.LoadList.model_validate(list_data(loading_openings=sides))
+    stops = [{"id": "S1", "sequence": 1, "openings": sides},
+             {"id": "S2", "sequence": 2}]  # fmt: skip
+    with pytest.raises(ValidationError, match=message):
+        ll.LoadList.model_validate(list_data(stops=stops))

@@ -11,7 +11,7 @@ import copy
 from typing import Any
 
 import pytest
-from engine_scenarios import ADR, COMPAT, RULES, TRUCK, VAN, box, build
+from engine_scenarios import ADR, COMPAT, EVERY_SIDE, RULES, TRUCK, VAN, box, build
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from test_construct import instances
@@ -31,6 +31,7 @@ from tlo_engine.free_space import (
 )
 from tlo_engine.geometry import Placed, placed_size
 from tlo_engine.hold import Hold
+from tlo_engine.openings import OpeningsInUse
 from tlo_validator.free_space import check_free_spaces, disjoint_volume
 
 F_DYN = RULES.accelerations.vertical_dynamic_factor
@@ -39,13 +40,17 @@ F_DYN_VALUE = F_DYN.value
 
 
 def plan_of(units: list[tuple[dict[str, Any], tuple[float, float, float]]],
-            vehicle: dict[str, Any] = VAN) -> LoadPlan:  # fmt: skip
-    """A plan with these units at these positions (no rotation), or one unit left out."""
+            vehicle: dict[str, Any] = VAN,
+            openings: tuple[str, ...] | None = EVERY_SIDE) -> LoadPlan:  # fmt: skip
+    """A plan with these units at these positions (no rotation), or one unit left out.
+
+    ``openings`` are the sides open at loading; every side by default, as before ADR-0067.
+    """
     if not units:
         return LoadPlan.model_validate({
             "name": "p", "vehicle": vehicle,
-            "load_list": LoadList.model_validate({"name": "l", "lines": [
-                {"id": "L0", "article": box((10, 10, 10)), "priority": "optional"}]}),
+            "load_list": LoadList.model_validate({"name": "l", "loading_openings": openings,
+                "lines": [{"id": "L0", "article": box((10, 10, 10)), "priority": "optional"}]}),
             "unplaced": [{"unit_id": "L0/1", "reason": "no_space"}],
             "provenance": {"engine_version": "0.1.0", "seed": 1},
         })  # fmt: skip
@@ -55,7 +60,8 @@ def plan_of(units: list[tuple[dict[str, Any], tuple[float, float, float]]],
                   for i, (_, (x, y, z)) in enumerate(units)]  # fmt: skip
     return LoadPlan.model_validate({
         "name": "p", "vehicle": vehicle,
-        "load_list": LoadList.model_validate({"name": "l", "lines": lines}),
+        "load_list": LoadList.model_validate({"name": "l", "lines": lines,
+                                              "loading_openings": openings}),
         "placements": placements, "provenance": {"engine_version": "0.1.0", "seed": 1},
     })  # fmt: skip
 
@@ -227,6 +233,17 @@ def test_a_side_opening_makes_spaces_reachable_from_the_side() -> None:
     assert front.hops is None
 
 
+@pytest.mark.req("CF-05")
+@pytest.mark.req("ST-05")
+def test_a_side_opening_not_open_at_loading_reaches_no_space() -> None:
+    # The same truck with its left opening, but only the rear declared open (ADR-0067).
+    unit = box((120, 245, 260), 50)
+    for openings in (None, ("rear",)):
+        report = analyse(plan_of([(unit, (600, 0, 0))], TRUCK, openings))
+        front = next(s for s in report.spaces if s.box.max_corner_cm[0] == 600)
+        assert front.hops is None
+
+
 def region(origin: tuple[float, float, float], size: tuple[float, float, float]
            ) -> dict[str, Any]:  # fmt: skip
     return {"origin": {"x_cm": origin[0], "y_cm": origin[1], "z_cm": origin[2]},
@@ -359,7 +376,7 @@ LOAD_REASONS = {
 def hold_of(plan: LoadPlan) -> Hold:
     vehicle = plan.vehicle
     hold = Hold(vehicle, plan.tractor, RULES, COMPAT, ADR, AxleModel(vehicle, plan.tractor, RULES),
-                {})  # fmt: skip
+                {}, openings=OpeningsInUse.of(plan.load_list))  # fmt: skip
     for placement in plan.loading_sequence():
         unit = plan.unit(placement.unit_id)
         hold.info(unit)

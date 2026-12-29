@@ -35,7 +35,7 @@ from tlo_domain.vehicle import Wall
 
 from tlo_validator.airflow import airflow_gaps
 from tlo_validator.compartments import with_compartments
-from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
+from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, on_sides
 
 __all__ = ["check_free_spaces", "disjoint_volume"]
 
@@ -123,7 +123,8 @@ def _door_contact(space: Corners, plan: LoadPlan, minimum: float,
         width = gaps["right wall"][0][1]
     (x0, y0, z0), (x1, y1, z1) = space
     need = minimum - TOLERANCE_CM
-    for opening in plan.vehicle.openings:
+    # Only the sides open at loading count (CF-05, ADR-0067); roof openings never did.
+    for opening in on_sides(plan.vehicle, plan.load_list.sides_at_loading())[0]:
         along = (opening.offset_cm, opening.offset_cm + opening.width_cm)
         tall = _share(z0, z1, opening.sill_cm, opening.sill_cm + opening.height_cm) >= need
         if opening.wall is Wall.REAR:

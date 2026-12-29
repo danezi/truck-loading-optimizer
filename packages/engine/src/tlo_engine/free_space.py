@@ -41,7 +41,7 @@ Example:
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from itertools import pairwise
 from math import floor, fsum, inf
 from typing import Final
@@ -51,6 +51,7 @@ from tlo_domain.article import Article
 from tlo_domain.compatibility import CompatibilityData
 from tlo_domain.free_space import FreeSpace, FreeSpaceReport, SpaceFloor
 from tlo_domain.geometry import Box, Dimensions, Point3
+from tlo_domain.load_list import OpeningSide
 from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet
@@ -61,6 +62,7 @@ from tlo_engine.axles import AxleModel, NotComputableError
 from tlo_engine.compartments import effective_vehicle
 from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_from_plan
 from tlo_engine.hold import Hold, hold_for_plan
+from tlo_engine.openings import in_use
 
 __all__ = [
     "DEFAULT_MIN_USABLE_CM",
@@ -211,12 +213,16 @@ def _walls_reached(vehicle: Vehicle) -> tuple[float, float, float]:
     return rear, left, right
 
 
-def _at_opening(box: Corners, vehicle: Vehicle, minimum: float) -> bool:
-    """True if the box reaches an opening's wall and overlaps its frame enough (CF-05)."""
+def _at_opening(box: Corners, vehicle: Vehicle, minimum: float,
+                sides: Collection[OpeningSide]) -> bool:  # fmt: skip
+    """True if the box reaches the wall of an opening on ``sides`` and overlaps its frame enough.
+
+    Only the sides open at loading count (CF-05, ADR-0067).
+    """
     (x0, y0, z0), (x1, y1, z1) = box
     length, left, width = _walls_reached(vehicle)
     need = minimum - TOLERANCE_CM
-    for o in vehicle.openings:
+    for o in in_use(vehicle, sides)[0]:
         frame = (o.offset_cm, o.offset_cm + o.width_cm)
         height = _shared(z0, z1, o.sill_cm, o.sill_cm + o.height_cm)
         if o.wall is Wall.REAR:
@@ -229,9 +235,11 @@ def _at_opening(box: Corners, vehicle: Vehicle, minimum: float) -> bool:
     return False
 
 
-def _hops(boxes: list[Corners], vehicle: Vehicle, minimum: float) -> list[int | None]:
-    """Breadth-first passes from the openings through shared parts of the minimum size."""
-    hops: list[int | None] = [0 if _at_opening(b, vehicle, minimum) else None for b in boxes]
+def _hops(boxes: list[Corners], vehicle: Vehicle, minimum: float,
+          sides: Collection[OpeningSide]) -> list[int | None]:  # fmt: skip
+    """Breadth-first passes from the openings on ``sides`` through shared parts large enough."""
+    hops: list[int | None] = [0 if _at_opening(b, vehicle, minimum, sides) else None
+                              for b in boxes]  # fmt: skip
     queue = deque(i for i, h in enumerate(hops) if h == 0)
     need = minimum - TOLERANCE_CM
     while queue:
@@ -396,15 +404,16 @@ def _forbidden(vehicle: Vehicle) -> list[Corners]:
     return sorted(result)
 
 
-def reachable_spaces(vehicle: Vehicle, obstacles: Sequence[Corners], min_usable_cm: float
-                     ) -> list[tuple[Corners, int]]:  # fmt: skip
+def reachable_spaces(vehicle: Vehicle, obstacles: Sequence[Corners], min_usable_cm: float,
+                     sides: Collection[OpeningSide]) -> list[tuple[Corners, int]]:  # fmt: skip
     """Large-enough maximal empty boxes reachable from an opening, with their hops (CF-05).
 
-    The forbidden zones of the vehicle are added to ``obstacles`` (placed boxes, cm).
+    The forbidden zones of the vehicle are added to ``obstacles`` (placed boxes, cm); only the
+    openings on ``sides``, the sides open at loading, count (ADR-0067).
     """
     spaces = maximal_spaces(vehicle.interior.as_tuple(), [*obstacles, *_forbidden(vehicle)])
     large = [b for b in spaces if all(s >= min_usable_cm - TOLERANCE_CM for s in _size(b))]
-    hops = _hops(large, vehicle, min_usable_cm)
+    hops = _hops(large, vehicle, min_usable_cm, sides)
     return [(b, h) for b, h in zip(large, hops, strict=True) if h is not None]
 
 
@@ -464,7 +473,13 @@ def analyse_free_space(
 
     large = [all(s >= min_usable_cm - TOLERANCE_CM for s in _size(b)) for b in spaces]
     large_boxes = [b for b, ok in zip(spaces, large, strict=True) if ok]
-    reach = dict(zip(large_boxes, _hops(large_boxes, vehicle, min_usable_cm), strict=True))
+    reach = dict(
+        zip(
+            large_boxes,
+            _hops(large_boxes, vehicle, min_usable_cm, plan.load_list.sides_at_loading()),
+            strict=True,
+        )
+    )
     hops = [reach.get(b) if ok else None for b, ok in zip(spaces, large, strict=True)]
 
     order = sorted(range(len(spaces)), key=lambda i: (

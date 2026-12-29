@@ -22,6 +22,7 @@ from tlo_engine import Builder, EngineParameters, build_plan
 from tlo_engine import construct as construct_module
 from tlo_engine import hold as hold_module
 from tlo_engine.geometry import TOLERANCE_CM, Placed, SlabIndex, footprints_overlap, is_above
+from tlo_engine.openings import OpeningsInUse
 
 ARTICLE = Article.model_validate(box((10, 10, 10)))
 
@@ -286,7 +287,16 @@ def test_the_load_path_graph_equals_a_pairwise_scan_in_any_loading_order(
     from tlo_engine.hold import Hold
 
     vehicle = Vehicle.model_validate(TRUCK)
-    hold = Hold(vehicle, None, RULES, COMPAT, ADR, AxleModel(vehicle, None, RULES), {})
+    hold = Hold(
+        vehicle,
+        None,
+        RULES,
+        COMPAT,
+        ADR,
+        AxleModel(vehicle, None, RULES),
+        {},
+        openings=OpeningsInUse.every(),
+    )
     units = [Placed(f"U{i}", ARTICLE, Rotation.PL_PW_PH,
                     (gx * 40.0, gy * 40.0, gz * 40.0), (length, width, 40.0), None, i + 1)
              for i, (gx, gy, gz, length, width) in enumerate(raw)]  # fmt: skip

@@ -1954,9 +1954,9 @@ steps:
       - Existing scenarios keep their results or the change is explained
     requirement_ids: [ST-05, ST-03, LI-04]
     depends_on: [P2.35]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-29
+    pr: 98
 
   - id: P2.74
     phase: 2

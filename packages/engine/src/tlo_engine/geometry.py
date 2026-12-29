@@ -7,7 +7,7 @@ words ("inside", "overlap", "above") follow ``docs/algorithms.md`` with the tole
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Final
@@ -22,7 +22,7 @@ from tlo_domain.article import (
     PalletShape,
 )
 from tlo_domain.compatibility import CompatibilityData, effective_handling
-from tlo_domain.load_list import CustomerRequirements, Toward
+from tlo_domain.load_list import CustomerRequirements, OpeningSide, Toward
 from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
 from tlo_domain.vehicle import Vehicle
@@ -60,34 +60,40 @@ def placed_size(article: Article, rotation: Rotation) -> tuple[float, float, flo
     return (dims[letters[value[1]]], dims[letters[value[3]]], dims[letters[value[5]]])
 
 
-def passes_an_opening(vehicle: Vehicle, size: tuple[float, float, float]) -> bool:
-    """True if a placed size passes an opening of the vehicle (LO-04, ST-05).
+def passes_an_opening(vehicle: Vehicle, size: tuple[float, float, float],
+                      sides: Collection[OpeningSide]) -> bool:  # fmt: skip
+    """True if a placed size passes an opening in use of the vehicle (LO-04, ST-05).
 
     Through a wall opening turned only about the vertical axis; through a roof opening lowered,
-    with both sides of the footprint inside the rectangle, turned if needed (ADR-0061).
+    with both sides of the footprint inside the rectangle, turned if needed (ADR-0061). Only
+    the openings on ``sides`` count (ADR-0067).
     """
     short, long = sorted((size[0], size[1]))
+    walls = [o for o in vehicle.openings if o.wall.value in {s.value for s in sides}]
+    roofs = vehicle.roof_openings if OpeningSide.TOP in sides else ()
     return any(size[2] <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM
-               for o in vehicle.openings) or any(
+               for o in walls) or any(
         short <= min(r.length_cm, r.width_cm) + TOLERANCE_CM
         and long <= max(r.length_cm, r.width_cm) + TOLERANCE_CM
-        for r in vehicle.roof_openings
+        for r in roofs
     )  # fmt: skip
 
 
 def static_fit(article: Article, vehicle: Vehicle, data: CompatibilityData,
-               wanted: CustomerRequirements | None = None) -> str | None:  # fmt: skip
+               wanted: CustomerRequirements | None, sides: Collection[OpeningSide]
+               ) -> str | None:  # fmt: skip
     """Why an article can never be loaded in a vehicle, whatever else is on board, or None.
 
     ``"cargo_space"`` when it is larger than the cargo space in every allowed rotation,
-    ``"opening"`` when no rotation that fits inside passes an opening (LO-04, LI-05).
+    ``"opening"`` when no rotation that fits inside passes an opening on ``sides``, the sides
+    open at loading (LO-04, LI-05, ADR-0067).
     """
     interior = vehicle.interior.as_tuple()
     sizes = [placed_size(article, r) for r in allowed_rotations(article, data, wanted)]
     inside = [s for s in sizes if all(s[i] <= interior[i] + TOLERANCE_CM for i in range(3))]
     if not inside:
         return "cargo_space"
-    if not any(passes_an_opening(vehicle, s) for s in inside):
+    if not any(passes_an_opening(vehicle, s, sides) for s in inside):
         return "opening"
     return None
 

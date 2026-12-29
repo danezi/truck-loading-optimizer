@@ -36,22 +36,6 @@
       {
         "rank": 3,
         "box": {
-          "x_cm": 150.0,
-          "y_cm": 0.0,
-          "z_cm": 120.0,
-          "length_cm": 260.0,
-          "width_cm": 245.0,
-          "height_cm": 140.0
-        },
-        "hops": 0,
-        "floor": "on_top",
-        "supported_fraction": 0.37676609105180536,
-        "admissible_load_kg": 0.0,
-        "load_area": null
-      },
-      {
-        "rank": 4,
-        "box": {
           "x_cm": 530.0,
           "y_cm": 0.0,
           "z_cm": 80.0,
@@ -73,7 +57,7 @@
         }
       },
       {
-        "rank": 5,
+        "rank": 4,
         "box": {
           "x_cm": 610.0,
           "y_cm": 0.0,
@@ -96,6 +80,22 @@
         }
       },
       {
+        "rank": 5,
+        "box": {
+          "x_cm": 150.0,
+          "y_cm": 0.0,
+          "z_cm": 120.0,
+          "length_cm": 260.0,
+          "width_cm": 245.0,
+          "height_cm": 140.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.37676609105180536,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
         "rank": 6,
         "box": {
           "x_cm": 150.0,
@@ -105,7 +105,7 @@
           "width_cm": 245.0,
           "height_cm": 160.0
         },
-        "hops": 0,
+        "hops": 1,
         "floor": "on_top",
         "supported_fraction": 0.1836734693877551,
         "admissible_load_kg": 111.9,
@@ -128,7 +128,7 @@
           "width_cm": 245.0,
           "height_cm": 170.0
         },
-        "hops": 0,
+        "hops": 1,
         "floor": "on_top",
         "supported_fraction": 0.0,
         "admissible_load_kg": 0.0,
@@ -144,7 +144,7 @@
           "width_cm": 245.0,
           "height_cm": 200.0
         },
-        "hops": 0,
+        "hops": 1,
         "floor": "on_top",
         "supported_fraction": 0.9795918367346939,
         "admissible_load_kg": 0.0,
@@ -367,17 +367,20 @@
           {
             "id": "S1",
             "sequence": 1,
-            "name": "Kehl"
+            "name": "Kehl",
+            "openings": null
           },
           {
             "id": "S2",
             "sequence": 2,
-            "name": "Offenburg"
+            "name": "Offenburg",
+            "openings": null
           },
           {
             "id": "S3",
             "sequence": 3,
-            "name": "Freiburg"
+            "name": "Freiburg",
+            "openings": null
           }
         ],
         "lines": [
@@ -887,7 +890,8 @@
             "remarks": null,
             "dismantled_parts": null
           }
-        ]
+        ],
+        "loading_openings": null
       },
       "dismantled_lines": [],
       "excluded_lines": [],
@@ -1507,7 +1511,18 @@
       ],
       "bulkhead_positions_cm": [],
       "unplaced": [],
-      "violations": [],
+      "violations": [
+        {
+          "code": "openings_assumed",
+          "severity": "warning",
+          "message": "no openings declared for loading, stop S1, stop S2 and stop S3: only the rear is used; declare the side or roof openings that can be opened (ST-05)",
+          "unit_ids": [],
+          "line_ids": [],
+          "measured": null,
+          "limit": null,
+          "unit_of_measure": null
+        }
+      ],
       "provenance": {
         "engine_version": "0.5.0",
         "rule_set_id": "STRICTEST-aa68989b823300a3",
@@ -1774,7 +1789,7 @@
             "load_kg": 59.4,
             "limit_kg": 200.0
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 2,
@@ -1864,7 +1879,7 @@
             "load_kg": 39.6,
             "limit_kg": 200.0
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 4,
@@ -1954,7 +1969,7 @@
             "load_kg": 0.0,
             "limit_kg": 23.53254062414877
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 6,
@@ -2089,7 +2104,7 @@
             "load_kg": 0.0,
             "limit_kg": 23.53254062414877
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 9,
@@ -2224,7 +2239,7 @@
             "load_kg": 0.0,
             "limit_kg": 23.53254062414877
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 12,
@@ -2359,7 +2374,7 @@
             "load_kg": 0.0,
             "limit_kg": 23.53254062414877
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 15,
@@ -2494,7 +2509,7 @@
             "load_kg": 0.0,
             "limit_kg": 476.9230769230769
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 18,
@@ -2584,7 +2599,7 @@
             "load_kg": 30.000000000000004,
             "limit_kg": 138.46153846153845
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 20,
@@ -2727,7 +2742,7 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 23,
@@ -3013,7 +3028,7 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 29,
@@ -3193,7 +3208,7 @@
             "load_kg": 0.0,
             "limit_kg": 369.2307692307692
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 33,
@@ -3328,7 +3343,7 @@
             "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 36,
@@ -3508,7 +3523,7 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 40,
@@ -3688,7 +3703,7 @@
             "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 44,
@@ -3900,7 +3915,7 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         },
         {
           "rank": 48,
@@ -4119,7 +4134,7 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear", "left"]
+          "ways_in": ["rear"]
         }
       ],
       "voids_checked": true,
