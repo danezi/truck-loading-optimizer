@@ -386,7 +386,8 @@ class _Splitter:
                  for line in self.load_list.lines if line.id in per_line]  # fmt: skip
         data = {"name": self.load_list.name, "stops": self.load_list.stops, "lines": lines,
                 "currency": self.load_list.currency,
-                "loading_openings": self.load_list.loading_openings}  # fmt: skip
+                "loading_openings": self.load_list.loading_openings,
+                "fork_side_reach_cm": self.load_list.fork_side_reach_cm}  # fmt: skip
         reduced = LoadList.model_validate(data)
         source = tuple(uid for line in self.load_list.lines for uid in per_line.get(line.id, ()))
         return reduced, source

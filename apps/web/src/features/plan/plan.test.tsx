@@ -125,8 +125,8 @@ describe("plan screen", () => {
     expect(screen.getByText("36.9%")).toBeDefined();
     expect(screen.getByText("4,790 kg")).toBeDefined();
     expect(screen.getByText("of 10,000 kg")).toBeDefined();
-    // 5763.3 of 7100 kg, rounded up.
-    expect(screen.getByText("81.2%")).toBeDefined();
+    // 5279 of 7100 kg (74.35 %), rounded up.
+    expect(screen.getByText("74.4%")).toBeDefined();
     expect(screen.getByRole("img", { name: /^Side view of .* with 50 units/ })).toBeDefined();
 
     tab("Load list");
@@ -144,7 +144,7 @@ describe("plan screen", () => {
     expect(screen.getByText("1, Kehl")).toBeDefined();
     const front = screen.getByRole("meter", { name: "Front" });
     expect(front.getAttribute("aria-valuetext")).toBe(
-      "81.2%, 5,764 kg of 7,100 kg, Within the limit",
+      "74.4%, 5,279 kg of 7,100 kg, Within the limit",
     );
   });
 

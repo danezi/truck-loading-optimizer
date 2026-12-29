@@ -796,7 +796,8 @@
             "dismantled_parts": null
           }
         ],
-        "loading_openings": null
+        "loading_openings": null,
+        "fork_side_reach_cm": null
       },
       "findings": [],
       "customer_id": null
@@ -1073,7 +1074,8 @@
               "dismantled_parts": null
             }
           ],
-          "loading_openings": null
+          "loading_openings": null,
+          "fork_side_reach_cm": null
         },
         "excluded": [],
         "incomplete": [],
@@ -1213,7 +1215,8 @@
               "dismantled_parts": null
             }
           ],
-          "loading_openings": null
+          "loading_openings": null,
+          "fork_side_reach_cm": null
         },
         "excluded": [
           {

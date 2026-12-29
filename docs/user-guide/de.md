@@ -202,10 +202,19 @@ warum. Kreuzen Sie eine Seite für einen Stopp nur an, wenn sie sich abseits des
 lässt.
 
 Eine Einheit, die durch das Dach geladen wird, braucht dort, wo sie geladen wird, ein Hebezeug,
-und an ihrer Haltestelle ebenfalls, wenn sie über das Dach entladen wird. Der Weg hinein ist ein
-gerader Weg auf der Höhe der Einheit: Der Plan prüft nicht, wie weit Sie greifen können oder wo
-Sie stehen. Ein Karton, der tief im Laderaum über einer vollen unteren Lage geplant ist, kann
-daher einen Tritt oder eine zweite Person erfordern.
+und an ihrer Haltestelle ebenfalls, wenn sie über das Dach entladen wird.
+
+Eine Einheit, die von Hand durch die Hecktüren getragen wird, wird dort geplant, wo eine Person
+sie hintragen kann: Eine freie Gasse von mindestens 60 cm Breite (15 cm breiter als die Einheit,
+mindestens 120 cm für eine Einheit, die zwei Personen tragen) führt von den Türen bis zu Ihrem Standplatz,
+und von dort ist die Einheit in Reichweite (etwa 60 cm, wenn Sie sie auf dem Boden schieben,
+weniger, wenn Sie sie halten oder über Schulterhöhe heben) und höchstens 25 cm seitlich
+versetzt. Durch eine Seitentür bleibt eine von Hand getragene Einheit in Reichweite dieser Wand,
+von einer Rampe oder Bühne auf Bodenhöhe; Laden oder Entladen vom Boden aus wird nicht
+geprüft. Ist beim Laden
+eine Seite offen, gibt das Feld **Reichweite des Staplers ab der Seitenwand** in der Karte
+**Genutzte Öffnungen** an, wie weit Ihr Stapler eine Einheit von dieser Wand absetzt; leer gelten
+120 cm, und der Plan sagt das. Ein Heben über niedrigere Einheiten wird nicht geplant.
 
 In einem Mehrtemperatur-Fahrzeug mit verschiebbaren Trennwänden wählt der Plan die Position jeder
 Trennwand aus den Positionen, die ihre Schiene zulässt, und stellt jede Einheit in ein Abteil,

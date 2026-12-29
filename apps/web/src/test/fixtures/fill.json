@@ -4,10 +4,26 @@
       {
         "rank": 1,
         "box": {
-          "x_cm": 150.0,
+          "x_cm": 0.0,
+          "y_cm": 0.0,
+          "z_cm": 150.0,
+          "length_cm": 720.0,
+          "width_cm": 245.0,
+          "height_cm": 110.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.16326530612244897,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 2,
+        "box": {
+          "x_cm": 180.0,
           "y_cm": 0.0,
           "z_cm": 125.0,
-          "length_cm": 570.0,
+          "length_cm": 540.0,
           "width_cm": 245.0,
           "height_cm": 135.0
         },
@@ -18,117 +34,80 @@
         "load_area": null
       },
       {
-        "rank": 2,
+        "rank": 3,
         "box": {
-          "x_cm": 0.0,
+          "x_cm": 180.0,
           "y_cm": 0.0,
-          "z_cm": 160.0,
-          "length_cm": 720.0,
+          "z_cm": 120.0,
+          "length_cm": 300.0,
           "width_cm": 245.0,
-          "height_cm": 100.0
+          "height_cm": 140.0
         },
         "hops": 0,
         "floor": "on_top",
-        "supported_fraction": 0.20408163265306123,
+        "supported_fraction": 0.17959183673469387,
         "admissible_load_kg": 0.0,
         "load_area": null
       },
       {
-        "rank": 3,
+        "rank": 4,
         "box": {
-          "x_cm": 530.0,
+          "x_cm": 160.0,
           "y_cm": 0.0,
-          "z_cm": 80.0,
-          "length_cm": 190.0,
-          "width_cm": 245.0,
-          "height_cm": 180.0
+          "z_cm": 125.0,
+          "length_cm": 560.0,
+          "width_cm": 120.0,
+          "height_cm": 135.0
         },
         "hops": 0,
         "floor": "on_top",
-        "supported_fraction": 0.41245972073039744,
-        "admissible_load_kg": 6.7,
-        "load_area": {
-          "x_cm": 530.0,
-          "y_cm": 0.0,
-          "z_cm": 80.0,
-          "length_cm": 40.0,
-          "width_cm": 60.0,
-          "height_cm": 180.0
-        }
-      },
-      {
-        "rank": 4,
-        "box": {
-          "x_cm": 610.0,
-          "y_cm": 0.0,
-          "z_cm": 0.0,
-          "length_cm": 110.0,
-          "width_cm": 245.0,
-          "height_cm": 260.0
-        },
-        "hops": 0,
-        "floor": "floor",
-        "supported_fraction": 1.0,
-        "admissible_load_kg": 3002.1000000000004,
-        "load_area": {
-          "x_cm": 610.0,
-          "y_cm": 0.0,
-          "z_cm": 0.0,
-          "length_cm": 110.0,
-          "width_cm": 245.0,
-          "height_cm": 260.0
-        }
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
       },
       {
         "rank": 5,
         "box": {
-          "x_cm": 150.0,
+          "x_cm": 180.0,
           "y_cm": 0.0,
           "z_cm": 120.0,
-          "length_cm": 260.0,
-          "width_cm": 245.0,
+          "length_cm": 320.0,
+          "width_cm": 160.0,
           "height_cm": 140.0
         },
-        "hops": 1,
+        "hops": 0,
         "floor": "on_top",
-        "supported_fraction": 0.37676609105180536,
+        "supported_fraction": 0.09375,
         "admissible_load_kg": 0.0,
         "load_area": null
       },
       {
         "rank": 6,
         "box": {
-          "x_cm": 150.0,
+          "x_cm": 180.0,
           "y_cm": 0.0,
-          "z_cm": 100.0,
-          "length_cm": 160.0,
-          "width_cm": 245.0,
-          "height_cm": 160.0
+          "z_cm": 90.0,
+          "length_cm": 220.0,
+          "width_cm": 160.0,
+          "height_cm": 170.0
         },
-        "hops": 1,
+        "hops": 0,
         "floor": "on_top",
-        "supported_fraction": 0.1836734693877551,
-        "admissible_load_kg": 111.9,
-        "load_area": {
-          "x_cm": 150.0,
-          "y_cm": 0.0,
-          "z_cm": 100.0,
-          "length_cm": 30.0,
-          "width_cm": 120.0,
-          "height_cm": 160.0
-        }
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
       },
       {
         "rank": 7,
         "box": {
-          "x_cm": 180.0,
-          "y_cm": 0.0,
-          "z_cm": 90.0,
-          "length_cm": 130.0,
-          "width_cm": 245.0,
-          "height_cm": 170.0
+          "x_cm": 0.0,
+          "y_cm": 60.0,
+          "z_cm": 125.0,
+          "length_cm": 720.0,
+          "width_cm": 60.0,
+          "height_cm": 135.0
         },
-        "hops": 1,
+        "hops": 0,
         "floor": "on_top",
         "supported_fraction": 0.0,
         "admissible_load_kg": 0.0,
@@ -139,19 +118,476 @@
         "box": {
           "x_cm": 180.0,
           "y_cm": 0.0,
+          "z_cm": 90.0,
+          "length_cm": 140.0,
+          "width_cm": 245.0,
+          "height_cm": 170.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 9,
+        "box": {
+          "x_cm": 160.0,
+          "y_cm": 0.0,
+          "z_cm": 120.0,
+          "length_cm": 340.0,
+          "width_cm": 120.0,
+          "height_cm": 140.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.11764705882352941,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 10,
+        "box": {
+          "x_cm": 180.0,
+          "y_cm": 0.0,
           "z_cm": 60.0,
-          "length_cm": 50.0,
+          "length_cm": 100.0,
           "width_cm": 245.0,
           "height_cm": 200.0
         },
-        "hops": 1,
+        "hops": 0,
         "floor": "on_top",
         "supported_fraction": 0.9795918367346939,
         "admissible_load_kg": 0.0,
         "load_area": null
+      },
+      {
+        "rank": 11,
+        "box": {
+          "x_cm": 160.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0,
+          "length_cm": 240.0,
+          "width_cm": 120.0,
+          "height_cm": 160.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.08333333333333333,
+        "admissible_load_kg": 177.9,
+        "load_area": {
+          "x_cm": 160.0,
+          "y_cm": 0.0,
+          "z_cm": 100.0,
+          "length_cm": 20.0,
+          "width_cm": 120.0,
+          "height_cm": 160.0
+        }
+      },
+      {
+        "rank": 12,
+        "box": {
+          "x_cm": 640.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0,
+          "length_cm": 80.0,
+          "width_cm": 245.0,
+          "height_cm": 180.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.4897959183673469,
+        "admissible_load_kg": 6.7,
+        "load_area": {
+          "x_cm": 640.0,
+          "y_cm": 80.0,
+          "z_cm": 80.0,
+          "length_cm": 60.0,
+          "width_cm": 40.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 13,
+        "box": {
+          "x_cm": 600.0,
+          "y_cm": 160.0,
+          "z_cm": 80.0,
+          "length_cm": 120.0,
+          "width_cm": 85.0,
+          "height_cm": 180.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.47058823529411764,
+        "admissible_load_kg": 6.7,
+        "load_area": {
+          "x_cm": 600.0,
+          "y_cm": 160.0,
+          "z_cm": 80.0,
+          "length_cm": 60.0,
+          "width_cm": 40.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 14,
+        "box": {
+          "x_cm": 620.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0,
+          "length_cm": 100.0,
+          "width_cm": 80.0,
+          "height_cm": 180.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.6,
+        "admissible_load_kg": 6.7,
+        "load_area": {
+          "x_cm": 620.0,
+          "y_cm": 0.0,
+          "z_cm": 80.0,
+          "length_cm": 60.0,
+          "width_cm": 40.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 15,
+        "box": {
+          "x_cm": 660.0,
+          "y_cm": 160.0,
+          "z_cm": 0.0,
+          "length_cm": 60.0,
+          "width_cm": 85.0,
+          "height_cm": 260.0
+        },
+        "hops": 0,
+        "floor": "floor",
+        "supported_fraction": 1.0,
+        "admissible_load_kg": 2677.1000000000004,
+        "load_area": {
+          "x_cm": 660.0,
+          "y_cm": 160.0,
+          "z_cm": 0.0,
+          "length_cm": 60.0,
+          "width_cm": 85.0,
+          "height_cm": 260.0
+        }
+      },
+      {
+        "rank": 16,
+        "box": {
+          "x_cm": 700.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0,
+          "length_cm": 20.0,
+          "width_cm": 245.0,
+          "height_cm": 260.0
+        },
+        "hops": 0,
+        "floor": "floor",
+        "supported_fraction": 1.0,
+        "admissible_load_kg": 2677.1000000000004,
+        "load_area": {
+          "x_cm": 700.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0,
+          "length_cm": 20.0,
+          "width_cm": 245.0,
+          "height_cm": 260.0
+        }
+      },
+      {
+        "rank": 17,
+        "box": {
+          "x_cm": 380.0,
+          "y_cm": 0.0,
+          "z_cm": 90.0,
+          "length_cm": 20.0,
+          "width_cm": 245.0,
+          "height_cm": 170.0
+        },
+        "hops": 0,
+        "floor": "on_top",
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 18,
+        "box": {
+          "x_cm": 680.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0,
+          "length_cm": 40.0,
+          "width_cm": 80.0,
+          "height_cm": 260.0
+        },
+        "hops": 0,
+        "floor": "floor",
+        "supported_fraction": 1.0,
+        "admissible_load_kg": 2677.1000000000004,
+        "load_area": {
+          "x_cm": 680.0,
+          "y_cm": 0.0,
+          "z_cm": 0.0,
+          "length_cm": 40.0,
+          "width_cm": 80.0,
+          "height_cm": 260.0
+        }
+      },
+      {
+        "rank": 19,
+        "box": {
+          "x_cm": 180.0,
+          "y_cm": 40.0,
+          "z_cm": 90.0,
+          "length_cm": 280.0,
+          "width_cm": 120.0,
+          "height_cm": 170.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 20,
+        "box": {
+          "x_cm": 180.0,
+          "y_cm": 60.0,
+          "z_cm": 90.0,
+          "length_cm": 320.0,
+          "width_cm": 100.0,
+          "height_cm": 170.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 21,
+        "box": {
+          "x_cm": 0.0,
+          "y_cm": 60.0,
+          "z_cm": 100.0,
+          "length_cm": 500.0,
+          "width_cm": 60.0,
+          "height_cm": 160.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.36,
+        "admissible_load_kg": 177.9,
+        "load_area": {
+          "x_cm": 90.0,
+          "y_cm": 60.0,
+          "z_cm": 100.0,
+          "length_cm": 90.0,
+          "width_cm": 60.0,
+          "height_cm": 160.0
+        }
+      },
+      {
+        "rank": 22,
+        "box": {
+          "x_cm": 180.0,
+          "y_cm": 80.0,
+          "z_cm": 90.0,
+          "length_cm": 340.0,
+          "width_cm": 80.0,
+          "height_cm": 170.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 23,
+        "box": {
+          "x_cm": 160.0,
+          "y_cm": 40.0,
+          "z_cm": 100.0,
+          "length_cm": 300.0,
+          "width_cm": 80.0,
+          "height_cm": 160.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.06666666666666667,
+        "admissible_load_kg": 177.9,
+        "load_area": {
+          "x_cm": 160.0,
+          "y_cm": 40.0,
+          "z_cm": 100.0,
+          "length_cm": 20.0,
+          "width_cm": 80.0,
+          "height_cm": 160.0
+        }
+      },
+      {
+        "rank": 24,
+        "box": {
+          "x_cm": 0.0,
+          "y_cm": 80.0,
+          "z_cm": 100.0,
+          "length_cm": 520.0,
+          "width_cm": 40.0,
+          "height_cm": 160.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.34615384615384615,
+        "admissible_load_kg": 177.9,
+        "load_area": {
+          "x_cm": 90.0,
+          "y_cm": 80.0,
+          "z_cm": 100.0,
+          "length_cm": 90.0,
+          "width_cm": 40.0,
+          "height_cm": 160.0
+        }
+      },
+      {
+        "rank": 25,
+        "box": {
+          "x_cm": 180.0,
+          "y_cm": 160.0,
+          "z_cm": 80.0,
+          "length_cm": 140.0,
+          "width_cm": 85.0,
+          "height_cm": 180.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.2689075630252101,
+        "admissible_load_kg": 120.4,
+        "load_area": {
+          "x_cm": 280.0,
+          "y_cm": 160.0,
+          "z_cm": 80.0,
+          "length_cm": 40.0,
+          "width_cm": 80.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 26,
+        "box": {
+          "x_cm": 400.0,
+          "y_cm": 60.0,
+          "z_cm": 80.0,
+          "length_cm": 100.0,
+          "width_cm": 100.0,
+          "height_cm": 180.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 1.0,
+        "admissible_load_kg": 118.4,
+        "load_area": {
+          "x_cm": 400.0,
+          "y_cm": 60.0,
+          "z_cm": 80.0,
+          "length_cm": 100.0,
+          "width_cm": 20.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 27,
+        "box": {
+          "x_cm": 400.0,
+          "y_cm": 80.0,
+          "z_cm": 80.0,
+          "length_cm": 120.0,
+          "width_cm": 80.0,
+          "height_cm": 180.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 1.0,
+        "admissible_load_kg": 8.700000000000001,
+        "load_area": {
+          "x_cm": 400.0,
+          "y_cm": 80.0,
+          "z_cm": 80.0,
+          "length_cm": 60.0,
+          "width_cm": 40.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 28,
+        "box": {
+          "x_cm": 380.0,
+          "y_cm": 40.0,
+          "z_cm": 90.0,
+          "length_cm": 40.0,
+          "width_cm": 205.0,
+          "height_cm": 170.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.0,
+        "admissible_load_kg": 0.0,
+        "load_area": null
+      },
+      {
+        "rank": 29,
+        "box": {
+          "x_cm": 400.0,
+          "y_cm": 40.0,
+          "z_cm": 80.0,
+          "length_cm": 60.0,
+          "width_cm": 120.0,
+          "height_cm": 180.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 1.0,
+        "admissible_load_kg": 118.4,
+        "load_area": {
+          "x_cm": 400.0,
+          "y_cm": 40.0,
+          "z_cm": 80.0,
+          "length_cm": 60.0,
+          "width_cm": 40.0,
+          "height_cm": 180.0
+        }
+      },
+      {
+        "rank": 30,
+        "box": {
+          "x_cm": 400.0,
+          "y_cm": 40.0,
+          "z_cm": 80.0,
+          "length_cm": 20.0,
+          "width_cm": 205.0,
+          "height_cm": 180.0
+        },
+        "hops": 1,
+        "floor": "on_top",
+        "supported_fraction": 0.975609756097561,
+        "admissible_load_kg": 120.4,
+        "load_area": {
+          "x_cm": 400.0,
+          "y_cm": 160.0,
+          "z_cm": 80.0,
+          "length_cm": 20.0,
+          "width_cm": 80.0,
+          "height_cm": 180.0
+        }
       }
     ],
-    "total": 8,
+    "total": 33,
     "loads_checked": true,
     "min_usable_cm": 10.0
   },
@@ -224,29 +660,29 @@
     "suggestions": [
       {
         "rank": 1,
-        "x_cm": 610.0,
-        "y_cm": 0.0,
-        "z_cm": 0.0,
-        "rotation": "+L+W+H",
-        "size_cm": [60.0, 40.0, 40.0],
-        "hops": 0
-      },
-      {
-        "rank": 2,
-        "x_cm": 610.0,
-        "y_cm": 205.0,
-        "z_cm": 0.0,
-        "rotation": "+L+W+H",
-        "size_cm": [60.0, 40.0, 40.0],
-        "hops": 0
-      },
-      {
-        "rank": 3,
-        "x_cm": 610.0,
+        "x_cm": 680.0,
         "y_cm": 0.0,
         "z_cm": 0.0,
         "rotation": "-W+L+H",
         "size_cm": [40.0, 60.0, 40.0],
+        "hops": 0
+      },
+      {
+        "rank": 2,
+        "x_cm": 680.0,
+        "y_cm": 20.0,
+        "z_cm": 0.0,
+        "rotation": "-W+L+H",
+        "size_cm": [40.0, 60.0, 40.0],
+        "hops": 0
+      },
+      {
+        "rank": 3,
+        "x_cm": 660.0,
+        "y_cm": 160.0,
+        "z_cm": 0.0,
+        "rotation": "+L+W+H",
+        "size_cm": [60.0, 40.0, 40.0],
         "hops": 0
       }
     ],
@@ -368,19 +804,19 @@
             "id": "S1",
             "sequence": 1,
             "name": "Kehl",
-            "openings": null
+            "openings": ["rear", "left"]
           },
           {
             "id": "S2",
             "sequence": 2,
             "name": "Offenburg",
-            "openings": null
+            "openings": ["rear", "left"]
           },
           {
             "id": "S3",
             "sequence": 3,
             "name": "Freiburg",
-            "openings": null
+            "openings": ["rear", "left"]
           }
         ],
         "lines": [
@@ -891,7 +1327,8 @@
             "dismantled_parts": null
           }
         ],
-        "loading_openings": null
+        "loading_openings": ["rear", "left"],
+        "fork_side_reach_cm": null
       },
       "dismantled_lines": [],
       "excluded_lines": [],
@@ -933,6 +1370,30 @@
           "received_load_n": null
         },
         {
+          "unit_id": "FR-330/10",
+          "position": {
+            "x_cm": 10.0,
+            "y_cm": 120.0,
+            "z_cm": 100.0
+          },
+          "rotation": "+L+W+H",
+          "loading_rank": 4,
+          "supported_by": [],
+          "received_load_n": null
+        },
+        {
+          "unit_id": "FR-330/11",
+          "position": {
+            "x_cm": 10.0,
+            "y_cm": 180.0,
+            "z_cm": 100.0
+          },
+          "rotation": "+L+W+H",
+          "loading_rank": 5,
+          "supported_by": [],
+          "received_load_n": null
+        },
+        {
           "unit_id": "FR-310/4",
           "position": {
             "x_cm": 90.0,
@@ -940,7 +1401,7 @@
             "z_cm": 0.0
           },
           "rotation": "+H+L+W",
-          "loading_rank": 4,
+          "loading_rank": 6,
           "supported_by": [],
           "received_load_n": null
         },
@@ -951,31 +1412,7 @@
             "y_cm": 0.0,
             "z_cm": 100.0
           },
-          "rotation": "+H+L+W",
-          "loading_rank": 5,
-          "supported_by": [],
-          "received_load_n": null
-        },
-        {
-          "unit_id": "FR-330/10",
-          "position": {
-            "x_cm": 0.0,
-            "y_cm": 80.0,
-            "z_cm": 100.0
-          },
-          "rotation": "+H+L+W",
-          "loading_rank": 6,
-          "supported_by": [],
-          "received_load_n": null
-        },
-        {
-          "unit_id": "FR-330/11",
-          "position": {
-            "x_cm": 0.0,
-            "y_cm": 160.0,
-            "z_cm": 100.0
-          },
-          "rotation": "+H+L+W",
+          "rotation": "+L+W+H",
           "loading_rank": 7,
           "supported_by": [],
           "received_load_n": null
@@ -983,11 +1420,11 @@
         {
           "unit_id": "FR-330/12",
           "position": {
-            "x_cm": 50.0,
+            "x_cm": 80.0,
             "y_cm": 0.0,
             "z_cm": 100.0
           },
-          "rotation": "+H+L+W",
+          "rotation": "+L+W+H",
           "loading_rank": 8,
           "supported_by": [],
           "received_load_n": null
@@ -995,11 +1432,11 @@
         {
           "unit_id": "FR-330/2",
           "position": {
-            "x_cm": 50.0,
-            "y_cm": 80.0,
+            "x_cm": 100.0,
+            "y_cm": 120.0,
             "z_cm": 100.0
           },
-          "rotation": "+H+L+W",
+          "rotation": "+L+W+H",
           "loading_rank": 9,
           "supported_by": [],
           "received_load_n": null
@@ -1007,11 +1444,11 @@
         {
           "unit_id": "FR-330/3",
           "position": {
-            "x_cm": 50.0,
-            "y_cm": 160.0,
+            "x_cm": 100.0,
+            "y_cm": 180.0,
             "z_cm": 100.0
           },
-          "rotation": "+H+L+W",
+          "rotation": "+L+W+H",
           "loading_rank": 10,
           "supported_by": [],
           "received_load_n": null
@@ -1019,9 +1456,9 @@
         {
           "unit_id": "FR-330/4",
           "position": {
-            "x_cm": 100.0,
+            "x_cm": 180.0,
             "y_cm": 0.0,
-            "z_cm": 100.0
+            "z_cm": 0.0
           },
           "rotation": "+H+L+W",
           "loading_rank": 11,
@@ -1031,9 +1468,9 @@
         {
           "unit_id": "FR-330/5",
           "position": {
-            "x_cm": 100.0,
+            "x_cm": 180.0,
             "y_cm": 80.0,
-            "z_cm": 100.0
+            "z_cm": 0.0
           },
           "rotation": "+H+L+W",
           "loading_rank": 12,
@@ -1043,9 +1480,9 @@
         {
           "unit_id": "FR-330/6",
           "position": {
-            "x_cm": 100.0,
+            "x_cm": 180.0,
             "y_cm": 160.0,
-            "z_cm": 100.0
+            "z_cm": 0.0
           },
           "rotation": "+H+L+W",
           "loading_rank": 13,
@@ -1055,7 +1492,7 @@
         {
           "unit_id": "FR-330/7",
           "position": {
-            "x_cm": 180.0,
+            "x_cm": 230.0,
             "y_cm": 0.0,
             "z_cm": 0.0
           },
@@ -1067,7 +1504,7 @@
         {
           "unit_id": "FR-330/8",
           "position": {
-            "x_cm": 180.0,
+            "x_cm": 230.0,
             "y_cm": 80.0,
             "z_cm": 0.0
           },
@@ -1079,7 +1516,7 @@
         {
           "unit_id": "FR-330/9",
           "position": {
-            "x_cm": 180.0,
+            "x_cm": 230.0,
             "y_cm": 160.0,
             "z_cm": 0.0
           },
@@ -1091,11 +1528,11 @@
         {
           "unit_id": "OF-210/1",
           "position": {
-            "x_cm": 230.0,
+            "x_cm": 280.0,
             "y_cm": 0.0,
             "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 17,
           "supported_by": [],
           "received_load_n": null
@@ -1103,11 +1540,11 @@
         {
           "unit_id": "OF-210/2",
           "position": {
-            "x_cm": 230.0,
-            "y_cm": 120.0,
+            "x_cm": 280.0,
+            "y_cm": 80.0,
             "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 18,
           "supported_by": [],
           "received_load_n": null
@@ -1115,8 +1552,8 @@
         {
           "unit_id": "OF-220/1",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 0.0,
+            "x_cm": 280.0,
+            "y_cm": 160.0,
             "z_cm": 0.0
           },
           "rotation": "+L+W+H",
@@ -1125,11 +1562,11 @@
           "received_load_n": null
         },
         {
-          "unit_id": "OF-220/2",
+          "unit_id": "OF-230/1",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 80.0,
-            "z_cm": 0.0
+            "x_cm": 320.0,
+            "y_cm": 160.0,
+            "z_cm": 80.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 20,
@@ -1137,11 +1574,11 @@
           "received_load_n": null
         },
         {
-          "unit_id": "OF-220/3",
+          "unit_id": "OF-230/10",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 160.0,
-            "z_cm": 0.0
+            "x_cm": 320.0,
+            "y_cm": 200.0,
+            "z_cm": 80.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 21,
@@ -1149,11 +1586,11 @@
           "received_load_n": null
         },
         {
-          "unit_id": "OF-230/1",
+          "unit_id": "OF-220/2",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 0.0,
-            "z_cm": 80.0
+            "x_cm": 380.0,
+            "y_cm": 160.0,
+            "z_cm": 0.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 22,
@@ -1161,11 +1598,11 @@
           "received_load_n": null
         },
         {
-          "unit_id": "OF-230/10",
+          "unit_id": "OF-220/3",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 40.0,
-            "z_cm": 80.0
+            "x_cm": 400.0,
+            "y_cm": 0.0,
+            "z_cm": 0.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 23,
@@ -1175,9 +1612,9 @@
         {
           "unit_id": "OF-230/2",
           "position": {
-            "x_cm": 310.0,
+            "x_cm": 400.0,
             "y_cm": 80.0,
-            "z_cm": 80.0
+            "z_cm": 0.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 24,
@@ -1187,9 +1624,9 @@
         {
           "unit_id": "OF-230/3",
           "position": {
-            "x_cm": 310.0,
+            "x_cm": 400.0,
             "y_cm": 120.0,
-            "z_cm": 80.0
+            "z_cm": 0.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 25,
@@ -1199,9 +1636,9 @@
         {
           "unit_id": "OF-230/4",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 160.0,
-            "z_cm": 80.0
+            "x_cm": 400.0,
+            "y_cm": 80.0,
+            "z_cm": 40.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 26,
@@ -1211,9 +1648,9 @@
         {
           "unit_id": "OF-230/5",
           "position": {
-            "x_cm": 310.0,
-            "y_cm": 200.0,
-            "z_cm": 80.0
+            "x_cm": 400.0,
+            "y_cm": 120.0,
+            "z_cm": 40.0
           },
           "rotation": "+L+W+H",
           "loading_rank": 27,
@@ -1223,11 +1660,11 @@
         {
           "unit_id": "OF-230/6",
           "position": {
-            "x_cm": 370.0,
+            "x_cm": 400.0,
             "y_cm": 0.0,
             "z_cm": 80.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 28,
           "supported_by": [],
           "received_load_n": null
@@ -1235,11 +1672,11 @@
         {
           "unit_id": "OF-230/7",
           "position": {
-            "x_cm": 370.0,
-            "y_cm": 60.0,
+            "x_cm": 420.0,
+            "y_cm": 160.0,
             "z_cm": 80.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 29,
           "supported_by": [],
           "received_load_n": null
@@ -1247,11 +1684,11 @@
         {
           "unit_id": "OF-230/8",
           "position": {
-            "x_cm": 370.0,
-            "y_cm": 120.0,
+            "x_cm": 420.0,
+            "y_cm": 200.0,
             "z_cm": 80.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 30,
           "supported_by": [],
           "received_load_n": null
@@ -1259,11 +1696,11 @@
         {
           "unit_id": "OF-230/9",
           "position": {
-            "x_cm": 370.0,
-            "y_cm": 180.0,
-            "z_cm": 80.0
+            "x_cm": 460.0,
+            "y_cm": 80.0,
+            "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 31,
           "supported_by": [],
           "received_load_n": null
@@ -1271,8 +1708,8 @@
         {
           "unit_id": "KE-110/1",
           "position": {
-            "x_cm": 410.0,
-            "y_cm": 0.0,
+            "x_cm": 480.0,
+            "y_cm": 160.0,
             "z_cm": 0.0
           },
           "rotation": "+L+W+H",
@@ -1283,8 +1720,8 @@
         {
           "unit_id": "KE-110/2",
           "position": {
-            "x_cm": 410.0,
-            "y_cm": 80.0,
+            "x_cm": 500.0,
+            "y_cm": 0.0,
             "z_cm": 0.0
           },
           "rotation": "+L+W+H",
@@ -1293,10 +1730,10 @@
           "received_load_n": null
         },
         {
-          "unit_id": "KE-110/3",
+          "unit_id": "KE-130/1",
           "position": {
-            "x_cm": 410.0,
-            "y_cm": 160.0,
+            "x_cm": 460.0,
+            "y_cm": 120.0,
             "z_cm": 0.0
           },
           "rotation": "+L+W+H",
@@ -1305,37 +1742,37 @@
           "received_load_n": null
         },
         {
-          "unit_id": "KE-130/1",
-          "position": {
-            "x_cm": 530.0,
-            "y_cm": 0.0,
-            "z_cm": 0.0
-          },
-          "rotation": "-W+L+H",
-          "loading_rank": 35,
-          "supported_by": [],
-          "received_load_n": null
-        },
-        {
           "unit_id": "KE-130/10",
           "position": {
-            "x_cm": 530.0,
-            "y_cm": 60.0,
-            "z_cm": 0.0
+            "x_cm": 460.0,
+            "y_cm": 80.0,
+            "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
-          "loading_rank": 36,
+          "rotation": "+L+W+H",
+          "loading_rank": 35,
           "supported_by": [],
           "received_load_n": null
         },
         {
           "unit_id": "KE-130/11",
           "position": {
-            "x_cm": 530.0,
+            "x_cm": 460.0,
             "y_cm": 120.0,
+            "z_cm": 40.0
+          },
+          "rotation": "+L+W+H",
+          "loading_rank": 36,
+          "supported_by": [],
+          "received_load_n": null
+        },
+        {
+          "unit_id": "KE-110/3",
+          "position": {
+            "x_cm": 520.0,
+            "y_cm": 80.0,
             "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 37,
           "supported_by": [],
           "received_load_n": null
@@ -1343,9 +1780,9 @@
         {
           "unit_id": "KE-130/12",
           "position": {
-            "x_cm": 530.0,
-            "y_cm": 180.0,
-            "z_cm": 0.0
+            "x_cm": 460.0,
+            "y_cm": 0.0,
+            "z_cm": 80.0
           },
           "rotation": "-W+L+H",
           "loading_rank": 38,
@@ -1355,11 +1792,11 @@
         {
           "unit_id": "KE-130/13",
           "position": {
-            "x_cm": 530.0,
-            "y_cm": 0.0,
-            "z_cm": 40.0
+            "x_cm": 600.0,
+            "y_cm": 160.0,
+            "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 39,
           "supported_by": [],
           "received_load_n": null
@@ -1367,11 +1804,11 @@
         {
           "unit_id": "KE-130/14",
           "position": {
-            "x_cm": 530.0,
-            "y_cm": 60.0,
-            "z_cm": 40.0
+            "x_cm": 600.0,
+            "y_cm": 200.0,
+            "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 40,
           "supported_by": [],
           "received_load_n": null
@@ -1379,11 +1816,11 @@
         {
           "unit_id": "KE-130/15",
           "position": {
-            "x_cm": 530.0,
-            "y_cm": 120.0,
+            "x_cm": 600.0,
+            "y_cm": 160.0,
             "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 41,
           "supported_by": [],
           "received_load_n": null
@@ -1391,11 +1828,11 @@
         {
           "unit_id": "KE-130/16",
           "position": {
-            "x_cm": 530.0,
-            "y_cm": 180.0,
+            "x_cm": 600.0,
+            "y_cm": 200.0,
             "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 42,
           "supported_by": [],
           "received_load_n": null
@@ -1403,11 +1840,11 @@
         {
           "unit_id": "KE-130/2",
           "position": {
-            "x_cm": 570.0,
+            "x_cm": 620.0,
             "y_cm": 0.0,
             "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 43,
           "supported_by": [],
           "received_load_n": null
@@ -1415,11 +1852,11 @@
         {
           "unit_id": "KE-130/3",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 60.0,
+            "x_cm": 620.0,
+            "y_cm": 40.0,
             "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 44,
           "supported_by": [],
           "received_load_n": null
@@ -1427,11 +1864,11 @@
         {
           "unit_id": "KE-130/4",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 120.0,
-            "z_cm": 0.0
+            "x_cm": 620.0,
+            "y_cm": 0.0,
+            "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 45,
           "supported_by": [],
           "received_load_n": null
@@ -1439,11 +1876,11 @@
         {
           "unit_id": "KE-130/5",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 180.0,
-            "z_cm": 0.0
+            "x_cm": 620.0,
+            "y_cm": 40.0,
+            "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 46,
           "supported_by": [],
           "received_load_n": null
@@ -1451,11 +1888,11 @@
         {
           "unit_id": "KE-130/6",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 0.0,
-            "z_cm": 40.0
+            "x_cm": 640.0,
+            "y_cm": 80.0,
+            "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 47,
           "supported_by": [],
           "received_load_n": null
@@ -1463,11 +1900,11 @@
         {
           "unit_id": "KE-130/7",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 60.0,
-            "z_cm": 40.0
+            "x_cm": 640.0,
+            "y_cm": 120.0,
+            "z_cm": 0.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 48,
           "supported_by": [],
           "received_load_n": null
@@ -1475,11 +1912,11 @@
         {
           "unit_id": "KE-130/8",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 120.0,
+            "x_cm": 640.0,
+            "y_cm": 80.0,
             "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 49,
           "supported_by": [],
           "received_load_n": null
@@ -1487,11 +1924,11 @@
         {
           "unit_id": "KE-130/9",
           "position": {
-            "x_cm": 570.0,
-            "y_cm": 180.0,
+            "x_cm": 640.0,
+            "y_cm": 120.0,
             "z_cm": 40.0
           },
-          "rotation": "-W+L+H",
+          "rotation": "+L+W+H",
           "loading_rank": 50,
           "supported_by": [],
           "received_load_n": null
@@ -1499,11 +1936,11 @@
         {
           "unit_id": "KE-130.more-1/1",
           "position": {
-            "x_cm": 610.0,
+            "x_cm": 680.0,
             "y_cm": 0.0,
             "z_cm": 0.0
           },
-          "rotation": "+L+W+H",
+          "rotation": "-W+L+H",
           "loading_rank": 51,
           "supported_by": [],
           "received_load_n": null
@@ -1513,9 +1950,19 @@
       "unplaced": [],
       "violations": [
         {
-          "code": "openings_assumed",
+          "code": "reach_assumed",
           "severity": "warning",
-          "message": "no openings declared for loading, stop S1, stop S2 and stop S3: only the rear is used; declare the side or roof openings that can be opened (ST-05)",
+          "message": "fork reach from the side not declared: forks are assumed to set a unit down at most 120 cm from the left wall (a standard fork arm); declare fork_side_reach_cm for longer forks (ST-03, ADR-0068)",
+          "unit_ids": [],
+          "line_ids": [],
+          "measured": null,
+          "limit": null,
+          "unit_of_measure": null
+        },
+        {
+          "code": "reach_assumed",
+          "severity": "warning",
+          "message": "units carried by hand through the left side are reached from the floor level of the body (a dock or a platform), at most 60 cm from the wall; loading or unloading from the ground, as at a customer's stop, is not checked (ST-03, ST-05, ADR-0068)",
           "unit_ids": [],
           "line_ids": [],
           "measured": null,
@@ -1538,7 +1985,7 @@
           },
           {
             "name": "builders_used",
-            "value": "mandatory:walls"
+            "value": "mandatory:extreme_points"
           },
           {
             "name": "fill_changes",
@@ -1570,13 +2017,13 @@
         {
           "tractor": false,
           "label": "front",
-          "load_kg": 5759.472727272727,
+          "load_kg": 5274.0,
           "limit_kg": 7100.0
         },
         {
           "tractor": false,
           "label": "rear",
-          "load_kg": 7041.527272727273,
+          "load_kg": 7527.0,
           "limit_kg": 11500.0
         }
       ],
@@ -1606,140 +2053,270 @@
       {
         "code": "ergonomic_height",
         "severity": "warning",
-        "message": "units up to the manual maximum placed with the hands above 110 cm from the cargo floor (highest 130 cm): place them lower or use a step or a platform (ST-04)",
-        "unit_ids": [
-          "FR-330/1",
-          "FR-330/10",
-          "FR-330/11",
-          "FR-330/12",
-          "FR-330/2",
-          "FR-330/3",
-          "FR-330/4",
-          "FR-330/5",
-          "FR-330/6"
-        ],
+        "message": "units up to the manual maximum placed with the hands above 110 cm from the cargo floor (highest 125 cm): place them lower or use a step or a platform (ST-04)",
+        "unit_ids": ["FR-330/1", "FR-330/10", "FR-330/11", "FR-330/12", "FR-330/2", "FR-330/3"],
         "line_ids": [],
-        "measured": 130.0,
+        "measured": 125.0,
         "limit": 110.0,
         "unit_of_measure": "cm"
       },
       {
+        "code": "centre_of_gravity",
+        "severity": "warning",
+        "message": "full load: the load's centre of gravity lies up to 9.5 cm off the centre line, more than 3% of the width (7.3 cm)",
+        "unit_ids": [],
+        "line_ids": [],
+        "measured": 9.548531555925848,
+        "limit": 7.35,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "centre_of_gravity",
+        "severity": "warning",
+        "message": "after stop S1: the load's centre of gravity lies up to 12.6 cm off the centre line, more than 3% of the width (7.3 cm)",
+        "unit_ids": [],
+        "line_ids": [],
+        "measured": 12.607120352867042,
+        "limit": 7.35,
+        "unit_of_measure": "cm"
+      },
+      {
         "code": "void",
         "severity": "warning",
-        "message": "a 160 cm void rearward of FR-330/4 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-        "unit_ids": ["FR-330/4", "OF-230/1"],
+        "message": "a 60 cm void right of FR-330/1 (to the FR-330/10): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
+        "unit_ids": ["FR-330/1", "FR-330/10"],
         "line_ids": [],
-        "measured": 160.0,
+        "measured": 60.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 160 cm void rearward of FR-330/5 (to the OF-230/2): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-        "unit_ids": ["FR-330/5", "OF-230/2"],
+        "message": "a 60 cm void right of FR-330/12 (to the FR-330/10): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
+        "unit_ids": ["FR-330/12", "FR-330/10"],
         "line_ids": [],
-        "measured": 160.0,
+        "measured": 60.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 160 cm void rearward of FR-330/6 (to the OF-230/4): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-        "unit_ids": ["FR-330/6", "OF-230/4"],
+        "message": "a 240 cm void rearward of FR-330/12 (to the OF-230/6): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["FR-330/12", "OF-230/6"],
         "line_ids": [],
-        "measured": 160.0,
+        "measured": 240.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 205 cm void right of KE-130.more-1/1 (to the right wall): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-        "unit_ids": ["KE-130.more-1/1"],
+        "message": "a 60 cm void left of FR-330/2 (to the FR-330/12): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
+        "unit_ids": ["FR-330/2", "FR-330/12"],
         "line_ids": [],
-        "measured": 205.0,
+        "measured": 60.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 50 cm void rearward of KE-130.more-1/1 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
-        "unit_ids": ["KE-130.more-1/1"],
+        "message": "a 140 cm void rearward of FR-330/2 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["FR-330/2", "OF-230/1"],
         "line_ids": [],
-        "measured": 50.0,
+        "measured": 140.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
-        "unit_ids": ["KE-130/3"],
+        "message": "a 140 cm void rearward of FR-330/3 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["FR-330/3", "OF-230/1"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 140.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/4 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "message": "a 20 cm void right of KE-130.more-1/1 (to the KE-130/6): use a dunnage bag or wooden wedges (AR-03, RP-04)",
+        "unit_ids": ["KE-130.more-1/1", "KE-130/6"],
+        "line_ids": [],
+        "measured": 20.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 100 cm void right of KE-130/12 (to the KE-110/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["KE-130/12", "KE-110/1"],
+        "line_ids": [],
+        "measured": 100.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 60 cm void rearward of KE-130/13 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "unit_ids": ["KE-130/13"],
+        "line_ids": [],
+        "measured": 60.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 60 cm void rearward of KE-130/14 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "unit_ids": ["KE-130/14"],
+        "line_ids": [],
+        "measured": 60.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 60 cm void rearward of KE-130/15 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "unit_ids": ["KE-130/15"],
+        "line_ids": [],
+        "measured": 60.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 60 cm void rearward of KE-130/16 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "unit_ids": ["KE-130/16"],
+        "line_ids": [],
+        "measured": 60.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 40 cm void rearward of KE-130/4 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
         "unit_ids": ["KE-130/4"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 40.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/5 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "message": "a 40 cm void rearward of KE-130/5 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
         "unit_ids": ["KE-130/5"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 40.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/6 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "message": "a 20 cm void rearward of KE-130/6 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
         "unit_ids": ["KE-130/6"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 20.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/7 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "message": "a 20 cm void rearward of KE-130/7 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
         "unit_ids": ["KE-130/7"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 20.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/8 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "message": "a 20 cm void rearward of KE-130/8 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
         "unit_ids": ["KE-130/8"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 20.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
       {
         "code": "void",
         "severity": "warning",
-        "message": "a 110 cm void rearward of KE-130/9 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
+        "message": "a 20 cm void rearward of KE-130/9 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
         "unit_ids": ["KE-130/9"],
         "line_ids": [],
-        "measured": 110.0,
+        "measured": 20.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 140 cm void forward of OF-230/1 (to the FR-310/4): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["OF-230/1", "FR-310/4"],
+        "line_ids": [],
+        "measured": 140.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 40 cm void rearward of OF-230/1 (to the OF-230/7): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
+        "unit_ids": ["OF-230/1", "OF-230/7"],
+        "line_ids": [],
+        "measured": 40.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 140 cm void forward of OF-230/10 (to the FR-310/4): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["OF-230/10", "FR-310/4"],
+        "line_ids": [],
+        "measured": 140.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 40 cm void rearward of OF-230/10 (to the OF-230/8): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
+        "unit_ids": ["OF-230/10", "OF-230/8"],
+        "line_ids": [],
+        "measured": 40.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 120 cm void right of OF-230/6 (to the OF-230/7): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["OF-230/6", "OF-230/7"],
+        "line_ids": [],
+        "measured": 120.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "a 100 cm void left of OF-230/7 (to the KE-130/12): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
+        "unit_ids": ["OF-230/7", "KE-130/12"],
+        "line_ids": [],
+        "measured": 100.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       }
@@ -1782,21 +2359,21 @@
             ]
           },
           "capacity": {
-            "load_n": 757.269513,
+            "load_n": 315.52896375,
             "limit_n": 2549.729,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 59.4,
+            "load_kg": 24.75,
             "limit_kg": 200.0
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 2,
           "unit_id": "FR-310/2",
           "on_floor": true,
           "support": [],
-          "neighbours": [1, 4],
+          "neighbours": [1, 6],
           "walls": ["headboard"],
           "estimated": false,
           "hints": [],
@@ -1827,11 +2404,11 @@
             ]
           },
           "capacity": {
-            "load_n": 757.269513,
+            "load_n": 560.94038,
             "limit_n": 2549.729,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 59.4,
+            "load_kg": 44.0,
             "limit_kg": 200.0
           },
           "ways_in": ["rear"]
@@ -1841,7 +2418,7 @@
           "unit_id": "FR-310/3",
           "on_floor": true,
           "support": [],
-          "neighbours": [1, 4, 14, 15],
+          "neighbours": [1, 6, 11, 12],
           "walls": ["left wall"],
           "estimated": false,
           "hints": [],
@@ -1872,310 +2449,289 @@
             ]
           },
           "capacity": {
-            "load_n": 504.84634200000005,
+            "load_n": 245.41141625,
             "limit_n": 2549.729,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 39.6,
+            "load_kg": 19.25,
             "limit_kg": 200.0
+          },
+          "ways_in": ["rear", "left"]
+        },
+        {
+          "rank": 4,
+          "unit_id": "FR-330/10",
+          "on_floor": false,
+          "support": [2],
+          "neighbours": [5],
+          "walls": [],
+          "estimated": false,
+          "hints": [],
+          "later_hints": [],
+          "findings": [2],
+          "load": {
+            "mass_kg": 802.0,
+            "centre_of_gravity": {
+              "x_cm": 74.3142144638404,
+              "y_cm": 101.3715710723192,
+              "z_cm": 52.057356608478806
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5047.818181818181,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5047.818181818181
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 3754.181818181818,
+                "limit_kg": 11500.0,
+                "lowest_kg": 3754.181818181818
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
         },
         {
-          "rank": 4,
+          "rank": 5,
+          "unit_id": "FR-330/11",
+          "on_floor": false,
+          "support": [2],
+          "neighbours": [4],
+          "walls": [],
+          "estimated": false,
+          "hints": [],
+          "later_hints": [],
+          "findings": [2],
+          "load": {
+            "mass_kg": 824.0,
+            "centre_of_gravity": {
+              "x_cm": 73.66504854368932,
+              "y_cm": 104.27184466019418,
+              "z_cm": 54.00485436893204
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5063.818181818181,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5063.818181818181
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 3760.181818181818,
+                "limit_kg": 11500.0,
+                "lowest_kg": 3760.181818181818
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 6,
           "unit_id": "FR-310/4",
           "on_floor": true,
           "support": [],
-          "neighbours": [2, 3, 15, 16],
+          "neighbours": [2, 3, 12, 13],
           "walls": [],
           "estimated": false,
           "hints": [],
           "later_hints": [],
           "findings": [],
           "load": {
-            "mass_kg": 1040.0,
+            "mass_kg": 1084.0,
             "centre_of_gravity": {
-              "x_cm": 90.0,
-              "y_cm": 120.0,
-              "z_cm": 50.0
+              "x_cm": 88.37638376383764,
+              "y_cm": 122.43542435424354,
+              "z_cm": 53.04428044280443
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5180.727272727272,
+                "load_kg": 5212.727272727272,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5180.727272727272
+                "lowest_kg": 5212.727272727272
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3859.272727272727,
+                "load_kg": 3871.272727272727,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3859.272727272727
+                "lowest_kg": 3871.272727272727
               }
             ]
           },
           "capacity": {
-            "load_n": 504.84634200000005,
+            "load_n": 560.94038,
             "limit_n": 2549.729,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 39.6,
+            "load_kg": 44.0,
             "limit_kg": 200.0
           },
           "ways_in": ["rear"]
         },
         {
-          "rank": 5,
+          "rank": 7,
           "unit_id": "FR-330/1",
           "on_floor": false,
           "support": [1],
-          "neighbours": [6, 8],
+          "neighbours": [8],
           "walls": ["headboard", "left wall"],
           "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [2],
-          "load": {
-            "mass_kg": 1062.0,
-            "centre_of_gravity": {
-              "x_cm": 88.65348399246705,
-              "y_cm": 118.3427495291902,
-              "z_cm": 51.65725047080979
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5197.727272727272,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5197.727272727272
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 3864.272727272727,
-                "limit_kg": 11500.0,
-                "lowest_kg": 3864.272727272727
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 0.0,
-            "limit_n": 300.0080063653511,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 0.0,
-            "limit_kg": 23.53254062414877
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 6,
-          "unit_id": "FR-330/10",
-          "on_floor": false,
-          "support": [1, 2],
-          "neighbours": [5, 7, 9],
-          "walls": ["headboard"],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [2],
-          "load": {
-            "mass_kg": 1084.0,
-            "centre_of_gravity": {
-              "x_cm": 87.36162361623616,
-              "y_cm": 118.37638376383764,
-              "z_cm": 53.247232472324725
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5214.727272727272,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5214.727272727272
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 3869.272727272727,
-                "limit_kg": 11500.0,
-                "lowest_kg": 3869.272727272727
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 0.0,
-            "limit_n": 300.0080063653511,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 0.0,
-            "limit_kg": 23.53254062414877
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 7,
-          "unit_id": "FR-330/11",
-          "on_floor": false,
-          "support": [2],
-          "neighbours": [6, 10],
-          "walls": ["headboard"],
-          "estimated": false,
-          "hints": [],
+          "hints": [
+            {
+              "kind": "bracing_or_fill",
+              "size_cm": 60.0,
+              "direction": "right",
+              "wall": null,
+              "other_rank": 4
+            }
+          ],
           "later_hints": [],
           "findings": [2],
           "load": {
             "mass_kg": 1106.0,
             "centre_of_gravity": {
-              "x_cm": 86.12115732368898,
-              "y_cm": 120.0,
-              "z_cm": 54.77396021699819
+              "x_cm": 87.41410488245931,
+              "y_cm": 120.59674502712477,
+              "z_cm": 54.47558770343581
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5231.727272727272,
+                "load_kg": 5229.127272727272,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5231.727272727272
+                "lowest_kg": 5229.127272727272
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3874.272727272727,
+                "load_kg": 3876.872727272727,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3874.272727272727
+                "lowest_kg": 3876.872727272727
               }
             ]
           },
           "capacity": {
             "load_n": 0.0,
-            "limit_n": 300.0080063653511,
+            "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
             "load_kg": 0.0,
-            "limit_kg": 23.53254062414877
+            "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear"]
+          "ways_in": ["left"]
         },
         {
           "rank": 8,
           "unit_id": "FR-330/12",
           "on_floor": false,
           "support": [1, 3],
-          "neighbours": [5, 9, 11],
+          "neighbours": [7],
           "walls": ["left wall"],
           "estimated": false,
-          "hints": [],
-          "later_hints": [],
+          "hints": [
+            {
+              "kind": "bracing_or_fill",
+              "size_cm": 60.0,
+              "direction": "right",
+              "wall": null,
+              "other_rank": 4
+            }
+          ],
+          "later_hints": [28],
           "findings": [2],
           "load": {
             "mass_kg": 1128.0,
             "centre_of_gravity": {
-              "x_cm": 85.90425531914893,
-              "y_cm": 118.43971631205673,
-              "z_cm": 56.241134751773046
+              "x_cm": 88.04964539007092,
+              "y_cm": 118.82978723404256,
+              "z_cm": 55.851063829787236
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5246.727272727272,
+                "load_kg": 5242.3272727272715,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5246.727272727272
+                "lowest_kg": 5242.3272727272715
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3881.272727272727,
+                "load_kg": 3885.672727272727,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3881.272727272727
+                "lowest_kg": 3885.672727272727
               }
             ]
           },
           "capacity": {
             "load_n": 0.0,
-            "limit_n": 300.0080063653511,
+            "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
             "load_kg": 0.0,
-            "limit_kg": 23.53254062414877
+            "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear"]
+          "ways_in": ["left"]
         },
         {
           "rank": 9,
           "unit_id": "FR-330/2",
           "on_floor": false,
-          "support": [1, 2, 3, 4],
-          "neighbours": [6, 8, 10, 12],
+          "support": [6],
+          "neighbours": [10],
           "walls": [],
           "estimated": false,
-          "hints": [],
-          "later_hints": [],
+          "hints": [
+            {
+              "kind": "bracing_or_fill",
+              "size_cm": 60.0,
+              "direction": "left",
+              "wall": null,
+              "other_rank": 8
+            }
+          ],
+          "later_hints": [20],
           "findings": [2],
           "load": {
             "mass_kg": 1150.0,
             "centre_of_gravity": {
-              "x_cm": 85.69565217391305,
-              "y_cm": 118.4695652173913,
-              "z_cm": 57.65217391304348
+              "x_cm": 89.04347826086956,
+              "y_cm": 119.42608695652174,
+              "z_cm": 57.17391304347826
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5261.727272727272,
+                "load_kg": 5254.727272727271,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5261.727272727272
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 3888.272727272727,
-                "limit_kg": 11500.0,
-                "lowest_kg": 3888.272727272727
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 0.0,
-            "limit_n": 300.0080063653511,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 0.0,
-            "limit_kg": 23.53254062414877
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 10,
-          "unit_id": "FR-330/3",
-          "on_floor": false,
-          "support": [2, 4],
-          "neighbours": [7, 9, 13],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [2],
-          "load": {
-            "mass_kg": 1172.0,
-            "centre_of_gravity": {
-              "x_cm": 85.49488054607508,
-              "y_cm": 120.0,
-              "z_cm": 59.01023890784983
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5276.727272727272,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5276.727272727272
+                "lowest_kg": 5254.727272727271
               },
               {
                 "tractor": false,
@@ -2188,46 +2744,91 @@
           },
           "capacity": {
             "load_n": 0.0,
-            "limit_n": 300.0080063653511,
+            "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
             "load_kg": 0.0,
-            "limit_kg": 23.53254062414877
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 10,
+          "unit_id": "FR-330/3",
+          "on_floor": false,
+          "support": [6],
+          "neighbours": [9],
+          "walls": [],
+          "estimated": false,
+          "hints": [],
+          "later_hints": [20],
+          "findings": [2],
+          "load": {
+            "mass_kg": 1172.0,
+            "centre_of_gravity": {
+              "x_cm": 90.0,
+              "y_cm": 121.12627986348123,
+              "z_cm": 58.44709897610922
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5267.127272727271,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5267.127272727271
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 3904.872727272727,
+                "limit_kg": 11500.0,
+                "lowest_kg": 3904.872727272727
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
         },
         {
           "rank": 11,
           "unit_id": "FR-330/4",
-          "on_floor": false,
-          "support": [3],
-          "neighbours": [8, 12],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [3, 12, 14],
           "walls": ["left wall"],
           "estimated": false,
           "hints": [],
-          "later_hints": [22],
-          "findings": [2],
+          "later_hints": [],
+          "findings": [],
           "load": {
             "mass_kg": 1194.0,
             "centre_of_gravity": {
-              "x_cm": 86.22278056951424,
-              "y_cm": 118.52596314907872,
-              "z_cm": 60.31825795644891
+              "x_cm": 92.11892797319933,
+              "y_cm": 119.63149078726968,
+              "z_cm": 57.92294807370184
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5289.727272727272,
+                "load_kg": 5276.927272727271,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5289.727272727272
+                "lowest_kg": 5276.927272727271
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3904.272727272727,
+                "load_kg": 3917.0727272727268,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3904.272727272727
+                "lowest_kg": 3917.0727272727268
               }
             ]
           },
@@ -2239,40 +2840,40 @@
             "load_kg": 0.0,
             "limit_kg": 23.53254062414877
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 12,
           "unit_id": "FR-330/5",
-          "on_floor": false,
-          "support": [3, 4],
-          "neighbours": [9, 11, 13],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [3, 6, 11, 13, 15],
           "walls": [],
           "estimated": false,
           "hints": [],
-          "later_hints": [24],
-          "findings": [2],
+          "later_hints": [],
+          "findings": [],
           "load": {
             "mass_kg": 1216.0,
             "centre_of_gravity": {
-              "x_cm": 86.92434210526316,
-              "y_cm": 118.55263157894737,
-              "z_cm": 61.578947368421055
+              "x_cm": 94.16118421052632,
+              "y_cm": 119.63815789473684,
+              "z_cm": 57.41776315789474
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5302.727272727272,
+                "load_kg": 5286.727272727271,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5302.727272727272
+                "lowest_kg": 5286.727272727271
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3913.272727272727,
+                "load_kg": 3929.2727272727266,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3913.272727272727
+                "lowest_kg": 3929.2727272727266
               }
             ]
           },
@@ -2289,35 +2890,35 @@
         {
           "rank": 13,
           "unit_id": "FR-330/6",
-          "on_floor": false,
-          "support": [4],
-          "neighbours": [10, 12],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [6, 12, 16],
           "walls": [],
           "estimated": false,
           "hints": [],
-          "later_hints": [26],
-          "findings": [2],
+          "later_hints": [],
+          "findings": [],
           "load": {
             "mass_kg": 1238.0,
             "centre_of_gravity": {
-              "x_cm": 87.60096930533118,
-              "y_cm": 120.0,
-              "z_cm": 62.794830371567045
+              "x_cm": 96.1308562197092,
+              "y_cm": 121.06623586429725,
+              "z_cm": 56.93053311793215
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5315.727272727272,
+                "load_kg": 5296.527272727271,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5315.727272727272
+                "lowest_kg": 5296.527272727271
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3922.272727272727,
+                "load_kg": 3941.4727272727264,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3922.272727272727
+                "lowest_kg": 3941.4727272727264
               }
             ]
           },
@@ -2336,7 +2937,7 @@
           "unit_id": "FR-330/7",
           "on_floor": true,
           "support": [],
-          "neighbours": [3, 15, 17],
+          "neighbours": [11, 15, 17],
           "walls": ["left wall"],
           "estimated": false,
           "hints": [],
@@ -2345,24 +2946,24 @@
           "load": {
             "mass_kg": 1260.0,
             "centre_of_gravity": {
-              "x_cm": 89.65079365079364,
-              "y_cm": 118.60317460317461,
-              "z_cm": 62.22222222222222
+              "x_cm": 98.9047619047619,
+              "y_cm": 119.65079365079364,
+              "z_cm": 56.46031746031746
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5325.527272727272,
+                "load_kg": 5304.3272727272715,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5325.527272727272
+                "lowest_kg": 5304.3272727272715
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3934.472727272727,
+                "load_kg": 3955.672727272726,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3934.472727272727
+                "lowest_kg": 3955.672727272726
               }
             ]
           },
@@ -2374,14 +2975,14 @@
             "load_kg": 0.0,
             "limit_kg": 23.53254062414877
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 15,
           "unit_id": "FR-330/8",
           "on_floor": true,
           "support": [],
-          "neighbours": [3, 4, 14, 16, 17, 18],
+          "neighbours": [12, 14, 16, 18],
           "walls": [],
           "estimated": false,
           "hints": [],
@@ -2390,24 +2991,24 @@
           "load": {
             "mass_kg": 1282.0,
             "centre_of_gravity": {
-              "x_cm": 91.63026521060843,
-              "y_cm": 118.62714508580343,
-              "z_cm": 61.66926677067082
+              "x_cm": 101.58346333853355,
+              "y_cm": 119.65678627145085,
+              "z_cm": 56.00624024960999
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5335.327272727272,
+                "load_kg": 5312.127272727272,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5335.327272727272
+                "lowest_kg": 5312.127272727272
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3946.6727272727267,
+                "load_kg": 3969.872727272726,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3946.6727272727267
+                "lowest_kg": 3969.872727272726
               }
             ]
           },
@@ -2426,7 +3027,7 @@
           "unit_id": "FR-330/9",
           "on_floor": true,
           "support": [],
-          "neighbours": [4, 15, 18],
+          "neighbours": [13, 15, 19],
           "walls": [],
           "estimated": false,
           "hints": [],
@@ -2435,24 +3036,24 @@
           "load": {
             "mass_kg": 1304.0,
             "centre_of_gravity": {
-              "x_cm": 93.54294478527608,
-              "y_cm": 120.0,
-              "z_cm": 61.13496932515337
+              "x_cm": 104.1717791411043,
+              "y_cm": 121.0122699386503,
+              "z_cm": 55.56748466257669
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5345.127272727273,
+                "load_kg": 5319.927272727272,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5345.127272727273
+                "lowest_kg": 5319.927272727272
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 3958.8727272727265,
+                "load_kg": 3984.072727272726,
                 "limit_kg": 11500.0,
-                "lowest_kg": 3958.8727272727265
+                "lowest_kg": 3984.072727272726
               }
             ]
           },
@@ -2471,7 +3072,7 @@
           "unit_id": "OF-210/1",
           "on_floor": true,
           "support": [],
-          "neighbours": [14, 15, 18, 19, 20, 22, 23, 24],
+          "neighbours": [14, 18, 23, 28],
           "walls": ["left wall"],
           "estimated": false,
           "hints": [],
@@ -2480,24 +3081,24 @@
           "load": {
             "mass_kg": 1924.0,
             "centre_of_gravity": {
-              "x_cm": 150.40540540540542,
-              "y_cm": 100.66528066528066,
-              "z_cm": 55.935550935550935
+              "x_cm": 180.16632016632016,
+              "y_cm": 94.9064449064449,
+              "z_cm": 52.16216216216216
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5548.036363636364,
+                "load_kg": 5443.927272727272,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5548.036363636364
+                "lowest_kg": 5443.927272727272
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 4375.9636363636355,
+                "load_kg": 4480.072727272725,
                 "limit_kg": 11500.0,
-                "lowest_kg": 4375.9636363636355
+                "lowest_kg": 4480.072727272725
               }
             ]
           },
@@ -2509,14 +3110,14 @@
             "load_kg": 0.0,
             "limit_kg": 476.9230769230769
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 18,
           "unit_id": "OF-210/2",
           "on_floor": true,
           "support": [],
-          "neighbours": [15, 16, 17, 20, 21, 25, 26, 27],
+          "neighbours": [15, 17, 19, 20, 22, 24, 25, 26, 27],
           "walls": [],
           "estimated": false,
           "hints": [],
@@ -2525,24 +3126,24 @@
           "load": {
             "mass_kg": 2544.0,
             "centre_of_gravity": {
-              "x_cm": 179.55188679245282,
-              "y_cm": 120.0,
-              "z_cm": 53.270440251572325
+              "x_cm": 219.11949685534591,
+              "y_cm": 101.02201257861635,
+              "z_cm": 50.416666666666664
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5750.945454545455,
+                "load_kg": 5567.927272727272,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5750.945454545455
+                "lowest_kg": 5567.927272727272
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 4793.0545454545445,
+                "load_kg": 4976.072727272725,
                 "limit_kg": 11500.0,
-                "lowest_kg": 4793.0545454545445
+                "lowest_kg": 4976.072727272725
               }
             ]
           },
@@ -2561,8 +3162,8 @@
           "unit_id": "OF-220/1",
           "on_floor": true,
           "support": [],
-          "neighbours": [17, 20, 32],
-          "walls": ["left wall"],
+          "neighbours": [16, 18, 22],
+          "walls": [],
           "estimated": false,
           "hints": [],
           "later_hints": [],
@@ -2570,167 +3171,91 @@
           "load": {
             "mass_kg": 2724.0,
             "centre_of_gravity": {
-              "x_cm": 191.47577092511014,
-              "y_cm": 114.7136563876652,
-              "z_cm": 52.393538913362704
+              "x_cm": 226.44640234948605,
+              "y_cm": 107.56240822320117,
+              "z_cm": 49.72834067547724
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5780.4,
+                "load_kg": 5607.199999999999,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5780.4
+                "lowest_kg": 5607.199999999999
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 4943.599999999999,
+                "load_kg": 5116.799999999998,
                 "limit_kg": 11500.0,
-                "lowest_kg": 4943.599999999999
+                "lowest_kg": 5116.799999999998
               }
             ]
           },
           "capacity": {
-            "load_n": 382.45935000000003,
+            "load_n": 229.47561000000002,
             "limit_n": 1765.197,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 30.000000000000004,
+            "load_kg": 18.0,
             "limit_kg": 138.46153846153845
           },
           "ways_in": ["rear"]
         },
         {
           "rank": 20,
-          "unit_id": "OF-220/2",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [17, 18, 19, 21, 33],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [],
-          "load": {
-            "mass_kg": 2904.0,
-            "centre_of_gravity": {
-              "x_cm": 201.9214876033058,
-              "y_cm": 115.04132231404958,
-              "z_cm": 51.62534435261708
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5809.854545454545,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5809.854545454545
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 5094.145454545454,
-                "limit_kg": 11500.0,
-                "lowest_kg": 5094.145454545454
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 382.45935000000003,
-            "limit_n": 1765.197,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 30.000000000000004,
-            "limit_kg": 138.46153846153845
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 21,
-          "unit_id": "OF-220/3",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [18, 20, 34],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [],
-          "load": {
-            "mass_kg": 3084.0,
-            "centre_of_gravity": {
-              "x_cm": 211.14785992217898,
-              "y_cm": 120.0,
-              "z_cm": 50.94682230869001
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5839.30909090909,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5839.30909090909
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 5244.690909090909,
-                "limit_kg": 11500.0,
-                "lowest_kg": 5244.690909090909
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 382.45935000000003,
-            "limit_n": 1765.197,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 30.000000000000004,
-            "limit_kg": 138.46153846153845
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 22,
           "unit_id": "OF-230/1",
           "on_floor": false,
           "support": [19],
-          "neighbours": [17, 23, 28],
-          "walls": ["left wall"],
+          "neighbours": [18, 21],
+          "walls": [],
           "estimated": false,
           "hints": [
             {
               "kind": "reposition_or_fill",
-              "size_cm": 160.0,
+              "size_cm": 140.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 11
+              "other_rank": 9
+            },
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 140.0,
+              "direction": "forward",
+              "wall": null,
+              "other_rank": 10
+            },
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 140.0,
+              "direction": "forward",
+              "wall": null,
+              "other_rank": 6
             }
           ],
-          "later_hints": [],
+          "later_hints": [29],
           "findings": [],
           "load": {
-            "mass_kg": 3093.0,
+            "mass_kg": 2733.0,
             "centre_of_gravity": {
-              "x_cm": 211.52279340446168,
-              "y_cm": 119.7090203685742,
-              "z_cm": 51.08955706433883
+              "x_cm": 226.8532747896085,
+              "y_cm": 107.80095133552872,
+              "z_cm": 49.89388949871935
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5841.10909090909,
+                "load_kg": 5608.836363636363,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5841.10909090909
+                "lowest_kg": 5608.836363636363
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5251.890909090909,
+                "load_kg": 5124.163636363634,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5251.890909090909
+                "lowest_kg": 5124.163636363634
               }
             ]
           },
@@ -2745,12 +3270,110 @@
           "ways_in": ["rear"]
         },
         {
-          "rank": 23,
+          "rank": 21,
           "unit_id": "OF-230/10",
           "on_floor": false,
           "support": [19],
-          "neighbours": [17, 22, 24, 28, 29],
+          "neighbours": [20],
           "walls": [],
+          "estimated": false,
+          "hints": [
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 140.0,
+              "direction": "forward",
+              "wall": null,
+              "other_rank": 6
+            }
+          ],
+          "later_hints": [30],
+          "findings": [],
+          "load": {
+            "mass_kg": 2742.0,
+            "centre_of_gravity": {
+              "x_cm": 227.25747629467543,
+              "y_cm": 108.16921954777534,
+              "z_cm": 50.0583515681984
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5610.472727272727,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5610.472727272727
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 5131.52727272727,
+                "limit_kg": 11500.0,
+                "lowest_kg": 5131.52727272727
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 22,
+          "unit_id": "OF-220/2",
+          "on_floor": true,
+          "support": [],
+          "neighbours": [18, 19, 25, 27, 32, 34, 36],
+          "walls": [],
+          "estimated": false,
+          "hints": [],
+          "later_hints": [],
+          "findings": [],
+          "load": {
+            "mass_kg": 2922.0,
+            "centre_of_gravity": {
+              "x_cm": 239.74674880219027,
+              "y_cm": 113.82614647501711,
+              "z_cm": 49.43874058863792
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5617.018181818182,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5617.018181818182
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 5304.9818181818155,
+                "limit_kg": 11500.0,
+                "lowest_kg": 5304.9818181818155
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 229.47561000000002,
+            "limit_n": 1765.197,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 18.0,
+            "limit_kg": 138.46153846153845
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 23,
+          "unit_id": "OF-220/3",
+          "on_floor": true,
+          "support": [],
+          "neighbours": [17, 24, 26, 31, 33, 35],
+          "walls": ["left wall"],
           "estimated": false,
           "hints": [],
           "later_hints": [],
@@ -2758,86 +3381,78 @@
           "load": {
             "mass_kg": 3102.0,
             "centre_of_gravity": {
-              "x_cm": 211.89555125725337,
-              "y_cm": 119.5357833655706,
-              "z_cm": 51.2314635718891
+              "x_cm": 251.9471308833011,
+              "y_cm": 109.54223081882657,
+              "z_cm": 48.89103803997421
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5842.90909090909,
+                "load_kg": 5617.018181818182,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5842.90909090909
+                "lowest_kg": 5617.018181818182
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5259.090909090909,
+                "load_kg": 5484.9818181818155,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5259.090909090909
+                "lowest_kg": 5484.9818181818155
               }
             ]
           },
           "capacity": {
-            "load_n": 0.0,
-            "limit_n": 945.0000000000001,
+            "load_n": 254.97289999999998,
+            "limit_n": 1765.197,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 0.0,
-            "limit_kg": 74.12552471262633
+            "load_kg": 20.0,
+            "limit_kg": 138.46153846153845
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 24,
           "unit_id": "OF-230/2",
-          "on_floor": false,
-          "support": [20],
-          "neighbours": [17, 23, 25, 29],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [18, 23, 25, 31],
           "walls": [],
           "estimated": false,
-          "hints": [
-            {
-              "kind": "reposition_or_fill",
-              "size_cm": 160.0,
-              "direction": "forward",
-              "wall": null,
-              "other_rank": 12
-            }
-          ],
+          "hints": [],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 3111.0,
             "centre_of_gravity": {
-              "x_cm": 212.26615236258436,
-              "y_cm": 119.47926711668273,
-              "z_cm": 51.372549019607845
+              "x_cm": 252.46223079395693,
+              "y_cm": 109.51462552234008,
+              "z_cm": 48.807457409193184
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5844.70909090909,
+                "load_kg": 5617.345454545454,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5844.70909090909
+                "lowest_kg": 5617.345454545454
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5266.290909090909,
+                "load_kg": 5493.654545454543,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5266.290909090909
+                "lowest_kg": 5493.654545454543
               }
             ]
           },
           "capacity": {
-            "load_n": 0.0,
+            "load_n": 114.73780500000001,
             "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 0.0,
+            "load_kg": 9.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
@@ -2845,9 +3460,9 @@
         {
           "rank": 25,
           "unit_id": "OF-230/3",
-          "on_floor": false,
-          "support": [20],
-          "neighbours": [18, 24, 26, 30],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [18, 22, 24, 34],
           "walls": [],
           "estimated": false,
           "hints": [],
@@ -2856,33 +3471,33 @@
           "load": {
             "mass_kg": 3120.0,
             "centre_of_gravity": {
-              "x_cm": 212.6346153846154,
-              "y_cm": 119.53846153846153,
-              "z_cm": 51.51282051282051
+              "x_cm": 252.97435897435898,
+              "y_cm": 109.6025641025641,
+              "z_cm": 48.72435897435897
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5846.50909090909,
+                "load_kg": 5617.672727272727,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5846.50909090909
+                "lowest_kg": 5617.672727272727
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5273.490909090909,
+                "load_kg": 5502.327272727271,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5273.490909090909
+                "lowest_kg": 5502.327272727271
               }
             ]
           },
           "capacity": {
-            "load_n": 0.0,
+            "load_n": 114.73780500000001,
             "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 0.0,
+            "load_kg": 9.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
@@ -2891,42 +3506,34 @@
           "rank": 26,
           "unit_id": "OF-230/4",
           "on_floor": false,
-          "support": [21],
-          "neighbours": [18, 25, 27, 30, 31],
+          "support": [24],
+          "neighbours": [18, 23, 27, 35],
           "walls": [],
           "estimated": false,
-          "hints": [
-            {
-              "kind": "reposition_or_fill",
-              "size_cm": 160.0,
-              "direction": "forward",
-              "wall": null,
-              "other_rank": 13
-            }
-          ],
+          "hints": [],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 3129.0,
             "centre_of_gravity": {
-              "x_cm": 213.00095877277084,
-              "y_cm": 119.712368168744,
-              "z_cm": 51.65228507510387
+              "x_cm": 253.4835410674337,
+              "y_cm": 109.57494407158836,
+              "z_cm": 48.756791307126875
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5848.309090909091,
+                "load_kg": 5617.999999999999,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5848.309090909091
+                "lowest_kg": 5617.999999999999
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5280.6909090909085,
+                "load_kg": 5510.999999999998,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5280.6909090909085
+                "lowest_kg": 5510.999999999998
               }
             ]
           },
@@ -2944,8 +3551,8 @@
           "rank": 27,
           "unit_id": "OF-230/5",
           "on_floor": false,
-          "support": [21],
-          "neighbours": [18, 26, 31],
+          "support": [25],
+          "neighbours": [18, 22, 26, 36],
           "walls": [],
           "estimated": false,
           "hints": [],
@@ -2954,24 +3561,24 @@
           "load": {
             "mass_kg": 3138.0,
             "centre_of_gravity": {
-              "x_cm": 213.36520076481835,
-              "y_cm": 120.0,
-              "z_cm": 51.790949649458256
+              "x_cm": 253.9898024219248,
+              "y_cm": 109.66220522625876,
+              "z_cm": 48.78903760356915
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5850.109090909091,
+                "load_kg": 5618.3272727272715,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5850.109090909091
+                "lowest_kg": 5618.3272727272715
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5287.890909090908,
+                "load_kg": 5519.672727272726,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5287.890909090908
+                "lowest_kg": 5519.672727272726
               }
             ]
           },
@@ -2989,34 +3596,42 @@
           "rank": 28,
           "unit_id": "OF-230/6",
           "on_floor": false,
-          "support": [19],
-          "neighbours": [22, 23, 29, 32],
+          "support": [23],
+          "neighbours": [17, 38],
           "walls": ["left wall"],
           "estimated": false,
-          "hints": [],
-          "later_hints": [],
+          "hints": [
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 240.0,
+              "direction": "forward",
+              "wall": null,
+              "other_rank": 8
+            }
+          ],
+          "later_hints": [29],
           "findings": [],
           "load": {
             "mass_kg": 3147.0,
             "centre_of_gravity": {
-              "x_cm": 213.8703527168732,
-              "y_cm": 119.74261201143946,
-              "z_cm": 51.9288210994598
+              "x_cm": 254.49316809659993,
+              "y_cm": 109.40578328566889,
+              "z_cm": 48.935494121385446
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5851.090909090909,
+                "load_kg": 5618.654545454544,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5851.090909090909
+                "lowest_kg": 5618.654545454544
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5295.90909090909,
+                "load_kg": 5528.345454545453,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5295.90909090909
+                "lowest_kg": 5528.345454545453
               }
             ]
           },
@@ -3028,40 +3643,55 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear"]
+          "ways_in": ["left"]
         },
         {
           "rank": 29,
           "unit_id": "OF-230/7",
           "on_floor": false,
-          "support": [19, 20],
-          "neighbours": [23, 24, 28, 30, 32, 33],
+          "support": [22],
+          "neighbours": [30, 32],
           "walls": [],
           "estimated": false,
-          "hints": [],
-          "later_hints": [],
+          "hints": [
+            {
+              "kind": "bracing_or_fill",
+              "size_cm": 40.0,
+              "direction": "forward",
+              "wall": null,
+              "other_rank": 20
+            },
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 120.0,
+              "direction": "left",
+              "wall": null,
+              "other_rank": 28
+            }
+          ],
+          "later_hints": [38],
           "findings": [],
           "load": {
             "mass_kg": 3156.0,
             "centre_of_gravity": {
-              "x_cm": 214.37262357414448,
-              "y_cm": 119.65779467680608,
-              "z_cm": 52.0659062103929
+              "x_cm": 255.05069708491763,
+              "y_cm": 109.60709759188846,
+              "z_cm": 49.08111533586819
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5852.072727272727,
+                "load_kg": 5618.654545454544,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5852.072727272727
+                "lowest_kg": 5618.654545454544
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5303.927272727272,
+                "load_kg": 5537.345454545453,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5303.927272727272
+                "lowest_kg": 5537.345454545453
               }
             ]
           },
@@ -3079,34 +3709,42 @@
           "rank": 30,
           "unit_id": "OF-230/8",
           "on_floor": false,
-          "support": [20, 21],
-          "neighbours": [25, 26, 29, 31, 33, 34],
+          "support": [22],
+          "neighbours": [29, 32],
           "walls": [],
           "estimated": false,
-          "hints": [],
+          "hints": [
+            {
+              "kind": "bracing_or_fill",
+              "size_cm": 40.0,
+              "direction": "forward",
+              "wall": null,
+              "other_rank": 21
+            }
+          ],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 3165.0,
             "centre_of_gravity": {
-              "x_cm": 214.87203791469193,
-              "y_cm": 119.74407582938389,
-              "z_cm": 52.20221169036335
+              "x_cm": 255.6050552922591,
+              "y_cm": 109.92101105845181,
+              "z_cm": 49.2259083728278
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5853.054545454545,
+                "load_kg": 5618.654545454544,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5853.054545454545
+                "lowest_kg": 5618.654545454544
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5311.945454545454,
+                "load_kg": 5546.345454545453,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5311.945454545454
+                "lowest_kg": 5546.345454545453
               }
             ]
           },
@@ -3123,9 +3761,9 @@
         {
           "rank": 31,
           "unit_id": "OF-230/9",
-          "on_floor": false,
-          "support": [21],
-          "neighbours": [26, 27, 30, 34],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [23, 24, 33, 34, 37],
           "walls": [],
           "estimated": false,
           "hints": [],
@@ -3134,33 +3772,33 @@
           "load": {
             "mass_kg": 3174.0,
             "centre_of_gravity": {
-              "x_cm": 215.36862003780718,
-              "y_cm": 120.0,
-              "z_cm": 52.337744171392565
+              "x_cm": 256.26969124133586,
+              "y_cm": 109.89287964713296,
+              "z_cm": 49.14303717706364
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5854.036363636364,
+                "load_kg": 5617.999999999998,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5854.036363636364
+                "lowest_kg": 5617.999999999998
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5319.9636363636355,
+                "load_kg": 5555.999999999999,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5319.9636363636355
+                "lowest_kg": 5555.999999999999
               }
             ]
           },
           "capacity": {
-            "load_n": 0.0,
+            "load_n": 140.235095,
             "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 0.0,
+            "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
@@ -3170,8 +3808,8 @@
           "unit_id": "KE-110/1",
           "on_floor": true,
           "support": [],
-          "neighbours": [19, 28, 29, 33, 35, 36, 39, 40],
-          "walls": ["left wall"],
+          "neighbours": [22, 29, 30, 34, 36, 37, 39, 40, 41, 42],
+          "walls": [],
           "estimated": false,
           "hints": [],
           "later_hints": [],
@@ -3179,24 +3817,24 @@
           "load": {
             "mass_kg": 3654.0,
             "centre_of_gravity": {
-              "x_cm": 248.8177339901478,
-              "y_cm": 109.49096880131363,
-              "z_cm": 53.672687465790915
+              "x_cm": 293.5413245758073,
+              "y_cm": 121.7296113847838,
+              "z_cm": 50.897646414887795
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5836.581818181819,
+                "load_kg": 5539.454545454543,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5836.581818181819
+                "lowest_kg": 5539.454545454543
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 5817.4181818181805,
+                "load_kg": 6114.545454545454,
                 "limit_kg": 11500.0,
-                "lowest_kg": 5817.4181818181805
+                "lowest_kg": 6114.545454545454
               }
             ]
           },
@@ -3215,8 +3853,8 @@
           "unit_id": "KE-110/2",
           "on_floor": true,
           "support": [],
-          "neighbours": [20, 29, 30, 32, 34, 36, 37, 40, 41],
-          "walls": [],
+          "neighbours": [23, 31, 35, 37, 38, 43, 44, 45, 46],
+          "walls": ["left wall"],
           "estimated": false,
           "hints": [],
           "later_hints": [],
@@ -3224,24 +3862,24 @@
           "load": {
             "mass_kg": 4134.0,
             "centre_of_gravity": {
-              "x_cm": 274.49927431059507,
-              "y_cm": 110.71117561683599,
-              "z_cm": 54.697629414610546
+              "x_cm": 324.47992259313014,
+              "y_cm": 112.23996129656507,
+              "z_cm": 52.2447992259313
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5819.1272727272735,
+                "load_kg": 5443.454545454543,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5819.1272727272735
+                "lowest_kg": 5443.454545454543
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6314.872727272726,
+                "load_kg": 6690.545454545454,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6314.872727272726
+                "lowest_kg": 6690.545454545454
               }
             ]
           },
@@ -3253,85 +3891,40 @@
             "load_kg": 0.0,
             "limit_kg": 369.2307692307692
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 34,
-          "unit_id": "KE-110/3",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [21, 30, 31, 33, 37, 38, 41, 42],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [1],
-          "load": {
-            "mass_kg": 4614.0,
-            "centre_of_gravity": {
-              "x_cm": 294.8374512353706,
-              "y_cm": 120.0,
-              "z_cm": 55.50931946250542
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5801.6727272727285,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5801.6727272727285
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 6812.327272727271,
-                "limit_kg": 11500.0,
-                "lowest_kg": 6812.327272727271
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 0.0,
-            "limit_n": 4707.192,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 0.0,
-            "limit_kg": 369.2307692307692
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 35,
           "unit_id": "KE-130/1",
           "on_floor": true,
           "support": [],
-          "neighbours": [32, 36, 43],
-          "walls": ["left wall"],
+          "neighbours": [22, 25, 31, 32, 37],
+          "walls": [],
           "estimated": false,
           "hints": [],
           "later_hints": [],
           "findings": [],
           "load": {
-            "mass_kg": 4625.0,
+            "mass_kg": 4145.0,
             "centre_of_gravity": {
-              "x_cm": 295.4443243243243,
-              "y_cm": 119.78594594594594,
-              "z_cm": 55.424864864864865
+              "x_cm": 324.91917973462,
+              "y_cm": 112.31363088057901,
+              "z_cm": 52.15922798552473
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5799.6727272727285,
+                "load_kg": 5442.654545454543,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5799.6727272727285
+                "lowest_kg": 5442.654545454543
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6825.327272727271,
+                "load_kg": 6702.345454545454,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6825.327272727271
+                "lowest_kg": 6702.345454545454
               }
             ]
           },
@@ -3341,177 +3934,87 @@
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
             "load_kg": 11.0,
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 35,
+          "unit_id": "KE-130/10",
+          "on_floor": false,
+          "support": [31],
+          "neighbours": [23, 26, 33, 36, 37],
+          "walls": [],
+          "estimated": false,
+          "hints": [],
+          "later_hints": [],
+          "findings": [],
+          "load": {
+            "mass_kg": 4156.0,
+            "centre_of_gravity": {
+              "x_cm": 325.35611164581326,
+              "y_cm": 112.28103946102021,
+              "z_cm": 52.179980750721846
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5441.854545454543,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5441.854545454543
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 6714.145454545454,
+                "limit_kg": 11500.0,
+                "lowest_kg": 6714.145454545454
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
         },
         {
           "rank": 36,
-          "unit_id": "KE-130/10",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [32, 33, 35, 37, 44],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [],
-          "load": {
-            "mass_kg": 4636.0,
-            "centre_of_gravity": {
-              "x_cm": 296.0483175150992,
-              "y_cm": 119.71527178602243,
-              "z_cm": 55.34081104400345
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5797.6727272727285,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5797.6727272727285
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 6838.327272727271,
-                "limit_kg": 11500.0,
-                "lowest_kg": 6838.327272727271
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 140.235095,
-            "limit_n": 945.0000000000001,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 11.0,
-            "limit_kg": 74.12552471262633
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 37,
           "unit_id": "KE-130/11",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [33, 34, 36, 38, 45],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [],
-          "load": {
-            "mass_kg": 4647.0,
-            "centre_of_gravity": {
-              "x_cm": 296.6494512588767,
-              "y_cm": 119.7869593285991,
-              "z_cm": 55.257155153862705
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5795.6727272727285,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5795.6727272727285
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 6851.327272727271,
-                "limit_kg": 11500.0,
-                "lowest_kg": 6851.327272727271
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 140.235095,
-            "limit_n": 945.0000000000001,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 11.0,
-            "limit_kg": 74.12552471262633
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 38,
-          "unit_id": "KE-130/12",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [34, 37, 46],
-          "walls": [],
-          "estimated": false,
-          "hints": [],
-          "later_hints": [],
-          "findings": [],
-          "load": {
-            "mass_kg": 4658.0,
-            "centre_of_gravity": {
-              "x_cm": 297.2477458136539,
-              "y_cm": 120.0,
-              "z_cm": 55.173894375268354
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5793.6727272727285,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5793.6727272727285
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 6864.327272727271,
-                "limit_kg": 11500.0,
-                "lowest_kg": 6864.327272727271
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 140.235095,
-            "limit_n": 945.0000000000001,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 11.0,
-            "limit_kg": 74.12552471262633
-          },
-          "ways_in": ["rear"]
-        },
-        {
-          "rank": 39,
-          "unit_id": "KE-130/13",
           "on_floor": false,
-          "support": [35],
-          "neighbours": [32, 40, 47],
-          "walls": ["left wall"],
+          "support": [34],
+          "neighbours": [22, 27, 32, 35, 37],
+          "walls": [],
           "estimated": false,
           "hints": [],
           "later_hints": [],
           "findings": [],
           "load": {
-            "mass_kg": 4669.0,
+            "mass_kg": 4167.0,
             "centre_of_gravity": {
-              "x_cm": 297.8432212465196,
-              "y_cm": 119.78796316127651,
-              "z_cm": 55.18526451060184
+              "x_cm": 325.7907367410607,
+              "y_cm": 112.35421166306695,
+              "z_cm": 52.200623950083994
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5791.6727272727285,
+                "load_kg": 5441.054545454543,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5791.6727272727285
+                "lowest_kg": 5441.054545454543
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6877.327272727271,
+                "load_kg": 6725.945454545455,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6877.327272727271
+                "lowest_kg": 6725.945454545455
               }
             ]
           },
@@ -3521,6 +4024,164 @@
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
             "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 37,
+          "unit_id": "KE-110/3",
+          "on_floor": true,
+          "support": [],
+          "neighbours": [31, 32, 33, 34, 35, 36, 39, 41, 44, 46, 47, 48, 49, 50],
+          "walls": [],
+          "estimated": false,
+          "hints": [],
+          "later_hints": [],
+          "findings": [1],
+          "load": {
+            "mass_kg": 4647.0,
+            "centre_of_gravity": {
+              "x_cm": 352.04863352700664,
+              "y_cm": 113.14396384764365,
+              "z_cm": 53.264471702173445
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5327.599999999998,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5327.599999999998
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 7319.4,
+                "limit_kg": 11500.0,
+                "lowest_kg": 7319.4
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 4707.192,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 369.2307692307692
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 38,
+          "unit_id": "KE-130/12",
+          "on_floor": false,
+          "support": [23],
+          "neighbours": [28, 33],
+          "walls": ["left wall"],
+          "estimated": false,
+          "hints": [
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 100.0,
+              "direction": "right",
+              "wall": null,
+              "other_rank": 32
+            },
+            {
+              "kind": "reposition_or_fill",
+              "size_cm": 100.0,
+              "direction": "right",
+              "wall": null,
+              "other_rank": 29
+            }
+          ],
+          "later_hints": [],
+          "findings": [],
+          "load": {
+            "mass_kg": 4658.0,
+            "centre_of_gravity": {
+              "x_cm": 352.3507943323315,
+              "y_cm": 112.94761700300558,
+              "z_cm": 53.37483898668957
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5326.999999999997,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5326.999999999997
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 7331.0,
+                "limit_kg": 11500.0,
+                "lowest_kg": 7331.0
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["left"]
+        },
+        {
+          "rank": 39,
+          "unit_id": "KE-130/13",
+          "on_floor": true,
+          "support": [],
+          "neighbours": [32, 37, 40, 48],
+          "walls": [],
+          "estimated": false,
+          "hints": [
+            {
+              "kind": "timber_bracing",
+              "size_cm": 60.0,
+              "direction": "rearward",
+              "wall": "rear wall",
+              "other_rank": null
+            }
+          ],
+          "later_hints": [],
+          "findings": [],
+          "load": {
+            "mass_kg": 4669.0,
+            "centre_of_gravity": {
+              "x_cm": 353.0049261083744,
+              "y_cm": 113.1055900621118,
+              "z_cm": 53.29620903833798
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5323.399999999997,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5323.399999999997
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 7345.6,
+                "limit_kg": 11500.0,
+                "lowest_kg": 7345.6
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 140.235095,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
@@ -3528,44 +4189,52 @@
         {
           "rank": 40,
           "unit_id": "KE-130/14",
-          "on_floor": false,
-          "support": [36],
-          "neighbours": [32, 33, 39, 41, 48],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [32, 39],
           "walls": [],
           "estimated": false,
-          "hints": [],
+          "hints": [
+            {
+              "kind": "timber_bracing",
+              "size_cm": 60.0,
+              "direction": "rearward",
+              "wall": "rear wall",
+              "other_rank": null
+            }
+          ],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 4680.0,
             "centre_of_gravity": {
-              "x_cm": 298.43589743589746,
-              "y_cm": 119.71794871794872,
-              "z_cm": 55.1965811965812
+              "x_cm": 353.6559829059829,
+              "y_cm": 113.3568376068376,
+              "z_cm": 53.217948717948715
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5789.6727272727285,
+                "load_kg": 5319.7999999999965,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5789.6727272727285
+                "lowest_kg": 5319.7999999999965
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6890.327272727271,
+                "load_kg": 7360.200000000001,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6890.327272727271
+                "lowest_kg": 7360.200000000001
               }
             ]
           },
           "capacity": {
-            "load_n": 0.0,
+            "load_n": 140.235095,
             "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 0.0,
+            "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
@@ -3574,34 +4243,42 @@
           "rank": 41,
           "unit_id": "KE-130/15",
           "on_floor": false,
-          "support": [37],
-          "neighbours": [33, 34, 40, 42, 49],
+          "support": [39],
+          "neighbours": [32, 37, 42, 50],
           "walls": [],
           "estimated": false,
-          "hints": [],
+          "hints": [
+            {
+              "kind": "timber_bracing",
+              "size_cm": 60.0,
+              "direction": "rearward",
+              "wall": "rear wall",
+              "other_rank": null
+            }
+          ],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 4691.0,
             "centre_of_gravity": {
-              "x_cm": 299.0257940737583,
-              "y_cm": 119.78895757834151,
-              "z_cm": 55.20784480920912
+              "x_cm": 354.30398635685356,
+              "y_cm": 113.51311021104242,
+              "z_cm": 53.233852057130676
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5787.6727272727285,
+                "load_kg": 5316.199999999996,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5787.6727272727285
+                "lowest_kg": 5316.199999999996
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6903.327272727271,
+                "load_kg": 7374.800000000001,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6903.327272727271
+                "lowest_kg": 7374.800000000001
               }
             ]
           },
@@ -3619,34 +4296,42 @@
           "rank": 42,
           "unit_id": "KE-130/16",
           "on_floor": false,
-          "support": [38],
-          "neighbours": [34, 41, 50],
+          "support": [40],
+          "neighbours": [32, 41],
           "walls": [],
           "estimated": false,
-          "hints": [],
+          "hints": [
+            {
+              "kind": "timber_bracing",
+              "size_cm": 60.0,
+              "direction": "rearward",
+              "wall": "rear wall",
+              "other_rank": null
+            }
+          ],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 4702.0,
             "centre_of_gravity": {
-              "x_cm": 299.6129306678009,
-              "y_cm": 120.0,
-              "z_cm": 55.2190557209698
+              "x_cm": 354.94895789025946,
+              "y_cm": 113.762228838792,
+              "z_cm": 53.24968098681412
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5785.6727272727285,
+                "load_kg": 5312.599999999996,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5785.6727272727285
+                "lowest_kg": 5312.599999999996
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6916.327272727271,
+                "load_kg": 7389.4000000000015,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6916.327272727271
+                "lowest_kg": 7389.4000000000015
               }
             ]
           },
@@ -3665,7 +4350,7 @@
           "unit_id": "KE-130/2",
           "on_floor": true,
           "support": [],
-          "neighbours": [35, 44, 51],
+          "neighbours": [33, 44, 51],
           "walls": ["left wall"],
           "estimated": false,
           "hints": [],
@@ -3674,24 +4359,24 @@
           "load": {
             "mass_kg": 4713.0,
             "centre_of_gravity": {
-              "x_cm": 300.29068533842565,
-              "y_cm": 119.78994271164864,
-              "z_cm": 55.136855506047105
+              "x_cm": 355.6375981328241,
+              "y_cm": 113.54339062168471,
+              "z_cm": 53.17207723318481
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5782.872727272728,
+                "load_kg": 5308.599999999996,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5782.872727272728
+                "lowest_kg": 5308.599999999996
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6930.127272727271,
+                "load_kg": 7404.4000000000015,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6930.127272727271
+                "lowest_kg": 7404.4000000000015
               }
             ]
           },
@@ -3703,48 +4388,40 @@
             "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 44,
           "unit_id": "KE-130/3",
           "on_floor": true,
           "support": [],
-          "neighbours": [36, 43, 45],
+          "neighbours": [33, 37, 43, 47, 51],
           "walls": [],
           "estimated": false,
-          "hints": [
-            {
-              "kind": "timber_bracing",
-              "size_cm": 110.0,
-              "direction": "rearward",
-              "wall": "rear wall",
-              "other_rank": null
-            }
-          ],
+          "hints": [],
           "later_hints": [],
           "findings": [],
           "load": {
             "mass_kg": 4724.0,
             "centre_of_gravity": {
-              "x_cm": 300.96528365791704,
-              "y_cm": 119.72057578323455,
-              "z_cm": 55.05503810330229
+              "x_cm": 356.3230313293819,
+              "y_cm": 113.41871295512277,
+              "z_cm": 53.09483488569009
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5780.072727272728,
+                "load_kg": 5304.599999999996,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5780.072727272728
+                "lowest_kg": 5304.599999999996
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6943.927272727271,
+                "load_kg": 7419.4000000000015,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6943.927272727271
+                "lowest_kg": 7419.4000000000015
               }
             ]
           },
@@ -3761,15 +4438,15 @@
         {
           "rank": 45,
           "unit_id": "KE-130/4",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [37, 44, 46],
-          "walls": [],
+          "on_floor": false,
+          "support": [43],
+          "neighbours": [33, 46],
+          "walls": ["left wall"],
           "estimated": false,
           "hints": [
             {
               "kind": "timber_bracing",
-              "size_cm": 110.0,
+              "size_cm": 40.0,
               "direction": "rearward",
               "wall": "rear wall",
               "other_rank": null
@@ -3780,49 +4457,49 @@
           "load": {
             "mass_kg": 4735.0,
             "centre_of_gravity": {
-              "x_cm": 301.636747624076,
-              "y_cm": 119.7909186906019,
-              "z_cm": 54.97360084477297
+              "x_cm": 357.0052798310454,
+              "y_cm": 113.20168954593453,
+              "z_cm": 53.11087645195354
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5777.272727272728,
+                "load_kg": 5300.599999999996,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5777.272727272728
+                "lowest_kg": 5300.599999999996
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6957.727272727271,
+                "load_kg": 7434.4000000000015,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6957.727272727271
+                "lowest_kg": 7434.4000000000015
               }
             ]
           },
           "capacity": {
-            "load_n": 140.235095,
+            "load_n": 0.0,
             "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 11.0,
+            "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         },
         {
           "rank": 46,
           "unit_id": "KE-130/5",
-          "on_floor": true,
-          "support": [],
-          "neighbours": [38, 45],
+          "on_floor": false,
+          "support": [44],
+          "neighbours": [33, 37, 45, 49],
           "walls": [],
           "estimated": false,
           "hints": [
             {
               "kind": "timber_bracing",
-              "size_cm": 110.0,
+              "size_cm": 40.0,
               "direction": "rearward",
               "wall": "rear wall",
               "other_rank": null
@@ -3833,24 +4510,77 @@
           "load": {
             "mass_kg": 4746.0,
             "centre_of_gravity": {
-              "x_cm": 302.30509903076273,
-              "y_cm": 120.0,
-              "z_cm": 54.89254108723135
+              "x_cm": 357.68436578171094,
+              "y_cm": 113.07838179519595,
+              "z_cm": 53.12684365781711
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5774.472727272728,
+                "load_kg": 5296.599999999996,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5774.472727272728
+                "lowest_kg": 5296.599999999996
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6971.527272727271,
+                "load_kg": 7449.4000000000015,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6971.527272727271
+                "lowest_kg": 7449.4000000000015
+              }
+            ]
+          },
+          "capacity": {
+            "load_n": 0.0,
+            "limit_n": 945.0000000000001,
+            "nothing_on_top": false,
+            "dynamic_factor": 1.3,
+            "load_kg": 0.0,
+            "limit_kg": 74.12552471262633
+          },
+          "ways_in": ["rear"]
+        },
+        {
+          "rank": 47,
+          "unit_id": "KE-130/6",
+          "on_floor": true,
+          "support": [],
+          "neighbours": [37, 44, 48],
+          "walls": [],
+          "estimated": false,
+          "hints": [
+            {
+              "kind": "timber_bracing",
+              "size_cm": 20.0,
+              "direction": "rearward",
+              "wall": "rear wall",
+              "other_rank": null
+            }
+          ],
+          "later_hints": [],
+          "findings": [],
+          "load": {
+            "mass_kg": 4757.0,
+            "centre_of_gravity": {
+              "x_cm": 358.4065587555182,
+              "y_cm": 113.04813958377129,
+              "z_cm": 53.05024174900147
+            },
+            "axles": [
+              {
+                "tractor": false,
+                "label": "front",
+                "load_kg": 5292.199999999996,
+                "limit_kg": 7100.0,
+                "lowest_kg": 5292.199999999996
+              },
+              {
+                "tractor": false,
+                "label": "rear",
+                "load_kg": 7464.800000000001,
+                "limit_kg": 11500.0,
+                "lowest_kg": 7464.800000000001
               }
             ]
           },
@@ -3865,70 +4595,17 @@
           "ways_in": ["rear"]
         },
         {
-          "rank": 47,
-          "unit_id": "KE-130/6",
-          "on_floor": false,
-          "support": [43],
-          "neighbours": [39, 48],
-          "walls": ["left wall"],
-          "estimated": false,
-          "hints": [
-            {
-              "kind": "timber_bracing",
-              "size_cm": 110.0,
-              "direction": "rearward",
-              "wall": "rear wall",
-              "other_rank": null
-            }
-          ],
-          "later_hints": [],
-          "findings": [],
-          "load": {
-            "mass_kg": 4757.0,
-            "centre_of_gravity": {
-              "x_cm": 302.9703594702544,
-              "y_cm": 119.79188564221148,
-              "z_cm": 54.904351482026485
-            },
-            "axles": [
-              {
-                "tractor": false,
-                "label": "front",
-                "load_kg": 5771.672727272728,
-                "limit_kg": 7100.0,
-                "lowest_kg": 5771.672727272728
-              },
-              {
-                "tractor": false,
-                "label": "rear",
-                "load_kg": 6985.3272727272715,
-                "limit_kg": 11500.0,
-                "lowest_kg": 6985.3272727272715
-              }
-            ]
-          },
-          "capacity": {
-            "load_n": 0.0,
-            "limit_n": 945.0000000000001,
-            "nothing_on_top": false,
-            "dynamic_factor": 1.3,
-            "load_kg": 0.0,
-            "limit_kg": 74.12552471262633
-          },
-          "ways_in": ["rear"]
-        },
-        {
           "rank": 48,
           "unit_id": "KE-130/7",
-          "on_floor": false,
-          "support": [44],
-          "neighbours": [40, 47, 49],
+          "on_floor": true,
+          "support": [],
+          "neighbours": [37, 39, 47],
           "walls": [],
           "estimated": false,
           "hints": [
             {
               "kind": "timber_bracing",
-              "size_cm": 110.0,
+              "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
               "other_rank": null
@@ -3939,33 +4616,33 @@
           "load": {
             "mass_kg": 4768.0,
             "centre_of_gravity": {
-              "x_cm": 303.63255033557044,
-              "y_cm": 119.72315436241611,
-              "z_cm": 54.91610738255034
+              "x_cm": 359.12541946308727,
+              "y_cm": 113.11031879194631,
+              "z_cm": 52.973993288590606
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5768.872727272727,
+                "load_kg": 5287.7999999999965,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5768.872727272727
+                "lowest_kg": 5287.7999999999965
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 6999.127272727272,
+                "load_kg": 7480.200000000001,
                 "limit_kg": 11500.0,
-                "lowest_kg": 6999.127272727272
+                "lowest_kg": 7480.200000000001
               }
             ]
           },
           "capacity": {
-            "load_n": 0.0,
+            "load_n": 140.235095,
             "limit_n": 945.0000000000001,
             "nothing_on_top": false,
             "dynamic_factor": 1.3,
-            "load_kg": 0.0,
+            "load_kg": 11.0,
             "limit_kg": 74.12552471262633
           },
           "ways_in": ["rear"]
@@ -3974,14 +4651,14 @@
           "rank": 49,
           "unit_id": "KE-130/8",
           "on_floor": false,
-          "support": [45],
-          "neighbours": [41, 48, 50],
+          "support": [47],
+          "neighbours": [37, 46, 50],
           "walls": [],
           "estimated": false,
           "hints": [
             {
               "kind": "timber_bracing",
-              "size_cm": 110.0,
+              "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
               "other_rank": null
@@ -3992,24 +4669,24 @@
           "load": {
             "mass_kg": 4779.0,
             "centre_of_gravity": {
-              "x_cm": 304.29169282276627,
-              "y_cm": 119.79284369114878,
-              "z_cm": 54.9278091650973
+              "x_cm": 359.84097091441726,
+              "y_cm": 113.08014228918184,
+              "z_cm": 52.990165306549486
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5766.072727272727,
+                "load_kg": 5283.399999999997,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5766.072727272727
+                "lowest_kg": 5283.399999999997
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 7012.927272727272,
+                "load_kg": 7495.6,
                 "limit_kg": 11500.0,
-                "lowest_kg": 7012.927272727272
+                "lowest_kg": 7495.6
               }
             ]
           },
@@ -4027,14 +4704,14 @@
           "rank": 50,
           "unit_id": "KE-130/9",
           "on_floor": false,
-          "support": [46],
-          "neighbours": [42, 49],
+          "support": [48],
+          "neighbours": [37, 41, 49],
           "walls": [],
           "estimated": false,
           "hints": [
             {
               "kind": "timber_bracing",
-              "size_cm": 110.0,
+              "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
               "other_rank": null
@@ -4045,24 +4722,24 @@
           "load": {
             "mass_kg": 4790.0,
             "centre_of_gravity": {
-              "x_cm": 304.94780793319416,
-              "y_cm": 120.0,
-              "z_cm": 54.93945720250522
+              "x_cm": 360.55323590814197,
+              "y_cm": 113.1419624217119,
+              "z_cm": 53.0062630480167
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5763.272727272727,
+                "load_kg": 5278.999999999997,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5763.272727272727
+                "lowest_kg": 5278.999999999997
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 7026.727272727272,
+                "load_kg": 7511.0,
                 "limit_kg": 11500.0,
-                "lowest_kg": 7026.727272727272
+                "lowest_kg": 7511.0
               }
             ]
           },
@@ -4081,23 +4758,16 @@
           "unit_id": "KE-130.more-1/1",
           "on_floor": true,
           "support": [],
-          "neighbours": [43],
-          "walls": ["left wall"],
+          "neighbours": [43, 44],
+          "walls": ["rear wall", "left wall"],
           "estimated": false,
           "hints": [
             {
-              "kind": "timber_bracing",
-              "size_cm": 50.0,
-              "direction": "rearward",
-              "wall": "rear wall",
-              "other_rank": null
-            },
-            {
-              "kind": "reposition_or_fill",
-              "size_cm": 205.0,
+              "kind": "dunnage_bag_or_wedges",
+              "size_cm": 20.0,
               "direction": "right",
-              "wall": "right wall",
-              "other_rank": null
+              "wall": null,
+              "other_rank": 47
             }
           ],
           "later_hints": [],
@@ -4105,24 +4775,24 @@
           "load": {
             "mass_kg": 4801.0,
             "centre_of_gravity": {
-              "x_cm": 305.715475942512,
-              "y_cm": 119.77088106644449,
-              "z_cm": 54.85940429077276
+              "x_cm": 361.3309727140179,
+              "y_cm": 112.95146844407415,
+              "z_cm": 52.93063945011456
             },
             "axles": [
               {
                 "tractor": false,
                 "label": "front",
-                "load_kg": 5759.472727272727,
+                "load_kg": 5274.0,
                 "limit_kg": 7100.0,
-                "lowest_kg": 5759.472727272727
+                "lowest_kg": 5273.999999999997
               },
               {
                 "tractor": false,
                 "label": "rear",
-                "load_kg": 7041.527272727273,
+                "load_kg": 7527.0,
                 "limit_kg": 11500.0,
-                "lowest_kg": 7041.527272727272
+                "lowest_kg": 7527.0
               }
             ]
           },
@@ -4134,7 +4804,7 @@
             "load_kg": 0.0,
             "limit_kg": 74.12552471262633
           },
-          "ways_in": ["rear"]
+          "ways_in": ["rear", "left"]
         }
       ],
       "voids_checked": true,
@@ -4144,9 +4814,9 @@
     "indicators": {
       "body_volume_cm3": 45864000.0,
       "loaded_volume_cm3": 17040000.0,
-      "remaining_volume_cm3": 28471000.0,
-      "unusable_volume_cm3": 353000.0,
-      "too_small_volume_cm3": 353000.0,
+      "remaining_volume_cm3": 28461000.0,
+      "unusable_volume_cm3": 363000.0,
+      "too_small_volume_cm3": 363000.0,
       "inaccessible_volume_cm3": 0.0,
       "forbidden_volume_cm3": 0.0,
       "remaining_weight_kg": 5199.0,

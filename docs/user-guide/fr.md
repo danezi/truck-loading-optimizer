@@ -203,10 +203,18 @@ toit ; s'il n'y en a aucun, elles restent à quai et le plan explique pourquoi. 
 pour un arrêt que s'il peut être ouvert à l'écart de la circulation.
 
 Une unité chargée par le toit a aussi besoin d'un engin de levage là où elle est chargée et, si
-elle est livrée par le toit, à son arrêt. Le passage est un chemin droit à la hauteur de
-l'unité : le plan ne vérifie ni jusqu'où vous pouvez atteindre ni où vous vous tenez. Un carton
-prévu au fond, au-dessus d'une couche inférieure pleine, peut donc demander un marchepied ou une
-deuxième personne.
+elle est livrée par le toit, à son arrêt.
+
+Une unité portée à la main par les portes arrière est placée là où une personne peut la porter :
+un couloir libre d'au moins 60 cm (15 cm de plus que l'unité, au moins 120 cm pour une unité portée à
+deux) mène des portes à l'endroit où vous vous tenez, et de là l'unité est à portée (environ
+60 cm si vous la poussez au sol, moins si vous la tenez ou la levez au-dessus des épaules) et à
+25 cm au plus sur le côté. Par une porte latérale, une unité portée à la main reste à portée de
+cette paroi, depuis un quai ou une plateforme au niveau du plancher ; le chargement ou le
+déchargement depuis le sol n'est pas vérifié. Quand un côté est ouvert au chargement, le champ **Portée du chariot
+depuis la paroi latérale** de la carte **Ouvertures utilisées** indique à quelle distance de
+cette paroi votre chariot élévateur pose une unité ; vide, 120 cm sont supposés et le plan
+l'indique. Lever une unité par-dessus d'autres plus basses n'est pas prévu.
 
 Dans un véhicule multi-température à cloisons mobiles, le plan choisit la position de chaque
 cloison parmi les positions que permet son rail et place chaque unité dans un compartiment dont la

@@ -148,7 +148,8 @@ def test_recalculation_is_deterministic_and_idempotent() -> None:
 @pytest.mark.req("CA-07", "LI-06")
 def test_a_new_mandatory_unit_takes_the_place_of_kept_optional_ones() -> None:
     # Four optional crates fill the van's length; a fifth, mandatory one is added (spec 6.1).
-    crate = box((100, 170, 120), 50, orientation={"this_side_up": True})
+    # Two people carry each one: 155 cm wide, it leaves them a lane of 170 cm (ADR-0068).
+    crate = box((100, 155, 120), 50, orientation={"this_side_up": True})
     plan = build([{"article": crate, "quantity": 4, "priority": "optional"}], VAN)
     assert len(plan.placements) == 4
     changed = load_list([{"article": crate, "quantity": 4, "priority": "optional"},

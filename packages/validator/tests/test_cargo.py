@@ -78,10 +78,12 @@ EVERY_SIDE: tuple[str, ...] = ("rear", "left", "right", "top")
 
 def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN,
          openings: tuple[str, ...] | None = EVERY_SIDE,
-         stop_openings: dict[int, tuple[str, ...] | None] | None = None) -> LoadPlan:  # fmt: skip
+         stop_openings: dict[int, tuple[str, ...] | None] | None = None,
+         fork_reach: float | None = None) -> LoadPlan:  # fmt: skip
     """A plan of single-unit lines; ``openings`` at loading, ``stop_openings`` per stop.
 
-    Without ``stop_openings`` every stop opens ``openings``.
+    Without ``stop_openings`` every stop opens ``openings``. ``fork_reach`` is the declared
+    side reach of the forks (ADR-0068).
     """
     stops = sorted({u["stop"] for u in units if u["stop"] is not None})
     lines, placements = [], []
@@ -96,6 +98,7 @@ def plan(units: list[dict[str, Any]], vehicle: dict[str, Any] = CURTAIN,
     at_stop = stop_openings if stop_openings is not None else dict.fromkeys(stops, openings)
     load_list = LoadList.model_validate({
         "name": "l", "lines": lines, "loading_openings": openings,
+        "fork_side_reach_cm": fork_reach,
         "stops": [{"id": f"S{s}", "sequence": s, "openings": at_stop.get(s)} for s in stops],
     })  # fmt: skip
     return LoadPlan.model_validate({
@@ -127,9 +130,11 @@ def test_a_later_stop_between_a_unit_and_the_doors_blocks_it() -> None:
 
 @pytest.mark.req("LI-04")
 def test_blocking_uses_the_shared_tolerance() -> None:
-    near = check([unit(box(), 0, stop=1), unit(box(), 50 - T / 2, stop=2)], BOX_VAN)
+    # Moved with equipment (above twice the reference): the straight corridor (ADR-0061).
+    heavy = box(mass=200)
+    near = check([unit(heavy, 0, stop=1), unit(heavy, 50 - T / 2, stop=2)], BOX_VAN)
     assert len(of(near, ViolationCode.DELIVERY_ORDER)) == 1
-    side_by_side = check([unit(box(), 0, 0, stop=1), unit(box(), 100, 50, stop=2)], BOX_VAN)
+    side_by_side = check([unit(heavy, 0, 0, stop=1), unit(heavy, 100, 50, stop=2)], BOX_VAN)
     assert of(side_by_side, ViolationCode.DELIVERY_ORDER) == []
 
 
@@ -175,16 +180,20 @@ def test_without_stops_there_is_no_delivery_order() -> None:
 
 @st.composite
 def grid_plans(draw: st.DrawFn) -> list[dict[str, Any]]:
-    """50 cm cubes on a 12 x 4 x 4 grid of the box van, each for one of three stops."""
+    """50 cm cubes on a 12 x 4 x 4 grid of the box van, each for one of three stops.
+
+    Moved with equipment, so the way out is the straight corridor from the floor up (ADR-0061);
+    the reach of units carried by hand has its own tests (ADR-0068).
+    """
     cells = draw(st.lists(st.tuples(st.integers(0, 11), st.integers(0, 3), st.integers(0, 3)),
                           min_size=1, max_size=12, unique=True))  # fmt: skip
-    return [unit(box(), i * 50, j * 50, k * 50, stop=draw(st.integers(1, 3)))
+    return [unit(box(mass=200), i * 50, j * 50, k * 50, stop=draw(st.integers(1, 3)))
             for i, j, k in cells]  # fmt: skip
 
 
 def _voxel_oracle(units: list[dict[str, Any]]) -> set[str]:
     """Blocked units by voxel reasoning: a later stop in the same column above, or in the same
-    row (y, z) nearer the rear doors."""
+    y-row at its level or below, nearer the rear doors (the forklift's corridor from the floor)."""
     cells = {(round(u["position"][0] / 50), round(u["position"][1] / 50),
               round(u["position"][2] / 50)): (f"L{n}/1", u["stop"])
              for n, u in enumerate(units)}  # fmt: skip
@@ -193,7 +202,7 @@ def _voxel_oracle(units: list[dict[str, Any]]) -> set[str]:
         for (i2, j2, k2), (_, other) in cells.items():
             later = other > stop
             above = i2 == i and j2 == j and k2 > k
-            behind = j2 == j and k2 == k and i2 > i
+            behind = j2 == j and k2 <= k and i2 > i
             if later and (above or behind):
                 blocked.add(label)
     return blocked
@@ -479,8 +488,9 @@ def _access(found: Any) -> list[Any]:
 def test_dangerous_goods_stay_accessible_and_never_under_a_load() -> None:
     assert _access(check([unit(FLAMMABLE, 0), unit(box(), 0, 0, 50)]))
     assert _access(check([unit(FLAMMABLE, 550, 100)], BOX_VAN)) == []
-    buried = [unit(FLAMMABLE, 0, 100), unit(box(), 100, 100), unit(box(), 0, 0),
-              unit(box(), 0, 190)]  # fmt: skip
+    # Within reach of the left wall (ADR-0068): its side way is open until units close it.
+    buried = [unit(FLAMMABLE, 0, 50), unit(box(), 100, 50), unit(box(), 0, 0),
+              unit(box(), 0, 100)]  # fmt: skip
     assert _access(check(buried, CURTAIN))
     assert _access(check(buried[:2], CURTAIN)) == []
 

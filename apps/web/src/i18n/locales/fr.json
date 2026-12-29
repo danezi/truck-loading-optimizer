@@ -505,7 +505,8 @@
     "customer_access": "Marchandise que le client doit atteindre bloquée",
     "partial_object": "Un objet voyage sans toutes ses pièces",
     "dismantled_parts": "Un objet ne doit pas voyager démonté",
-    "openings_assumed": "Ouvertures utilisées supposées ou ignorées"
+    "openings_assumed": "Ouvertures utilisées supposées ou ignorées",
+    "reach_assumed": "Portée manuelle ou des fourches supposée"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -980,7 +981,10 @@
     "right": "Côté droit (sens de marche)",
     "top": "Toit (grue)",
     "default": "Non indiqué : portes arrière par défaut.",
-    "atLeastOne": "Au moins une ouverture. Cochez-en une autre avant de décocher celle-ci."
+    "atLeastOne": "Au moins une ouverture. Cochez-en une autre avant de décocher celle-ci.",
+    "forkReach": "Portée du chariot depuis la paroi latérale",
+    "forkReachHint": "Distance depuis la paroi latérale à laquelle le chariot élévateur pose une unité au chargement. Une unité portée à la main par une ouverture latérale reste à {{hand}} au plus de cette paroi.",
+    "forkReachDefault": "Non indiqué : {{reach}} par défaut"
   },
   "stops": {
     "title": "Arrêts",

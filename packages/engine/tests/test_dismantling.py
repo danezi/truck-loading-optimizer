@@ -192,8 +192,10 @@ def test_an_upright_rule_from_the_contents_must_stay_on_the_parts() -> None:
 
 @pytest.mark.req("LI-05")
 def test_an_incomplete_object_is_left_out_whole_with_the_reason_of_its_missing_part() -> None:
-    floor = {"article": box((420, 175, 100), 300, packaging=CRATE), "priority": "mandatory"}
-    big = [{"article": box((400, 170, 90), 30, packaging=CRATE), "quantity": 2}]
+    # 400 cm long: the loader stands on the floor at the doors to set a part on top (ADR-0068);
+    # 155 cm wide, so two people find a lane of 155 + 15 cm in the 175 cm van.
+    floor = {"article": box((400, 175, 100), 300, packaging=CRATE), "priority": "mandatory"}
+    big = [{"article": box((400, 155, 90), 30, packaging=CRATE), "quantity": 2}]
     plan = plan_of([floor, shelf(500, parts=big, priority="optional")])
     assert plan.dismantled_lines == ("L1",)
     assert [p.unit_id for p in plan.placements] == ["L0/1"]

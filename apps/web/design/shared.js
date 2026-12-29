@@ -77,7 +77,10 @@ export const STEP = 17;
 export const current = round.units[STEP - 1];
 export const following = round.units[STEP];
 /** Free floor at the doors, and its size as text. */
-export const floorSpace = round.free_spaces[4];
+// The free space that reaches the doors and starts nearest to them.
+export const floorSpace = round.free_spaces
+  .filter(({ box }) => box.origin.x_cm + box.size.length_cm === round.vehicle.interior.length_cm)
+  .reduce((best, space) => (space.box.origin.x_cm > best.box.origin.x_cm ? space : best));
 export const floorSize = dims(
   ["length_cm", "width_cm", "height_cm"].map((side) => floorSpace.box.size[side]),
 );

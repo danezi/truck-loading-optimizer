@@ -42,7 +42,11 @@ CRATE = {"packaging": {"type": "wooden_crate"}, "orientation": {"this_side_up": 
 
 @pytest.mark.req("ST-05")
 def test_a_crate_too_high_for_the_rear_portal_comes_in_from_the_side() -> None:
-    plan = build([{"article": box((160, 160, 158), 200, **CRATE), "quantity": 2}], LOW_PORTAL)
+    # Forks that reach 200 cm from the side wall (ADR-0068); with the default 120 cm the far
+    # face of the crate, 160 cm from the wall, is out of reach.
+    plan = build(
+        [{"article": box((160, 160, 158), 200, **CRATE), "quantity": 2}], LOW_PORTAL, fork_reach=200
+    )
     assert len(plan.placements) == 2
     assert errors(plan) == []
     assert all(ways and "rear" not in ways for ways in ways_in(plan, RULES).values())
@@ -67,7 +71,11 @@ def test_a_side_door_van_loads_within_the_door_span() -> None:
     plan = build([{"article": box((60, 40, 40), 20, **CRATE), "quantity": 4}], SIDE_DOOR_VAN)
     assert errors(plan) == []
     for placement in plan.placements:
-        assert 100 - 1e-6 <= placement.position.x_cm <= 250 - 60 + 1e-6
+        placed = plan.placed_box(placement)
+        assert placed.origin.x_cm >= 100 - 1e-6
+        assert placed.origin.x_cm + placed.size.length_cm <= 250 + 1e-6
+        # By hand through the right door: the near face within a loader's reach (ADR-0068).
+        assert 175 - (placed.origin.y_cm + placed.size.width_cm) <= 60 + 1e-6
     assert all(ways for ways in ways_in(plan, RULES).values())
 
 

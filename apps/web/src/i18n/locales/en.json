@@ -505,7 +505,8 @@
     "customer_access": "Goods the customer needs to reach are blocked",
     "partial_object": "An item travels without all its parts",
     "dismantled_parts": "An item must not travel taken apart",
-    "openings_assumed": "Openings in use assumed or ignored"
+    "openings_assumed": "Openings in use assumed or ignored",
+    "reach_assumed": "Hand reach or fork reach assumed"
   },
   "reason": {
     "no_space": "No space left",
@@ -980,7 +981,10 @@
     "right": "Right side (driving direction)",
     "top": "Roof (crane)",
     "default": "Not declared: rear doors assumed.",
-    "atLeastOne": "At least one opening. Tick another one before unticking this one."
+    "atLeastOne": "At least one opening. Tick another one before unticking this one.",
+    "forkReach": "Forklift reach from the side wall",
+    "forkReachHint": "How far from the side wall a forklift can set a unit down when loading. Units carried in by hand through a side opening stay within {{hand}} of that wall.",
+    "forkReachDefault": "Not declared: {{reach}} assumed"
   },
   "stops": {
     "title": "Stops",

@@ -179,6 +179,8 @@ export interface ChoiceFieldProps<T extends string> extends FieldProps {
   value: T;
   /** Called with the new value. */
   onChange: (value: T) => void;
+  /** Shown but not changeable. */
+  disabled?: boolean;
 }
 
 /**
@@ -188,7 +190,7 @@ export interface ChoiceFieldProps<T extends string> extends FieldProps {
  * @returns The field.
  */
 export function ChoiceField<T extends string>(props: ChoiceFieldProps<T>) {
-  const { options, name, value, onChange, optional = false, ...field } = props;
+  const { options, name, value, onChange, optional = false, disabled = false, ...field } = props;
   const { t } = useTranslation();
   return (
     <Field {...field} {...(optional ? { optional: t("form.optional") } : {})}>
@@ -197,6 +199,7 @@ export function ChoiceField<T extends string>(props: ChoiceFieldProps<T>) {
           {...control}
           name={name}
           value={value}
+          disabled={disabled}
           onChange={(event) => {
             const option = options.find((o) => o.value === event.target.value);
             if (option) {

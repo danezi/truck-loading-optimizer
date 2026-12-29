@@ -77,8 +77,8 @@ describe("[LO-02, LO-05] the rental flow", () => {
     });
     // LO-02: the smaller vehicle in two trips, with what goes in each.
     const twoTrips = within(card("Large van"));
-    expect(twoTrips.getByText(/^Trip 1 · fills 25%/)).toBeDefined();
-    expect(twoTrips.getByText(/^Trip 2 · fills 22%/)).toBeDefined();
+    expect(twoTrips.getByText(/^Trip 1 · fills 29%/)).toBeDefined();
+    expect(twoTrips.getByText(/^Trip 2 · fills 18%/)).toBeDefined();
     expect(twoTrips.queryByText(/licence/)).toBeNull();
   });
 

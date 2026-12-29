@@ -84,6 +84,11 @@ export interface ListDraft {
   currency?: string | null;
   /** The sides that can be opened at loading; `null` or absent: the rear only (ST-05). */
   loadingOpenings?: readonly OpeningSide[] | null;
+  /**
+   * How far from a side wall, in cm, the forklift at loading sets a unit; `null` or absent: not
+   * declared, 120 cm assumed (ST-05, ADR-0068).
+   */
+  forkSideReachCm?: number | null;
 }
 
 /** A list without lines. */
@@ -126,6 +131,7 @@ export function draftOf(list: LoadList): ListDraft {
     stopsAssumed: false,
     currency: list.currency ?? null,
     loadingOpenings: list.loading_openings ?? null,
+    forkSideReachCm: list.fork_side_reach_cm ?? null,
   };
 }
 
@@ -256,7 +262,7 @@ export function withImport(draft: ListDraft, file: Completion, fileName: string)
     }
   }
   return {
-    // What the editor does not take from the file (currency, openings in use) stays.
+    // What the editor does not take from the file (currency, openings in use, fork reach) stays.
     ...draft,
     name: draft.name.trim() === "" ? fileName.replace(/\.[^.]*$/, "").slice(0, 120) : draft.name,
     rows,
@@ -424,6 +430,7 @@ export function loadListOf(
         })),
         currency: draft.currency ?? null,
         loading_openings: draft.loadingOpenings ? [...draft.loadingOpenings] : null,
+        fork_side_reach_cm: draft.forkSideReachCm ?? null,
       };
 }
 

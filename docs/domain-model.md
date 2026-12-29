@@ -193,6 +193,9 @@ declared values (ISO 4217 code such as `EUR`, MA-08) and optional `loading_openi
   (`OpeningSide`: `rear`, `left`, `right`, `top` for the roof) that can be opened at loading and
   at that stop. At least one side, each once, stored in that fixed order. Undeclared (`null`)
   means the rear only: `sides_at_loading()` and `sides_at_stop(id)` give the set in use.
+- **Fork reach from the side (ST-03, ADR-0068):** optional `fork_side_reach_cm`
+  (`0 < value <= 400`): how far from a side wall the forklift at loading sets a unit down.
+  Undeclared, 120 cm is assumed and the plan carries a `reach_assumed` warning.
 - **Line (LI-01):** identifier, article, quantity (1 to 10 000), stop, free group such as a
   customer or a room (LI-04), priority (`mandatory`, `desired`, `optional`; SA-06; default
   `mandatory`), position wishes (on the floor, on top, near the doors, left or right side;

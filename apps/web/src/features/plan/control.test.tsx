@@ -212,7 +212,7 @@ describe("[CF-01, CF-02, CF-03, CF-06] the control view", () => {
     const top = row(5);
     fireEvent.click(within(unitList()).getByRole("button", { name: /^Step 5,/ }));
     expect([...(scene().highlight?.chosen ?? [])]).toEqual([top.id]);
-    expect([...(scene().highlight?.support ?? [])]).toEqual([row(1).id]);
+    expect([...(scene().highlight?.support ?? [])]).toEqual([row(2).id]);
     expect(picture().getAttribute("aria-label")).toContain(
       `The unit of step 5 (${top.name}) is outlined, and thinly what it rests on.`,
     );
@@ -229,12 +229,12 @@ describe("[CF-01, CF-02, CF-03, CF-06] the control view", () => {
     ).toBeDefined();
     expect(within(details).getByText(/margin for bumps on the road \(×1\.3\)/)).toBeDefined();
     // Its neighbours can be selected in turn, and the focus follows to the new card.
-    fireEvent.click(within(details).getByRole("button", { name: "Select step 6" }));
-    expect([...(scene().highlight?.chosen ?? [])]).toEqual([row(6).id]);
-    expect(document.activeElement?.textContent).toBe(`Step 6: ${row(6).name}`);
+    fireEvent.click(within(details).getByRole("button", { name: "Select step 2" }));
+    expect([...(scene().highlight?.chosen ?? [])]).toEqual([row(2).id]);
+    expect(document.activeElement?.textContent).toBe(`Step 2: ${row(2).name}`);
     expect(
       within(unitList())
-        .getByRole("button", { name: /^Step 6,/ })
+        .getByRole("button", { name: /^Step 2,/ })
         .getAttribute("aria-pressed"),
     ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));

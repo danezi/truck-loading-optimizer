@@ -379,7 +379,7 @@ class SlabIndex:
             yield from slabs.get(key, ())
 
     def near(self, x0: float, x1: float) -> list[Placed]:
-        """Units whose x range may meet ``[x0, x1]``, once each, in loading order (by rank)."""
+        """Units whose x range may meet ``[x0, x1]``, once each, in order of construction."""
         found: dict[int, Placed] = {}
         for key in self._keys(x0, x1):
             for unit in self._slabs.get(key, ()):
