@@ -139,7 +139,7 @@ adds:
 
 - right points, when a right opening is open at loading: from that opening and from every
   placed unit, a candidate that puts a unit against the right wall;
-- back points: the top-rear corner of every placed unit, so that a unit on top is aligned with
+- back points: the top-rear corner of every placed unit longer than 60 cm, so that a unit on top is aligned with
   the rear face, within reach from the lane.
 
 ### 6. Public interface and notices
@@ -179,14 +179,12 @@ adds:
 - Bad: every figure is a secondary source, flagged here; the owner and a domain reviewer must
   confirm them.
 - Neutral: candidate counts in the refusal reasons grow (more candidate points).
-- Bad: the back points add about 45 % more candidate tries on a full load. On the development
-  machine the 300-unit benchmark goes from 11.9 to 17.9 s and the 1000-unit one from 35.6 to
-  52.0 s; CI runs about 2.5 times faster (4.8 s for OP-01 on main), so OP-01 (10 s) and OP-02
-  (60 s) stay met there, with less margin. Trying the back points only when no other point fits
-  kept the time (+7 %) but loaded fewer units in three golden scenarios, so it was rejected.
-
-### Confirmation
-
+- Neutral: back points are made only on units longer than 60 cm (a pushed reach): on shorter
+  ones the front corner is within reach anyway. Offered on every unit, they cost about 45 %
+  more candidate tries (the 300-unit benchmark took 17.9 s instead of 11.9 s on the development
+  machine and missed OP-01 on a slow CI runner); with the length condition it takes 12.0 s and
+  the golden scenarios load the same units. Trying them only when no other point fits was
+  rejected: it loaded fewer units in three golden scenarios.
 - Engine `test_hand_reach.py` and validator `test_reach_rules.py`: limits (60/40/30 reach,
   59/61 cm lane, 25 cm shift, team, fork reach declared and default), monotonicity (one more
   obstacle never opens a way) and mirror symmetry as property tests, a way the engine finds is

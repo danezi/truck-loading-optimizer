@@ -121,7 +121,8 @@ def add_with_full_filter(self: Any, unit: Placed, placed: list[Placed]) -> None:
                        for i in range(3)) for p in placed)
     }  # fmt: skip
     # Back and right points (ADR-0068), each checked against every unit on board.
-    self.back = {q for q in {*self.back, (xh, y, zh)}
+    added = {(xh, y, zh)} if xh - x > construct_module.PUSH_REACH_CM else set()
+    self.back = {q for q in {*self.back, *added}
                  if not any(construct_module._inside_back(q, p) for p in placed)}  # fmt: skip
     if self.right_on:
         rights = set(self.right)

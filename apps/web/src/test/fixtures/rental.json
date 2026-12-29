@@ -3039,32 +3039,32 @@
               {
                 "unit_id": "moving-box/3",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: packaging_strength 30, no_space 21, support 4"
+                "detail": "candidate positions refused: packaging_strength 28, no_space 21, support 2"
               },
               {
                 "unit_id": "moving-box/4",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: packaging_strength 30, no_space 21, support 4"
+                "detail": "candidate positions refused: packaging_strength 28, no_space 21, support 2"
               },
               {
                 "unit_id": "moving-box/5",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: packaging_strength 30, no_space 21, support 4"
+                "detail": "candidate positions refused: packaging_strength 28, no_space 21, support 2"
               },
               {
                 "unit_id": "moving-box/6",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: packaging_strength 30, no_space 21, support 4"
+                "detail": "candidate positions refused: packaging_strength 28, no_space 21, support 2"
               },
               {
                 "unit_id": "moving-box/7",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: packaging_strength 30, no_space 21, support 4"
+                "detail": "candidate positions refused: packaging_strength 28, no_space 21, support 2"
               },
               {
                 "unit_id": "moving-box/8",
                 "reason": "packaging_strength",
-                "detail": "candidate positions refused: packaging_strength 30, no_space 21, support 4"
+                "detail": "candidate positions refused: packaging_strength 28, no_space 21, support 2"
               },
               {
                 "unit_id": "armchair/1",

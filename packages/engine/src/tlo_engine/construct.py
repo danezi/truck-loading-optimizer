@@ -65,6 +65,7 @@ from tlo_engine.geometry import (
 )
 from tlo_engine.hold import Hold
 from tlo_engine.openings import OpeningsInUse, in_use, openings_notices, reach_notices
+from tlo_engine.reach import PUSH_REACH_CM
 from tlo_engine.search import Candidate, Score, SearchSpace, search
 from tlo_engine.walls import WallLayout, choose_layout
 
@@ -327,7 +328,9 @@ class _Points:
         self.points = kept
         backs = {q for q in self.back if not _inside_back(q, unit)}
         top = (xh, y, zh)
-        if not any(_inside_back(top, p) for p in placed):
+        # Only a unit longer than a pushed reach has a back end a loader reaches while its front
+        # corner is out of reach; shorter ones would only add tries (ADR-0068, OP-01).
+        if xh - x > PUSH_REACH_CM and not any(_inside_back(top, p) for p in placed):
             backs.add(top)
         self.back = backs
         if not self.right_on:

@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 import { DATA, open, openPlan, pictureReady, PLAN, RENTAL, serve } from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
-// CI runs (docs/testing.md says how to update them).
+// CI runs (docs/testing.md says how to update them). Soft expectations compare every picture of
+// a test, so one CI run reports all changed pictures.
 test.skip(process.platform !== "linux", "pictures are compared on Linux only");
 
 const SIZES = {
@@ -21,7 +22,7 @@ for (const theme of ["light", "dark"] as const) {
         await serve(page);
         await openPlan(page);
         await pictureReady(page);
-        await expect(page).toHaveScreenshot(`plan-${device}-${theme}.png`);
+        await expect.soft(page).toHaveScreenshot(`plan-${device}-${theme}.png`);
       });
     }
 
@@ -39,7 +40,7 @@ for (const theme of ["light", "dark"] as const) {
         ["Top", "top"],
       ] as const) {
         await page.getByRole("button", { name: view, exact: true }).click();
-        await expect(picture).toHaveScreenshot(`scene-${name}-${theme}.png`);
+        await expect.soft(picture).toHaveScreenshot(`scene-${name}-${theme}.png`);
       }
       await page.getByRole("button", { name: "Overview" }).click();
       const display = page.getByRole("button", { name: "Display" });
@@ -47,12 +48,12 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("combobox", { name: "Walls" }).selectOption("glass");
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: /^Drinks/ }).click();
-      await expect(picture).toHaveScreenshot(`scene-glass-selected-${theme}.png`);
+      await expect.soft(picture).toHaveScreenshot(`scene-glass-selected-${theme}.png`);
       await display.click();
       await page.getByRole("combobox", { name: "Walls" }).selectOption("open");
       await page.getByRole("slider", { name: "Section to" }).fill("400");
       await page.keyboard.press("Escape");
-      await expect(picture).toHaveScreenshot(`scene-section-${theme}.png`);
+      await expect.soft(picture).toHaveScreenshot(`scene-section-${theme}.png`);
     });
 
     // Colours by load versus capacity, with their legend over the picture (SI-04).
@@ -65,9 +66,9 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("combobox", { name: "Colours" }).selectOption("capacity");
       await page.keyboard.press("Escape");
       await expect(page.getByRole("region", { name: "Load vs. capacity" })).toBeVisible();
-      await expect(page.getByRole("img", { name: /^3D view of/ })).toHaveScreenshot(
-        `scene-capacity-${theme}.png`,
-      );
+      await expect
+        .soft(page.getByRole("img", { name: /^3D view of/ }))
+        .toHaveScreenshot(`scene-capacity-${theme}.png`);
     });
 
     // A loading step: the card in the inspector, the step's unit outlined, the next one as a ghost.
@@ -84,7 +85,7 @@ for (const theme of ["light", "dark"] as const) {
         "aria-valuetext",
         "Step 22 of 50",
       );
-      await expect(page).toHaveScreenshot(`plan-step-desktop-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`plan-step-desktop-${theme}.png`);
     });
 
     // The control view (CF-01 to CF-03): the unit list filtered by stop, one unit selected, its
@@ -99,7 +100,7 @@ for (const theme of ["light", "dark"] as const) {
       const list = page.getByRole("list", { name: "By unit" });
       await list.getByRole("button").nth(1).click();
       await expect(page.getByRole("heading", { name: /^Step \d+: / })).toBeVisible();
-      await expect(page).toHaveScreenshot(`plan-control-desktop-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`plan-control-desktop-${theme}.png`);
     });
 
     // The free spaces (CF-04): the best space glows with its size, a place for one more item as
@@ -124,7 +125,7 @@ for (const theme of ["light", "dark"] as const) {
         "aria-label",
         /Place 1 for .+ glows/,
       );
-      await expect(page).toHaveScreenshot(`plan-free-space-desktop-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`plan-free-space-desktop-${theme}.png`);
     });
 
     // The loading bay (ER-01): landscape and portrait tablet, at the second step.
@@ -139,7 +140,7 @@ for (const theme of ["light", "dark"] as const) {
         await pictureReady(page);
         await page.getByRole("button", { name: "Next" }).click();
         await expect(page.getByText(/^Item 2 of \d+$/)).toBeVisible();
-        await expect(page).toHaveScreenshot(`dock-${shape}-${theme}.png`);
+        await expect.soft(page).toHaveScreenshot(`dock-${shape}-${theme}.png`);
       });
     }
 
@@ -155,10 +156,10 @@ for (const theme of ["light", "dark"] as const) {
         .locator("section")
         .filter({ has: page.getByRole("heading", { name: /Our answer/ }) })
         .last();
-      await expect(answer).toHaveScreenshot(`rental-answer-${theme}.png`);
+      await expect.soft(answer).toHaveScreenshot(`rental-answer-${theme}.png`);
       await open(page, `/rent/plans/${RENTAL.plan.id}?step=2`);
       await pictureReady(page);
-      await expect(page).toHaveScreenshot(`rental-step-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`rental-step-${theme}.png`);
     });
 
     test("command palette", async ({ page }) => {
@@ -168,7 +169,7 @@ for (const theme of ["light", "dark"] as const) {
       await pictureReady(page);
       await page.keyboard.press("Control+k");
       await expect(page.getByRole("listbox")).toBeVisible();
-      await expect(page).toHaveScreenshot(`palette-${theme}.png`, {
+      await expect.soft(page).toHaveScreenshot(`palette-${theme}.png`, {
         // The caret blinks; toHaveScreenshot hides it.
         caret: "hide",
       });
@@ -179,7 +180,7 @@ for (const theme of ["light", "dark"] as const) {
       await serve(page);
       await open(page, "/");
       await expect(page.getByRole("link", { name: /Tour 118/ })).toBeVisible();
-      await expect(page).toHaveScreenshot(`plans-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`plans-${theme}.png`);
     });
 
     test("new plan form", async ({ page }) => {
@@ -187,7 +188,7 @@ for (const theme of ["light", "dark"] as const) {
       await serve(page);
       await open(page, "/plans/new");
       await expect(page.getByRole("button", { name: "Compute the plan" })).toBeVisible();
-      await expect(page).toHaveScreenshot(`new-plan-${theme}.png`, { fullPage: true });
+      await expect.soft(page).toHaveScreenshot(`new-plan-${theme}.png`, { fullPage: true });
     });
 
     test("split over several vehicles", async ({ page }) => {
@@ -196,7 +197,7 @@ for (const theme of ["light", "dark"] as const) {
       await open(page, "/plans/split");
       await page.getByRole("button", { name: "Split the load" }).click();
       await expect(page.getByRole("heading", { level: 2, name: "Result" })).toBeFocused();
-      await expect(page).toHaveScreenshot(`split-${theme}.png`, { fullPage: true });
+      await expect.soft(page).toHaveScreenshot(`split-${theme}.png`, { fullPage: true });
     });
 
     test("plan variants", async ({ page }) => {
@@ -205,7 +206,7 @@ for (const theme of ["light", "dark"] as const) {
       await open(page, "/plans/variants");
       await page.getByRole("button", { name: "Compare variants" }).click();
       await expect(page.getByRole("heading", { level: 2, name: "Comparison" })).toBeFocused();
-      await expect(page).toHaveScreenshot(`variants-${theme}.png`, { fullPage: true });
+      await expect.soft(page).toHaveScreenshot(`variants-${theme}.png`, { fullPage: true });
     });
 
     test("no connection", async ({ page }) => {
@@ -216,7 +217,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Load plans", exact: true }).click();
       await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
       await expect(page.getByText("Server unavailable")).toBeVisible();
-      await expect(page).toHaveScreenshot(`offline-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`offline-${theme}.png`);
     });
 
     test("sign-in", async ({ page }) => {
@@ -224,7 +225,7 @@ for (const theme of ["light", "dark"] as const) {
       await serve(page);
       await page.goto("/");
       await expect(page.getByText("Server connected")).toBeVisible();
-      await expect(page).toHaveScreenshot(`sign-in-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`sign-in-${theme}.png`);
     });
 
     test("load list with findings", async ({ page }) => {
@@ -240,7 +241,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Import", exact: true }).click();
       await expect(page.getByText("Checking the data…")).toHaveCount(0);
       await expect(page.getByText("Fragility unknown (1)")).toBeVisible();
-      await expect(page).toHaveScreenshot(`list-findings-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`list-findings-${theme}.png`);
     });
 
     test("vehicle catalogue", async ({ page }) => {
@@ -252,7 +253,7 @@ for (const theme of ["light", "dark"] as const) {
         .first()
         .click();
       await expect(page.getByRole("table")).toBeVisible();
-      await expect(page).toHaveScreenshot(`catalogue-${theme}.png`, { fullPage: true });
+      await expect.soft(page).toHaveScreenshot(`catalogue-${theme}.png`, { fullPage: true });
     });
   });
 }
