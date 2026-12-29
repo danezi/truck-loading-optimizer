@@ -2762,6 +2762,12 @@ export interface components {
      */
     LicenceCategory: "B" | "BE" | "C1" | "C1E" | "C" | "CE";
     /**
+     * LiftControl
+     * @description Who raises and lowers a liftable axle (RE-04, ADR-0064).
+     * @enum {string}
+     */
+    LiftControl: "unknown" | "automatic" | "manual";
+    /**
      * ListCustomer
      * @description The customer a load list is for; ``null`` for none (ADR-0056).
      */
@@ -2933,6 +2939,36 @@ export interface components {
        * @default []
        */
       violations: components["schemas"]["Violation"][];
+    };
+    /**
+     * LoadSharing
+     * @description Two neighbouring axle groups that share one lever point in a declared ratio (RE-04).
+     *
+     *     A body on three or four axle groups is statically indeterminate: the lever model alone
+     *     cannot split the load. The body builder's or the suspension's ratio settles it: the first
+     *     (front) group carries a share between ``first_share_min`` and ``first_share_max`` of what
+     *     the pair carries, the second the rest (a non-equalised pair has a band). A liftable group of
+     *     the pair may be raised: then the other group carries the pair's load alone. With
+     *     ``lift_control`` unknown both states are checked; ``automatic`` (the suspension lowers the
+     *     axle under load) is checked raised too, except the overload of the group left down beside
+     *     it, which the control prevents; ``manual`` (the driver keeps it lowered, told by a warning)
+     *     is checked lowered only (ADR-0064). With any sharing every support of the body needs its
+     *     weighed tare load, measured with every group lowered.
+     *
+     *     Example:
+     *         >>> LoadSharing(supports=("drive", "tag"), first_share_min=0.6,
+     *         ...             first_share_max=0.6).first_share_max
+     *         0.6
+     */
+    LoadSharing: {
+      /** First Share Max */
+      first_share_max: number;
+      /** First Share Min */
+      first_share_min: number;
+      /** @default unknown */
+      lift_control: components["schemas"]["LiftControl"];
+      /** Supports */
+      supports: string[];
     };
     /**
      * LoginRequest
@@ -4510,6 +4546,11 @@ export interface components {
       gross_combination_weight_kg: number;
       /** Gross Vehicle Weight Kg */
       gross_vehicle_weight_kg: number;
+      /**
+       * Load Sharing
+       * @default []
+       */
+      load_sharing: components["schemas"]["LoadSharing"][];
       /** Make */
       make?: string | null;
       /** Model Designation */
@@ -4846,6 +4887,11 @@ export interface components {
       kind: components["schemas"]["VehicleKind"];
       /** Load Curve */
       load_curve?: components["schemas"]["LoadCurvePoint"][] | null;
+      /**
+       * Load Sharing
+       * @default []
+       */
+      load_sharing: components["schemas"]["LoadSharing"][];
       /** Make */
       make?: string | null;
       /** Model Designation */

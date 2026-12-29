@@ -60,7 +60,9 @@ __all__ = [
     "Floor",
     "FloorMaterial",
     "LashingPoint",
+    "LiftControl",
     "LoadCurvePoint",
+    "LoadSharing",
     "MovableBulkhead",
     "MultiTemperatureLayout",
     "Opening",
@@ -218,6 +220,49 @@ class Support(DomainModel):
             raise ValueError(f"{self.label}: min_load_kg is above max_load_kg")
         if self.tare_load_kg is not None and self.tare_load_kg > self.max_load_kg:
             raise ValueError(f"{self.label}: tare_load_kg is above max_load_kg")
+        return self
+
+
+class LiftControl(StrEnum):
+    """Who raises and lowers a liftable axle (RE-04, ADR-0064)."""
+
+    UNKNOWN = "unknown"
+    AUTOMATIC = "automatic"
+    MANUAL = "manual"
+
+
+class LoadSharing(DomainModel):
+    """Two neighbouring axle groups that share one lever point in a declared ratio (RE-04).
+
+    A body on three or four axle groups is statically indeterminate: the lever model alone
+    cannot split the load. The body builder's or the suspension's ratio settles it: the first
+    (front) group carries a share between ``first_share_min`` and ``first_share_max`` of what
+    the pair carries, the second the rest (a non-equalised pair has a band). A liftable group of
+    the pair may be raised: then the other group carries the pair's load alone. With
+    ``lift_control`` unknown both states are checked; ``automatic`` (the suspension lowers the
+    axle under load) is checked raised too, except the overload of the group left down beside
+    it, which the control prevents; ``manual`` (the driver keeps it lowered, told by a warning)
+    is checked lowered only (ADR-0064). With any sharing every support of the body needs its
+    weighed tare load, measured with every group lowered.
+
+    Example:
+        >>> LoadSharing(supports=("drive", "tag"), first_share_min=0.6,
+        ...             first_share_max=0.6).first_share_max
+        0.6
+    """
+
+    # Two labels, front first (an array of two in the API, like the other label lists).
+    supports: tuple[Label, ...] = Field(min_length=2, max_length=2)
+    first_share_min: Annotated[float, Strict(), Field(gt=0, lt=1, allow_inf_nan=False)]
+    first_share_max: Annotated[float, Strict(), Field(gt=0, lt=1, allow_inf_nan=False)]
+    lift_control: LiftControl = LiftControl.UNKNOWN
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.supports[0] == self.supports[1]:
+            raise ValueError("a load sharing names two different supports")
+        if self.first_share_min > self.first_share_max:
+            raise ValueError("first_share_min is above first_share_max")
         return self
 
 
@@ -578,6 +623,41 @@ def _check_supports_order(supports: tuple[Support, ...]) -> None:
         raise ValueError("support labels must be unique")
 
 
+def _check_sharing(supports: tuple[Support, ...], sharing: tuple[LoadSharing, ...]) -> None:
+    """Each sharing names two neighbouring axle groups, none twice (RE-04, ADR-0064)."""
+    index = {s.label: i for i, s in enumerate(supports)}
+    used: set[str] = set()
+    for pair in sharing:
+        first, second = pair.supports
+        if first not in index or second not in index:
+            raise ValueError(f"load sharing {first}/{second} names an unknown support")
+        if index[second] != index[first] + 1:
+            raise ValueError(f"load sharing {first}/{second}: list two neighbouring supports, "
+                             "front first")  # fmt: skip
+        if used & {first, second}:
+            raise ValueError(f"load sharing {first}/{second}: a support shares one lever only")
+        used |= {first, second}
+        pair_supports = (supports[index[first]], supports[index[second]])
+        if any(s.kind is not SupportKind.AXLE_GROUP for s in pair_supports):
+            raise ValueError(f"load sharing {first}/{second}: only axle groups share a lever")
+        if all(s.liftable for s in pair_supports):
+            raise ValueError(f"load sharing {first}/{second}: at most one group is liftable")
+        for lifted in (s for s in pair_supports if s.liftable):
+            for role in ("driven", "steering"):
+                others = [s for s in supports if getattr(s, role) and s is not lifted]
+                if getattr(lifted, role) and not others:
+                    raise ValueError(f"load sharing {first}/{second}: {lifted.label} is the only "
+                                     f"{role} axle and cannot be liftable")  # fmt: skip
+        if any(s.tare_load_kg is None for s in pair_supports):
+            raise ValueError(f"load sharing {first}/{second}: give the tare load of both groups")
+    missing = [s.label for s in supports if s.tare_load_kg is None]
+    if sharing and missing:
+        raise ValueError(f"with load sharing every support needs its tare load: {missing[0]} has "
+                         "none")  # fmt: skip
+    if sharing and len(supports) - len(sharing) != 2:
+        raise ValueError("with load sharing, the supports must form exactly two lever points")
+
+
 def _check_tare_split(supports: tuple[Support, ...], tare_kg: float) -> None:
     known = [s.tare_load_kg for s in supports if s.tare_load_kg is not None]
     if not known:
@@ -643,6 +723,8 @@ class Vehicle(DomainModel):
     roof_openings: tuple[RoofOpening, ...] = Field(default=(), max_length=4)
     weights: VehicleWeights
     supports: tuple[Support, ...] = Field(default=(), max_length=8)
+    # Pairs of axle groups sharing one lever point (RE-04, ADR-0064).
+    load_sharing: tuple[LoadSharing, ...] = Field(default=(), max_length=2)
     operating_masses: tuple[OperatingMass, ...] = ()
     load_curve: tuple[LoadCurvePoint, ...] | None = None
     track_width_cm: PositiveCm | None = None
@@ -676,6 +758,7 @@ class Vehicle(DomainModel):
             if not self._holds_lashing_point(point.position):
                 raise ValueError(f"lashing point {point.position.as_tuple()} is outside the body")
         self._check_supports()
+        _check_sharing(self.supports, self.load_sharing)
         self._check_load_curve()
         low, high = self.body_temperature_min_c, self.body_temperature_max_c
         if (low is None) != (high is None):
@@ -842,7 +925,9 @@ class Tractor(DomainModel):
     tare_source: TareSource = TareSource.REGISTRATION
     gross_vehicle_weight_kg: PositiveKg
     gross_combination_weight_kg: PositiveKg
-    supports: tuple[Support, ...] = Field(min_length=2)
+    # Two supports, or up to four with two sharing pairs (exactly two lever points, ADR-0064).
+    supports: tuple[Support, ...] = Field(min_length=2, max_length=4)
+    load_sharing: tuple[LoadSharing, ...] = Field(default=(), max_length=2)
     fifth_wheel_x_cm: FiniteCm
     fifth_wheel_max_load_kg: PositiveKg
     operating_masses: tuple[OperatingMass, ...] = ()
@@ -869,4 +954,5 @@ class Tractor(DomainModel):
         if not first < self.fifth_wheel_x_cm <= last:
             raise ValueError("the fifth wheel must sit behind the front axle, up to the last axle")
         _check_tare_split(self.supports, self.tare_kg)
+        _check_sharing(self.supports, self.load_sharing)
         return self

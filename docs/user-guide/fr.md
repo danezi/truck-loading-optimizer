@@ -82,6 +82,16 @@ besoin de la charge à vide d'au moins un essieu pour contrôler les charges par
 il ne place rien et signale des données manquantes. Si un seul essieu est connu, TLO donne à l'autre
 le reste du poids à vide : cette valeur ne vaut donc que ce que vaut le poids à vide.
 
+Un camion à trois ou quatre groupes d'essieux (essieu suiveur ou poussé, double essieu avant)
+doit aussi savoir comment chaque essieu supplémentaire partage la charge avec son voisin : le
+rapport donné par le carrossier ou le fabricant de la suspension, ou une plage si la paire ne
+s'équilibre pas, et si un essieu relevable se lève automatiquement, à la main ou d'une façon
+inconnue. Ces valeurs arrivent avec les données du véhicule (import ou API) ; le formulaire ne les
+affiche pas encore. Sans elles, TLO ne place rien sur ce véhicule et dit pourquoi. Avec elles, il
+contrôle chaque rapport aux deux bouts de sa plage et, sauf si le conducteur garde l'essieu
+relevable baissé à la main, aussi l'essieu relevé (avec une commande automatique, qui baisse
+l'essieu sous charge, l'essieu voisin n'est alors pas jugé en surcharge).
+
 ![Choisir un modèle dans le catalogue](img/catalogue.png)
 
 ### 3. Établir une liste de chargement

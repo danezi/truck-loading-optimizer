@@ -128,6 +128,25 @@ describe("[FL-01] vehicles in the form", () => {
     expect(errors(edited(open, { length: typed("399") }))).toEqual({ length: "roofOpening" });
   });
 
+  it("[RE-04] keeps a stored load sharing and refuses axles that no longer match it", () => {
+    const supports = STORED.vehicle.supports.map((support, index) => ({
+      ...support,
+      tare_load_kg: index === 0 ? 2000 : 1500,
+    }));
+    const pair = {
+      supports: supports.map((support) => support.label),
+      first_share_min: 0.4,
+      first_share_max: 0.4,
+      lift_control: "unknown" as const,
+    };
+    const shared = { ...STORED.vehicle, supports, load_sharing: [pair] };
+    expect(edited(shared, {}).data?.vehicle.load_sharing).toEqual([pair]);
+    const renamed = { ...shared, load_sharing: [{ ...pair, supports: ["x", "y"] }] };
+    expect(errors(edited(renamed, {}))).toEqual({ supports: "loadSharing" });
+    const untared = { ...shared, supports: supports.map((s) => ({ ...s, tare_load_kg: null })) };
+    expect(errors(edited(untared, {}))).toEqual({ supports: "loadSharing" });
+  });
+
   it("[TE-02] keeps a stored bulkhead layout and refuses a body too short for it", () => {
     const layout = {
       bulkheads: [

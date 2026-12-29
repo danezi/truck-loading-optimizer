@@ -51,6 +51,7 @@
         "tare_load_kg": 1000.0
       }
     ],
+    "load_sharing": [],
     "operating_masses": [],
     "floor": {},
     "equipment": {

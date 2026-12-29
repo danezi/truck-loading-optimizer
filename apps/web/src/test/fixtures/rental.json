@@ -67,6 +67,7 @@
             "tare_load_kg": 650.0
           }
         ],
+        "load_sharing": [],
         "operating_masses": [],
         "load_curve": null,
         "track_width_cm": null,
@@ -165,6 +166,7 @@
             "tare_load_kg": 1000.0
           }
         ],
+        "load_sharing": [],
         "operating_masses": [],
         "load_curve": null,
         "track_width_cm": null,
@@ -263,6 +265,7 @@
             "tare_load_kg": 1900.0
           }
         ],
+        "load_sharing": [],
         "operating_masses": [],
         "load_curve": null,
         "track_width_cm": null,
@@ -1034,6 +1037,7 @@
                   "tare_load_kg": 1900.0
                 }
               ],
+              "load_sharing": [],
               "operating_masses": [],
               "load_curve": null,
               "track_width_cm": null,
@@ -2286,6 +2290,7 @@
                   "tare_load_kg": 1000.0
                 }
               ],
+              "load_sharing": [],
               "operating_masses": [],
               "load_curve": null,
               "track_width_cm": null,
@@ -3353,6 +3358,7 @@
                   "tare_load_kg": 1000.0
                 }
               ],
+              "load_sharing": [],
               "operating_masses": [],
               "load_curve": null,
               "track_width_cm": null,
@@ -4265,6 +4271,7 @@
             "tare_load_kg": 1900.0
           }
         ],
+        "load_sharing": [],
         "operating_masses": [],
         "load_curve": null,
         "track_width_cm": null,

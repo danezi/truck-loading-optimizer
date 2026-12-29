@@ -68,7 +68,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Support and stacking | a unit rests only on boxes, fully covered; limits from `conservative_stacking` and the content handling |
 | Loads and crush | each carrying unit counts the full weight of everything above it (× `f_dyn`); cartons with every reduction factor and the smaller of the article's and the default inputs; nothing on a carton laid on its side |
 | Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059); a unit too heavy for the floor in every rotation is left out with `floor_load`; a free space on the floor takes at most the rating times its floor area |
-| Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports, semi-trailer without tractor) gets no units at all |
+| Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports without a declared load sharing, semi-trailer without tractor) gets no units at all; with load sharing every configuration must pass (ADR-0064) |
 | Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
 | Loading access (ST-03, ST-05) | a candidate needs a free way in against every unit already on board (its rank is the next one); otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. The extreme points also start at the front edge of each side and roof opening, so a unit can sit within its span |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come |
@@ -532,6 +532,39 @@ its kingpin and one axle group; the kingpin load rests on the tractor's fifth wh
 tractor's two axle groups carry it with the same formula. Each unit acts at its centre of
 gravity: the article's declared point turned with the placement, else the centre of its box.
 
+**Load sharing (P2.38, RE-04, ADR-0064).** Three or four axle groups under one body are
+statically indeterminate: force and moment balance give two equations for more unknowns. The
+vehicle declares, for each extra group, the neighbour it shares a lever point with and the
+share r of the pair the front group carries (a band `first_share_min` … `first_share_max` for a
+pair that does not equalise). The pair then acts as one support at its resultant
+
+```text
+x_P = r x_1 + (1 - r) x_2        F_1 = r F_P        F_2 = (1 - r) F_P
+```
+
+and the lever formula above holds exactly between the two lever points. Each group adds its
+own weighed tare load (every support tare is required). Configurations, all checked:
+
+- each end of a declared band (each load only rises or only falls with r, so the ends are the
+  worst case);
+- for a liftable group whose `lift_control` is `unknown` or `automatic`, the raised state: the
+  other group carries the whole lever point, and the raised group's tare load still acts at its
+  own x. With `automatic` control the overload of the group left down is not checked raised (the
+  control lowers the axle first), every other check is;
+- `manual` control: lowered only, with a warning (the driver keeps the group down).
+
+The minimum steering share counts only driver-steered axles at or ahead of the first driven one
+(a self-steering tag axle does not count). Weighed tare loads that split more than 5 points
+outside the declared ratio give an `estimated_data` warning: weigh with every group lowered.
+
+Every check of the table below runs in every configuration; its message names the
+configuration, e.g. `full load (tag raised)`. The legal gross weight counts the axles on the
+road (a raised tag axle makes a two-axle rigid: 18 t). Two single axles sharing a lever form a
+tandem in Directive 96/53/EC (Annex I 3.2, 3.5): their sum is checked against the tandem limit
+by spacing (none for a motor vehicle's axles 1.8 m or more apart); a pair of more than two axles
+has no legal limit (a blocking gap). The tests check both implementations against an exact
+fraction-based solver of the balance and ratio equations.
+
 **Worst case.** Unit masses range from low to high (estimated masses, ADR-0011), operating
 masses (fuel, driver) from minimum to maximum. Every load and every limit is linear in these
 masses, so each check takes each mass at its high or low end by the sign of its coefficient:
@@ -546,8 +579,8 @@ gravity is found by sorting the masses along the axis and trying every split.
 | Load curve (RE-03) | heaviest payload ≤ lowest point of the curve over the range of the load's centre of gravity, linear between points; a centre of gravity outside the curve is an error | `load_curve` |
 | Centre of gravity (RE-02) | lateral offset ≤ 3 % of the width; height ≤ 50 % of the interior height; container or swap body: ≤ 60 % of the cargo mass in one half of the length | `centre_of_gravity` warning |
 | States (RE-01) | axle loads, curve and centre of gravity on the full load and after each stop | message starts with the state |
-| Gaps | missing tare split, legal limit or threshold; more than two supports (RE-04) | error "cannot be checked" (warning for the centre of gravity) |
-| Not modelled | semi-trailer without tractor (error); towing vehicle of a drawbar or centre-axle trailer, carrier of a container, lifted axles (warnings) | `combination_not_checked` |
+| Gaps | missing tare split, legal limit or threshold; more than two supports without load sharing, a support tare missing with load sharing, a sharing pair of more than two axles (RE-04) | error "cannot be checked" (warning for the centre of gravity) |
+| Not modelled | semi-trailer without tractor (error); towing vehicle of a drawbar or centre-axle trailer, carrier of a container, a liftable group without load sharing or with automatic or manual control checked lowered (warnings) | `combination_not_checked` |
 
 Legal limits and thresholds come from the rule sets (`EU-96-53`, `TLO-DEFAULTS`); all are
 secondary sources or project assumptions, flagged unverified (risk R1).

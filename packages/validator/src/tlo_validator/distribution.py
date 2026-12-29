@@ -61,7 +61,6 @@ from tlo_validator.axles import (
     Affine,
     _at_least,
     _Body,
-    _carrier,
     _check_state,
     _Context,
     _corner,
@@ -71,7 +70,8 @@ from tlo_validator.axles import (
     _ranges,
     _Report,
     _State,
-    _tractor,
+    _Statics,
+    _statics,
 )
 
 __all__ = [
@@ -156,14 +156,12 @@ class LoadDistribution:
     def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet) -> None:
         """Prepare the model; see the class docstring."""
         self._vehicle = vehicle
-        carrier: _Body | None = None
-        tractor_body: _Body | None = None
+        statics = _Statics()
         if vehicle.kind is VehicleKind.SEMI_TRAILER and tractor is None:
             raise NotComputableError("the plan names no tractor: its axles limit the kingpin load")
         if vehicle.supports:
             try:
-                carrier = _carrier(vehicle)
-                tractor_body = _tractor(tractor) if tractor is not None else None
+                statics = _statics(vehicle, tractor)
             except _NotComputableError as error:
                 raise NotComputableError(f"the axle loads cannot be computed: {error}") from None
         elif vehicle.load_curve is None:
@@ -171,8 +169,9 @@ class LoadDistribution:
                 "the vehicle has no supports and no load curve: its distribution depends on "
                 "the vehicle carrying it"
             )
-        self._ctx = _Context(vehicle, tractor, carrier, tractor_body, rules)
-        self._coupling_cap_kg = self._coupling_cap(carrier, rules)
+        self._ctx = _Context(vehicle, tractor, statics, rules)
+        nominal = statics.nominal()
+        self._coupling_cap_kg = self._coupling_cap(nominal[0] if nominal else None, rules)
         gaps = self._report(0.0, 0.0, strict=False).gaps
         if gaps:
             raise NotComputableError("; ".join(gaps))
@@ -214,9 +213,11 @@ class LoadDistribution:
         state = _State(
             f"centre of gravity at {x_cm:.0f} cm", (_Mass("payload", mass_kg, mass_kg, middle),)
         )
-        loads = _check_state(report, state, self._ctx, full=True)
+        found = _check_state(report, state, self._ctx, full=True)
         cap = self._coupling_cap_kg
-        if strict and cap is not None and loads is not None:
+        if not strict or cap is None:
+            return report
+        for loads in found:
             for item in loads.supports:
                 if item.support.kind is SupportKind.DRAWBAR_COUPLING:
                     _at_least(report, ViolationCode.AXLE_UNDERLOAD,

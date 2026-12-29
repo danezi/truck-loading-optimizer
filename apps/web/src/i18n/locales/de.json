@@ -621,6 +621,7 @@
       "sideDoor": "Eine gespeicherte Seitentür würde nicht mehr passen. Prüfen Sie die Angabe.",
       "roofOpening": "Eine gespeicherte Dachöffnung würde nicht mehr passen. Prüfen Sie die Angabe.",
       "bulkhead": "Eine gespeicherte verschiebbare Trennwand würde nicht mehr passen. Prüfen Sie die Angabe.",
+      "loadSharing": "Eine gespeicherte Lastaufteilung zwischen Achsen passt nicht mehr: Lassen Sie ihre Achsen nebeneinander, mit ihren Lasten im Leerzustand.",
       "upright": "Das widerspricht den gespeicherten Lagen dieser Ware: Keine davon ist aufrecht.",
       "systemLabel": "Nur Buchstaben, Ziffern, Leerzeichen und . _ - verwenden. Nennen Sie das System, keine Person.",
       "chooseOne": "Wählen Sie mindestens eins aus.",

@@ -3333,6 +3333,16 @@
         "title": "LicenceCategory",
         "type": "string"
       },
+      "LiftControl": {
+        "description": "Who raises and lowers a liftable axle (RE-04, ADR-0064).",
+        "enum": [
+          "unknown",
+          "automatic",
+          "manual"
+        ],
+        "title": "LiftControl",
+        "type": "string"
+      },
       "ListCustomer": {
         "additionalProperties": false,
         "description": "The customer a load list is for; ``null`` for none (ADR-0056).",
@@ -3682,6 +3692,47 @@
           "provenance"
         ],
         "title": "LoadPlan",
+        "type": "object"
+      },
+      "LoadSharing": {
+        "additionalProperties": false,
+        "description": "Two neighbouring axle groups that share one lever point in a declared ratio (RE-04).\n\nA body on three or four axle groups is statically indeterminate: the lever model alone\ncannot split the load. The body builder's or the suspension's ratio settles it: the first\n(front) group carries a share between ``first_share_min`` and ``first_share_max`` of what\nthe pair carries, the second the rest (a non-equalised pair has a band). A liftable group of\nthe pair may be raised: then the other group carries the pair's load alone. With\n``lift_control`` unknown both states are checked; ``automatic`` (the suspension lowers the\naxle under load) is checked raised too, except the overload of the group left down beside\nit, which the control prevents; ``manual`` (the driver keeps it lowered, told by a warning)\nis checked lowered only (ADR-0064). With any sharing every support of the body needs its\nweighed tare load, measured with every group lowered.\n\nExample:\n    >>> LoadSharing(supports=(\"drive\", \"tag\"), first_share_min=0.6,\n    ...             first_share_max=0.6).first_share_max\n    0.6",
+        "properties": {
+          "first_share_max": {
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "First Share Max",
+            "type": "number"
+          },
+          "first_share_min": {
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "First Share Min",
+            "type": "number"
+          },
+          "lift_control": {
+            "$ref": "#/components/schemas/LiftControl",
+            "default": "unknown"
+          },
+          "supports": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Supports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "supports",
+          "first_share_min",
+          "first_share_max"
+        ],
+        "title": "LoadSharing",
         "type": "object"
       },
       "LoginRequest": {
@@ -6877,6 +6928,15 @@
             "title": "Gross Vehicle Weight Kg",
             "type": "number"
           },
+          "load_sharing": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoadSharing"
+            },
+            "maxItems": 2,
+            "title": "Load Sharing",
+            "type": "array"
+          },
           "make": {
             "anyOf": [
               {
@@ -6938,6 +6998,7 @@
             "items": {
               "$ref": "#/components/schemas/Support"
             },
+            "maxItems": 4,
             "minItems": 2,
             "title": "Supports",
             "type": "array"
@@ -7554,6 +7615,15 @@
               }
             ],
             "title": "Load Curve"
+          },
+          "load_sharing": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoadSharing"
+            },
+            "maxItems": 2,
+            "title": "Load Sharing",
+            "type": "array"
           },
           "make": {
             "anyOf": [
