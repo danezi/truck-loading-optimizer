@@ -328,6 +328,8 @@ def zone(x0: float, x1: float, y0: float = 0, y1: float = 240, z0: float = 0,
         (zone(206, 300), False),  # touching the back face
         (zone(206 - 0.01, 300), True),  # 0.01 cm into the slab
         (zone(0, 600), True),  # the whole body is no channel
+        (zone(0, 600, y1=120), True),  # half the width is no channel
+        (zone(0, 600, y0=0.00005), True),  # both walls within the tolerance: no channel
     ],
 )
 def test_a_bulkhead_crosses_only_the_ceiling_layer_and_wall_channels(
@@ -385,7 +387,7 @@ def test_no_unit_enters_the_air_under_an_evaporator() -> None:
     # Ceiling gap 22.5 cm (default) + 25 cm drop: the layer starts at 192.5 cm.
     blocked = of(air([unit(box(), 400, z=150)], data), ViolationCode.AIRFLOW)
     assert [(v.unit_ids, v.message) for v in blocked] == [
-        (("L0/1",), "L0/1 block the evaporator E2 air gap of 47.5 cm (TE-03)")
+        (("L0/1",), "L0/1 block the air under evaporator E2 of 47.5 cm (TE-03)")
     ]
     assert of(air([unit(box(), 400, z=142.5)], data), ViolationCode.AIRFLOW) == []
     assert of(air([unit(box(), 340, z=150)], data), ViolationCode.AIRFLOW) == []
@@ -395,11 +397,11 @@ def test_no_unit_enters_the_air_under_an_evaporator() -> None:
 def test_the_return_air_at_each_bulkhead_face_stays_free() -> None:
     data = reefer()
     front = of(air([unit(box(), 150)], data), ViolationCode.AIRFLOW)
-    assert [v.message for v in front] == ["L0/1 block the return air B1 front air gap of 10 cm "
-                                          "(TE-03)"]  # fmt: skip
+    assert [v.message for v in front] == ["L0/1 block the return-air gap at the front face of "
+                                          "bulkhead B1 of 10 cm (TE-03)"]  # fmt: skip
     rear = of(air([unit(box(), 210)], data), ViolationCode.AIRFLOW)
-    assert [v.message for v in rear] == ["L0/1 block the return air B1 rear air gap of 10 cm "
-                                         "(TE-03)"]  # fmt: skip
+    assert [v.message for v in rear] == ["L0/1 block the return-air gap at the rear face of "
+                                         "bulkhead B1 of 10 cm (TE-03)"]  # fmt: skip
     # Touching a gap passes; 0.01 cm into it does not.
     assert of(air([unit(box(), 140), unit(box(), 216)], data), ViolationCode.AIRFLOW) == []
     assert of(air([unit(box(), 140.01)], data), ViolationCode.AIRFLOW) != []
@@ -417,6 +419,19 @@ def test_a_declared_return_gap_replaces_the_default_and_is_flagged_below_it() ->
     assert of(air([unit(box(), 125)], cooled(gap=30)), ViolationCode.AIRFLOW) != []
 
 
+@pytest.mark.req("TE-03", "TE-02")
+def test_a_body_without_a_rear_gap_still_keeps_the_default_return_gap() -> None:
+    data = reefer(airflow={"rear_cm": 0})
+    assert [v.message for v in of(air([unit(box(), 150)], data), ViolationCode.AIRFLOW)] == [
+        "L0/1 block the return-air gap at the front face of bulkhead B1 of 10 cm (TE-03)"
+    ]
+    # A larger rear gap of the body is kept at the bulkhead too.
+    wide = of(air([unit(box(), 130)], reefer(airflow={"rear_cm": 25})), ViolationCode.AIRFLOW)
+    assert [v.message for v in wide] == [
+        "L0/1 block the return-air gap at the front face of bulkhead B1 of 25 cm (TE-03)"
+    ]
+
+
 @pytest.mark.req("TE-02", "TE-03")
 def test_the_cooling_warning_disappears_only_when_every_evaporator_and_gap_is_declared() -> None:
     host = {"label": "host", "x_cm": 0, "length_cm": 0}
@@ -427,8 +442,8 @@ def test_the_cooling_warning_disappears_only_when_every_evaporator_and_gap_is_de
 
     assert cooling(reefer()) == [
         "the cooling of each compartment is not verified: no evaporator declared for "
-        "compartment frozen, chilled; no return-air gap declared for bulkhead B1 (the rear-door "
-        "air gap is used) (TE-02, TE-03)"
+        "compartments frozen, chilled; no return-air gap declared for bulkhead B1 (the larger of "
+        "the rear-door air gap and the rule-set default is kept at each face) (TE-02, TE-03)"
     ]
     assert "compartment chilled (" in cooling(cooled({"evaporator": host}, gap=10))[0]
     assert "bulkhead B1" in cooling(cooled({"evaporator": host}, {"evaporator": REMOTE}))[0]
@@ -494,3 +509,15 @@ def test_any_evaporator_and_bulkhead_position_are_judged_by_containment(
         return
     found = positions(check_geometry(bplan([unit(box(), 0)], data, at)))
     assert bool(found) is (at + 6 > x + TOLERANCE_CM)
+
+
+@pytest.mark.req("TE-01", "TE-02")
+def test_the_vehicle_class_does_not_cover_a_front_compartment_with_its_own_remote_evaporator() -> (
+    None
+):
+    remote = {"evaporator": {"label": "E1", "x_cm": 60, "length_cm": 40}}
+    found = of(cargo([unit(FROZEN_ITEM, 0)], cooled(remote)), ViolationCode.TEMPERATURE)
+    assert [v.unit_ids for v in found] == [("L0/1",)]
+    assert "compartment frozen has no ATP class" in found[0].message
+    host = {"evaporator": {"label": "host", "x_cm": 0, "length_cm": 0}}
+    assert of(cargo([unit(FROZEN_ITEM, 0)], cooled(host)), ViolationCode.TEMPERATURE) == []

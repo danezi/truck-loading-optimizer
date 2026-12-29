@@ -946,7 +946,8 @@ def _class_of(vehicle: Vehicle, where: str) -> _Class:
     """The class of the body or compartment ``where`` (as :func:`_band_of` names it).
 
     A band's own class comes first; the vehicle's class covers the body, fixed compartment
-    zones and the front compartment of a layout (cooled by the host unit) only.
+    zones and the front compartment of a layout when the host unit cools it (no remote
+    evaporator declared there) only.
     """
     layout = vehicle.multi_temperature
     if layout is None:
@@ -955,7 +956,11 @@ def _class_of(vehicle: Vehicle, where: str) -> _Class:
         if where == f"compartment {band.label}":
             if band.atp_class is not None:
                 return _Class(band.atp_class, own=True)
-            return _Class(vehicle.atp_class) if index == 0 else _Class(None, remote=True)
+            # The vehicle's class is the host unit's: it covers the front compartment unless that
+            # compartment declares a remote evaporator of its own (ADR-0069).
+            evaporator = band.evaporator
+            hosted = index == 0 and (evaporator is None or evaporator.x_cm == 0)
+            return _Class(vehicle.atp_class) if hosted else _Class(None, remote=True)
     return _Class(vehicle.atp_class)
 
 

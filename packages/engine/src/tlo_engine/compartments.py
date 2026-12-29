@@ -61,8 +61,14 @@ def _crossable(zone: Zone, vehicle: Vehicle) -> bool:
     low, high = zone.region.origin.as_tuple(), zone.region.max_corner_cm
     if low[0] > 0 or high[0] < length:
         return False
-    left, right = low[1] <= 0, high[1] >= width
-    return (left and right and high[2] >= height and low[2] > TOLERANCE_CM) or left != right
+    if low[1] <= 0 and high[1] >= width:
+        return high[2] >= height and low[2] > TOLERANCE_CM
+    # A wall channel touches exactly one side wall, clearly, and is narrower than half the body:
+    # judged with the validator's tolerance on the strict side.
+    narrow = high[1] - low[1] < width / 2 - TOLERANCE_CM
+    left = low[1] <= 0 and high[1] < width - TOLERANCE_CM
+    right = high[1] >= width and low[1] > TOLERANCE_CM
+    return narrow and (left or right)
 
 
 def _layout(vehicle: Vehicle) -> MultiTemperatureLayout:
@@ -175,7 +181,11 @@ def admissible(vehicle: Vehicle, positions: Sequence[float]) -> str | None:
 
 
 def _evaporator_bounds(layout: MultiTemperatureLayout, index: int) -> tuple[float, float]:
-    """Lowest front face and highest back face of bulkhead ``index`` (ADR-0069 section 2)."""
+    """Lowest front face and highest back face of bulkhead ``index`` (ADR-0069 section 2).
+
+    The engine's own copy of the definition (the domain has one for its feasibility check), so
+    that a change of either is caught by the property tests against the validator.
+    """
     ahead, behind = layout.bands[index].evaporator, layout.bands[index + 1].evaporator
     return (ahead.x_cm + ahead.length_cm if ahead is not None else 0.0,
             behind.x_cm if behind is not None else math.inf)  # fmt: skip

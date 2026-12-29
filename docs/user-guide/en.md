@@ -212,10 +212,14 @@ last deliveries. Give each compartment its evaporator (the
 refrigeration unit at the headboard for the front one, the remote evaporator under the ceiling
 for the others) and each bulkhead its return-air gap: the plan then keeps each evaporator inside
 its compartment, keeps the air under it and at each bulkhead face free, and stops warning that
-the cooling is not verified. Give each compartment behind a bulkhead its own ATP class from the
-certificate: the vehicle's class counts only for the front compartment, and a frozen
-compartment behind a bulkhead without its own class is refused. The plan does not yet include
-how the bulkhead's weight shifts the axle loads: check it on the vehicle. Only a rigid bulkhead counts as a separation between dangerous goods and food;
+the cooling is not verified. Without a declared gap the plan keeps the rear-door air gap (at
+least 10 cm) at each face, so each bulkhead takes about twice that length of floor. Give each
+compartment behind a bulkhead its own ATP class from the certificate: the vehicle's class counts
+only for the front compartment, and items with a temperature range are not placed behind a
+bulkhead in a band that goes below 0 °C unless that compartment has its own class (a remote
+evaporator may only reach class A). The plan does not yet include how the bulkhead's weight
+shifts the axle loads: check on the vehicle that the registered tare includes the bulkheads and
+that the axle loads, the minimum on the steering axle included, stay within their limits. Only a rigid bulkhead counts as a separation between dangerous goods and food;
 a thermal curtain does not. If no bulkhead position is possible on the vehicle (for example a
 side door along the whole rail), the plan loads nothing and says why.
 

@@ -736,7 +736,7 @@ free-space rules apply to the compartments. `check_geometry` adds:
 
 | Check | Rule | Violation |
 | --- | --- | --- |
-| Position (TE-02, FL-07) | one position per bulkhead, in its range, on its grid, every compartment of positive length, no slab in a solid forbidden zone, a door clearance or a side door | `bulkhead_position` |
+| Position (TE-02, FL-07, TE-03) | one position per bulkhead, in its range, on its grid, every compartment of positive length, no slab in a solid forbidden zone, an air-flow clearance other than the full ceiling layer or a wall channel, a door clearance or a side door (`check_airflow` adds a slab in the front or rear air gap) | `bulkhead_position` |
 | Evaporator (TE-02, ADR-0069) | each compartment holds its declared evaporator: no slab crosses one or leaves it in the next compartment | `bulkhead_position` |
 | Setting | where and before which step to set each bulkhead | `estimated_data` warning |
 | Cooling not verified | a compartment without a declared evaporator or a bulkhead without a declared return-air gap | `estimated_data` warning |
@@ -757,20 +757,21 @@ its own `atp_class`; each bulkhead may declare its `return_gap_cm`.
 
 - **Containment.** Compartment `j` holds its evaporator: bulkhead `k` stands at or behind the
   end of the evaporator of compartment `k` and its back face at or in front of the start of the
-  evaporator of compartment `k + 1`. The domain's foremost layout honours these bounds, so an
-  admissible layout still exists for every valid vehicle.
+  evaporator of compartment `k + 1`. The domain's foremost layout honours these bounds, so a
+  layout admissible with respect to the ranges and the evaporators exists for every valid
+  vehicle (zones and air gaps can still leave none: the plan then loads nothing and says why).
 - **Air under an evaporator.** `[e, e + l] × [0, W] × [H − drop − ceiling gap, H]`, clipped to
   the body: no unit may enter it (`airflow`).
 - **Return air.** At both faces of each bulkhead a full cross-section gap of its
-  `return_gap_cm`, else the body's rear-door gap (declared, or the rule set's default), clipped
-  to the compartment: no unit may enter it (`airflow`). A declared gap below the default is
+  `return_gap_cm`, else the larger of the body's rear-door gap and the rule set's default,
+  clipped to the compartment: no unit may enter it (`airflow`). A declared gap below the default is
   flagged.
 - **Crossing clearances.** A slab may cross only a full ceiling layer (the whole length and
-  width, up to the ceiling, above the floor) or a wall channel (the whole length along one side
-  wall); any other air-flow clearance is an obstacle (`bulkhead_position`), and so are the
+  width, up to the ceiling, above the floor) or a wall channel (the whole length along exactly
+  one side wall, narrower than half the width); any other air-flow clearance is an obstacle (`bulkhead_position`), and so are the
   derived front and rear gaps (`check_airflow`).
 - **ATP class per compartment.** A band's own class applies first; the vehicle's class covers
-  only the front compartment, cooled by the host unit. A compartment behind a bulkhead without
+  only the front compartment, when the host unit cools it (no remote evaporator declared there). A compartment behind a bulkhead without
   its own class has none: a ranged unit there is unverified (warning), and refused
   (`temperature`) when the band goes below 0 °C, since a remote evaporator may only reach class
   A. Whenever a band class is used, a warning says that it is assumed valid for every position

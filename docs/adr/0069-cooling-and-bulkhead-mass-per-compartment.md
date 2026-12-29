@@ -104,7 +104,8 @@ Validation at the boundary:
   `^(?:[FRC][NR][A-F]|I[NR])$` (spaces removed, upper case), so a typing error is refused at
   the boundary instead of turning into "not recognised" later.
 - `MultiTemperatureLayout.foremost()` honours the evaporator bounds of section 2, so the domain
-  still guarantees that an admissible layout exists.
+  still guarantees a layout admissible with respect to the ranges and the evaporators (zones
+  and air gaps, checked by the rules, can still leave none).
 - `to_vehicle` copies a catalogue layout; an `unverified` one needs `accept_unverified=True`.
 
 User guide: if unsure whether the tare includes the bulkhead, declare `in_tare` with an unknown
@@ -126,14 +127,15 @@ For positions `x_1 < ... < x_n`, compartment `j` = `[a_j, b_j]` (ADR-0062 sectio
 - **Return air at bulkhead faces.** At both faces of each set bulkhead (the throw direction of
   the evaporators is not modelled), a full-cross-section clearance `return air {label} front` =
   `[x_k - g_k, x_k]` and `... rear` = `[x_k + t_k, x_k + t_k + g_k]`, clipped to its
-  compartment. `g_k` is `return_gap_cm`, else the body's rear-door gap of ADR-0063 (declared,
-  or the rule set's `airflow.rear_cm`, 10 cm, unverified). An undeclared gap is named in the cooling warning; a declared gap below
+  compartment. `g_k` is `return_gap_cm`, else the larger of the body's rear-door gap of ADR-0063
+  and the rule set's `airflow.rear_cm` (10 cm, unverified): a body declared without a rear gap
+  must not silently give its bulkheads none (DM-03, domain review of the code). An undeclared gap is named in the cooling warning; a declared gap below
   the default gets the "below the default" warning of ADR-0063. A compartment shorter than its
   gaps holds nothing (conservative).
 - **Crossable clearance.** A slab may share a volume with an air-flow clearance only when it is
   a *full ceiling layer* (x over `[0, L]`, y over `[0, W]` within `tol`, top at `H`, bottom
-  above the floor) or a *wall channel* (x over `[0, L]`, touching one side wall, not the whole
-  width). Every other clearance is an obstacle: the derived front and rear gaps, evaporator
+  above the floor) or a *wall channel* (x over `[0, L]`, touching exactly one side wall,
+  narrower than half the width). Every other clearance is an obstacle: the derived front and rear gaps, evaporator
   layers, and any local, return-air or partial declared `AIRFLOW_CLEARANCE` zone. The return
   gaps of the bulkheads themselves are derived from the slabs and are not obstacles for slabs.
 
@@ -177,7 +179,8 @@ Hard errors (no new code):
   masses of section 3 in `check_axles`; `load_states`, `support_loads` and `loading_progress`
   show them.
 - `TEMPERATURE` (TE-01): a unit in compartment `j` is checked against `bands[j].atp_class`; if
-  none, the vehicle's `atp_class` applies **only to compartment 0** (the host unit's). A band
+  none, the vehicle's `atp_class` applies **only to compartment 0**, and only when the host
+  unit cools it (no remote evaporator declared for band 0, code review). A band
   behind a bulkhead without its own class has no class: its ranged units are checked as without
   a class, and if the band's lower limit is below 0 °C every ranged unit placed there gets
   `TEMPERATURE` "compartment X has no ATP class: a remote evaporator may only reach class A"
@@ -217,7 +220,8 @@ Voids and securing (`find_gaps`, `_row_voids`, AR-03, warnings as today):
 
 - `compartments.admissible` applies containment and the crossable rule; it is called on the
   vehicle with the engine's derived clearances appended (declared and default gaps). Each ideal
-  is clamped into its evaporator bounds; the demand estimate counts `2 g_k` with each thickness.
+  is clamped into its evaporator bounds; the demand estimate counts the thicknesses only (the
+  return gaps cost fill, not safety; a later tuning may subtract them).
   `MAX_POSITION_TRIES` and `MAX_LAYOUT_PROBES` are unchanged.
 - `tlo_engine.airflow` appends the evaporator layers and, per chosen layout, the bulkhead return
   gaps as forbidden `AIRFLOW_CLEARANCE` zones of the hold's effective vehicle; an intruding
@@ -259,8 +263,11 @@ and securing at a bulkhead face (section 4), and the tare-position warning.
 
 In scope overall: sections 1 to 6; `docs/algorithms.md`, `docs/domain-model.md`, the user guide
 (fr, de, en: evaporators, return gaps, bulkhead mass and tare, ATP per compartment, securing at
-a bulkhead); a catalogue entry `reefer-semi-trailer-multi-temperature` with one bulkhead and two
-bands. Every value names its source; make-specific values (evaporator position, mass, return
+a bulkhead); a catalogue entry `semi-trailer-reefer-multitemp` (Krone SDR 27 eL4-MT data
+sheet, 05/2021): its interior, unverified; its tare (printed without the cooling unit) and its
+layout (no rail range, pitch, thickness, mass or evaporator position published) missing. Every
+value names its source. A copy of an entry whose layout is missing has no bulkheads: the
+user adds them on the vehicle (the form comes with P2.76), and the entry's note says so; make-specific values (evaporator position, mass, return
 gap, classes) are given `unverified` with a source, or left out (LO-09), and the matching
 warning then stays for copies of the entry.
 
@@ -322,8 +329,9 @@ has the rule, as an engine property:
    declared 0 removes it with the "below default" warning; default used gives the cooling
    warning.
 7. ATP (TE-01): the band class is used; the vehicle class reaches compartment 0 only; a ranged
-   unit in a classless chilled rear band gets the "no ATP class" warning; any unit in a
-   classless frozen rear band gets `TEMPERATURE`; the certificate line appears whenever a band
+   unit in a classless chilled rear band gets the "no ATP class" warning; every ranged unit
+   in a classless rear band below 0 °C gets `TEMPERATURE` (a unit without a range gets the
+   freezing warning of ADR-0062); the certificate line appears whenever a band
    class is used.
 8. Voids and securing (AR-03): a 30 cm gap to a face gives a `void` "to bulkhead B1" with the
    locking-bar text or `LASH_DIRECTLY`; rows are summed per compartment; a unit touching a slab

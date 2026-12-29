@@ -125,7 +125,11 @@ def _gaps(vehicle: Vehicle, rules: RuleSet,
     layout = vehicle.multi_temperature
     if layout is not None and positions:
         boxes += _evaporator_gaps(layout, vehicle, ceiling)
-        boxes += _return_gaps(layout, vehicle, positions, sizes["rear"])
+        # Without a declared gap, the larger of the body's rear gap and the rule set's default:
+        # a body with no rear gap must not silently give a bulkhead none (DM-03, ADR-0069).
+        sourced = rules.airflow.rear_cm
+        default = max(sizes["rear"], float(sourced.value) if sourced is not None else 0.0)
+        boxes += _return_gaps(layout, vehicle, positions, default)
     return [(name, size, box) for name, size, box in boxes if size > 0]
 
 
@@ -140,7 +144,7 @@ def _evaporator_gaps(layout: MultiTemperatureLayout, vehicle: Vehicle,
             continue
         depth = min(e.drop_cm + ceiling, height)
         box = ((e.x_cm, 0.0, height - depth), (e.x_cm + e.length_cm, width, height))
-        found.append((f"evaporator {e.label}", depth, box))
+        found.append((f"air under evaporator {e.label}", depth, box))
     return found
 
 
@@ -156,8 +160,8 @@ def _return_gaps(layout: MultiTemperatureLayout, vehicle: Vehicle, positions: tu
         stop = positions[k + 1] if k + 1 < len(positions) else length
         front = ((max(start, x - gap), 0.0, 0.0), (x, width, height))
         rear = ((backs[k], 0.0, 0.0), (min(stop, backs[k] + gap), width, height))
-        found.append((f"return air {bulkhead.label} front", gap, front))
-        found.append((f"return air {bulkhead.label} rear", gap, rear))
+        found.append((f"return-air gap at the front face of bulkhead {bulkhead.label}", gap, front))
+        found.append((f"return-air gap at the rear face of bulkhead {bulkhead.label}", gap, rear))
     return found
 
 
@@ -194,7 +198,7 @@ def check_airflow(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
         if inside:
             result.append(_violation(
                 ViolationCode.AIRFLOW, Severity.ERROR,
-                f"{_named(inside)} block the {name} air gap of {size:g} cm (TE-03)", inside,
+                f"{_named(inside)} block the {_gap_name(name)} of {size:g} cm (TE-03)", inside,
             ))  # fmt: skip
     defaulted = [n for _, n in _DEFAULTS if n not in declared and n not in missing]
     if defaulted or "walls" not in declared:
@@ -236,6 +240,11 @@ def _below_defaults(sizes: dict[str, float], declared: frozenset[str],
                 [],
             ))  # fmt: skip
     return found
+
+
+def _gap_name(name: str) -> str:
+    """How a message names a gap: the body's gaps by their place, the others as they are."""
+    return name if name.startswith(("return-air", "air under")) else f"{name} air gap"
 
 
 def _slabs_in_gaps(plan: LoadPlan, rules: RuleSet) -> list[Violation]:

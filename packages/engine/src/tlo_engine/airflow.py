@@ -13,7 +13,8 @@ existing zone rule keeps units out of them, and starts its extreme points at the
 With movable bulkheads at chosen positions (ADR-0069 section 2) it adds the air layer under
 each declared evaporator (the whole width, from the ceiling down by the evaporator's drop and
 the ceiling gap) and a return-air gap at both faces of each bulkhead (its ``return_gap_cm``,
-else the rear-door gap), clipped to the bulkhead's compartments.
+else the larger of the rear-door gap and the rule set's default), clipped to the bulkhead's
+compartments.
 """
 
 from __future__ import annotations
@@ -120,8 +121,8 @@ def _zones(vehicle: Vehicle, gaps: Clearances) -> list[Zone]:
     return zones
 
 
-def _per_compartment(vehicle: Vehicle, gaps: Clearances,
-                     positions: Sequence[float]) -> list[Zone]:  # fmt: skip
+def _per_compartment(vehicle: Vehicle, gaps: Clearances, positions: Sequence[float],
+                     default_cm: float) -> list[Zone]:  # fmt: skip
     """The evaporator layers and bulkhead return-air gaps at ``positions`` (ADR-0069)."""
     layout = vehicle.multi_temperature
     if layout is None or not positions:
@@ -137,7 +138,7 @@ def _per_compartment(vehicle: Vehicle, gaps: Clearances,
                                (e.x_cm + e.length_cm, width, height)))  # fmt: skip
     backs = [x + b.thickness_cm for b, x in zip(layout.bulkheads, positions, strict=True)]
     for k, (bulkhead, x) in enumerate(zip(layout.bulkheads, positions, strict=True)):
-        gap = bulkhead.return_gap_cm if bulkhead.return_gap_cm is not None else gaps.rear_cm
+        gap = bulkhead.return_gap_cm if bulkhead.return_gap_cm is not None else default_cm
         if gap <= 0:
             continue
         start = backs[k - 1] if k > 0 else 0.0
@@ -167,7 +168,13 @@ def with_airflow(vehicle: Vehicle, rules: RuleSet, bulkheads: Sequence[float] = 
         no gap.
     """
     gaps = clearances(vehicle, rules)
-    zones = _zones(vehicle, gaps) + _per_compartment(vehicle, gaps, bulkheads) if gaps else []
+    if gaps is None:
+        return vehicle
+    # A bulkhead's return gap, when not declared: the larger of the body's rear gap and the rule
+    # set's default, so a body without a rear gap does not give its bulkheads none (DM-03).
+    sourced = rules.airflow.rear_cm
+    default = max(gaps.rear_cm, float(sourced.value) if sourced is not None else 0.0)
+    zones = _zones(vehicle, gaps) + _per_compartment(vehicle, gaps, bulkheads, default)
     if not zones:
         return vehicle
     # model_copy skips validation: the zones are derived within the body (domain bounds).

@@ -495,7 +495,7 @@ class Hold:
         """The ATP class of a compartment and whether it is a classless remote one (ADR-0069).
 
         A band's own class first; the vehicle's class covers fixed compartments and the front
-        compartment of a layout (the host unit's) only.
+        compartment of a layout when the host unit cools it (no remote evaporator there) only.
         """
         layout = self.vehicle.multi_temperature
         if layout is None:
@@ -504,7 +504,9 @@ class Hold:
             if band.label == compartment.label:
                 if band.atp_class is not None:
                     return band.atp_class, False
-                return (self.vehicle.atp_class, False) if index == 0 else (None, True)
+                evaporator = band.evaporator
+                hosted = index == 0 and (evaporator is None or evaporator.x_cm == 0)
+                return (self.vehicle.atp_class, False) if hosted else (None, True)
         return self.vehicle.atp_class, False
 
     def _freezing(self, c: Placed, compartments: list[Zone]) -> UnplacedReason | None:

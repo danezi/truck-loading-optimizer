@@ -523,7 +523,8 @@ class MovableBulkhead(DomainModel):
     step_cm: Annotated[float, Strict(), Field(ge=1, le=10_000, allow_inf_nan=False)]
     thickness_cm: PositiveCm
     rigid: Flag = False
-    # Free air at each face (TE-03, ADR-0069); None: the rule set's rear-door gap, flagged.
+    # Free air at each face (TE-03, ADR-0069); None: the larger of the body's rear-door gap and
+    # the rule set's default, flagged.
     return_gap_cm: NonNegativeCm | None = None
 
     @model_validator(mode="after")

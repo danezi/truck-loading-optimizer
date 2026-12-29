@@ -229,11 +229,16 @@ avant a donc besoin de sa propre porte latérale ou des dernières livraisons. D
 évaporateur (le groupe froid en face avant pour le premier, l'évaporateur sous le plafond pour
 les autres) et à chaque cloison son espace de retour d'air : le plan garde alors chaque
 évaporateur dans son compartiment, laisse libre l'air dessous et de chaque côté de la cloison, et
-n'avertit plus que le froid n'est pas vérifié. Donnez à chaque compartiment derrière une cloison
-sa propre classe ATP, celle du certificat : la classe du véhicule ne vaut que pour le
-compartiment avant, et un compartiment surgelé derrière une cloison sans classe propre est
-refusé. Le plan ne calcule pas encore comment le poids de la cloison déplace les charges à
-l'essieu : vérifiez-le sur le véhicule. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
+n'avertit plus que le froid n'est pas vérifié. Sans espace déclaré, le plan garde de chaque
+côté l'espace d'air des portes arrière (au moins 10 cm) ; chaque cloison prend ainsi environ deux
+fois cette longueur de plancher. Donnez à chaque compartiment derrière une cloison sa propre
+classe ATP, celle du certificat : la classe du véhicule ne vaut que pour le compartiment avant,
+et les unités avec une plage de température ne vont pas derrière une cloison dans une plage
+au-dessous de 0 °C si ce compartiment n'a pas sa propre classe (un évaporateur sous le plafond
+n'atteint peut-être que la classe A). Le plan ne calcule pas encore comment le poids de la
+cloison déplace les charges à l'essieu : vérifiez sur le véhicule que la tare inscrite comprend
+les cloisons et que les charges à l'essieu, y compris le minimum sur l'essieu directeur, restent
+dans leurs limites. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
 denrées alimentaires ; un rideau thermique ne compte pas. Si aucune cloison ne peut être posée
 dans le véhicule (par exemple une porte latérale sur toute la longueur du rail), le plan ne
 charge rien et indique pourquoi.

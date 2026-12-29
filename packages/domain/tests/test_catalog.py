@@ -74,9 +74,11 @@ def test_every_value_has_a_source_or_is_flagged_missing() -> None:
 @pytest.mark.req("LO-09")
 def test_nothing_is_marked_verified_without_a_manufacturer_or_partner_confirmation() -> None:
     # The shipped data come from public pages only; "verified" needs a confirmation (ADR-0024).
-    statuses = {v.status for e in CATALOG.entries for v in e.values} | {
-        e.licence.status for e in CATALOG.entries
-    }
+    statuses = (
+        {v.status for e in CATALOG.entries for v in e.values}
+        | {e.licence.status for e in CATALOG.entries}
+        | {e.multi_temperature.status for e in CATALOG.entries if e.multi_temperature}
+    )
     assert ValueStatus.VERIFIED not in statuses
     assert ValueStatus.USER not in statuses
 

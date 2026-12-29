@@ -48,7 +48,8 @@ def _crossable(zone: Zone, vehicle: Vehicle) -> bool:
     """True for an air-flow clearance a bulkhead may cross (TE-03, ADR-0069 section 2).
 
     Only a full ceiling layer (the whole length and width, up to the ceiling, above the floor)
-    or a wall channel (the whole length along one side wall, not the whole width): the bulkhead
+    or a wall channel (the whole length along one side wall, narrower than half the body): the
+    bulkhead
     seals the compartments there. Any other clearance (a return-air gap, the air under an
     evaporator, a local gap) is an obstacle.
     """
@@ -59,14 +60,17 @@ def _crossable(zone: Zone, vehicle: Vehicle) -> bool:
     if x0 > _TOLERANCE_CM or x1 < length - _TOLERANCE_CM:
         return False
     left, right = y0 <= _TOLERANCE_CM, y1 >= width - _TOLERANCE_CM
-    ceiling = left and right and z1 >= height - _TOLERANCE_CM and z0 > _TOLERANCE_CM
-    return ceiling or left != right
+    if left and right:
+        return z1 >= height - _TOLERANCE_CM and z0 > _TOLERANCE_CM
+    return (left or right) and y1 - y0 < width / 2
 
 
 #: Until P2.82 the bulkheads' mass does not follow their position in the axle loads.
 _MASS_NOT_MODELLED: Final = (
     "the shift of the bulkheads' mass with their position is not in the axle loads: the tare is "
-    "taken to include them (RE-01, TE-02)"
+    "taken to include them. Check on the vehicle that the registered tare includes the "
+    "bulkheads (else reduce the payload by their mass) and the axle loads, the minimum on the "
+    "steering axle or kingpin included (RE-01, TE-02)"
 )
 
 
@@ -284,12 +288,16 @@ def _cooling_gaps(vehicle: Vehicle) -> list[str]:
     gaps = []
     bands = [band.label for band in layout.bands if band.evaporator is None]
     if bands:
-        gaps.append(f"no evaporator declared for compartment {', '.join(bands)}")
+        gaps.append(f"no evaporator declared for {_plural('compartment', bands)}")
     walls = [bulkhead.label for bulkhead in layout.bulkheads if bulkhead.return_gap_cm is None]
     if walls:
-        gaps.append(f"no return-air gap declared for bulkhead {', '.join(walls)} (the rear-door "
-                    "air gap is used)")  # fmt: skip
+        kept = "the larger of the rear-door air gap and the rule-set default is kept at each face"
+        gaps.append(f"no return-air gap declared for {_plural('bulkhead', walls)} ({kept})")
     return gaps
+
+
+def _plural(noun: str, labels: list[str]) -> str:
+    return f"{noun}{'s' if len(labels) > 1 else ''} {', '.join(labels)}"
 
 
 def _when(plan: LoadPlan, back: float) -> str:

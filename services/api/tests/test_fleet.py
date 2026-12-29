@@ -177,6 +177,10 @@ def test_a_catalogue_model_is_copied_with_the_users_values(world: World) -> None
     assert (vehicle["make"], vehicle["registration"]) == ("CIMC", "MSKU 123")
     incomplete = api.post("/v1/vehicles/from-catalogue", headers=admin, json={
         "entry_id": "semi-trailer-standard", "name": "T", "accept_unverified": True})  # fmt: skip
+    # A multi-temperature model without a published layout is copied without one; nothing is
+    # estimated in its place (LO-09, ADR-0069).
+    entry = {e["id"]: e for e in entries}["semi-trailer-reefer-multitemp"]
+    assert entry["multi_temperature"]["status"] == "missing"
     missing = {d["path"] for d in incomplete.json()["error"]["details"]}
     assert "changes.interior_height_cm" in missing
     assert (
@@ -386,3 +390,35 @@ def test_an_article_keeps_its_packaging_and_dangerous_goods(world: World,
                                        "'articles' AND row_id = :a ORDER BY id"),
                                   {"a": drum}).scalars().all()  # fmt: skip
     assert actions == ["INSERT", "UPDATE"]
+
+
+@pytest.mark.req("FL-08", "LO-09", "TE-02")
+def test_an_unverified_catalogue_layout_is_named_before_it_is_copied(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tlo_api import fleet
+    from tlo_domain.catalog import Catalog, load_default_catalog
+
+    shipped = load_default_catalog()
+    data = shipped.entry("container-20-gp").model_dump(mode="json")
+    data.update({"id": "reefer-test", "multi_temperature": {
+        "status": "unverified", "source": "test data, https://example.org",
+        "layout": {"bulkheads": [{"label": "B1", "min_x_cm": 200, "max_x_cm": 400,
+                                  "step_cm": 50, "thickness_cm": 6}],
+                   "bands": [{"label": "frozen", "temperature_min_c": -20,
+                              "temperature_max_c": -18},
+                             {"label": "chilled", "temperature_min_c": 2,
+                              "temperature_max_c": 6}]}}})  # fmt: skip
+    catalogue = Catalog.model_validate({"version": "test", "entries": [data]})
+    monkeypatch.setattr(fleet, "_catalogue", lambda: catalogue)
+    api, admin = world.client, world.admin
+    refused = api.post("/v1/vehicles/from-catalogue", headers=admin,
+                       json={"entry_id": "reefer-test", "name": "Reefer"})  # fmt: skip
+    assert refused.status_code == 422
+    details = {d["path"]: d["type"] for d in refused.json()["error"]["details"]}
+    assert details["multi_temperature"] == "unverified"
+    copied = api.post("/v1/vehicles/from-catalogue", headers=admin, json={
+        "entry_id": "reefer-test", "name": "Reefer", "accept_unverified": True})  # fmt: skip
+    assert copied.status_code == 201
+    stored = api.get(f"/v1/vehicles/{copied.json()['id']}", headers=admin).json()
+    assert stored["vehicle"]["multi_temperature"]["bulkheads"][0]["label"] == "B1"

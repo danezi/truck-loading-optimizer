@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 from engine_scenarios import ADR, COMPAT, RULES, TRUCK, box, build, errors, load_list
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, given, reject, settings
 from hypothesis import strategies as st
 from tlo_domain.plan import UnplacedReason
 from tlo_domain.vehicle import Vehicle
@@ -361,12 +361,13 @@ def test_a_frozen_compartment_behind_a_bulkhead_needs_its_own_class() -> None:
 
 
 @pytest.mark.req("TE-02", "TE-03", "TE-01")
-@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(
     frozen=st.integers(0, 5), chilled=st.integers(0, 5), bulkheads=st.integers(1, 2),
-    evaporators=st.lists(st.one_of(st.none(), st.integers(0, 12)), min_size=3, max_size=3),
+    evaporators=st.lists(st.one_of(st.none(), st.integers(0, 6)), min_size=3, max_size=3),
     gap=st.one_of(st.none(), st.sampled_from([0.0, 5.0, 30.0])), host=st.booleans(),
-    classed=st.booleans(), seed=st.integers(0, 3),
+    classes=st.lists(st.sampled_from([None, "FRC", "FRA"]), min_size=3, max_size=3),
+    frozen_behind=st.booleans(), seed=st.integers(0, 3),
 )  # fmt: skip
 def test_every_plan_with_evaporators_and_return_gaps_passes_the_validator(
     frozen: int,
@@ -375,7 +376,8 @@ def test_every_plan_with_evaporators_and_return_gaps_passes_the_validator(
     evaporators: list[int | None],
     gap: float | None,
     host: bool,
-    classed: bool,
+    classes: list[str | None],
+    frozen_behind: bool,
     seed: int,
 ) -> None:
     from pydantic import ValidationError
@@ -384,14 +386,21 @@ def test_every_plan_with_evaporators_and_return_gaps_passes_the_validator(
     lines = [{"article": goods(-25, -18, small, 20), "quantity": frozen},
              {"article": goods(0, 8, small, 20), "quantity": chilled}]  # fmt: skip
     lines = [line for line in lines if line["quantity"]] or [lines[0] | {"quantity": 1}]
-    # Remote evaporators of the rear compartments, 50 cm long, on a 50 cm pitch.
+    # Remote evaporators of the rear compartments, 50 cm long; each compartment's evaporator
+    # lies in its own stretch of the rail, so most draws admit a layout.
     xs: list[float | None] = [0.0 if host else None]
-    xs += [None if e is None else 120.0 + 50 * e for e in evaporators[:bulkheads]]
-    classes: list[str | None] = [None] + ["FRC" if classed else None] * bulkheads
+    xs += [None if e is None else 120.0 + 250 * k + 20 * e
+           for k, e in enumerate(evaporators[:bulkheads])]  # fmt: skip
+    data = cooled(xs, gap, classes[: bulkheads + 1])
+    if frozen_behind:
+        # The frozen band behind a bulkhead: refused there unless it has a class of its own.
+        bands = data["multi_temperature"]["bands"]
+        for key in ("temperature_min_c", "temperature_max_c"):
+            bands[0][key], bands[-1][key] = bands[-1][key], bands[0][key]
     try:
-        vehicle = Vehicle.model_validate(cooled(xs, gap, classes))
+        vehicle = Vehicle.model_validate(data)
     except ValidationError:
-        return  # evaporators out of order or leaving no layout: refused at the boundary
+        reject()  # evaporators out of order or leaving no layout: refused at the boundary
     plan = build(lines, vehicle.model_dump(mode="json"), seed=seed)
     assert errors(plan) == []
     layout = vehicle.multi_temperature
@@ -400,3 +409,7 @@ def test_every_plan_with_evaporators_and_return_gaps_passes_the_validator(
         front, back = layout.evaporator_bounds(k)
         assert front - 1e-6 <= x
         assert x + 6 <= back + 1e-6
+    rear = layout.bands[-1]
+    if frozen_behind and rear.atp_class is None and plan.bulkhead_positions_cm:
+        # Every unit has a range: none travels in the classless frozen compartment at the back.
+        assert all(compartment_of(plan, p.unit_id) != rear.label for p in plan.placements)

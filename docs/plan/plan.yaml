@@ -2168,7 +2168,8 @@ steps:
       - Its steps
     acceptance_criteria:
       - All its steps are done
-    requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
+    requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-01, TE-02, TE-03, RE-01,
+                      RE-03, RE-04, AR-03, RG-03, MA-08, LI-05]
     depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40,
                  P2.73, P2.74, P2.75, P2.76, P2.81, P2.82]
     status: todo
