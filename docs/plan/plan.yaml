@@ -1901,7 +1901,7 @@ steps:
       - Property tests against a reference solver; validator counterpart
     requirement_ids: [RE-04, RG-03]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
