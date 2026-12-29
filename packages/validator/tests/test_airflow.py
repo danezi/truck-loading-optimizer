@@ -61,8 +61,8 @@ def test_a_unit_in_a_default_gap_is_an_error(position: tuple[float, float, float
 
 @pytest.mark.req("TE-03")
 def test_touching_a_gap_passes_and_entering_it_fails() -> None:
-    gaps = {"ceiling_cm": 40, "front_cm": 20, "rear_cm": 5, "walls_cm": 3}
-    touching = [unit(CUBE, 20, 3, 0), unit(box((100, 100, 100)), 495, 137, 100)]
+    gaps = {"ceiling_cm": 40, "front_cm": 20, "rear_cm": 10, "walls_cm": 3}
+    touching = [unit(CUBE, 20, 3, 0), unit(box((100, 100, 100)), 490, 137, 100)]
     assert check_airflow(plan(touching, reefer(**gaps)), DEFAULTS) == ()
     entering = [unit(CUBE, 20 - 0.01, 3, 0), unit(CUBE, 200, 3 - 0.01, 0),
                 unit(CUBE, 400, 137 + 0.01, 0)]  # fmt: skip
@@ -73,10 +73,34 @@ def test_touching_a_gap_passes_and_entering_it_fails() -> None:
 
 
 @pytest.mark.req("TE-03")
-def test_declared_zero_gaps_and_other_bodies_keep_no_gap() -> None:
-    zero = reefer(ceiling_cm=0, front_cm=0, rear_cm=0)
-    assert check_airflow(plan([unit(CUBE, 0)], zero), DEFAULTS) == ()
+def test_declared_zero_gaps_keep_no_gap_but_are_flagged() -> None:
+    zero = reefer(ceiling_cm=0, front_cm=0, rear_cm=0, walls_cm=0)
+    found = check_airflow(plan([unit(CUBE, 0)], zero), DEFAULTS)
+    assert errors(found) == []
+    assert [v.message for v in found] == [
+        f"declared {name} air gap 0 cm is below the default {size:g} cm: check the body, or "
+        "that the unit is off (TE-03)" for name, size in (("ceiling", 22.5), ("front", 10),
+                                                         ("rear", 10))
+    ]  # fmt: skip
     assert check_airflow(plan([unit(CUBE, 0)], BOX_VAN), DEFAULTS) == ()
+
+
+@pytest.mark.req("TE-03")
+def test_a_gap_left_out_takes_the_default() -> None:
+    partial = reefer(ceiling_cm=30)
+    found = check_airflow(plan([unit(CUBE, 0)], partial), DEFAULTS)
+    assert errors(found) == ["L0/1 block the front air gap of 10 cm (TE-03)"]
+    assert of(found, ViolationCode.ESTIMATED_DATA)[0].message == (
+        "air-flow clearances partly declared: rule-set defaults used (front 10 cm, rear 10 cm); "
+        "side walls assumed ribbed, no wall gap (TE-03)"
+    )
+
+
+@pytest.mark.req("TE-03")
+def test_a_reefer_container_is_cooled_too() -> None:
+    container = {**BOX_VAN, "body_temperature_min_c": -25, "body_temperature_max_c": 12}
+    found = check_airflow(plan([unit(CUBE, 0)], container), DEFAULTS)
+    assert errors(found) == ["L0/1 block the front air gap of 10 cm (TE-03)"]
 
 
 @pytest.mark.req("TE-03")

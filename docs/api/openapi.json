@@ -82,35 +82,59 @@
       },
       "AirflowClearances": {
         "additionalProperties": false,
-        "description": "Free space a reefer keeps for the air of its refrigeration unit (TE-03, ADR-0063).\n\nEach gap is a full slab of the cargo space that no unit may enter: under the ceiling (the\nsupply air), in front of the refrigeration unit at the headboard (the return air), in front\nof the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need\nno wall gap). A reefer without these values gets the rule set's defaults, flagged as\nestimated by the validator.\n\nExample:\n    >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).walls_cm\n    0.0",
+        "description": "Free space a reefer keeps for the air of its refrigeration unit (TE-03, ADR-0063).\n\nEach gap is a full slab of the cargo space that no unit may enter: under the ceiling (the\nsupply air), in front of the refrigeration unit at the headboard (the return air), in front\nof the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need\nno wall gap). A gap left out (``None``) takes the rule set's default (none for the walls),\nflagged as estimated by the validator, like a cooled body without these values.\n\nExample:\n    >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).rear_cm is None\n    True",
         "properties": {
           "ceiling_cm": {
-            "default": 0.0,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Ceiling Cm",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceiling Cm"
           },
           "front_cm": {
-            "default": 0.0,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Front Cm",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front Cm"
           },
           "rear_cm": {
-            "default": 0.0,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Rear Cm",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rear Cm"
           },
           "walls_cm": {
-            "default": 0.0,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
-            "title": "Walls Cm",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walls Cm"
           }
         },
         "title": "AirflowClearances",

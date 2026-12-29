@@ -15,7 +15,10 @@ from tlo_domain.free_space import FreeSpace, FreeSpaceReport, SpaceFloor
 from tlo_domain.geometry import Box
 from tlo_domain.load_list import LoadList
 from tlo_domain.plan import LoadPlan
+from tlo_domain.rules import load_default_rule_sets
 from tlo_validator.free_space import check_free_spaces, disjoint_volume
+
+DEFAULTS = load_default_rule_sets()["TLO-DEFAULTS"]
 
 VAN: dict[str, Any] = {
     "name": "Van", "kind": "van", "body_type": "box",
@@ -89,7 +92,7 @@ def corner_report(**changes: Any) -> FreeSpaceReport:
 
 
 def problems(**changes: Any) -> tuple[str, ...]:
-    return check_free_spaces(corner_plan(), corner_report(**changes))
+    return check_free_spaces(corner_plan(), corner_report(**changes), DEFAULTS)
 
 
 @pytest.mark.req("CF-04", "CF-05", "CF-06")
@@ -200,4 +203,4 @@ def test_the_disjoint_volume_matches_a_voxel_count(raw: list[tuple[float, float,
 def test_no_load_area_on_a_unit_that_takes_nothing_on_top() -> None:
     fragile = corner_plan(stacking={"nothing_on_top": True})
     assert "space 2: the load area does not rest fully on the floor or boxes" in (
-        check_free_spaces(fragile, corner_report()))  # fmt: skip
+        check_free_spaces(fragile, corner_report(), DEFAULTS))  # fmt: skip

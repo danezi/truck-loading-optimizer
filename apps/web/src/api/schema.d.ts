@@ -1314,34 +1314,22 @@ export interface components {
      *     Each gap is a full slab of the cargo space that no unit may enter: under the ceiling (the
      *     supply air), in front of the refrigeration unit at the headboard (the return air), in front
      *     of the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need
-     *     no wall gap). A reefer without these values gets the rule set's defaults, flagged as
-     *     estimated by the validator.
+     *     no wall gap). A gap left out (``None``) takes the rule set's default (none for the walls),
+     *     flagged as estimated by the validator, like a cooled body without these values.
      *
      *     Example:
-     *         >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).walls_cm
-     *         0.0
+     *         >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).rear_cm is None
+     *         True
      */
     AirflowClearances: {
-      /**
-       * Ceiling Cm
-       * @default 0
-       */
-      ceiling_cm: number;
-      /**
-       * Front Cm
-       * @default 0
-       */
-      front_cm: number;
-      /**
-       * Rear Cm
-       * @default 0
-       */
-      rear_cm: number;
-      /**
-       * Walls Cm
-       * @default 0
-       */
-      walls_cm: number;
+      /** Ceiling Cm */
+      ceiling_cm?: number | null;
+      /** Front Cm */
+      front_cm?: number | null;
+      /** Rear Cm */
+      rear_cm?: number | null;
+      /** Walls Cm */
+      walls_cm?: number | null;
     };
     /**
      * Article

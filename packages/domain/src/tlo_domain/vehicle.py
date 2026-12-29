@@ -500,18 +500,18 @@ class AirflowClearances(DomainModel):
     Each gap is a full slab of the cargo space that no unit may enter: under the ceiling (the
     supply air), in front of the refrigeration unit at the headboard (the return air), in front
     of the doors and along each side wall. A gap of 0 means none (ribbed or ducted walls need
-    no wall gap). A reefer without these values gets the rule set's defaults, flagged as
-    estimated by the validator.
+    no wall gap). A gap left out (``None``) takes the rule set's default (none for the walls),
+    flagged as estimated by the validator, like a cooled body without these values.
 
     Example:
-        >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).walls_cm
-        0.0
+        >>> AirflowClearances(ceiling_cm=22.5, front_cm=10).rear_cm is None
+        True
     """
 
-    ceiling_cm: NonNegativeCm = 0.0
-    front_cm: NonNegativeCm = 0.0
-    rear_cm: NonNegativeCm = 0.0
-    walls_cm: NonNegativeCm = 0.0
+    ceiling_cm: NonNegativeCm | None = None
+    front_cm: NonNegativeCm | None = None
+    rear_cm: NonNegativeCm | None = None
+    walls_cm: NonNegativeCm | None = None
 
 
 class MultiTemperatureLayout(DomainModel):
@@ -713,18 +713,32 @@ class Vehicle(DomainModel):
             raise ValueError(f"zone {clash[0]} has the name of a compartment or bulkhead of "
                              "the multi-temperature layout")  # fmt: skip
 
+    @property
+    def cooled(self) -> bool:
+        """True for a temperature-controlled body (TE-03, ADR-0063).
+
+        A ``reefer`` body, or any body with temperature limits, a multi-temperature layout or a
+        temperature compartment (a reefer container, for example).
+        """
+        return (
+            self.body_type is BodyType.REEFER
+            or self.body_temperature_min_c is not None
+            or self.multi_temperature is not None
+            or any(z.kind is ZoneKind.TEMPERATURE_COMPARTMENT for z in self.zones)
+        )
+
     def _check_airflow(self) -> None:
         airflow = self.airflow
         if airflow is None:
             return
-        if self.body_type is not BodyType.REEFER:
-            raise ValueError("air-flow clearances belong to a reefer body (TE-03)")
+        if not self.cooled:
+            raise ValueError("air-flow clearances belong to a cooled body (TE-03)")
         length, width, height = self.interior.as_tuple()
-        if airflow.ceiling_cm >= height:
+        if (airflow.ceiling_cm or 0.0) >= height:
             raise ValueError("the ceiling air gap leaves no height for the load")
-        if airflow.front_cm + airflow.rear_cm >= length:
+        if (airflow.front_cm or 0.0) + (airflow.rear_cm or 0.0) >= length:
             raise ValueError("the front and rear air gaps leave no length for the load")
-        if 2 * airflow.walls_cm >= width:
+        if 2 * (airflow.walls_cm or 0.0) >= width:
             raise ValueError("the wall air gaps leave no width for the load")
 
     def _check_opening(self, index: int, opening: Opening) -> None:

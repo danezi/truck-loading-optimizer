@@ -3,8 +3,9 @@
 The definition is written in ``docs/algorithms.md`` and implemented here independently of the
 validator (ADR-0004). A reefer keeps free slabs for the air of its refrigeration unit: under the
 ceiling, in front of the unit at the headboard, in front of the doors and along each side wall.
-The vehicle's own values apply; a reefer without them takes the rule set's defaults (no wall
-gap). Any other body keeps none.
+A temperature-controlled body (a reefer, or temperature limits, a multi-temperature layout or a
+temperature compartment) keeps them: the vehicle's own values apply, else the rule set's
+defaults (no wall gap). Any other body keeps none.
 
 The engine adds them to the hold's vehicle as forbidden ``airflow_clearance`` zones, so every
 existing zone rule keeps units out of them, and starts its extreme points at the usable corner.
@@ -42,6 +43,16 @@ class Clearances:
         return (self.front_cm, self.walls_cm, 0.0)
 
 
+def _cooled(vehicle: Vehicle) -> bool:
+    """A temperature-controlled body: a reefer, or temperature limits, bands or compartments."""
+    return (
+        vehicle.body_type is BodyType.REEFER
+        or vehicle.body_temperature_min_c is not None
+        or vehicle.multi_temperature is not None
+        or any(z.kind is ZoneKind.TEMPERATURE_COMPARTMENT for z in vehicle.zones)
+    )
+
+
 def clearances(vehicle: Vehicle, rules: RuleSet) -> Clearances | None:
     """The air gaps the engine keeps free in ``vehicle`` (TE-03, ADR-0063 section 3).
 
@@ -50,22 +61,25 @@ def clearances(vehicle: Vehicle, rules: RuleSet) -> Clearances | None:
         rules: The combined rule set; its ``airflow`` section gives the defaults.
 
     Returns:
-        The vehicle's own gaps, else the defaults for a reefer (a default the rule set does
-        not define counts as 0: the validator flags it), or ``None`` for any other body. A
-        default larger than the body leaves no room: nothing is loaded (conservative).
+        For a cooled body the vehicle's own gaps, each one left out taking the rule set's
+        default (a default the rule set does not define counts as 0: the validator flags it);
+        ``None`` for any other body. A default larger than the body leaves no room: nothing is
+        loaded (conservative).
     """
-    if vehicle.body_type is not BodyType.REEFER:
+    if not _cooled(vehicle):
         return None
     own = vehicle.airflow
-    if own is not None:
-        return Clearances(own.ceiling_cm, own.front_cm, own.rear_cm, own.walls_cm)
-    defaults = rules.airflow
 
     def value(field: str) -> float:
-        sourced = getattr(defaults, field)
+        # The vehicle's value, else the rule set's default (none for the walls).
+        declared = getattr(own, field) if own is not None else None
+        if declared is not None:
+            return float(declared)
+        sourced = getattr(rules.airflow, field, None)
         return float(sourced.value) if sourced is not None else 0.0
 
-    return Clearances(value("ceiling_cm"), value("front_cm"), value("rear_cm"), 0.0)
+    return Clearances(value("ceiling_cm"), value("front_cm"), value("rear_cm"),
+                      value("walls_cm"))  # fmt: skip
 
 
 def _slab(label: str, low: tuple[float, float, float],

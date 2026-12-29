@@ -3,10 +3,12 @@
 Derived from the vehicle and the rule set with the validator's own code (ADR-0004), as written
 in ``docs/algorithms.md``:
 
-- **Which vehicles.** Only a ``reefer`` body keeps air gaps. Its own ``airflow`` values apply;
-  without them the rule set's ``airflow`` defaults do, with no gap along the side walls
-  (ribbed or ducted walls assumed), and one ``estimated_data`` warning says so. A default the
-  rule set lacks is not checked (DM-03): one ``estimated_data`` warning names it.
+- **Which vehicles.** A temperature-controlled body keeps air gaps: a ``reefer``, or any body
+  with temperature limits, a multi-temperature layout or a temperature compartment (a reefer
+  container, for example). Its own ``airflow`` values apply, and each one below the rule
+  set's default gets an ``estimated_data`` warning; without them the defaults apply, with no
+  gap along the side walls (ribbed or ducted walls assumed), and one ``estimated_data``
+  warning says so. A default the rule set lacks is not checked (DM-03): one warning names it.
 - **The gaps.** Full slabs of the cargo space, each clipped to the body: under the ceiling
   ``z >= H - ceiling``, in front of the refrigeration unit ``x <= front``, in front of the doors
   ``x >= L - rear``, along each side wall ``y <= walls`` and ``y >= W - walls``.
@@ -18,11 +20,11 @@ A movable bulkhead may cross a gap (ADR-0062); goods may not.
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, NamedTuple
 
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet
-from tlo_domain.vehicle import BodyType, Vehicle
+from tlo_domain.vehicle import BodyType, Vehicle, ZoneKind
 
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, extents
@@ -38,24 +40,44 @@ _DEFAULTS: Final = (("ceiling_cm", "ceiling"), ("front_cm", "front"), ("rear_cm"
 Box = tuple[tuple[float, float, float], tuple[float, float, float]]
 
 
-def _sizes(vehicle: Vehicle, rules: RuleSet) -> tuple[dict[str, float], list[str]] | None:
-    """The gap sizes (cm) by name and the defaults missing from the rule set, or ``None``."""
-    if vehicle.body_type is not BodyType.REEFER:
+def _cooled(vehicle: Vehicle) -> bool:
+    """Temperature-controlled: a reefer body, temperature limits, a layout or a compartment."""
+    if vehicle.body_type is BodyType.REEFER or vehicle.multi_temperature is not None:
+        return True
+    if vehicle.body_temperature_min_c is not None or vehicle.body_temperature_max_c is not None:
+        return True
+    return any(zone.kind is ZoneKind.TEMPERATURE_COMPARTMENT for zone in vehicle.zones)
+
+
+class _Sizes(NamedTuple):
+    """The gap sizes (cm) by name, the gaps given by the vehicle, the defaults missing."""
+
+    sizes: dict[str, float]
+    declared: frozenset[str]
+    missing: list[str]
+
+
+def _sizes(vehicle: Vehicle, rules: RuleSet) -> _Sizes | None:
+    """The gaps of a cooled body: declared values, else the defaults; ``None`` if not cooled."""
+    if not _cooled(vehicle):
         return None
     own = vehicle.airflow
-    if own is not None:
-        return ({"ceiling": own.ceiling_cm, "front": own.front_cm, "rear": own.rear_cm,
-                 "walls": own.walls_cm}, [])  # fmt: skip
-    sizes = {"walls": 0.0}
+    given = {"ceiling": own.ceiling_cm, "front": own.front_cm, "rear": own.rear_cm,
+             "walls": own.walls_cm} if own is not None else {}  # fmt: skip
+    declared = frozenset(name for name, value in given.items() if value is not None)
+    sizes = {"walls": given.get("walls") or 0.0}
     missing = []
     for field, name in _DEFAULTS:
+        value = given.get(name)
         sourced = getattr(rules.airflow, field)
-        if sourced is None:
+        if value is not None:
+            sizes[name] = value
+        elif sourced is None:
             missing.append(name)
             sizes[name] = 0.0
         else:
             sizes[name] = float(sourced.value)
-    return sizes, missing
+    return _Sizes(sizes, declared, missing)
 
 
 def airflow_gaps(vehicle: Vehicle, rules: RuleSet) -> list[tuple[str, Box]]:
@@ -71,7 +93,7 @@ def airflow_gaps(vehicle: Vehicle, rules: RuleSet) -> list[tuple[str, Box]]:
     found = _sizes(vehicle, rules)
     if found is None:
         return []
-    sizes = found[0]
+    sizes = found.sizes
     length, width, height = vehicle.interior.as_tuple()
     ceiling = min(sizes["ceiling"], height)
     front, rear = min(sizes["front"], length), min(sizes["rear"], length)
@@ -111,7 +133,7 @@ def check_airflow(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
     found = _sizes(plan.vehicle, rules)
     if found is None:
         return ()
-    sizes, missing = found
+    sizes, declared, missing = found
     placed = list(extents(plan))
     result = []
     for name, box in airflow_gaps(plan.vehicle, rules):
@@ -122,13 +144,20 @@ def check_airflow(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
                 ViolationCode.AIRFLOW, Severity.ERROR,
                 f"{_named(inside)} block the {name} air gap of {size:g} cm (TE-03)", inside,
             ))  # fmt: skip
-    if plan.vehicle.airflow is None:
-        used = ", ".join(f"{n} {sizes[n]:g} cm" for _, n in _DEFAULTS if n not in missing)
+    defaulted = [n for _, n in _DEFAULTS if n not in declared and n not in missing]
+    if defaulted or "walls" not in declared:
+        how = "not declared" if not declared else "partly declared"
+        parts = []
+        if defaulted:
+            used = ", ".join(f"{n} {sizes[n]:g} cm" for n in defaulted)
+            parts.append(f"rule-set defaults used ({used})")
+        if "walls" not in declared:
+            parts.append("side walls assumed ribbed, no wall gap")
         result.append(_violation(
             ViolationCode.ESTIMATED_DATA, Severity.WARNING,
-            f"air-flow clearances not declared: rule-set defaults used ({used or 'none'}); side "
-            "walls assumed ribbed, no wall gap (TE-03)", [],
+            f"air-flow clearances {how}: {'; '.join(parts)} (TE-03)", [],
         ))  # fmt: skip
+    result += _below_defaults(sizes, declared, rules)
     if missing:
         result.append(_violation(
             ViolationCode.ESTIMATED_DATA, Severity.WARNING,
@@ -136,6 +165,24 @@ def check_airflow(plan: LoadPlan, rules: RuleSet) -> tuple[Violation, ...]:
             "(TE-03)", [],
         ))  # fmt: skip
     return tuple(result)
+
+
+def _below_defaults(sizes: dict[str, float], declared: frozenset[str],
+                    rules: RuleSet) -> list[Violation]:  # fmt: skip
+    """One warning per declared gap smaller than the rule set's default (ADR-0063 section 3)."""
+    found = []
+    for field, name in _DEFAULTS:
+        default = getattr(rules.airflow, field)
+        if name not in declared or default is None:
+            continue
+        if sizes[name] < float(default.value) - TOLERANCE_CM:
+            found.append(_violation(
+                ViolationCode.ESTIMATED_DATA, Severity.WARNING,
+                f"declared {name} air gap {sizes[name]:g} cm is below the default "
+                f"{float(default.value):g} cm: check the body, or that the unit is off (TE-03)",
+                [],
+            ))  # fmt: skip
+    return found
 
 
 def _violation(code: ViolationCode, severity: Severity, message: str,

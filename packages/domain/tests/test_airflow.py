@@ -14,7 +14,8 @@ from tlo_domain.rules import load_default_rule_sets
 def test_a_reefer_declares_its_air_gaps() -> None:
     data = reefer_data(airflow={"ceiling_cm": 22.5, "front_cm": 10, "walls_cm": 3})
     gaps = v.Vehicle.model_validate(data).airflow
-    assert gaps == v.AirflowClearances(ceiling_cm=22.5, front_cm=10, rear_cm=0, walls_cm=3)
+    # A gap left out stays undeclared: the rule set's default applies to it (ADR-0063).
+    assert gaps == v.AirflowClearances(ceiling_cm=22.5, front_cm=10, rear_cm=None, walls_cm=3)
 
 
 @pytest.mark.req("TE-03")
@@ -33,9 +34,13 @@ def test_air_gaps_must_leave_room_for_the_load(airflow: dict[str, float], messag
 
 
 @pytest.mark.req("TE-03")
-def test_only_a_reefer_has_air_gaps() -> None:
-    with pytest.raises(ValidationError, match="belong to a reefer"):
+def test_only_a_cooled_body_has_air_gaps() -> None:
+    with pytest.raises(ValidationError, match="belong to a cooled body"):
         v.Vehicle.model_validate(van_data(airflow={"ceiling_cm": 20}))
+    # A box body with temperature limits (a reefer container, for example) is cooled.
+    cooled = van_data(body_temperature_min_c=-25, body_temperature_max_c=12,
+                      airflow={"ceiling_cm": 20})  # fmt: skip
+    assert v.Vehicle.model_validate(cooled).cooled
 
 
 @pytest.mark.req("TE-03")

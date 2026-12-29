@@ -175,7 +175,7 @@ side door along the whole rail), the plan loads nothing and says why.
 
 A reefer keeps free space for the cold air: under the ceiling, in front of the refrigeration
 unit and in front of the doors, and along the walls if they are flat. Give the vehicle its own
-air gaps; without them the plan uses cautious defaults (22.5 cm under the ceiling, 10 cm at the
+air gaps (a reefer container counts too); without them the plan uses cautious defaults (22.5 cm under the ceiling, 10 cm at the
 front and at the doors, none at ribbed walls) and says so. Goods in an air gap make the plan
 invalid. Because the load does not touch the front wall, it needs its own securing there.
 

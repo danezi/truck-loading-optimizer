@@ -625,12 +625,15 @@ publication of Part 7; a test compares them with an independent transcription.
 
 ## Air-flow clearances (P2.37, ADR-0063)
 
-A reefer keeps free slabs for the air of its refrigeration unit (TE-03): under the ceiling
+A cooled body keeps free slabs for the air of its refrigeration unit (TE-03): under the ceiling
 (`ceiling_cm`), in front of the unit at the headboard (`front_cm`), in front of the doors
-(`rear_cm`) and along each side wall (`walls_cm`). The vehicle's own `airflow` values apply; a
-reefer without them takes the rule set's `airflow` defaults (22.5, 10 and 10 cm, unverified
-secondary sources) and no wall gap (ribbed or ducted walls assumed). Other bodies keep none.
-Each slab spans the body and is clipped to it.
+(`rear_cm`) and along each side wall (`walls_cm`). A body is cooled when it is a `reefer` or
+has body temperature limits, a multi-temperature layout or a temperature compartment. Each
+`airflow` value the vehicle declares applies; each one it leaves out takes the rule set's
+default (22.5, 10 and 10 cm, unverified secondary sources; no wall gap, ribbed or ducted walls
+assumed). Other bodies keep none. Each slab spans the body and is clipped to it. A space
+touching a full-height gap that spans the whole rear or side wall reaches the door in that wall
+(the loader reaches through the empty gap).
 
 **Engine.** The hold adds the gaps as forbidden `airflow_clearance` zones, so a unit in a gap
 is refused with `zone`; the extreme points and the wall grids start at the usable corner (behind
@@ -641,7 +644,8 @@ the front gap, beside the wall gap); the free-space analysis leaves the gaps out
 | Check | Rule | Violation |
 | --- | --- | --- |
 | Air gap (TE-03) | no unit enters a gap by more than the tolerance; one finding per gap with every unit in it | `airflow` (error) |
-| Defaults used | a reefer without declared gaps | `estimated_data` warning |
+| Defaults used | a cooled body that leaves gaps undeclared | `estimated_data` warning |
+| Below default | a declared gap smaller than the rule set's default | `estimated_data` warning |
 | Defaults missing | a default the rule set lacks is not checked | `estimated_data` warning |
 
 `check_free_spaces(plan, report, rules)` counts the gaps as obstacles. Load securing needs no

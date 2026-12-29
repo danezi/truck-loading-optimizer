@@ -59,11 +59,16 @@ gaps (or 0) of a body.
 ### 1. Domain (`tlo_domain.vehicle`)
 
 `AirflowClearances`: `ceiling_cm`, `front_cm`, `rear_cm`, `walls_cm`, each a finite length of
-at least 0 cm. An explicit 0 removes that gap. `Vehicle.airflow: AirflowClearances | None =
+at least 0 cm or `None`. An explicit 0 removes that gap; a gap left out (`None`) takes the
+rule-set default (none for the walls), flagged like a body without any declaration. `Vehicle.airflow: AirflowClearances | None =
 None`; the default keeps every stored vehicle and JSON document valid.
 
-Model validation: only a vehicle with `body_type` `reefer` may declare `airflow` (validation
-error otherwise); `ceiling_cm < height`, `front_cm + rear_cm < length`, `2 * walls_cm < width`
+**Cooled body.** TE-03 applies to every temperature-controlled body, not one enum value: a body
+is *cooled* when its `body_type` is `reefer`, or it has body temperature limits, a
+multi-temperature layout (ADR-0062) or a temperature-compartment zone (a reefer container, for
+example). Engine, validator and domain each implement this definition with their own code.
+
+Model validation: only a cooled vehicle may declare `airflow` (validation error otherwise); `ceiling_cm < height`, `front_cm + rear_cm < length`, `2 * walls_cm < width`
 (interior dimensions), so a usable box always remains.
 
 ### 2. Rule set (`tlo_domain.rules.AirflowDefaults`)
@@ -86,13 +91,16 @@ states this assumption.
 
 For a vehicle with interior `L x W x H`:
 
-- a reefer with `airflow` uses the declared values;
-- a reefer without `airflow` uses the rule-set defaults (walls 0), and the validator gives one
-  `ESTIMATED_DATA` warning: "air-flow clearances not declared: rule-set defaults used (ceiling,
-  front, rear in cm); side walls assumed ribbed (TE-03)";
-- a reefer without `airflow` whose rule set lacks the values gets no clearance and one
-  `ESTIMATED_DATA` warning "air-flow clearances not checked (TE-03)";
-- any other body type: no clearance, no warning.
+- a cooled body uses each declared value; each gap it leaves out takes the rule-set default
+  (walls 0), and the validator gives one `ESTIMATED_DATA` warning naming the defaults used:
+  "air-flow clearances not declared" (or "partly declared"): "rule-set defaults used (...);
+  side walls assumed ribbed, no wall gap (TE-03)";
+- a declared value smaller than the rule-set default gets one `ESTIMATED_DATA` warning, so a
+  body set to 0 is visible in every report: "declared ceiling air gap 0 cm is below the default
+  22.5 cm: check the body, or that the unit is off (TE-03)";
+- a default the rule set lacks counts as no gap and gets one `ESTIMATED_DATA` warning
+  "air-flow clearances not checked: the rule set gives no ... gap (TE-03)";
+- a body that is not cooled: no clearance, no warning.
 
 Each non-zero gap is a full-length or full-width slab: ceiling `z in [H - c, H]`; front
 `x in [0, f]`; rear `x in [L - r, L]`; walls `y in [0, w]` and `y in [W - w, W]`. Each slab is
@@ -126,7 +134,10 @@ versus "this space is blocked by the wheel arch"). Manual `AIRFLOW_CLEARANCE` zo
 - The extreme points start at the usable corner (behind the front gap, beside the wall gap);
   wall layouts are fitted in the usable box; the free-space analysis treats the clearances as
   obstacles, and the validator's free-space check does the same when it gets the rule set
-  (`check_free_spaces(plan, report, rules)`, as the API calls it).
+  (`check_free_spaces(plan, report, rules)`; the rule set is required). A space reaches a door
+  through an air gap: touching a full-height gap that spans the whole rear or side wall counts
+  as touching that wall (the loader reaches through empty space), so fill, recompute and the
+  free-space report keep working in a reefer.
 - Movable bulkheads may cross a clearance (ADR-0062, `_CROSSABLE`); goods may not.
 - With a multi-temperature layout, the ceiling, wall and rear gaps apply in every compartment
   (they are full-length slabs); the front gap applies only at the headboard. Return-air gaps of
@@ -167,7 +178,8 @@ schema (Zod) and the fr, de and en texts of the new code are updated. The change
 
 - A warning for flat floors with cartons directly on them (return air under the load needs
   pallets or a channelled floor).
-- Use of a reefer with its unit off (dry transport): users set the gaps to 0 explicitly.
+- Use of a reefer with its unit off (dry transport): users set the gaps to 0 explicitly, and
+  the report warns that they are below the defaults.
 - Per-compartment evaporators and return-air gaps (P2.75).
 - The web vehicle form for the new fields and the gaps in the 3D scene (`ui-designer` review).
 
@@ -176,7 +188,9 @@ schema (Zod) and the fr, de and en texts of the new code are updated. The change
 - Good, because every reefer plan keeps the air channels free by default, and every default is
   flagged as estimated data.
 - Good, because the user sees a dedicated, explained error instead of a generic zone clash.
-- Good, because non-reefer vehicles and stored documents keep their results and bytes.
+- Good, because vehicles that are not cooled keep their results and bytes.
+- Bad, because a stored plan of a cooled body built before P2.37 may now be refused with
+  `airflow` when it is read again: the safe direction, stated in the changelog.
 - Bad, because reefer plans load less (lower stacking height, gaps at headboard and doors), and
   defaults from secondary sources may be stricter than a given body needs until its gaps are
   declared.

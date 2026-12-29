@@ -54,7 +54,7 @@ from tlo_domain.geometry import Box, Dimensions, Point3
 from tlo_domain.plan import LoadPlan
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet
-from tlo_domain.vehicle import Vehicle, Wall
+from tlo_domain.vehicle import Vehicle, Wall, ZoneKind
 
 from tlo_engine.airflow import with_airflow
 from tlo_engine.axles import AxleModel, NotComputableError
@@ -186,10 +186,35 @@ def _shared(a: float, b: float, c: float, d: float) -> float:
     return min(b, d) - max(a, c)
 
 
+def _walls_reached(vehicle: Vehicle) -> tuple[float, float, float]:
+    """Where a box reaches the rear, left and right wall (cm): at the wall or at an air gap.
+
+    An air gap along a wall (TE-03, ADR-0063) is empty space the loader reaches through: a box
+    touching a full-height gap that spans the whole wall reaches the wall behind it.
+    """
+    length, width, height = vehicle.interior.as_tuple()
+    rear, left, right = length, 0.0, width
+    t = TOLERANCE_CM
+    for zone in vehicle.zones:
+        if zone.kind is not ZoneKind.AIRFLOW_CLEARANCE:
+            continue
+        (x0, y0, z0), (x1, y1, z1) = zone.region.origin.as_tuple(), zone.region.max_corner_cm
+        if z0 > t or z1 < height - t:
+            continue
+        across, along = y0 <= t and y1 >= width - t, x0 <= t and x1 >= length - t
+        if across and x1 >= length - t:
+            rear = min(rear, x0)
+        if along and y0 <= t and y1 < width - t:
+            left = max(left, y1)
+        if along and y1 >= width - t and y0 > t:
+            right = min(right, y0)
+    return rear, left, right
+
+
 def _at_opening(box: Corners, vehicle: Vehicle, minimum: float) -> bool:
     """True if the box reaches an opening's wall and overlaps its frame enough (CF-05)."""
     (x0, y0, z0), (x1, y1, z1) = box
-    length, width, _ = vehicle.interior.as_tuple()
+    length, left, width = _walls_reached(vehicle)
     need = minimum - TOLERANCE_CM
     for o in vehicle.openings:
         frame = (o.offset_cm, o.offset_cm + o.width_cm)
@@ -198,7 +223,7 @@ def _at_opening(box: Corners, vehicle: Vehicle, minimum: float) -> bool:
             if x1 >= length - TOLERANCE_CM and height >= need and _shared(y0, y1, *frame) >= need:
                 return True
             continue
-        at_wall = y0 <= TOLERANCE_CM if o.wall is Wall.LEFT else y1 >= width - TOLERANCE_CM
+        at_wall = y0 <= left + TOLERANCE_CM if o.wall is Wall.LEFT else y1 >= width - TOLERANCE_CM
         if at_wall and height >= need and _shared(x0, x1, *frame) >= need:
             return True
     return False

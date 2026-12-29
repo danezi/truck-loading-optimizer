@@ -11,13 +11,16 @@ import copy
 from typing import Any
 
 import pytest
-from engine_scenarios import ADR, COMPAT, RULES, TRUCK, box, build, errors
+from engine_scenarios import ADR, COMPAT, RULES, TRUCK, box, build, errors, load_list
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from tlo_domain.load_list import LoadLine
 from tlo_domain.vehicle import Vehicle
 from tlo_engine.airflow import Clearances, clearances, with_airflow
+from tlo_engine.fill import suggest_positions
 from tlo_engine.free_space import analyse_free_space
-from tlo_validator import check_airflow
+from tlo_engine.recompute import recompute
+from tlo_validator import check_airflow, check_free_spaces
 
 
 def reefer(airflow: dict[str, float] | None = None) -> dict[str, Any]:
@@ -76,7 +79,7 @@ def test_other_bodies_keep_no_air_gaps() -> None:
     truck = Vehicle.model_validate(TRUCK)
     assert clearances(truck, RULES) is None
     assert with_airflow(truck, RULES) is truck
-    zero = Vehicle.model_validate(reefer({"ceiling_cm": 0}))
+    zero = Vehicle.model_validate(reefer({"ceiling_cm": 0, "front_cm": 0, "rear_cm": 0}))
     assert with_airflow(zero, RULES) is zero
 
 
@@ -89,6 +92,50 @@ def test_the_free_spaces_leave_the_air_gaps_out() -> None:
         assert space.box.max_corner_cm[2] <= 260 - 22.5 + 1e-4
         assert space.box.origin.x_cm >= 10 - 1e-4
         assert space.box.max_corner_cm[0] <= 710 + 1e-4
+
+
+@pytest.mark.req("TE-03", "CF-05")
+def test_a_space_reaches_the_doors_through_the_rear_gap() -> None:
+    plan = build([{"article": CRATE, "quantity": 2}], reefer({"walls_cm": 3}))
+    report = analyse_free_space(plan, RULES, COMPAT, ADR)
+    assert any(s.hops == 0 for s in report.spaces)
+    assert check_free_spaces(plan, report, RULES) == ()
+
+
+@pytest.mark.req("TE-03", "RP-01", "CA-07")
+def test_fill_and_recompute_place_units_in_a_reefer() -> None:
+    plan = build([{"article": CRATE, "quantity": 2}], reefer())
+    extra = LoadLine.model_validate({"id": "X", "article": CRATE, "quantity": 1})
+    found = suggest_positions(plan, extra, RULES, COMPAT, ADR)
+    assert isinstance(found, tuple)
+    assert found
+    smaller = load_list([{"article": CRATE, "quantity": 1}])
+    again = recompute(plan, smaller, RULES, COMPAT, ADR)
+    assert len(again.placements) == 1
+    assert errors(again) == []
+
+
+@pytest.mark.req("TE-03")
+def test_defaults_larger_than_a_tiny_body_load_nothing() -> None:
+    tiny = reefer()
+    tiny["interior"] = {"length_cm": 15, "width_cm": 245, "height_cm": 20}
+    tiny["openings"] = [{"wall": "rear", "width_cm": 245, "height_cm": 20}]
+    plan = build([{"article": box((5, 5, 5), 1), "quantity": 2}], tiny)
+    assert plan.placements == ()
+    assert len(plan.unplaced) == 2
+    assert errors(plan) == []
+
+
+@pytest.mark.req("TE-03", "TE-02")
+def test_a_multi_temperature_reefer_keeps_its_gaps_in_every_compartment() -> None:
+    from test_bulkheads import CHILLED, FROZEN
+    from test_bulkheads import reefer as layered
+
+    plan = build([{"article": FROZEN, "quantity": 4}, {"article": CHILLED, "quantity": 4}],
+                 layered(airflow={"ceiling_cm": 30, "walls_cm": 2}))  # fmt: skip
+    assert plan.placements
+    assert inside(plan, Clearances(30, 10, 10, 2))
+    assert errors(plan) == []
 
 
 @pytest.mark.req("TE-03")
