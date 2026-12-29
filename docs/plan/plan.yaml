@@ -2003,9 +2003,9 @@ steps:
       - A frozen band behind a bulkhead without its own ATP class is refused
     requirement_ids: [TE-02, TE-03, TE-01]
     depends_on: [P2.36]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-30
+    pr: 100
 
   - id: P2.76
     phase: 2
