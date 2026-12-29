@@ -60,6 +60,7 @@ from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import BodyType, Vehicle, ZoneKind
 
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, extents
 from tlo_validator.stacking import Rect, _below_map, _intersection, _union_area, _Unit
 from tlo_validator.strength import Strength, StrengthError, admissible_load
@@ -211,6 +212,7 @@ def _propagate(units: list[_Unit], contacts_of: _Contacts) -> LoadDistribution:
     )
 
 
+@with_compartments
 def propagate_loads(plan: LoadPlan) -> LoadDistribution:
     """The static load on top of each unit and the load reaching the floor (EM-03).
 
@@ -362,6 +364,7 @@ def _check_unit(
     return found
 
 
+@with_compartments
 def check_loads(
     plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData
 ) -> tuple[Violation, ...]:
@@ -423,6 +426,7 @@ class LoadCapacity:
     nothing_on_top: bool
 
 
+@with_compartments
 def load_capacities(
     plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData
 ) -> tuple[LoadCapacity, ...]:

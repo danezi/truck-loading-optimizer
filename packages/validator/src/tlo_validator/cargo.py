@@ -41,7 +41,7 @@ import re
 from bisect import bisect_left
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from math import hypot
+from math import hypot, inf
 from typing import Final, Literal, cast
 
 from tlo_domain.adr import AdrTables
@@ -58,6 +58,7 @@ from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, Wall, Zone, ZoneKind
 
+from tlo_validator.compartments import BULKHEAD_PREFIX, with_compartments
 from tlo_validator.ergonomics import carried_by_hand
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, passes_an_opening
 
@@ -241,11 +242,48 @@ class _Access:
     earlier: tuple[Extent, ...]
 
 
+def _bulkheads(plan: LoadPlan) -> list[tuple[Extent, float]]:
+    """Each movable bulkhead's slab and the x from which a unit lies behind it (ADR-0062)."""
+    layout = plan.vehicle.multi_temperature
+    if layout is None or not plan.bulkhead_positions_cm:
+        return []
+    _, width, height = plan.vehicle.interior.as_tuple()
+    result = []
+    for bulkhead, x in zip(layout.bulkheads, plan.bulkhead_positions_cm, strict=True):
+        back = x + bulkhead.thickness_cm
+        result.append((Extent(BULKHEAD_PREFIX + bulkhead.label, (x, 0.0, 0.0),
+                              (back, width, height)), back))  # fmt: skip
+    return result
+
+
+def _active(bulkheads: list[tuple[Extent, float]], boxes: Iterable[Extent]) -> list[Extent]:
+    """The bulkheads that are obstacles for a set of units (ADR-0062 section 4).
+
+    A bulkhead is set before the first unit behind it is loaded and cannot be opened while a
+    unit stays behind it: it blocks a set as soon as one unit of the set lies behind it.
+    """
+    if not bulkheads:
+        return []
+    return _set_by(bulkheads, max((b.low[0] for b in boxes), default=-inf))
+
+
+def _set_by(bulkheads: list[tuple[Extent, float]], deepest: float) -> list[Extent]:
+    """The bulkheads set once a unit starting at ``deepest`` (low x) is on board."""
+    return [slab for slab, back in bulkheads if deepest >= back - TOLERANCE_CM]
+
+
+def _units_only(labels: Iterable[str]) -> list[str]:
+    """The unit identifiers among blocker labels (a bulkhead is named, never listed)."""
+    return [label for label in labels if not label.startswith(BULKHEAD_PREFIX)]
+
+
 def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_Access]:
     """One pass over the units in loading order: who is above, which ways are free."""
     ranks = {p.unit_id: p.loading_rank for p in plan.placements}
     ordered = sorted(((ranks[u.id], u) for u in units), key=lambda pair: (pair[0], pair[1].id))
     slabs = _Slabs()
+    bulkheads = _bulkheads(plan)
+    deepest = -inf  # Low x of the loaded unit nearest the doors: a running maximum.
     result = []
     for rank, unit in ordered:
         box = unit.box
@@ -254,18 +292,24 @@ def _access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | None) -> list[_
         corridors = tuple(
             _corridors(box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules))
         )
+        set_bulkheads = _set_by(bulkheads, deepest) if bulkheads else []
         free: tuple[Way, ...] = ()
         if not on_top:
             free = tuple(
                 cast("Way", name) for name, c in corridors
-                if not any(c.overlaps(o) for o in slabs.near(c.low[0], c.high[0]))
+                if not any(c.overlaps(o) for o in [*slabs.near(c.low[0], c.high[0]),
+                                                   *set_bulkheads])
             )  # fmt: skip
-        earlier = tuple(slabs.near(0.0, plan.vehicle.interior.length_cm)) if not free else ()
+        earlier: tuple[Extent, ...] = ()
+        if not free:
+            earlier = (*slabs.near(0.0, plan.vehicle.interior.length_cm), *set_bulkheads)
         result.append(_Access(rank, unit, on_top, corridors, free, earlier))
         slabs.add(box)
+        deepest = max(deepest, box.low[0])
     return result
 
 
+@with_compartments
 def ways_in(plan: LoadPlan, rules: RuleSet | None = None) -> Mapping[str, tuple[Way, ...]]:
     """The free ways in of every placed unit at its loading rank (ST-05, ADR-0061).
 
@@ -302,10 +346,13 @@ def _check_loading_access(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
             reason = f"{_named(a.on_top)} placed earlier {verb} above it"
         elif a.corridors:
             ways = ", ".join(name for name, _ in a.corridors)
-            reason = f"every way in ({ways}) is blocked by {_named(blocked)} placed earlier"
+            # A bulkhead is not placed but set: name it apart from the units (ADR-0062).
+            when = ("placed or set earlier" if len(_units_only(blocked)) != len(blocked)
+                    else "placed earlier")  # fmt: skip
+            reason = f"every way in ({ways}) is blocked by {_named(blocked)} {when}"
         else:
             reason = "no opening lets it in at its place"
-        ids = sorted({*a.on_top, *blocked})
+        ids = sorted({*a.on_top, *_units_only(blocked)})
         found.append(_error(ViolationCode.LOADING_ACCESS,
                             f"{a.unit.id} cannot be loaded at step {a.rank}: {reason} "
                             "(ST-03, ST-05)", (a.unit.id, *ids)))  # fmt: skip
@@ -321,11 +368,13 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
     verified and is reported when a later stop is on board (conservative).
     """
     found = []
+    bulkheads = _bulkheads(plan)
     for unit in units:
         if unit.stop is None:
             continue
         later = [u.box for u in units if u.stop is None or u.stop > unit.stop]
         on_top = sorted(o.label for o in later if _above(o, unit.box))
+        later = [*later, *_active(bulkheads, later)]
         if on_top:
             found.append(_error(ViolationCode.DELIVERY_ORDER,
                                 f"{unit.id} (stop {unit.stop_id}) is under {_named(on_top)} "
@@ -347,7 +396,7 @@ def _check_delivery_order(plan: LoadPlan, units: list[_Unit], rules: RuleSet | N
                     ViolationCode.DELIVERY_ORDER,
                     f"{unit.id} (stop {unit.stop_id}) cannot be unloaded: blocked by "
                     f"{_named(closed)} of later stops",
-                    (unit.id, *closed),
+                    (unit.id, *_units_only(closed)),
                 )
             )
     return found
@@ -367,6 +416,7 @@ def _check_accessible(plan: LoadPlan, units: list[_Unit], data: CompatibilityDat
             continue
         others = [b for b in boxes if b.label != unit.id]
         on_top = sorted(o.label for o in others if _above(o, unit.box))
+        others = [*others, *_active(_bulkheads(plan), others)]
         # The roof never counts: an incident needs access without a crane (ADR-0061).
         corridors = _corridors(unit.box, plan.vehicle, by_hand=carried_by_hand(unit.article, rules),
                                roof=False)  # fmt: skip
@@ -786,10 +836,18 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
                        "verified against its equipment (TE-01)",
             "unit_ids": tuple(ranged),
         }))  # fmt: skip
+    freezing = []
     for unit in units:
         contents = unit.article.contents
         need_low, need_high = contents.temperature_min_c, contents.temperature_max_c
         if need_low is None and need_high is None:
+            band = _band_of(unit, plan.vehicle)
+            if (
+                plan.vehicle.multi_temperature is not None
+                and band is not None
+                and (band[1] is not None and band[1] < 0)
+            ):
+                freezing.append(unit.id)
             continue
         wanted = f"{_bound(need_low, '-inf')} to {_bound(need_high, '+inf')} °C"
         band = _band_of(unit, plan.vehicle)
@@ -820,6 +878,16 @@ def _check_temperature(plan: LoadPlan, units: list[_Unit]) -> list[Violation]:
                     (unit.id,),
                 )
             )
+    if freezing:
+        # Freezing can destroy goods without a declared range (drinks, eggs, liquids): a data gap
+        # to confirm, not an error (TE-01, ADR-0062).
+        found.append(Violation.model_validate({
+            "code": ViolationCode.ESTIMATED_DATA, "severity": Severity.WARNING,
+            "message": f"{_named(freezing)} travel in a compartment that can go below 0 °C "
+                       "without a declared temperature range: their tolerance to freezing is not "
+                       "declared (TE-01, TE-02)",
+            "unit_ids": tuple(freezing),
+        }))  # fmt: skip
     return found
 
 
@@ -841,6 +909,7 @@ def _review_reminder(units: list[_Unit]) -> list[Violation]:
     })]  # fmt: skip
 
 
+@with_compartments
 def check_cargo(plan: LoadPlan, compatibility: CompatibilityData, adr: AdrTables,
                 rules: RuleSet | None = None) -> tuple[Violation, ...]:  # fmt: skip
     """Check loading access, delivery order, dangerous goods, food, compatibility, temperature.

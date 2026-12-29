@@ -128,6 +128,21 @@ describe("[FL-01] vehicles in the form", () => {
     expect(errors(edited(open, { length: typed("399") }))).toEqual({ length: "roofOpening" });
   });
 
+  it("[TE-02] keeps a stored bulkhead layout and refuses a body too short for it", () => {
+    const layout = {
+      bulkheads: [
+        { label: "B1", min_x_cm: 200, max_x_cm: 400, step_cm: 50, thickness_cm: 6, rigid: true },
+      ],
+      bands: [
+        { label: "frozen", temperature_min_c: -20, temperature_max_c: -18 },
+        { label: "chilled", temperature_min_c: 2, temperature_max_c: 6 },
+      ],
+    };
+    const cold = { ...STORED.vehicle, multi_temperature: layout };
+    expect(edited(cold, { length: typed("620") }).data?.vehicle.multi_temperature).toEqual(layout);
+    expect(errors(edited(cold, { length: typed("406") }))).toEqual({ length: "bulkhead" });
+  });
+
   it("opens the sides along the whole body", () => {
     const open = edited(STORED.vehicle, { openSides: true }).data?.vehicle.openings;
     expect(open?.map(({ wall, width_cm }) => [wall, width_cm])).toEqual([

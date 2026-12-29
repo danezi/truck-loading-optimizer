@@ -54,6 +54,7 @@ from tlo_domain.data_quality import conservative_stacking
 from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet
 
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 
 __all__ = ["check_stacking"]
@@ -382,6 +383,7 @@ def _check_stacking_limits(units: list[_Unit], data: CompatibilityData) -> list[
     return found
 
 
+@with_compartments
 def check_stacking(
     plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData
 ) -> tuple[Violation, ...]:

@@ -406,6 +406,7 @@
           "rear_wall_strength_n": null
         },
         "zones": [],
+        "multi_temperature": null,
         "atp_class": null,
         "body_temperature_min_c": null,
         "body_temperature_max_c": null,

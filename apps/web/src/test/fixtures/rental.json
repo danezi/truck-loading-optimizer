@@ -90,6 +90,7 @@
           "rear_wall_strength_n": null
         },
         "zones": [],
+        "multi_temperature": null,
         "atp_class": null,
         "body_temperature_min_c": null,
         "body_temperature_max_c": null,
@@ -186,6 +187,7 @@
           "rear_wall_strength_n": null
         },
         "zones": [],
+        "multi_temperature": null,
         "atp_class": null,
         "body_temperature_min_c": null,
         "body_temperature_max_c": null,
@@ -282,6 +284,7 @@
           "rear_wall_strength_n": null
         },
         "zones": [],
+        "multi_temperature": null,
         "atp_class": null,
         "body_temperature_min_c": null,
         "body_temperature_max_c": null,
@@ -1051,6 +1054,7 @@
                 "rear_wall_strength_n": null
               },
               "zones": [],
+              "multi_temperature": null,
               "atp_class": null,
               "body_temperature_min_c": null,
               "body_temperature_max_c": null,
@@ -1844,6 +1848,7 @@
                 "received_load_n": null
               }
             ],
+            "bulkhead_positions_cm": [],
             "unplaced": [],
             "violations": [
               {
@@ -2300,6 +2305,7 @@
                 "rear_wall_strength_n": null
               },
               "zones": [],
+              "multi_temperature": null,
               "atp_class": null,
               "body_temperature_min_c": null,
               "body_temperature_max_c": null,
@@ -2925,6 +2931,7 @@
                 "received_load_n": null
               }
             ],
+            "bulkhead_positions_cm": [],
             "unplaced": [
               {
                 "unit_id": "moving-box/1",
@@ -3364,6 +3371,7 @@
                 "rear_wall_strength_n": null
               },
               "zones": [],
+              "multi_temperature": null,
               "atp_class": null,
               "body_temperature_min_c": null,
               "body_temperature_max_c": null,
@@ -3914,6 +3922,7 @@
                 "received_load_n": null
               }
             ],
+            "bulkhead_positions_cm": [],
             "unplaced": [],
             "violations": [
               {
@@ -4273,6 +4282,7 @@
           "rear_wall_strength_n": null
         },
         "zones": [],
+        "multi_temperature": null,
         "atp_class": null,
         "body_temperature_min_c": null,
         "body_temperature_max_c": null,
@@ -5066,6 +5076,7 @@
           "received_load_n": null
         }
       ],
+      "bulkhead_positions_cm": [],
       "unplaced": [],
       "violations": [
         {
@@ -6390,7 +6401,8 @@
         }
       ],
       "voids_checked": true,
-      "max_gap_cm": 10.0
+      "max_gap_cm": 10.0,
+      "bulkheads": []
     },
     "indicators": {
       "body_volume_cm3": 36456000.0,

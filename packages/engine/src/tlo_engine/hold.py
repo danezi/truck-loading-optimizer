@@ -42,6 +42,7 @@ from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
 
 from tlo_engine.axles import AxleModel
+from tlo_engine.compartments import Slab, admissible, effective_vehicle, slabs
 from tlo_engine.geometry import (
     TOLERANCE_CM,
     Placed,
@@ -168,12 +169,33 @@ class Hold:
 
     def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet,
                  compatibility: CompatibilityData, adr: AdrTables, axles: AxleModel,
-                 later_stops: dict[int, bool]) -> None:  # fmt: skip
+                 later_stops: dict[int, bool], *, bulkheads: tuple[float, ...] = (),
+                 check_positions: bool = True) -> None:  # fmt: skip
         """Start with an empty vehicle.
 
         ``later_stops`` tells, for each stop sequence, whether a later stop exists in the load
-        list (a unit without a way out may then not be loaded).
+        list (a unit without a way out may then not be loaded). ``bulkheads`` gives the front
+        face x of each movable bulkhead of the vehicle (TE-02, ADR-0062): the hold works on
+        the vehicle with their zones and compartments. ``check_positions=False`` takes the
+        positions of a stored plan as they are: the validator judges them. A vehicle with
+        movable bulkheads and no positions (no admissible layout) refuses every unit.
+
+        Raises:
+            ValueError: If the positions do not match the vehicle's movable bulkheads or are
+                not admissible.
         """
+        # No layout chosen: nothing may be loaded, the compartments are unknown (ADR-0062).
+        self._closed = vehicle.multi_temperature is not None and not bulkheads
+        if check_positions and bulkheads:
+            problem = admissible(vehicle, bulkheads)
+            if problem is not None:
+                raise ValueError(f"bulkhead positions not admissible: {problem}")
+        self.bulkheads = bulkheads
+        self._slabs = slabs(vehicle, bulkheads)
+        # The low x of the unit on board nearest the doors: a bulkhead it lies behind is set
+        # (ADR-0062).
+        self._rearmost_low_x = -inf
+        vehicle = effective_vehicle(vehicle, bulkheads)
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self._placed: list[Placed] = []
@@ -284,6 +306,8 @@ class Hold:
         ``check_axles=False`` leaves out payload and axle loads, for a caller that checks them
         once for a whole set of units (:func:`tlo_engine.recompute.recompute`).
         """
+        if self._closed:
+            return UnplacedReason.ZONE
         article = unit.article
         size = placed_size(article, rotation)
         high = (low[0] + size[0], low[1] + size[1], low[2] + size[2])
@@ -352,6 +376,7 @@ class Hold:
         self._graph.link(placed, self._links(placed))
         self._placed.append(placed)
         self._index.add(placed)
+        self._rearmost_low_x = max(self._rearmost_low_x, placed.low[0])
         self._candidate = None
 
     def restore(self, placed: Sequence[Placed]) -> None:
@@ -364,6 +389,7 @@ class Hold:
         self._index.clear()
         self._graph = _Graph()
         self._candidate = None
+        self._rearmost_low_x = -inf
         for unit in units:
             self.place(unit)
 
@@ -382,10 +408,10 @@ class Hold:
     def _temperature(self, c: Placed, info: _Info) -> UnplacedReason | None:
         contents = c.article.contents
         need_low, need_high = contents.temperature_min_c, contents.temperature_max_c
-        if need_low is None and need_high is None:
-            return None
         compartments = [z for z in self.vehicle.zones
                         if z.kind is ZoneKind.TEMPERATURE_COMPARTMENT]  # fmt: skip
+        if need_low is None and need_high is None:
+            return self._freezing(c, compartments)
         band: tuple[float | None, float | None]
         if compartments:
             inside = [z for z in compartments if self._inside_zone(c, z)]
@@ -409,6 +435,21 @@ class Hold:
             kind, _, klass = match.groups()
             lowest = 12.0 if kind == "C" else _ATP_LOWEST[kind].get(klass)
             if lowest is None or low < lowest:
+                return UnplacedReason.TEMPERATURE
+        return None
+
+    def _freezing(self, c: Placed, compartments: list[Zone]) -> UnplacedReason | None:
+        """Keep goods without a range out of a compartment below 0 °C (TE-02, ADR-0062).
+
+        Freezing can destroy them (drinks, eggs, liquids). With movable bulkheads the engine
+        uses a compartment above 0 °C when there is one; the validator only warns.
+        """
+        layout = self.vehicle.multi_temperature
+        if layout is None or all(b.temperature_max_c < 0 for b in layout.bands):
+            return None
+        for zone in compartments:
+            high = zone.temperature_max_c
+            if high is not None and high < 0 and self._inside_zone(c, zone):
                 return UnplacedReason.TEMPERATURE
         return None
 
@@ -704,11 +745,25 @@ class Hold:
             result.append(((x0, y0, z1), (x1, y1, max(height, z1))))
         return result
 
-    @staticmethod
-    def _in(corridor: tuple[tuple[float, float, float], tuple[float, float, float]],
+    def _set_slabs(self, rearmost: float) -> list[Slab]:
+        """The bulkheads set when the unit of a set nearest the doors starts at ``rearmost``.
+
+        A bulkhead is set before the first unit behind it and cannot be opened while a unit of
+        the set stays behind it. The engine counts a unit as behind a little earlier than the
+        validator (tolerance on the safe side).
+        """
+        return [s for s in self._slabs if rearmost >= s[2] - 2 * TOLERANCE_CM]
+
+    def _in(self, corridor: tuple[tuple[float, float, float], tuple[float, float, float]],
             units: Sequence[Placed]) -> bool:  # fmt: skip
+        """True if a unit, or a bulkhead set for these units, lies in the corridor."""
         lo, hi = corridor
-        return any(overlaps(u, lo, hi) for u in units)
+        if any(overlaps(u, lo, hi) for u in units):
+            return True
+        if not self._slabs:
+            return False
+        rearmost = max((u.low[0] for u in units), default=-inf)
+        return any(_boxes_meet(s[0], s[1], lo, hi) for s in self._set_slabs(rearmost))
 
     def _blocked(self, target: Placed, blockers: Sequence[Placed]) -> bool:
         if any(is_above(b, target) for b in blockers):
@@ -737,8 +792,11 @@ class Hold:
         (x0, _, _), (x1, _, _) = c.low, c.high
         if any(is_above(p, c) for p in self._index.scan(x0, x1)):
             return UnplacedReason.NO_WAY_IN
+        set_slabs = self._set_slabs(self._rearmost_low_x)
         for lo, hi in self._corridors(c):
-            if not overlaps_any(self._index.scan(lo[0], hi[0]), lo, hi):
+            if not overlaps_any(self._index.scan(lo[0], hi[0]), lo, hi) and not any(
+                _boxes_meet(s[0], s[1], lo, hi) for s in set_slabs
+            ):
                 return None
         return UnplacedReason.NO_WAY_IN
 
@@ -873,6 +931,17 @@ class Hold:
         return None
 
 
+def _boxes_meet(
+    low_a: tuple[float, float, float],
+    high_a: tuple[float, float, float],
+    low_b: tuple[float, float, float],
+    high_b: tuple[float, float, float],
+) -> bool:
+    """True if two boxes share more than the tolerance on every axis."""
+    return all(min(high_a[i], high_b[i]) - max(low_a[i], low_b[i]) > TOLERANCE_CM
+               for i in range(3))  # fmt: skip
+
+
 def hold_for_plan(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData,
                   adr: AdrTables, axles: AxleModel) -> Hold:  # fmt: skip
     """A hold with every unit of the plan on board, in loading order, its information cached.
@@ -882,7 +951,8 @@ def hold_for_plan(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityDa
     is empty: no unit is still to come, and the delivery-order check re-checks every unit on
     board against each new one (LI-04).
     """
-    hold = Hold(plan.vehicle, plan.tractor, rules, compatibility, adr, axles, {})
+    hold = Hold(plan.vehicle, plan.tractor, rules, compatibility, adr, axles, {},
+                bulkheads=plan.bulkhead_positions_cm, check_positions=False)  # fmt: skip
     for placed in placed_from_plan(plan):
         hold.info(plan.unit(placed.unit_id))
         hold.place(placed)

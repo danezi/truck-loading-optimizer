@@ -105,8 +105,11 @@ def recompute(
 
     Raises:
         ValueError: If the axle loads of the vehicle cannot be checked (compute a new plan,
-            which reports every unit as ``missing_data``).
+            which reports every unit as ``missing_data``), or if the vehicle has movable
+            bulkheads and the plan no positions (compute a new plan, ADR-0062).
     """
+    if previous.vehicle.multi_temperature is not None and not previous.bulkhead_positions_cm:
+        raise ValueError("the plan has no bulkhead layout: compute a new plan")
     try:
         axles = AxleModel(previous.vehicle, previous.tractor, rules)
     except NotComputableError as error:
@@ -117,7 +120,9 @@ def recompute(
     by_id = {u.id: u for u in units}
 
     def run(keep: Callable[[ExpandedUnit], bool]) -> tuple[list[Placed], list[UnplacedUnit]]:
-        hold = Hold(previous.vehicle, previous.tractor, rules, compatibility, adr, axles, {})
+        # The bulkheads stay where the crew may already have set them (ADR-0062).
+        hold = Hold(previous.vehicle, previous.tractor, rules, compatibility, adr, axles, {},
+                    bulkheads=previous.bulkhead_positions_cm)  # fmt: skip
         kept = _keep(previous, by_id, hold, keep, check_axles=False)
         # Payload and axle loads are checked once for the kept set; only if it fails is each
         # unit checked with them, which drops the first one that tips a limit.
@@ -227,5 +232,6 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
         "load_list": load_list, "dismantled_lines": dismantled, "excluded_lines": excluded,
         "placements": [_placement(p, i) for i, p in enumerate(placed, start=1)],
         "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
+        "bulkhead_positions_cm": previous.bulkhead_positions_cm,
         "violations": violations, "provenance": provenance,
     })  # fmt: skip

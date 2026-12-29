@@ -32,6 +32,7 @@ from tlo_domain.geometry import Box
 from tlo_domain.plan import LoadPlan
 from tlo_domain.vehicle import Wall
 
+from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 
 __all__ = ["check_free_spaces", "disjoint_volume"]
@@ -218,6 +219,7 @@ def _check_space(space: FreeSpace, corners: Corners, plan: LoadPlan, report: Fre
     return problems
 
 
+@with_compartments
 def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport) -> tuple[str, ...]:
     """Every problem of a free-space report for this plan; empty when it is right.
 

@@ -26,9 +26,10 @@ available (risk R1 of the Phase 0 gate).
 
 from __future__ import annotations
 
+import math
 from enum import StrEnum
 from itertools import pairwise
-from typing import Annotated, Self
+from typing import Annotated, Final, Self
 
 from pydantic import Field, Strict, model_validator
 
@@ -53,11 +54,14 @@ from tlo_domain.geometry import Box, Dimensions, Point3
 __all__ = [
     "BodyCertification",
     "BodyType",
+    "CompartmentBand",
     "Equipment",
     "Floor",
     "FloorMaterial",
     "LashingPoint",
     "LoadCurvePoint",
+    "MovableBulkhead",
+    "MultiTemperatureLayout",
     "Opening",
     "OperatingMass",
     "RoofOpening",
@@ -413,6 +417,128 @@ class Zone(DomainModel):
         return self
 
 
+# Grid positions are compared with this slack: a value read back from JSON or summed from a
+# step may differ from the exact multiple by rounding (ADR-0062).
+GRID_TOLERANCE_CM: Final = 0.01
+
+#: Positions of one bulkhead's grid at most: a 13.6 m rail at 1 cm has 1,360; the bound keeps the
+#: engine's search for a layout small whatever the data (T17, ADR-0062).
+MAX_BULKHEAD_POSITIONS = 2000
+
+#: Longest bulkhead label: the derived zone is labelled "bulkhead {label}" and a zone label has
+#: at most 120 characters.
+MAX_BULKHEAD_LABEL = 111
+
+
+def on_grid(x_cm: float, start_cm: float, step_cm: float) -> bool:
+    """True if ``x_cm`` is ``start_cm + k * step_cm`` for an integer ``k >= 0`` (ADR-0062).
+
+    Args:
+        x_cm: The position to test, in cm.
+        start_cm: The first grid position, in cm.
+        step_cm: The pitch of the grid, in cm.
+
+    Returns:
+        Whether the position is a grid position, within :data:`GRID_TOLERANCE_CM`.
+    """
+    steps = (x_cm - start_cm) / step_cm
+    return steps > -GRID_TOLERANCE_CM / step_cm and (
+        abs(x_cm - (start_cm + round(steps) * step_cm)) <= GRID_TOLERANCE_CM
+    )
+
+
+class MovableBulkhead(DomainModel):
+    """A transverse bulkhead that locks at positions on a rail (TE-02, FL-07, ADR-0062).
+
+    The bulkhead spans the full interior width and height. Its front face can stand at
+    ``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind
+    that face. Only a ``rigid`` panel counts as a partition between dangerous goods and food
+    (ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. The tare is
+    taken to include the bulkhead; the shift of its mass with the position is not modelled
+    (flagged by the rules, ADR-0062).
+    """
+
+    label: Label
+    min_x_cm: NonNegativeCm
+    max_x_cm: NonNegativeCm
+    step_cm: Annotated[float, Strict(), Field(ge=1, le=10_000, allow_inf_nan=False)]
+    thickness_cm: PositiveCm
+    rigid: Flag = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.min_x_cm > self.max_x_cm:
+            raise ValueError(f"bulkhead {self.label}: min_x_cm is above max_x_cm")
+        if not on_grid(self.max_x_cm, self.min_x_cm, self.step_cm):
+            raise ValueError(f"bulkhead {self.label}: max_x_cm is not on its grid")
+        if (self.max_x_cm - self.min_x_cm) / self.step_cm >= MAX_BULKHEAD_POSITIONS:
+            raise ValueError(f"bulkhead {self.label}: more than {MAX_BULKHEAD_POSITIONS} "
+                             "positions; use a coarser step_cm")  # fmt: skip
+        if len(self.label) > MAX_BULKHEAD_LABEL:
+            raise ValueError(f"a bulkhead label has at most {MAX_BULKHEAD_LABEL} characters")
+        return self
+
+
+class CompartmentBand(DomainModel):
+    """The temperature band one compartment keeps on this trip (TE-02, ADR-0062)."""
+
+    label: Label
+    temperature_min_c: Celsius
+    temperature_max_c: Celsius
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.temperature_min_c > self.temperature_max_c:
+            raise ValueError(f"band {self.label}: temperature_min_c is above temperature_max_c")
+        return self
+
+
+class MultiTemperatureLayout(DomainModel):
+    """Movable bulkheads and the band of each compartment, front to back (TE-02, ADR-0062).
+
+    ``n`` bulkheads make ``n + 1`` compartments; ``bands[j]`` is the band of compartment ``j``
+    counted from the headboard. The engine chooses the bulkhead positions; the plan records them
+    in :attr:`tlo_domain.plan.LoadPlan.bulkhead_positions_cm`.
+    """
+
+    bulkheads: tuple[MovableBulkhead, ...] = Field(min_length=1, max_length=3)
+    bands: tuple[CompartmentBand, ...] = Field(min_length=2, max_length=4)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if len(self.bands) != len(self.bulkheads) + 1:
+            raise ValueError("a multi-temperature layout needs one band more than bulkheads")
+        if len({b.label for b in self.bulkheads}) != len(self.bulkheads):
+            raise ValueError("bulkhead labels must be unique")
+        if len({b.label for b in self.bands}) != len(self.bands):
+            raise ValueError("band labels must be unique")
+        for first, second in pairwise(self.bulkheads):
+            if second.min_x_cm < first.min_x_cm or second.max_x_cm < first.max_x_cm:
+                raise ValueError("bulkheads must be listed from front to back")
+        if self.foremost() is None:
+            raise ValueError("no admissible bulkhead layout: the ranges leave no room")
+        return self
+
+    def foremost(self) -> tuple[float, ...] | None:
+        """The foremost admissible positions, or ``None`` if the ranges admit none.
+
+        Each bulkhead stands at its first grid position strictly behind the previous one (or the
+        headboard): every compartment keeps a positive length.
+        """
+        positions: list[float] = []
+        behind = 0.0
+        for bulkhead in self.bulkheads:
+            x = bulkhead.min_x_cm
+            if x <= behind + GRID_TOLERANCE_CM:
+                gap = behind - bulkhead.min_x_cm + GRID_TOLERANCE_CM
+                x += (math.floor(gap / bulkhead.step_cm) + 1) * bulkhead.step_cm
+            if x > bulkhead.max_x_cm + GRID_TOLERANCE_CM:
+                return None
+            positions.append(x)
+            behind = x + bulkhead.thickness_cm
+        return tuple(positions)
+
+
 def _boxes_overlap(a: Box, b: Box) -> bool:
     """True if two boxes share a volume (touching faces do not count)."""
     return all(
@@ -502,6 +628,8 @@ class Vehicle(DomainModel):
     floor: Floor = Floor()
     equipment: Equipment = Equipment()
     zones: tuple[Zone, ...] = Field(default=(), max_length=100)
+    # Compartments whose bulkheads the engine places (TE-02, ADR-0062); None for a single band.
+    multi_temperature: MultiTemperatureLayout | None = None
     atp_class: Label | None = None
     body_temperature_min_c: Celsius | None = None
     body_temperature_max_c: Celsius | None = None
@@ -519,6 +647,7 @@ class Vehicle(DomainModel):
             if beyond_x or roof.offset_y_cm + roof.width_cm > width:
                 raise ValueError(f"roof opening {index} lies outside the roof")
         self._check_zones()
+        self._check_layout()
         for point in self.equipment.lashing_points:
             if not self._holds_lashing_point(point.position):
                 raise ValueError(f"lashing point {point.position.as_tuple()} is outside the body")
@@ -534,7 +663,31 @@ class Vehicle(DomainModel):
                 z_low, z_high = zone.temperature_min_c, zone.temperature_max_c
                 if z_low is not None and z_high is not None and not low <= z_low <= z_high <= high:
                     raise ValueError(f"zone {zone.label}: range outside the body temperature range")
+            for band in self.multi_temperature.bands if self.multi_temperature else ():
+                if not low <= band.temperature_min_c <= band.temperature_max_c <= high:
+                    raise ValueError(f"band {band.label}: range outside the body temperature range")
         return self
+
+    def _check_layout(self) -> None:
+        layout = self.multi_temperature
+        if layout is None:
+            return
+        fixed = {ZoneKind.TEMPERATURE_COMPARTMENT, ZoneKind.MOVABLE_BULKHEAD}
+        if any(zone.kind in fixed for zone in self.zones):
+            raise ValueError("a multi-temperature layout replaces compartment and movable "
+                             "bulkhead zones; give one or the other")  # fmt: skip
+        for bulkhead in layout.bulkheads:
+            if bulkhead.max_x_cm + bulkhead.thickness_cm >= self.interior.length_cm:
+                raise ValueError(f"bulkhead {bulkhead.label} can stand outside the cargo space")
+        # The derived zones are named after the bands and bulkheads: a fixed zone of the same
+        # name would make findings ambiguous (ADR-0062 section 2).
+        derived = {band.label for band in layout.bands} | {
+            f"bulkhead {bulkhead.label}" for bulkhead in layout.bulkheads
+        }
+        clash = sorted(derived & {zone.label for zone in self.zones})
+        if clash:
+            raise ValueError(f"zone {clash[0]} has the name of a compartment or bulkhead of "
+                             "the multi-temperature layout")  # fmt: skip
 
     def _check_opening(self, index: int, opening: Opening) -> None:
         length, width, height = self.interior.as_tuple()

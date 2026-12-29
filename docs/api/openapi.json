@@ -590,6 +590,42 @@
         "title": "BoxShape",
         "type": "object"
       },
+      "BulkheadStepOut": {
+        "description": "When the loader sets a movable bulkhead (TE-02, SI-03, ADR-0062).\n\nAttributes:\n    label: The bulkhead's name on the vehicle.\n    position_cm: Front face x of the bulkhead (cm from the headboard).\n    thickness_cm: Its extent along x (cm).\n    before_step: The rank of the first unit loaded behind it: set the bulkhead just before\n        that step. ``None`` when nothing lies behind it: set it after loading.",
+        "properties": {
+          "before_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Step"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "position_cm": {
+            "title": "Position Cm",
+            "type": "number"
+          },
+          "thickness_cm": {
+            "title": "Thickness Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "position_cm",
+          "thickness_cm",
+          "before_step"
+        ],
+        "title": "BulkheadStepOut",
+        "type": "object"
+      },
       "CallbackRequest": {
         "additionalProperties": false,
         "description": "What the provider sent back to the web app, and the verifier it kept.",
@@ -1088,6 +1124,38 @@
           "validation"
         ],
         "title": "CheckedPlanOut",
+        "type": "object"
+      },
+      "CompartmentBand": {
+        "additionalProperties": false,
+        "description": "The temperature band one compartment keeps on this trip (TE-02, ADR-0062).",
+        "properties": {
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Label",
+            "type": "string"
+          },
+          "temperature_max_c": {
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Temperature Max C",
+            "type": "number"
+          },
+          "temperature_min_c": {
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Temperature Min C",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "temperature_min_c",
+          "temperature_max_c"
+        ],
+        "title": "CompartmentBand",
         "type": "object"
       },
       "Completion": {
@@ -2755,8 +2823,16 @@
         "type": "object"
       },
       "InstructionsOut": {
-        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.",
+        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.\n    bulkheads: The movable bulkheads front to back and when to set each; empty for a\n        vehicle without them.",
         "properties": {
+          "bulkheads": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BulkheadStepOut"
+            },
+            "title": "Bulkheads",
+            "type": "array"
+          },
           "max_gap_cm": {
             "anyOf": [
               {
@@ -3452,8 +3528,19 @@
       },
       "LoadPlan": {
         "additionalProperties": false,
-        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a\nplacement is legal is decided by the engine and, independently, by the validator.",
+        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a\nplacement is legal is decided by the engine and, independently, by the validator.",
         "properties": {
+          "bulkhead_positions_cm": {
+            "default": [],
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "title": "Bulkhead Positions Cm",
+            "type": "array"
+          },
           "dismantled_lines": {
             "default": [],
             "items": {
@@ -3710,6 +3797,87 @@
           "text"
         ],
         "title": "Message",
+        "type": "object"
+      },
+      "MovableBulkhead": {
+        "additionalProperties": false,
+        "description": "A transverse bulkhead that locks at positions on a rail (TE-02, FL-07, ADR-0062).\n\nThe bulkhead spans the full interior width and height. Its front face can stand at\n``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind\nthat face. Only a ``rigid`` panel counts as a partition between dangerous goods and food\n(ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. The tare is\ntaken to include the bulkhead; the shift of its mass with the position is not modelled\n(flagged by the rules, ADR-0062).",
+        "properties": {
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Label",
+            "type": "string"
+          },
+          "max_x_cm": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max X Cm",
+            "type": "number"
+          },
+          "min_x_cm": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Min X Cm",
+            "type": "number"
+          },
+          "rigid": {
+            "default": false,
+            "title": "Rigid",
+            "type": "boolean"
+          },
+          "step_cm": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Step Cm",
+            "type": "number"
+          },
+          "thickness_cm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Thickness Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "min_x_cm",
+          "max_x_cm",
+          "step_cm",
+          "thickness_cm"
+        ],
+        "title": "MovableBulkhead",
+        "type": "object"
+      },
+      "MultiTemperatureLayout": {
+        "additionalProperties": false,
+        "description": "Movable bulkheads and the band of each compartment, front to back (TE-02, ADR-0062).\n\n``n`` bulkheads make ``n + 1`` compartments; ``bands[j]`` is the band of compartment ``j``\ncounted from the headboard. The engine chooses the bulkhead positions; the plan records them\nin :attr:`tlo_domain.plan.LoadPlan.bulkhead_positions_cm`.",
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/CompartmentBand"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Bands",
+            "type": "array"
+          },
+          "bulkheads": {
+            "items": {
+              "$ref": "#/components/schemas/MovableBulkhead"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Bulkheads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bulkheads",
+          "bands"
+        ],
+        "title": "MultiTemperatureLayout",
         "type": "object"
       },
       "NewKeyRequest": {
@@ -7345,6 +7513,16 @@
             ],
             "title": "Model Designation"
           },
+          "multi_temperature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiTemperatureLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "maxLength": 120,
             "minLength": 1,
@@ -7676,7 +7854,8 @@
           "forklift_floor_load",
           "ergonomic_height",
           "ergonomics_not_checked",
-          "loading_access"
+          "loading_access",
+          "bulkhead_position"
         ],
         "title": "ViolationCode",
         "type": "string"

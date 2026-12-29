@@ -507,6 +507,15 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
       if (roofs.some((roof) => roof.offset_y_cm + roof.width_cm > interior.width_cm)) {
         wrong("width", "roofOpening");
       }
+      // Movable bulkheads have no fields yet either: each must keep room behind it (ADR-0062).
+      const bulkheads = base?.multi_temperature?.bulkheads ?? [];
+      if (
+        bulkheads.some(
+          (bulkhead) => bulkhead.max_x_cm + bulkhead.thickness_cm >= interior.length_cm,
+        )
+      ) {
+        wrong("length", "bulkhead");
+      }
       return {
         site: read.site === "" ? null : read.site,
         vehicle: {

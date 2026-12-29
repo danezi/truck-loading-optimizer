@@ -23,7 +23,7 @@ import math
 import random
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Final
 
@@ -47,6 +47,7 @@ from tlo_domain.rules import ErgonomicLimits, RuleSet
 from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, Wall, ZoneKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.compartments import admissible, band_count, candidate_layouts, compartment_rank
 from tlo_engine.geometry import (
     TOLERANCE_CM,
     Placed,
@@ -68,6 +69,9 @@ __all__ = [
     "default_scoring",
     "ergonomic_excess",
 ]
+
+#: Detail of every unit when no bulkhead layout is admissible (ADR-0062).
+NO_LAYOUT: Final = "no admissible bulkhead layout"
 
 #: Version recorded in every plan's provenance (OP-05).
 ENGINE_VERSION: Final = "0.5.0"
@@ -113,6 +117,8 @@ MIN_WALL_RUN: Final = 2
 #: Bounds of the search settings, so that a request cannot ask for unbounded work.
 MAX_STARTS: Final = 100
 MAX_ITERATIONS: Final = 100_000
+MAX_BULKHEAD_CANDIDATES: Final = 20
+MAX_BULKHEAD_RADIUS: Final = 10
 
 
 def default_scoring(point: Point, size: Size) -> tuple[float, ...]:
@@ -133,6 +139,9 @@ class EngineParameters:
         starts: Starts of the improvement search, the constructive one included (ADR-0021).
         iterations: Iterations of the adaptive large neighbourhood search; 0 keeps the
             constructive plan.
+        bulkhead_candidates: Layouts of movable bulkheads built to choose their positions
+            (TE-02, ADR-0062); recorded only for a vehicle with movable bulkheads.
+        bulkhead_radius_steps: Grid steps around each bulkhead's ideal position that are tried.
         time_budget_s: Optional wall-clock budget of the search (s); needs a clock passed to
             :func:`build_plan`. The clock is read between rebuilds, so the run can exceed the
             budget by the rebuild in progress and the final rebuild of the best candidate.
@@ -146,6 +155,9 @@ class EngineParameters:
     starts: int = 1
     iterations: int = 0
     time_budget_s: float | None = None
+    # Tuning values, to confirm on the golden scenarios (ADR-0062).
+    bulkhead_candidates: int = 4
+    bulkhead_radius_steps: int = 2
 
     def __post_init__(self) -> None:
         """Accept an objective or builder given as text and refuse unknown or bad values."""
@@ -155,6 +167,11 @@ class EngineParameters:
             raise ValueError(f"starts must be between 1 and {MAX_STARTS}")
         if not 0 <= self.iterations <= MAX_ITERATIONS:
             raise ValueError(f"iterations must be between 0 and {MAX_ITERATIONS}")
+        if not 1 <= self.bulkhead_candidates <= MAX_BULKHEAD_CANDIDATES:
+            raise ValueError(f"bulkhead_candidates must be between 1 and "
+                             f"{MAX_BULKHEAD_CANDIDATES}")  # fmt: skip
+        if not 0 <= self.bulkhead_radius_steps <= MAX_BULKHEAD_RADIUS:
+            raise ValueError(f"bulkhead_radius_steps must be between 0 and {MAX_BULKHEAD_RADIUS}")
         budget = self.time_budget_s
         if budget is not None and not (math.isfinite(budget) and budget > 0):
             raise ValueError("the time budget must be a positive number of seconds")
@@ -194,17 +211,33 @@ def _gain(unit: ExpandedUnit, objective: Objective, per_kg: bool) -> float:
 
 
 def _order(units: list[ExpandedUnit], objective: Objective, per_kg: bool,
-           ties: random.Random | None) -> list[ExpandedUnit]:  # fmt: skip
+           ties: random.Random | None, vehicle: Vehicle | None = None
+           ) -> list[ExpandedUnit]:  # fmt: skip
     """Later stops first (deep in the body), then the objective, then ties (LI-04, CA-04).
 
-    A unit without a stop stays on board to the end, so it goes deepest of all.
+    A unit without a stop stays on board to the end, so it goes deepest of all. With movable
+    bulkheads, the compartment comes first, front to back (ADR-0062): a rear door loads one
+    compartment after the other; within it, later stops first as always, then units that fit
+    only this band before units that fit several (they could go elsewhere).
     """
     draws = {
         u.id: ties.random() if ties is not None else 0.0 for u in sorted(units, key=lambda u: u.id)
     }
-    return sorted(units, key=lambda u: (-(u.stop_sequence if u.stop_sequence is not None
-                                          else math.inf), -_gain(u, objective, per_kg),
-                                        draws[u.id], u.id))  # fmt: skip
+    layout = vehicle.multi_temperature if vehicle is not None else None
+
+    def compartment(u: ExpandedUnit) -> int:
+        return compartment_rank(vehicle, u) if vehicle is not None and layout is not None else 0
+
+    def bands(u: ExpandedUnit) -> int:
+        return band_count(vehicle, u) if vehicle is not None and layout is not None else 0
+
+    def stop(u: ExpandedUnit) -> float:
+        return u.stop_sequence if u.stop_sequence is not None else math.inf
+
+    def key(u: ExpandedUnit) -> tuple[float, ...]:
+        return (compartment(u), -stop(u), bands(u), -_gain(u, objective, per_kg), draws[u.id])
+
+    return sorted(units, key=lambda u: (key(u), u.id))
 
 
 class _Points:
@@ -547,14 +580,17 @@ class _Setup:
     seed: int
     scoring: Scoring
     parameters: EngineParameters
+    #: Front face x of each movable bulkhead (TE-02, ADR-0062); empty without them.
+    bulkheads: tuple[float, ...] = ()
 
 
 def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     """Build every class in turn; ``candidate`` overrides the orders and prefers rotations."""
     units, vehicle, parameters = setup.units, setup.vehicle, setup.parameters
     hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
-                {})  # fmt: skip
-    points = _Points(vehicle)
+                {}, bulkheads=setup.bulkheads)  # fmt: skip
+    # The hold's vehicle carries the compartments: each one adds its corner (ADR-0062).
+    points = _Points(hold.vehicle)
     by_id = {u.id: u for u in units}
     preferred = candidate.preferred_map() if candidate is not None else {}
     built = _Built([], [], {}, (), [])
@@ -571,7 +607,7 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
         if candidate is not None:
             ordered = [by_id[i] for i in candidate.orders[index]]
         else:
-            ordered = _order(group, parameters.objective, tight, ties)
+            ordered = _order(group, parameters.objective, tight, ties, vehicle)
         orders.append(tuple(u.id for u in ordered))
         if not ordered:
             continue
@@ -681,13 +717,13 @@ def _plan_score(built: _Built, setup: _Setup, by_id: dict[str, ExpandedUnit]) ->
             -round(spread, 1), -round(ergonomic_excess(placed, setup.rules), 1))  # fmt: skip
 
 
-def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
-             ) -> tuple[_Built, list[Parameter]]:  # fmt: skip
+def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None,
+             started: float = 0.0) -> tuple[_Built, list[Parameter]]:  # fmt: skip
     """Run the multi-start ALNS from the constructive run and return the best run (ADR-0021)."""
     parameters = setup.parameters
     by_id = {u.id: u for u in setup.units}
     hold = Hold(setup.vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr,
-                setup.axles, {})  # fmt: skip
+                setup.axles, {}, bulkheads=setup.bulkheads)  # fmt: skip
     rotations: dict[str, tuple[Rotation, ...]] = {}
     for unit in setup.units:
         options = _options(unit, hold, setup.compatibility)
@@ -704,7 +740,8 @@ def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
         built = first if candidate == initial else _construct(setup, candidate)
         return _plan_score(built, setup, by_id), [u.unit_id for u in built.unplaced]
 
-    budget, started = parameters.time_budget_s, clock() if clock is not None else 0.0
+    # The budget counts from the start of build_plan: choosing a bulkhead layout uses it too.
+    budget = parameters.time_budget_s
 
     def out_of_time() -> bool:
         if budget is None or clock is None:
@@ -720,6 +757,41 @@ def _improve(setup: _Setup, first: _Built, clock: Callable[[], float] | None
     return best, extra
 
 
+def _choose_layout(
+    setup: _Setup,
+    layouts: list[tuple[float, ...]],
+    clock: Callable[[], float] | None,
+    started: float = 0.0,
+) -> tuple[_Setup, _Built, int]:
+    """Build each bulkhead layout and keep the best plan (TE-02, ADR-0062 section 5).
+
+    The layouts come best first; a later one wins only with a strictly better plan score, then
+    with lower positions. With a time budget (counted from ``started``, shared with the search)
+    the clock is read between builds; the first layout is always built. Without a budget every
+    layout is built.
+
+    Returns:
+        The setup of the chosen layout, its constructive run and how many layouts were built.
+    """
+    by_id = {u.id: u for u in setup.units}
+    budget = setup.parameters.time_budget_s
+    first = replace(setup, bulkheads=layouts[0])
+    built = _construct(first, None)
+    best = (_plan_score(built, first, by_id), layouts[0], first, built)
+    runs = 1
+    for positions in layouts[1:]:
+        if budget is not None and clock is not None and clock() - started >= budget:
+            break
+        trial = replace(setup, bulkheads=positions)
+        built = _construct(trial, None)
+        runs += 1
+        score = _plan_score(built, trial, by_id)
+        # Higher score first; among equal scores the lower positions.
+        if score > best[0] or (score == best[0] and positions < best[1]):
+            best = (score, positions, trial, built)
+    return best[2], best[3], runs
+
+
 def build_plan(
     load_list: LoadList,
     vehicle: Vehicle,
@@ -733,6 +805,7 @@ def build_plan(
     parameters: EngineParameters = EngineParameters(),
     name: str = "plan",
     clock: Callable[[], float] | None = None,
+    bulkhead_positions_cm: tuple[float, ...] | None = None,
 ) -> LoadPlan:
     """Build a load plan: constructive heuristics, then the optional search (CA-01, OP-05).
 
@@ -749,6 +822,8 @@ def build_plan(
         name: Name of the plan.
         clock: Seconds from any fixed origin (e.g. ``time.monotonic``); needed only with a
             time budget, and injected so that the engine does no hidden I/O.
+        bulkhead_positions_cm: Pins the movable bulkheads (front face x, cm, front to back);
+            ``None`` lets the engine choose them from their grids (TE-02, ADR-0062).
 
     Returns:
         The plan: placements in loading order, every other unit unplaced with a typed reason,
@@ -756,8 +831,8 @@ def build_plan(
         out). Every placement passes the engine's own checks; the validator re-checks them.
 
     Raises:
-        ValueError: For a tractor with a vehicle that is not a semi-trailer, or a time budget
-            without a clock.
+        ValueError: For a tractor with a vehicle that is not a semi-trailer, a time budget
+            without a clock, or pinned bulkhead positions that are not admissible.
 
     Example:
         >>> # see packages/engine/tests/test_construct.py and test_search.py
@@ -766,6 +841,15 @@ def build_plan(
         raise ValueError("a tractor goes only with a semi-trailer")
     if parameters.time_budget_s is not None and clock is None:
         raise ValueError("a time budget needs a clock")
+    layout = vehicle.multi_temperature
+    if bulkhead_positions_cm == () and layout is None:
+        bulkhead_positions_cm = None  # a plan's own empty positions: nothing to pin
+    if bulkhead_positions_cm is not None:
+        problem = admissible(vehicle, bulkhead_positions_cm) if layout is not None else (
+            "the vehicle has no movable bulkheads"
+        )  # fmt: skip
+        if problem is not None:
+            raise ValueError(f"bulkhead positions not admissible: {problem}")
     units = load_list.expand()
     by_id = {u.id: u for u in units}
     placements: list[dict[str, object]] = []
@@ -777,21 +861,37 @@ def build_plan(
         axles = AxleModel(vehicle, tractor, rules)
     except NotComputableError as error:
         blocked, axles = f"axle loads cannot be checked: {error}", None
-    if axles is not None and None in Hold(vehicle, tractor, rules, compatibility, adr, axles,
+    # The coefficients come from the rules alone: the bulkheads play no part here.
+    plain = vehicle.model_copy(update={"multi_temperature": None})
+    if axles is not None and None in Hold(plain, tractor, rules, compatibility, adr, axles,
                                           {}).coefficients:  # fmt: skip
         blocked = "tipping cannot be checked: acceleration coefficients missing"
+    layouts: list[tuple[float, ...]] = []
+    if layout is not None:
+        layouts = ([bulkhead_positions_cm] if bulkhead_positions_cm is not None else
+                   candidate_layouts(vehicle, units, parameters.bulkhead_candidates,
+                                     parameters.bulkhead_radius_steps))  # fmt: skip
+    no_layout = layout is not None and not layouts
+    if no_layout and blocked is None:
+        blocked = NO_LAYOUT
+    # Without an admissible layout the plan records none: it places nothing (ADR-0062).
+    positions: tuple[float, ...] = layouts[0] if layouts else ()
+    built_layouts = 0
     if axles is None or blocked is not None:
-        unplaced = [UnplacedUnit(unit_id=u.id, reason=UnplacedReason.MISSING_DATA, detail=blocked)
+        reason = UnplacedReason.ZONE if blocked == NO_LAYOUT else UnplacedReason.MISSING_DATA
+        unplaced = [UnplacedUnit(unit_id=u.id, reason=reason, detail=blocked)
                     for u in units]  # fmt: skip
         if parameters.searches:
             extra = [Parameter(name="starts_run", value="0"),
                      Parameter(name="iterations_run", value="0")]  # fmt: skip
     else:
-        setup = _Setup(units, vehicle, tractor, rules, compatibility, adr, axles, seed, scoring,
-                       parameters)  # fmt: skip
-        built = _construct(setup, None)
+        started = clock() if clock is not None else 0.0
+        setup, built, built_layouts = _choose_layout(
+            _Setup(units, vehicle, tractor, rules, compatibility, adr, axles, seed, scoring,
+                   parameters), layouts or [()], clock, started)  # fmt: skip
+        positions = setup.bulkheads
         if parameters.searches:
-            built, extra = _improve(setup, built, clock)
+            built, extra = _improve(setup, built, clock, started)
         placements, unplaced, used = built.placements, built.unplaced, built.used
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
@@ -802,6 +902,12 @@ def build_plan(
                                     severity=Severity.ERROR,
                                     message=f"{len(missing)} mandatory unit(s) not loaded",
                                     unit_ids=tuple(missing)))  # fmt: skip
+    if layout is not None:
+        # Only for a vehicle with movable bulkheads: every other plan keeps its bytes.
+        extra += [Parameter(name="bulkhead_candidates", value=str(parameters.bulkhead_candidates)),
+                  Parameter(name="bulkhead_candidates_run", value=str(built_layouts)),
+                  Parameter(name="bulkhead_radius_steps",
+                            value=str(parameters.bulkhead_radius_steps))]  # fmt: skip
     recorded = tuple(sorted((*_parameters(parameters, units, used), *extra),
                             key=lambda p: p.name))  # fmt: skip
     provenance = Provenance(
@@ -812,6 +918,6 @@ def build_plan(
     return LoadPlan.model_validate({
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,
         "placements": placements, "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
-        "violations": violations,
+        "bulkhead_positions_cm": positions, "violations": violations,
         "provenance": provenance,
     })  # fmt: skip

@@ -1869,9 +1869,9 @@ steps:
       - Property tests and a validator counterpart
     requirement_ids: [TE-02]
     depends_on: [P2.11]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-29
+    pr: 93
 
   - id: P2.37
     phase: 2
@@ -1979,6 +1979,52 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.75
+    phase: 2
+    title: Cooling and bulkhead mass per compartment
+    description: >-
+      Split from P2.36 (ADR-0062, sections 6 and 8). The position of each remote evaporator (a
+      compartment must contain the evaporator that cools it, no bulkhead may cross it), the mass
+      of each movable bulkhead with whether the registered tare includes it (its shift with the
+      position in the axle loads, minimum steering-axle load included), and ATP classes per
+      compartment configuration. Also from the P2.36 domain review: the void between the last
+      unit of a compartment and the bulkhead face (a bulkhead does not hold the load), and a
+      bulkhead crossing an airflow clearance only under the ceiling. Until then every
+      multi-temperature plan carries a warning.
+    deliverables:
+      - ADR, vehicle fields, engine and validator rules
+      - Catalogue data of a multi-temperature reefer, user guide update
+    acceptance_criteria:
+      - Property tests in engine and validator; moving a bulkhead shifts the axle loads without
+        changing the gross mass when the tare includes it
+      - The cooling warning disappears only when every compartment's evaporator is known
+      - A void at a bulkhead face is reported like any other longitudinal void (blocking needed)
+    requirement_ids: [TE-02, TE-03, RE-01]
+    depends_on: [P2.36]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.76
+    phase: 2
+    title: Movable bulkheads in the web app and the API request
+    description: >-
+      Split from P2.36 (ADR-0062, section 8). The vehicle form for a multi-temperature layout
+      (bulkheads, grid, bands), pinned bulkhead positions in the plan request for a dispatcher
+      who has already set them, the bulkheads and compartments in the 3D scene, and the step
+      card "set bulkhead B1 at 640 cm before step 14" in the player and the dock.
+    deliverables:
+      - API request field, vehicle form, 3D scene and step card with fr, de and en texts
+      - Storybook stories and visual snapshots, ui-designer review
+    acceptance_criteria:
+      - A pinned position is used as given or refused with a precise message
+      - The step card names the bulkhead before the first unit behind it (unit and e2e tests)
+    requirement_ids: [TE-02, SI-03, FL-07]
+    depends_on: [P2.36]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic
@@ -1994,7 +2040,7 @@ steps:
       - All its steps are done
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-02, TE-03, RE-04, RG-03, MA-08, LI-05]
     depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40,
-                 P2.73, P2.74]
+                 P2.73, P2.74, P2.75, P2.76]
     status: todo
     completed_on: null
     pr: null

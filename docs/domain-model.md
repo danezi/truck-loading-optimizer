@@ -80,6 +80,7 @@ semi-trailer combination; the combination is composed per load plan. The design 
 | Equipment | `lashing_points` (position, `capacity_n`), `has_rails`, `locking_bar_count`, `has_double_deck`, `tail_lift_capacity_kg`, `body_certification` (EN 12642 L / XL, ISO 27956, ISO 1496), `certificate_conditions`, declared wall strengths in N | FL-06 |
 | Zones | `kind` (wheel arch, refrigeration unit, bulkhead, movable bulkhead, temperature compartment, airflow clearance, door clearance, other), `region: Box`, `forbidden`, or limits `max_load_kg`, `temperature_min_c` / `temperature_max_c` | FL-07 |
 | Temperature | `atp_class`, `body_temperature_min_c` / `body_temperature_max_c` | TE-01 |
+| Multi-temperature | `multi_temperature`: 1 to 3 transverse `bulkheads` (`label`, grid `min_x_cm` / `max_x_cm` / `step_cm`, `thickness_cm`, `rigid`) and one `band` more (`label`, `temperature_min_c`, `temperature_max_c`), front to back; the plan records the chosen positions in `bulkhead_positions_cm` (ADR-0062) | TE-02, FL-07 |
 
 Axle positions use the vehicle coordinate system: the steering axle of a van or rigid truck sits
 in front of the headboard, so its `x_cm` is negative. The rear overhang follows from the last
@@ -101,6 +102,10 @@ A vehicle is rejected when its data are inconsistent:
 - a zone outside the cargo space, a forbidden zone with limits, a reduced zone without one, a
   temperature range on a zone that is not a temperature compartment (or a compartment without
   one), overlapping temperature compartments, or a compartment range outside the body range;
+- a multi-temperature layout with a band count other than bulkheads plus one, repeated labels,
+  bulkheads not listed front to back, a range off its grid or leaving no room behind it, no
+  layout that gives every compartment a length, a band outside the body range, or with
+  temperature-compartment or movable-bulkhead zones as well;
 - a lashing point off the body or floating in the cargo space: it must be on the floor, the
   headboard or a side wall (side rails may stick out up to 15 cm);
 - supports that do not match the kind of vehicle: a van or rigid truck needs at least two axle

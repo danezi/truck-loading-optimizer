@@ -27,7 +27,7 @@ from typing import Annotated, Final, Self
 from pydantic import Field, PrivateAttr, Strict, model_validator
 
 from tlo_domain.article import DataSource
-from tlo_domain.base import MAX_N, DomainModel, Label
+from tlo_domain.base import MAX_N, DomainModel, FiniteCm, Label
 from tlo_domain.geometry import Box, Point3
 from tlo_domain.load_list import ExpandedUnit, Identifier, LoadList, Priority, Quantity
 from tlo_domain.orientation import rotate
@@ -122,6 +122,7 @@ class ViolationCode(StrEnum):
     ERGONOMIC_HEIGHT = "ergonomic_height"
     ERGONOMICS_NOT_CHECKED = "ergonomics_not_checked"
     LOADING_ACCESS = "loading_access"
+    BULKHEAD_POSITION = "bulkhead_position"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -184,6 +185,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.ERGONOMIC_HEIGHT: ("ST-04",),
         ViolationCode.ERGONOMICS_NOT_CHECKED: ("ST-04", "DM-03"),
         ViolationCode.LOADING_ACCESS: ("ST-03", "ST-05"),
+        ViolationCode.BULKHEAD_POSITION: ("TE-02", "FL-07"),
     }
 )
 
@@ -202,6 +204,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.OUT_OF_BOUNDS,
         ViolationCode.DOOR,
         ViolationCode.LOADING_ACCESS,
+        ViolationCode.BULKHEAD_POSITION,
         ViolationCode.ZONE,
         ViolationCode.FLOOR_LOAD,
         ViolationCode.ROTATION,
@@ -364,7 +367,8 @@ class LoadPlan(DomainModel):
     """A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).
 
     Bookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;
-    loading ranks run from 1 without gaps; supports name placed units; violations name known
+    loading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,
+    every compartment of positive length; supports name placed units; violations name known
     units and lines; every unplaced mandatory unit and every excluded mandatory line has an
     error-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an
     ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a
@@ -378,6 +382,8 @@ class LoadPlan(DomainModel):
     dismantled_lines: tuple[Identifier, ...] = ()
     excluded_lines: tuple[ExcludedLine, ...] = ()
     placements: tuple[Placement, ...] = ()
+    # Front face x of each movable bulkhead, front to back (TE-02, ADR-0062).
+    bulkhead_positions_cm: tuple[FiniteCm, ...] = Field(default=(), max_length=3)
     unplaced: tuple[UnplacedUnit, ...] = ()
     violations: tuple[Violation, ...] = ()
     provenance: Provenance
@@ -393,6 +399,7 @@ class LoadPlan(DomainModel):
             raise ValueError("a tractor goes only with a semi-trailer")
         if len(set(self.dismantled_lines)) != len(self.dismantled_lines):
             raise ValueError("dismantled lines must not repeat")
+        self._check_bulkheads()
         # Expand once and keep the result: placed_box() and units() must stay O(1) per call.
         units = self.load_list.expand(frozenset(self.dismantled_lines))
         self._units = {u.id: u for u in units}
@@ -466,6 +473,22 @@ class LoadPlan(DomainModel):
                 raise ValueError(f"unit {unit.id} has estimated data without an estimated_data "
                                  "violation")  # fmt: skip
         return self
+
+    def _check_bulkheads(self) -> None:
+        layout = self.vehicle.multi_temperature
+        bulkheads = layout.bulkheads if layout is not None else ()
+        if not self.bulkhead_positions_cm and not self.placements:
+            return  # nothing placed: no layout was chosen (none admissible, ADR-0062)
+        if len(self.bulkhead_positions_cm) != len(bulkheads):
+            raise ValueError(f"the plan gives {len(self.bulkhead_positions_cm)} bulkhead "
+                             f"positions for {len(bulkheads)} movable bulkheads")  # fmt: skip
+        # Every compartment keeps a positive length, so the derived zones are always valid.
+        behind = 0.0
+        for bulkhead, x in zip(bulkheads, self.bulkhead_positions_cm, strict=True):
+            if x <= behind or x + bulkhead.thickness_cm >= self.vehicle.interior.length_cm:
+                raise ValueError(f"bulkhead {bulkhead.label} at {x:g} cm leaves no room in front "
+                                 "or behind it")  # fmt: skip
+            behind = x + bulkhead.thickness_cm
 
     def units(self) -> tuple[ExpandedUnit, ...]:
         """The expanded units of the load list, with the dismantled lines of this plan."""
