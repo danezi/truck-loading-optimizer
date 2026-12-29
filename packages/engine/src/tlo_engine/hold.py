@@ -57,6 +57,7 @@ from tlo_engine.geometry import (
     moved_by_hand,
     overlaps,
     overlaps_any,
+    passes_an_opening,
     placed_from_plan,
     placed_size,
 )
@@ -371,13 +372,7 @@ class Hold:
         lowered, with both sides of the footprint inside the rectangle, turned if needed
         (ADR-0061).
         """
-        short, long = sorted((size[0], size[1]))
-        return any(size[2] <= o.height_cm + TOLERANCE_CM and short <= o.width_cm + TOLERANCE_CM
-                   for o in self.vehicle.openings) or any(
-            short <= min(r.length_cm, r.width_cm) + TOLERANCE_CM
-            and long <= max(r.length_cm, r.width_cm) + TOLERANCE_CM
-            for r in self.vehicle.roof_openings
-        )  # fmt: skip
+        return passes_an_opening(self.vehicle, size)
 
     def set_later_stops(self, later_stops: dict[int, bool]) -> None:
         """Replace the look-ahead of later stops (one per priority class, ADR-0019).

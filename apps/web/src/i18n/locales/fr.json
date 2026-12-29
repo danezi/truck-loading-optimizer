@@ -502,7 +502,9 @@
     "bulkhead_position": "Cloison mobile à une position non admise",
     "airflow": "Marchandise dans un espace d'air du groupe froid",
     "loading_direction": "Pas chargé dans le sens exigé par le client",
-    "customer_access": "Marchandise que le client doit atteindre bloquée"
+    "customer_access": "Marchandise que le client doit atteindre bloquée",
+    "partial_object": "Un objet voyage sans toutes ses pièces",
+    "dismantled_parts": "Un objet ne doit pas voyager démonté"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -1016,7 +1018,7 @@
     "suspicious_density": "L'objet serait plus léger que de la mousse ou plus lourd que du plomb. Un chiffre ou une unité est-il faux ?",
     "unknown_fragility": "Le gerbage est limité par précaution tant que la fragilité n'est pas indiquée.",
     "lying_but_upright": "Les deux sont incompatibles : l'objet ne pourrait pas être placé.",
-    "dismantled_parts_too_light": "Le plan utilise le poids le plus élevé.",
+    "dismantled_parts_too_light": "L'objet n'est jamais démonté automatiquement.",
     "stop_order_assumed": "Le fichier n'indique pas d'ordre, ou un ordre qui ne correspond pas aux arrêts déjà dans cette liste. Vérifiez quel arrêt est déchargé en premier.",
     "stop_missing": "Cette tournée a des arrêts, chaque objet doit donc en avoir un."
   },

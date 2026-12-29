@@ -22,16 +22,16 @@ from __future__ import annotations
 import math
 import random
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Final
 
 from tlo_domain.adr import AdrTables
-from tlo_domain.article import Article
-from tlo_domain.compatibility import CompatibilityData
+from tlo_domain.article import Article, Fragility
+from tlo_domain.compatibility import CompatibilityData, effective_handling, tags_of
 from tlo_domain.data_quality import estimated_data_violations
-from tlo_domain.load_list import ExpandedUnit, LoadList, Priority
+from tlo_domain.load_list import ExpandedUnit, LineVariant, LoadLine, LoadList, Priority
 from tlo_domain.plan import (
     LoadPlan,
     Parameter,
@@ -54,6 +54,7 @@ from tlo_engine.geometry import (
     allowed_rotations,
     moved_by_hand,
     placed_size,
+    static_fit,
 )
 from tlo_engine.hold import Hold
 from tlo_engine.search import Candidate, Score, SearchSpace, search
@@ -67,6 +68,9 @@ __all__ = [
     "Scoring",
     "build_plan",
     "default_scoring",
+    "dismantle_safe",
+    "dismantling_needed",
+    "dismantling_notices",
     "ergonomic_excess",
 ]
 
@@ -838,6 +842,7 @@ def build_plan(
     name: str = "plan",
     clock: Callable[[], float] | None = None,
     bulkhead_positions_cm: tuple[float, ...] | None = None,
+    dismantle: bool = False,
 ) -> LoadPlan:
     """Build a load plan: constructive heuristics, then the optional search (CA-01, OP-05).
 
@@ -856,6 +861,11 @@ def build_plan(
             time budget, and injected so that the engine does no hidden I/O.
         bulkhead_positions_cm: Pins the movable bulkheads (front face x, cm, front to back);
             ``None`` lets the engine choose them from their grids (TE-02, ADR-0062).
+        dismantle: Take apart every object that needs it (LI-05, ADR-0066): a line with a
+            dismantled form and no loading direction whose assembled form is larger than the
+            cargo space or passes no opening in every rotation, while each part fits. The
+            plan lists those lines and carries a ``dismantling_needed`` notice for each.
+            Off by default: the split and rental callers map units by their assembled ids.
 
     Returns:
         The plan: placements in loading order, every other unit unplaced with a typed reason,
@@ -882,7 +892,8 @@ def build_plan(
         )  # fmt: skip
         if problem is not None:
             raise ValueError(f"bulkhead positions not admissible: {problem}")
-    units = load_list.expand()
+    needed = dismantling_needed(load_list, vehicle, compatibility) if dismantle else {}
+    units = load_list.expand(frozenset(needed))
     by_id = {u.id: u for u in units}
     placements: list[dict[str, object]] = []
     unplaced: list[UnplacedUnit] = []
@@ -918,15 +929,46 @@ def build_plan(
                      Parameter(name="iterations_run", value="0")]  # fmt: skip
     else:
         started = clock() if clock is not None else 0.0
-        setup, built, built_layouts = _choose_layout(
-            _Setup(units, vehicle, tractor, rules, compatibility, adr, axles, seed, scoring,
-                   parameters), layouts or [()], clock, started)  # fmt: skip
+        # LI-05: an object travels with all its parts or none. A part is never pulled out
+        # from under other goods: the plan is built again without the parts of every
+        # incomplete object. Each round leaves out at least one object, so it ends. Only the
+        # first round uses the clock; later rounds repeat its recorded work (the chosen
+        # layout, the starts and iterations it ran) without it, so the recorded parameters
+        # still rebuild the plan (OP-05, ADR-0021).
+        left_out: dict[str, UnplacedUnit] = {}
+        round_parameters, round_layouts, round_clock = parameters, layouts or [()], clock
+        rounds = 0
+        while True:
+            rounds += 1
+            active = tuple(u for u in units if u.id not in left_out)
+            setup, built, ran_layouts = _choose_layout(
+                _Setup(active, vehicle, tractor, rules, compatibility, adr, axles, seed,
+                       scoring, round_parameters), round_layouts, round_clock, started)  # fmt: skip
+            if round_parameters.searches:
+                built, searched = _improve(setup, built, round_clock, started)
+                if rounds == 1:
+                    extra = searched
+            if rounds == 1:
+                built_layouts = ran_layouts
+            incomplete = _incomplete_objects(active, built.placements, built.unplaced)
+            if not incomplete:
+                break
+            left_out.update(incomplete)
+            if rounds == 1:
+                ran = {p.name: int(p.value) for p in extra}
+                round_parameters = replace(
+                    parameters, starts=max(1, ran.get("starts_run", parameters.starts)),
+                    iterations=ran.get("iterations_run", parameters.iterations),
+                    time_budget_s=None)  # fmt: skip
+                round_layouts, round_clock = [setup.bulkheads], None
+        if rounds > 1:
+            extra = [*extra, Parameter(name="dismantle_rounds", value=str(rounds))]
         positions = setup.bulkheads
-        if parameters.searches:
-            built, extra = _improve(setup, built, clock, started)
-        placements, unplaced, used = built.placements, built.unplaced, built.used
+        placements, used = built.placements, built.used
+        unplaced = [*built.unplaced, *left_out.values()]
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
+    violations += dismantling_notices(needed, (str(p["unit_id"]) for p in placements))
     missing = sorted(u.unit_id for u in unplaced
                      if by_id[u.unit_id].priority is Priority.MANDATORY)  # fmt: skip
     if missing:
@@ -951,5 +993,143 @@ def build_plan(
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,
         "placements": placements, "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "bulkhead_positions_cm": positions, "violations": violations,
-        "provenance": provenance,
+        "dismantled_lines": tuple(sorted(needed)), "provenance": provenance,
     })  # fmt: skip
+
+
+def _object_of(unit: ExpandedUnit) -> str | None:
+    """The object ``line/n`` a dismantled part belongs to; None for an assembled unit."""
+    if unit.variant is not LineVariant.DISMANTLED:
+        return None
+    return "/".join(unit.id.split("/")[:2])
+
+
+def _incomplete_objects(units: Sequence[ExpandedUnit], placements: Sequence[dict[str, object]],
+                        unplaced: Sequence[UnplacedUnit]) -> dict[str, UnplacedUnit]:  # fmt: skip
+    """Every part of each dismantled object loaded only in part, as left out (LI-05)."""
+    placed = {str(p["unit_id"]) for p in placements}
+    missing = {u.unit_id: u for u in unplaced}
+    parts: dict[str, list[ExpandedUnit]] = {}
+    for unit in units:
+        key = _object_of(unit)
+        if key is not None:
+            parts.setdefault(key, []).append(unit)
+    result: dict[str, UnplacedUnit] = {}
+    for key, members in parts.items():
+        ids = [u.id for u in members]
+        if not any(i in placed for i in ids) or all(i in placed for i in ids):
+            continue
+        first = next(missing[i] for i in ids if i in missing)
+        detail = (f"object {key} incomplete: part {first.unit_id} not loaded "
+                  f"({first.reason.value}); all its parts are left out (LI-05)")  # fmt: skip
+        for unit_id in ids:
+            result[unit_id] = UnplacedUnit(unit_id=unit_id, reason=first.reason, detail=detail)
+    return result
+
+
+#: Parts may weigh this much less than the object before the payload would be understated: the
+#: tolerance of the data-quality check (SA-05), max(1 kg, 2 %).
+_DISMANTLED_TOLERANCE_KG: Final = 1.0
+_DISMANTLED_TOLERANCE_SHARE: Final = 0.02
+
+#: Fragility ranks: unknown counts as high (limited load on top as a precaution, DM-03).
+_FRAGILITY: Final = {Fragility.NONE: 0, Fragility.LOW: 1, Fragility.MEDIUM: 2,
+                     Fragility.HIGH: 3, None: 3}  # fmt: skip
+
+
+def _as_strict(part: Article, whole: Article, compatibility: CompatibilityData) -> bool:
+    """True if a part keeps every safety attribute of the assembled object (DM-03, LI-05).
+
+    Same dangerous goods, a temperature range inside the object's, at least its derived tags
+    (categories, traits, ``liquid``, dangerous goods), at least its fragility and moisture
+    sensitivity, and every handling restriction the object has. A part that drops one would
+    silently lift a hard rule. Only the "this way up" the object declares for its own shape
+    (an upright wardrobe) is waived: each part declares its own orientation, while an upright
+    rule that comes from the contents (an override, a liquid) must stay. Stacking limits and
+    packaging strength belong to each part's own shape and packaging.
+    """
+    a, w = part.contents, whole.contents
+    if whole.dangerous_goods is not None and part.dangerous_goods != whole.dangerous_goods:
+        return False
+    if w.temperature_min_c is not None and (
+            a.temperature_min_c is None or a.temperature_min_c < w.temperature_min_c):  # fmt: skip
+        return False
+    if w.temperature_max_c is not None and (
+            a.temperature_max_c is None or a.temperature_max_c > w.temperature_max_c):  # fmt: skip
+        return False
+    if not set(tags_of(whole)) <= set(tags_of(part)):
+        return False
+    if w.moisture_sensitive and not a.moisture_sensitive:
+        return False
+    if _FRAGILITY[a.fragility] < _FRAGILITY[w.fragility]:
+        return False
+    shape_free = whole.model_copy(
+        update={"orientation": whole.orientation.model_copy(update={"this_side_up": False})}
+    )
+    kept = effective_handling(part, compatibility).handling.model_dump()
+    wanted = effective_handling(shape_free, compatibility).handling.model_dump()
+    return all(kept[name] for name, on in wanted.items() if on)
+
+
+def dismantle_safe(line: LoadLine, vehicle: Vehicle, compatibility: CompatibilityData) -> bool:
+    """True if a line may travel taken apart in this vehicle (LI-05, MA-08, DM-03, SA-05).
+
+    It has a dismantled form and no loading direction; every part fits the cargo space and an
+    opening; the parts weigh at least the object less max(1 kg, 2 %), so the payload is never
+    understated; and every part keeps the object's safety attributes (:func:`_as_strict`).
+    The engine's proposals and recalculations take a line apart only when this holds.
+    """
+    wanted = line.customer_requirements
+    parts = line.dismantled_parts
+    if parts is None or (wanted is not None and wanted.directed):
+        return False
+    whole = line.article
+    parts_kg = sum(p.article.gross_mass_kg * p.quantity for p in parts)
+    tolerance = max(_DISMANTLED_TOLERANCE_KG, _DISMANTLED_TOLERANCE_SHARE * whole.gross_mass_kg)
+    return (parts_kg >= whole.gross_mass_kg - tolerance
+            and all(static_fit(p.article, vehicle, compatibility) is None for p in parts)
+            and all(_as_strict(p.article, whole, compatibility) for p in parts))  # fmt: skip
+
+
+#: Why an assembled object cannot be loaded, for the ``dismantling_needed`` notice.
+_WHY: Final = {
+    "cargo_space": "it is larger than the cargo space in every allowed orientation",
+    "opening": "it passes no opening in any allowed orientation",
+}
+
+
+def dismantling_notices(needed: dict[str, str], placed: Iterable[str] | None = None
+                        ) -> list[Violation]:  # fmt: skip
+    """One ``dismantling_needed`` warning per line taken apart, naming it and why (LI-05).
+
+    With ``placed`` (the placed unit ids), a line none of whose parts is loaded says so, so
+    that nobody takes apart an object that does not travel (OP-06).
+    """
+    loaded = None if placed is None else {u.split("/")[0] for u in placed}
+    return [Violation(code=ViolationCode.DISMANTLING_NEEDED, severity=Severity.WARNING,
+                      message=f"line {line_id} must be dismantled to be loaded: assembled, {why}"
+                              + ("" if loaded is None or line_id in loaded
+                                 else "; none of its parts is loaded in this plan"),
+                      line_ids=(line_id,))
+            for line_id, why in sorted(needed.items())]  # fmt: skip
+
+
+def dismantling_needed(load_list: LoadList, vehicle: Vehicle, compatibility: CompatibilityData
+                       ) -> dict[str, str]:  # fmt: skip
+    """The lines to take apart in this vehicle and why (LI-05, ADR-0066).
+
+    Only when the assembled object can never be loaded here (static geometry, whatever else is
+    on board) and every part could be: running out of space is no reason to take an object
+    apart (that stays a proposal, RP-03). Never for a line with a loading direction (MA-08),
+    nor when the parts weigh less than the object beyond the data-quality tolerance (the
+    payload would be understated) or drop a safety attribute of the object (DM-03): such an
+    object stays assembled and is left out as too large.
+    """
+    needed: dict[str, str] = {}
+    for line in load_list.lines:
+        if line.dismantled_parts is None:
+            continue
+        why = static_fit(line.article, vehicle, compatibility, line.customer_requirements)
+        if why is not None and dismantle_safe(line, vehicle, compatibility):
+            needed[line.id] = _WHY[why]
+    return needed

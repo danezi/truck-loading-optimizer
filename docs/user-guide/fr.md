@@ -127,6 +127,15 @@ l'article doit aussi rester debout. La valeur déclarée est indiquée (totale, 
 et, si vous le choisissez, utilisée par l'objectif de valeur ; elle ne modifie aucun contrôle de
 sécurité.
 
+Si un objet est trop grand pour le véhicule ou ses portes et que la liste indique comment il se
+démonte (un lit en cadres et sommier ; par l'API, l'éditeur ne l'affiche pas encore), le plan
+le charge en pièces et vous indique, pour chaque ligne, de le démonter avant le chargement. Il
+ne le fait pas si les pièces masquaient une règle de l'objet (pièces plus légères, plage de
+température ou marchandise dangereuse que les pièces ne portent pas). Un objet voyage avec
+toutes ses pièces ou pas du tout. Si vous déplacez des colis à la main puis recalculez, un
+plan peut ne charger qu'une partie d'un objet ; il affiche alors un avertissement qui nomme
+les pièces manquantes.
+
 ### 4. Calculer le plan
 
 Dans la liste enregistrée, choisissez **Calculer un plan** ; ou ouvrez

@@ -52,7 +52,12 @@ from tlo_domain.plan import (
 from tlo_domain.rules import RuleSet
 
 from tlo_engine.axles import AxleModel, NotComputableError
-from tlo_engine.construct import ENGINE_VERSION
+from tlo_engine.construct import (
+    ENGINE_VERSION,
+    dismantle_safe,
+    dismantling_needed,
+    dismantling_notices,
+)
 from tlo_engine.fill import search_positions
 from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM
 from tlo_engine.geometry import Placed, placed_size
@@ -114,14 +119,17 @@ def recompute(
         axles = AxleModel(previous.vehicle, previous.tractor, rules)
     except NotComputableError as error:
         raise ValueError(f"axle loads cannot be checked: {error}") from None
-    # A line given a loading direction since is loaded assembled: its parts have their own
-    # axes (MA-08).
-    dismantlable = {
-        line.id
-        for line in load_list.lines
-        if line.customer_requirements is None or not line.customer_requirements.directed
-    }
-    dismantled = tuple(d for d in previous.dismantled_lines if d in dismantlable)
+    # A line taken apart before stays apart only while that is still safe: no loading direction
+    # since (MA-08), parts that still fit, weigh enough and keep the object's rules (DM-03).
+    # Any line that can only travel taken apart now is taken apart, as a new plan would do
+    # (LI-05), with a notice when it was not apart before.
+    lines = {line.id: line for line in load_list.lines}
+    vehicle = previous.vehicle
+    kept_apart = {d for d in previous.dismantled_lines
+                  if d in lines and dismantle_safe(lines[d], vehicle, compatibility)}  # fmt: skip
+    needed = dismantling_needed(load_list, previous.vehicle, compatibility)
+    added = {k: v for k, v in needed.items() if k not in previous.dismantled_lines}
+    dismantled = tuple(sorted(kept_apart | set(needed)))
     units = load_list.expand(frozenset(dismantled))
     by_id = {u.id: u for u in units}
 
@@ -147,7 +155,8 @@ def recompute(
         if _missing(again[1], by_id) < missing:
             placed, unplaced = again
     return _assemble(previous, load_list, dismantled, placed, unplaced, excluded_lines,
-                     rules, compatibility)  # fmt: skip
+                     rules, compatibility,
+                     dismantling_notices(added, (p.unit_id for p in placed)))  # fmt: skip
 
 
 def _missing(unplaced: list[UnplacedUnit], by_id: dict[str, ExpandedUnit]) -> int:
@@ -199,7 +208,8 @@ def _keep(previous: LoadPlan, by_id: dict[str, ExpandedUnit], hold: Hold,
 def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ...],
               placed: list[Placed], unplaced: list[UnplacedUnit],
               excluded_lines: Sequence[ExcludedLine] | None, rules: RuleSet,
-              compatibility: CompatibilityData) -> LoadPlan:  # fmt: skip
+              compatibility: CompatibilityData, notices: Sequence[Violation] = ()
+              ) -> LoadPlan:  # fmt: skip
     """The new plan: violations about units recomputed, those about remaining lines kept."""
     units = load_list.expand(frozenset(dismantled))
     order = {u.id: i for i, u in enumerate(units)}
@@ -210,10 +220,14 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
     # Violations about units described the old placements: estimated data and unloaded
     # mandatory units are recomputed, the rest is for the validator to find again. The errors
     # for excluded lines are rebuilt (a line fixed since is no longer left out); other notices
-    # about lines still in the plan (dismantling) are kept.
+    # about lines still in the plan (dismantling, while the line stays taken apart) are kept;
+    # ``notices`` adds those of lines taken apart now (LI-05).
     violations = [v for v in previous.violations
                   if not v.unit_ids and v.code is not ViolationCode.MANDATORY_NOT_LOADED
-                  and set(v.line_ids) <= known_lines]  # fmt: skip
+                  and set(v.line_ids) <= known_lines
+                  and (v.code is not ViolationCode.DISMANTLING_NEEDED
+                       or set(v.line_ids) <= set(dismantled))]  # fmt: skip
+    violations.extend(notices)
     violations.extend(excluded_line_violations(excluded))
     violations.extend(estimated_data_violations(units))
     priority = {u.id: u.priority for u in units}

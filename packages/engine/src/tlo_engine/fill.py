@@ -41,6 +41,7 @@ from tlo_domain.load_list import ExpandedUnit, LoadLine, LoadList, Priority
 from tlo_domain.plan import (
     LoadPlan,
     Parameter,
+    Placement,
     Severity,
     UnplacedReason,
     UnplacedUnit,
@@ -52,7 +53,7 @@ from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, VehicleKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
-from tlo_engine.construct import EngineParameters, build_plan
+from tlo_engine.construct import EngineParameters, build_plan, dismantle_safe, dismantling_needed
 from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM, reachable_spaces
 from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
 from tlo_engine.hold import Hold, hold_for_plan
@@ -463,11 +464,10 @@ def _dismantled(plan: LoadPlan, item: Item, rules: RuleSet, compatibility: Compa
                 adr: AdrTables, axles: AxleModel, min_usable_cm: float
                 ) -> Proposal | None:  # fmt: skip
     """Load every part of the item's dismantled form (LI-05), each at its best position."""
-    if isinstance(item, str) or item.dismantled_parts is None:
+    if isinstance(item, str) or not dismantle_safe(item, plan.vehicle, compatibility):
+        # No dismantled form, a loading direction (MA-08), or parts that would hide a rule of
+        # the object or understate its mass (DM-03, SA-05): never proposed (ADR-0066).
         return None
-    wanted = item.customer_requirements
-    if wanted is not None and wanted.directed:
-        return None  # the parts have their own axes: a loading direction forbids it (MA-08)
     request = _request(plan, item, dismantle=True)
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
     parts = [u for u in request.load_list.expand(frozenset(request.dismantled))
@@ -492,23 +492,36 @@ def _larger_vehicle(plan: LoadPlan, request: _Request, rules: RuleSet,
                     vehicles: Sequence[Vehicle], parameters: EngineParameters
                     ) -> Proposal | None:  # fmt: skip
     """Plan everything again in the smallest larger vehicle that loads the item and the rest."""
-    if plan.excluded_lines or plan.dismantled_lines:
+    if plan.excluded_lines:
         # A new plan would lose them (build_plan starts from the load list alone).
+        return None
+    automatic = set(dismantling_needed(request.load_list, plan.vehicle, compatibility))
+    if not set(plan.dismantled_lines) <= automatic:
+        # Lines taken apart on a proposal the user accepted: a new plan would not keep them.
         return None
     volume = plan.vehicle.interior.volume_cm3
     larger = sorted((v for v in vehicles if v.interior.volume_cm3 > volume),
                     key=lambda v: (v.interior.volume_cm3, v.weights.payload_kg,
                                    v.name))  # fmt: skip
-    before = {p.unit_id for p in plan.placements}
+
+    # Compared by object (``line/n``): an object loaded in parts here may travel assembled in
+    # the larger vehicle (LI-05).
+    def objects(placements: Sequence[Placement]) -> set[str]:
+        return {"/".join(p.unit_id.split("/")[:2]) for p in placements}
+
+    before = objects(plan.placements)
     for vehicle in larger:
         tractor = plan.tractor if vehicle.kind is VehicleKind.SEMI_TRAILER else None
         if vehicle.kind is VehicleKind.SEMI_TRAILER and tractor is None:
             continue
+        # The new vehicle decides again what must be taken apart (LI-05, ADR-0066): a larger
+        # one may carry an object assembled.
         candidate = build_plan(request.load_list, vehicle, rules, compatibility, adr,
                                seed=plan.provenance.seed, tractor=tractor,
-                               parameters=parameters, name=plan.name)  # fmt: skip
-        loaded = {p.unit_id for p in candidate.placements}
-        if request.unit.id in loaded and before <= loaded:
+                               parameters=parameters, name=plan.name,
+                               dismantle=bool(plan.dismantled_lines))  # fmt: skip
+        loaded = objects(candidate.placements)
+        if request.unit.id in {p.unit_id for p in candidate.placements} and before <= loaded:
             return Proposal(ProposalKind.LARGER_VEHICLE, candidate, vehicle=vehicle.name)
     return None
 

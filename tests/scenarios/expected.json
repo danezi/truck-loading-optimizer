@@ -70,6 +70,23 @@
       "void"
     ]
   },
+  "removal-dismantled": {
+    "error_codes": [],
+    "fill_rate": 0.1005,
+    "loaded_kg": 212.0,
+    "mandatory_unplaced": 0,
+    "placed": 10,
+    "unplaced": 0,
+    "violation_codes": [
+      "blocking_capacity",
+      "centre_of_gravity",
+      "dismantling_needed",
+      "ergonomic_height",
+      "estimated_data",
+      "floor_not_checked",
+      "void"
+    ]
+  },
   "semi-trailer-pallets": {
     "error_codes": [],
     "fill_rate": 0.4162,

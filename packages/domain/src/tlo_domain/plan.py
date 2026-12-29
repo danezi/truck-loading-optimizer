@@ -128,6 +128,8 @@ class ViolationCode(StrEnum):
     AIRFLOW = "airflow"
     LOADING_DIRECTION = "loading_direction"
     CUSTOMER_ACCESS = "customer_access"
+    PARTIAL_OBJECT = "partial_object"
+    DISMANTLED_PARTS = "dismantled_parts"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -196,6 +198,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.AIRFLOW: ("TE-03",),
         ViolationCode.LOADING_DIRECTION: ("MA-08", "MA-04"),
         ViolationCode.CUSTOMER_ACCESS: ("MA-08",),
+        ViolationCode.PARTIAL_OBJECT: ("LI-05",),
+        ViolationCode.DISMANTLED_PARTS: ("LI-05", "DM-03", "SA-05"),
     }
 )
 
@@ -218,6 +222,7 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.AIRFLOW,
         ViolationCode.LOADING_DIRECTION,
         ViolationCode.CUSTOMER_ACCESS,
+        ViolationCode.DISMANTLED_PARTS,
         ViolationCode.ZONE,
         ViolationCode.FLOOR_LOAD,
         ViolationCode.ROTATION,

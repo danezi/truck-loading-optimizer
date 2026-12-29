@@ -72,3 +72,4 @@ a safety rule needs a new ADR.
 | [0063](0063-airflow-clearances.md) | Air-flow clearances: declared or flagged conservative default gaps on reefers, a hard rule derived independently by engine and validator | accepted |
 | [0064](0064-load-sharing-axle-groups.md) | Load-sharing axle groups: declared ratios turn three or four supports into two lever points, every band end and lift state checked by engine and validator independently | accepted |
 | [0065](0065-customer-requirements.md) | Customer requirements: loading direction and accessibility as hard rules checked independently by engine and validator, declared value for reporting only | accepted |
+| [0066](0066-dismountable-objects.md) | Dismountable objects: taken apart only when the assembled form can never be loaded, every part or none | accepted |

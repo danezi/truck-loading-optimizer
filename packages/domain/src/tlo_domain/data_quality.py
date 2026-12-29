@@ -320,7 +320,9 @@ def check_load_list(load_list: LoadList) -> tuple[Finding, ...]:
             if parts_kg < article.gross_mass_kg - tolerance:
                 warn(FindingCode.DISMANTLED_PARTS_TOO_LIGHT, line,
                      f"{article.designation}: dismantled parts weigh {parts_kg:g} kg, the object "
-                     f"{article.gross_mass_kg:g} kg; payload uses the larger value")  # fmt: skip
+                     f"{article.gross_mass_kg:g} kg; correct the masses: taken apart, the "
+                     "parts' masses count, so the object is never taken apart automatically "
+                     "and a plan that loads it in parts is refused")  # fmt: skip
     return tuple(findings)
 
 

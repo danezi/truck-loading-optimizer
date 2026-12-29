@@ -9,7 +9,8 @@ floor pressure and forklift floor load (:mod:`tlo_validator.floor`); ergonomic p
 payload, axle loads, load curve and centre of gravity (:mod:`tlo_validator.axles`); delivery
 order, dangerous goods, food separation, compatibility and temperature
 (:mod:`tlo_validator.cargo`); tipping, wall blocking and voids (:mod:`tlo_validator.securing`);
-free-space reports (:mod:`tlo_validator.free_space`).
+free-space reports (:mod:`tlo_validator.free_space`); dismantled objects loaded only in part
+(:mod:`tlo_validator.objects`).
 """
 
 from tlo_domain import describe
@@ -22,6 +23,7 @@ from tlo_validator.floor import check_floor
 from tlo_validator.free_space import check_free_spaces
 from tlo_validator.geometry import check_geometry
 from tlo_validator.loads import LoadDistribution, check_loads, propagate_loads
+from tlo_validator.objects import check_objects
 from tlo_validator.securing import SecuringReport, check_securing
 from tlo_validator.stacking import check_stacking
 
@@ -37,6 +39,7 @@ __all__ = [
     "check_free_spaces",
     "check_geometry",
     "check_loads",
+    "check_objects",
     "check_securing",
     "check_stacking",
     "component_name",
