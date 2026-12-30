@@ -319,8 +319,7 @@
     "bulkheadCounted": "{{mass}}, comptée dans la charge",
     "bulkheadUnsure": "{{mass}}, comptée dans la charge : tare incertaine, vérifiez le poids à vide du véhicule",
     "bulkheadTare": "{{mass}}, comprise dans la tare (modifie la répartition sur les essieux)",
-    "withBulkheads_one": "dont {{mass}} de cloison",
-    "withBulkheads_other": "dont {{mass}} de cloisons",
+    "withBulkheads": "dont cloisons {{mass}}",
     "tareUnknown": "tare incertaine"
   },
   "level": {

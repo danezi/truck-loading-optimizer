@@ -319,8 +319,7 @@
     "bulkheadCounted": "{{mass}}, counted in the load",
     "bulkheadUnsure": "{{mass}}, counted in the load: tare not known, check the vehicle's tare weight",
     "bulkheadTare": "{{mass}}, part of the tare (shifts the axle loads)",
-    "withBulkheads_one": "incl. {{mass}} bulkhead",
-    "withBulkheads_other": "incl. {{mass}} bulkheads",
+    "withBulkheads": "incl. bulkheads {{mass}}",
     "tareUnknown": "tare not known"
   },
   "level": {

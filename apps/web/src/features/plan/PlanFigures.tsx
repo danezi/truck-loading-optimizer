@@ -59,7 +59,7 @@ export function bulkheadText(
  * @param t - Translation function.
  * @param mass - Formats a mass in kg.
  * @param limit - The formatted payload.
- * @returns For example "of 10,000 kg · incl. 150 kg bulkheads · tare not known".
+ * @returns For example "of 10,000 kg · incl. bulkheads 150 kg · tare not known".
  */
 function loadDetail(
   figures: PlanAnswer["figures"],
@@ -71,7 +71,7 @@ function loadDetail(
   const parts = [t("figures.of", { limit })];
   if (counted.length > 0) {
     const total = counted.reduce((sum, b) => sum + b.payload_kg, 0);
-    parts.push(t("figures.withBulkheads", { count: counted.length, mass: mass(total) }));
+    parts.push(t("figures.withBulkheads", { mass: mass(total) }));
   }
   if (counted.some((b) => b.in_tare === null)) {
     parts.push(t("figures.tareUnknown"));

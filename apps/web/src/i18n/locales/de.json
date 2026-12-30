@@ -319,8 +319,7 @@
     "bulkheadCounted": "{{mass}}, in der Ladung eingerechnet",
     "bulkheadUnsure": "{{mass}}, in der Ladung eingerechnet: Leergewicht unklar, Leergewicht des Fahrzeugs prüfen",
     "bulkheadTare": "{{mass}}, Teil des Leergewichts (verschiebt die Achslasten)",
-    "withBulkheads_one": "inkl. {{mass}} Trennwand",
-    "withBulkheads_other": "inkl. {{mass}} Trennwände",
+    "withBulkheads": "inkl. Trennwände {{mass}}",
     "tareUnknown": "Leergewicht unklar"
   },
   "level": {

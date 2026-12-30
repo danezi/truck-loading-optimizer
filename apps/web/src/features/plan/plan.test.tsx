@@ -130,7 +130,7 @@ describe("plan screen", () => {
     expect(await screen.findByText("4,940 kg")).toBeDefined();
     // The top bar sums the bulkheads counted in the load; the inspector names each.
     expect(
-      screen.getByText("of 10,000 kg · incl. 150 kg bulkheads · tare not known"),
+      screen.getByText("of 10,000 kg · incl. bulkheads 150 kg · tare not known"),
     ).toBeDefined();
     tab("Details");
     const row = (name: string) => screen.getByText(name).closest("div")?.textContent;

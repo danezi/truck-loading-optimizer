@@ -30,7 +30,7 @@ test.describe("bulkheads in the plan figures", () => {
     await open(page, `/plans/${PLAN.id}`);
     const used = new Intl.NumberFormat("en").format(Math.ceil(figures.mass_kg + 90));
     await expect(page.getByText(`${used} kg`, { exact: true })).toBeVisible();
-    await expect(page.getByText(/incl\. 90 kg bulkhead$/)).toBeVisible();
+    await expect(page.getByText(/incl\. bulkheads 90 kg$/)).toBeVisible();
     await expect(page.getByText("90 kg, counted in the load")).toBeVisible();
     await expectNoSeriousIssues(page, "the plan with a bulkhead mass");
   });
