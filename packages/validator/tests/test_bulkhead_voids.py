@@ -248,7 +248,7 @@ def face(p: LoadPlan, side: str, rules: Any = RULES, label: str = "B1") -> list[
 
 @pytest.mark.req("AR-02", "AR-05", "TE-02")
 def test_an_upper_unit_pushing_through_another_upper_unit_counts_at_the_face() -> None:
-    # A touches the back face and carries A_top; B stands 14 cm behind A and carries B_top,
+    # A touches the back face and carries A_top; B stands 20 cm behind A and carries B_top,
     # which touches A_top only: B_top pushes on the face through A_top and A.
     a = unit(CUBE, 200 + T, Y)
     a_top = unit(CUBE, 200 + T, Y, 100)
@@ -306,7 +306,7 @@ def test_a_rolling_unit_towards_a_bulkhead_is_chocked() -> None:
 
 @pytest.mark.req("AR-02", "TE-02")
 def test_friction_alone_can_hold_the_units_at_a_face() -> None:
-    # mu x f_mu x c_z = 0.6 x 0.75 x 1.0 = 0.45: above 0.5 g rearward? No; below 0.8 forward.
+    # Floor friction 0.9 with f_mu 0.75 and c_z 1.0: a credit of 0.675 g.
     data = bplan([unit(CUBE, 95, Y), unit(CUBE, 200 + T, Y)]).model_dump(mode="json")
     data["vehicle"]["floor"] = {"friction_coefficient": 0.9}
     grippy = LoadPlan.model_validate(data)

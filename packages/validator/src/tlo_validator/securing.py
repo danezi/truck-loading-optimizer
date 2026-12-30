@@ -587,7 +587,9 @@ def _check_bulkhead_faces(plan: LoadPlan, placed: list[_Placed], chains: _Chains
     practice). The units touching a face (a void up to ``max_gap_cm``; a larger void is a
     ``void`` warning), the units pushing on them through contacts and the units resting on
     those need their own securing: rearward at the front face (acceleration), forward at the
-    back face (braking), with the force of :func:`_check_walls`. The coefficients are the rule
+    back face (braking), with the force of :func:`_check_walls`. Contacts and resting are closed
+    together, within the compartment on that side of the slab. Without ``max_gap_cm`` the units
+    nearest the face count as resting against it (conservative). The coefficients are the rule
     set's (AR-01); without one the securing cannot be sized (DM-03).
     """
     slabs = _slabs(plan)

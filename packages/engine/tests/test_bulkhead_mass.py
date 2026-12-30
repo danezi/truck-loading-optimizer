@@ -236,3 +236,17 @@ def test_no_engine_plan_leans_a_unit_on_a_bulkhead(
     assert errors(plan) == []
     # The tall unit is the last line: it tips by itself, so it is never placed.
     assert f"L{len(lines) - 1}/1" not in {pl.unit_id for pl in plan.placements}
+
+
+@pytest.mark.parametrize("bulkheads", [1, 2])
+@pytest.mark.req("AR-04", "TE-02")
+def test_a_unit_that_tips_is_refused_for_stability_not_only_its_band(bulkheads: int) -> None:
+    # Chilled goods only: the layout has a chilled compartment, so the tall unit is refused by
+    # the stability rule too, never leaned on a bulkhead.
+    lines = [{"article": goods(0, 8, (60, 60, 70), 80), "quantity": 3},
+             {"article": goods(0, 8, (50, 50, 160), 80), "quantity": 1}]  # fmt: skip
+    plan = build(lines, reefer(bulkheads=bulkheads), seed=0)
+    [tall_unit] = plan.unplaced
+    assert tall_unit.unit_id == "L1/1"
+    assert "tipping" in (tall_unit.detail or "")
+    assert errors(plan) == []
