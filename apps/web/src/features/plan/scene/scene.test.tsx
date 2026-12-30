@@ -232,6 +232,19 @@ describe("[SI-01] 3D vehicle", () => {
     expect(meshes(renderer, "walls")).toHaveLength(0);
   });
 
+  it("[TE-02] draws a set bulkhead see-through with its edges, not as a forbidden zone", async () => {
+    const bulkhead = { label: "B1", xCm: 560, thicknessCm: 6 };
+    const drawing = vehicleParts(PLAN.plan.vehicle, null, [bulkhead]);
+    const renderer = await create(<SceneContent {...props(PLAN, null, { drawing })} />);
+    expect(meshes(renderer, "bulkhead")[0]?.material).toMatchObject({
+      transparent: true,
+      depthWrite: false,
+    });
+    expect(renderer.scene.findAll((node) => node.props.name === "bulkhead edges")).toHaveLength(1);
+    await renderer.update(<SceneContent {...props(PLAN)} />);
+    expect(meshes(renderer, "bulkhead")).toHaveLength(0);
+  });
+
   it("turns every wall outwards, so that the sides towards the viewer are open", () => {
     const geometry = panelGeometry(vehicleParts(TRUCK, null).panels).toNonIndexed();
     const at = geometry.getAttribute("position");

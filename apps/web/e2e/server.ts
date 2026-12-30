@@ -23,6 +23,12 @@ export const PLAN = read("plan") as {
   figures: { units_loaded: number };
 };
 
+/**
+ * A reefer with the movable bulkhead B1 set before step 13 (P2.76), written by
+ * tools/web/plan_fixture.py; served at the reference plan's address with `serve({ plan })`.
+ */
+export const REEFER = { ...(read("reefer") as Record<string, unknown>), id: PLAN.id };
+
 /** Free spaces, places and the plan with one more piece, written by tools/web/plan_fixture.py. */
 export const FILL = read("fill") as {
   free_spaces: unknown;

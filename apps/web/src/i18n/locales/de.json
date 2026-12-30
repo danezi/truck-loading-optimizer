@@ -390,6 +390,7 @@
     "weightNote": "Gesamte verbleibende Nutzlast. Achslasten und was die Ware darunter tragen kann, begrenzen, wo sie hin darf: Planen Sie jedes zusätzliche Teil neu."
   },
   "view": {
+    "bulkhead": "Trennwand {{label}}",
     "side": "Seitenansicht",
     "top": "Draufsicht",
     "front": "Vorn",
@@ -1153,6 +1154,10 @@
     "fragility": "Zerbrechlichkeit: {{level}}",
     "dangerous": "Gefahrgut, UN {{un}}",
     "planNotes": "Für den ganzen Plan",
+    "bulkhead": "Zu setzende Trennwand",
+    "bulkheadSet": "Trennwand {{label}} setzen",
+    "bulkheadBefore": "Vorderkante {{distance}} ab der Stirnwand, vor diesem Schritt.",
+    "bulkheadAfter": "Vorderkante {{distance}} ab der Stirnwand, nach dem letzten Schritt.",
     "notice": "Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung.",
     "followShort": "Kamera folgt",
     "size": "{{size}} · {{mass}}"

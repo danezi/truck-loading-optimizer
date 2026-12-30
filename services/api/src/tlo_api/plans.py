@@ -69,8 +69,11 @@ from tlo_api.planning import (
     JobState,
     Planner,
     PlanStatus,
+    bulkhead_problem,
     check,
+    pinned_bulkheads,
     reference,
+    require_bulkheads,
     require_openings,
     rules_for,
     rules_of,
@@ -94,6 +97,8 @@ Writer = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.PLANS_W
 Creator = Annotated[Principal, Depends(Requires(*WRITE_ROLES, scope=Scope.PLANS_WRITE,
                                                 idempotent=True))]  # fmt: skip
 RuleSetName = Annotated[str, Field(min_length=1, max_length=64)]
+#: A bulkhead's front face x (cm); the vehicle's own range is checked against the vehicle.
+BulkheadX = Annotated[float, Field(ge=0, le=100_000, allow_inf_nan=False)]
 
 _JOB: Final = {"description": "Still computing: poll the job"}
 #: A suggested position and the one in the plan the validator checked must agree (cm).
@@ -116,6 +121,12 @@ class PlanRequest(BaseModel):
     search_iterations: Annotated[int, Field(ge=0, le=100_000)] = 0
     rule_sets: Annotated[list[RuleSetName], Field(min_length=1, max_length=20)] = list(
         DEFAULT_RULE_SETS
+    )
+    # Front face x of each movable bulkhead (cm), front to back, when the dispatcher has
+    # already set them (TE-02, ADR-0062 option L1); None lets the engine choose.
+    # An empty list is refused by the schema: leave the field out to let the engine choose.
+    bulkhead_positions_cm: Annotated[list[BulkheadX], Field(min_length=1, max_length=20)] | None = (
+        None
     )
 
 
@@ -531,6 +542,8 @@ async def compute(body: PlanRequest, request: Request, principal: Creator) -> An
     vehicle, stored = await run_in_threadpool(load)
     load_list = stored.load_list
     require_openings(load_list, vehicle.vehicle)
+    pinned = None if body.bulkhead_positions_cm is None else tuple(body.bulkhead_positions_cm)
+    require_bulkheads(pinned, vehicle.vehicle, rules_for(names))
     budget: float = request.app.state.search_budget_s
     parameters = EngineParameters(
         objective=body.objective,
@@ -542,7 +555,8 @@ async def compute(body: PlanRequest, request: Request, principal: Creator) -> An
         rules = rules_for(names)
         try:
             plan = planner.build(load_list, vehicle.vehicle, rules, seed=body.seed, tractor=None,
-                                 parameters=parameters, name=body.name)  # fmt: skip
+                                 parameters=parameters, name=body.name,
+                                 bulkhead_positions_cm=pinned)  # fmt: skip
         except ValueError as error:
             # Like a recomputation: a refusal of the data is the caller's to fix, not a 500.
             raise _engine_refused(error) from None
@@ -714,9 +728,18 @@ async def recompute_plan(plan_id: uuid.UUID, body: Recompute, request: Request,
                 parameters = EngineParameters(
                     objective=Objective(previous.provenance.objective or Objective.VOLUME.value)
                 )
+                # Bulkheads the dispatcher set stay where they are (ADR-0062, P2.76).
+                pinned = previous.bulkhead_positions_cm if pinned_bulkheads(previous) else None
+                problem = None if pinned is None else bulkhead_problem(pinned, previous.vehicle,
+                                                                       rules)  # fmt: skip
+                if problem is not None:
+                    # The vehicle changed since, not the request: a conflict (ADR-0070).
+                    raise ApiError(409, "conflict", "the bulkheads pinned in this plan no longer "
+                                   f"fit the vehicle: {problem}")  # fmt: skip
                 plan = planner.build(load_list, previous.vehicle, rules,
                                      seed=previous.provenance.seed, tractor=previous.tractor,
-                                     parameters=parameters, name=previous.name)  # fmt: skip
+                                     parameters=parameters, name=previous.name,
+                                     bulkhead_positions_cm=pinned)  # fmt: skip
         except ValueError as error:
             raise _engine_refused(error) from None
         checked = check(with_rule_sets(plan, names), rules)

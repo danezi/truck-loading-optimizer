@@ -71,6 +71,7 @@ from tlo_engine.search import Candidate, Score, SearchSpace, search
 from tlo_engine.walls import WallLayout, choose_layout
 
 __all__ = [
+    "BULKHEADS_PINNED",
     "ENGINE_VERSION",
     "Builder",
     "EngineParameters",
@@ -86,6 +87,9 @@ __all__ = [
 
 #: Detail of every unit when no bulkhead layout is admissible (ADR-0062).
 NO_LAYOUT: Final = "no admissible bulkhead layout"
+
+#: Parameter recorded when the caller pinned the bulkhead positions (ADR-0062, P2.76).
+BULKHEADS_PINNED: Final = "bulkhead_positions_pinned"
 
 #: Version recorded in every plan's provenance (OP-05).
 ENGINE_VERSION: Final = "0.5.0"
@@ -1081,6 +1085,9 @@ def build_plan(
                   Parameter(name="bulkhead_candidates_run", value=str(built_layouts)),
                   Parameter(name="bulkhead_radius_steps",
                             value=str(parameters.bulkhead_radius_steps))]  # fmt: skip
+        if bulkhead_positions_cm is not None:
+            # Set by the dispatcher: a full recomputation must keep them (ADR-0062, P2.76).
+            extra.append(Parameter(name=BULKHEADS_PINNED, value="true"))
     recorded = tuple(sorted((*_parameters(parameters, units, used), *extra),
                             key=lambda p: p.name))  # fmt: skip
     provenance = Provenance(

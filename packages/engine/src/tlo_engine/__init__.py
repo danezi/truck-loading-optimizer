@@ -15,6 +15,7 @@ every plan (ADR-0004). With a search budget, a multi-start adaptive large neighb
 from tlo_domain import describe
 
 from tlo_engine.construct import (
+    BULKHEADS_PINNED,
     Builder,
     EngineParameters,
     Objective,
@@ -29,6 +30,7 @@ from tlo_engine.free_space import analyse_free_space
 from tlo_engine.rental import recommend_vehicle
 
 __all__ = [
+    "BULKHEADS_PINNED",
     "Builder",
     "EngineParameters",
     "FleetSplit",

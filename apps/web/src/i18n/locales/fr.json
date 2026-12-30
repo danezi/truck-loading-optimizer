@@ -390,6 +390,7 @@
     "weightNote": "Charge utile totale restante. Les charges par essieu et ce que les marchandises en dessous peuvent porter limitent où elle peut aller : planifiez à nouveau tout objet ajouté."
   },
   "view": {
+    "bulkhead": "Cloison {{label}}",
     "side": "Vue de côté",
     "top": "Vue de dessus",
     "front": "Avant",
@@ -1153,6 +1154,10 @@
     "fragility": "Fragilité : {{level}}",
     "dangerous": "Marchandises dangereuses, ONU {{un}}",
     "planNotes": "Pour tout le plan",
+    "bulkhead": "Cloison à mettre en place",
+    "bulkheadSet": "Mettre en place la cloison {{label}}",
+    "bulkheadBefore": "Face avant à {{distance}} de la paroi avant, avant cette étape.",
+    "bulkheadAfter": "Face avant à {{distance}} de la paroi avant, après la dernière étape.",
     "notice": "Aide à la décision uniquement : une personne formée doit vérifier et approuver ce plan de chargement et l'arrimage avant le chargement. Ce n'est pas une certification de l'arrimage.",
     "followShort": "Caméra suit",
     "size": "{{size}} · {{mass}}"

@@ -371,7 +371,7 @@ Deferred to later plan steps (each with its own step and, where it changes an in
 ADR):
 
 - **Pinning in the API request** (option L1 exposed): `PlanRequest.bulkhead_positions_cm` for a
-  dispatcher who has already set the bulkheads.
+  dispatcher who has already set the bulkheads. Done in P2.76, see ADR-0070.
 - **UI**: the vehicle form for the layout, the bulkheads and compartments in the 3D scene
   (`vehicle-parts.ts` already draws `movable_bulkhead` zones and can draw the derived ones),
   the step card "set bulkhead B1 at 640 cm before step 14" (`ui-designer` review).

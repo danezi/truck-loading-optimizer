@@ -176,7 +176,11 @@ Three kinds of tests share the work:
 The dock mode (ER-01, SI-02, SI-03) is tested in `dock.test.tsx` (steps, large type, buttons, end,
 refused plan, wake lock), in `e2e/dock.spec.ts` on a touch tablet in light and dark (every control at
 least 56 px, no serious axe finding with WCAG 2.2 A and AA rules, which include contrast) and by the
-dock snapshots in `e2e/visual.spec.ts`.
+dock snapshots in `e2e/visual.spec.ts`. The movable bulkheads (TE-02, P2.76) use the reefer fixture
+(`reefer.json`, from the golden scenario `multi-temperature-declared`): `bulkheads.test.ts`,
+`steps.test.tsx` and `dock.test.tsx` check the note before step 13 and after the last step,
+`e2e/dock.spec.ts` checks it on the tablet with axe, and `dock-bulkhead-{light,dark}.png` keeps
+its picture.
 
 The rental flow (LO-02, LO-04, LO-05, LO-06) is tested in `rental.test.tsx` with the real answer of
 `rental.json` (licence warning, two trips, the request bodies, nothing fits, the stored plan and its

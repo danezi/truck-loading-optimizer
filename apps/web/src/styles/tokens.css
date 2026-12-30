@@ -81,6 +81,8 @@
   --scene-lamp: oklch(0.52 0.2 27);
   --scene-beam: oklch(0.97 0.01 100);
   --scene-zone: oklch(0.6 0.02 255);
+  /* A movable bulkhead set by the loader (TE-02): the info hue, never a zone's grey. */
+  --scene-bulkhead: oklch(0.6 0.12 240);
   --scene-carton: oklch(0.74 0.075 68);
   --scene-tape: oklch(0.88 0.05 82);
   --scene-wood: oklch(0.79 0.085 76);
@@ -185,6 +187,7 @@
   --scene-lamp: oklch(0.5 0.19 27);
   --scene-beam: oklch(0.9 0.02 100);
   --scene-zone: oklch(0.45 0.02 255);
+  --scene-bulkhead: oklch(0.62 0.11 240);
   --scene-carton: oklch(0.66 0.07 66);
   --scene-tape: oklch(0.78 0.05 80);
   --scene-wood: oklch(0.71 0.08 74);

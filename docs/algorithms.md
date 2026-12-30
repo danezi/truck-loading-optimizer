@@ -726,8 +726,17 @@ depth-first search (at most 500 positions per bulkhead, 3000 checks in all), the
 nothing, a complete scan that sets each bulkhead at its foremost admissible position. Units are
 ordered by compartment (the frontmost band they accept; without a range the warmest), then
 later stops first, so a rear door loads one compartment after the other.
-`build_plan(bulkhead_positions_cm=...)` pins the positions; a recompute and the fill pass keep
-the plan's positions. With no admissible layout, every unit is left out with `zone` and "no
+`build_plan(bulkhead_positions_cm=...)` pins the positions and records the parameter
+`bulkhead_positions_pinned`; a recompute and the fill pass keep the plan's positions. The API
+takes them in `POST /v1/plans` (`bulkhead_positions_cm`, front faces in cm, front to back,
+ADR-0070)
+for a dispatcher who has already set the bulkheads: it checks them with the engine's own rule
+(`admissible` on the vehicle with its air gaps) before the computation and refuses them with
+HTTP 422 and the reason ("bulkhead B1 at 605 cm is not one of its positions"). A full
+recomputation of a plan with pinned positions keeps them, or answers 409 when the vehicle no
+longer takes them. The web app draws each bulkhead from
+the step it is set before (`InstructionsOut.bulkheads`) and puts the instruction at the top of
+that step's card. With no admissible layout, every unit is left out with `zone` and "no
 admissible bulkhead layout", and the plan records no positions (a recompute of it is refused).
 
 **Validator.** Every public check runs on the plan with the derived zones

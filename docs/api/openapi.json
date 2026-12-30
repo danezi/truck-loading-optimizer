@@ -4941,6 +4941,24 @@
         "additionalProperties": false,
         "description": "A plan to compute for a stored load list in a fleet vehicle (CA-01).",
         "properties": {
+          "bulkhead_positions_cm": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 100000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulkhead Positions Cm"
+          },
           "load_list_id": {
             "format": "uuid",
             "title": "Load List Id",

@@ -199,29 +199,31 @@ When a side is open at loading, the **Forklift reach from the side wall** field 
 **Openings in use** card says how far your forklift sets a unit down from that wall; left empty,
 120 cm is assumed and the plan says so. Lifting an item over lower ones is not planned.
 
-In a multi-temperature vehicle with movable bulkheads, the plan chooses where each bulkhead
-stands from the positions its rail allows, and puts every item in a compartment whose
-temperature suits it. Items without a temperature range are kept out of frozen compartments
-when another compartment is above 0 °C: give a range to anything that must not freeze. Until
-the app shows the bulkheads, the plan's warnings say where to set each one and before which
-step. Set each bulkhead just before the first item behind it: through the rear doors the front
-compartment is loaded first. A bulkhead does not hold the load: secure the items in each
-compartment on their own. Once an item stands behind a bulkhead, the plan counts that
-bulkhead as closed, so with several stops the front compartment needs its own side door or the
-last deliveries. Give each compartment its evaporator (the
-refrigeration unit at the headboard for the front one, the remote evaporator under the ceiling
+In a multi-temperature vehicle with movable bulkheads, the plan chooses where each bulkhead stands
+from the positions its rail allows, and puts every item in a compartment whose temperature suits
+it. Items without a temperature range are kept out of frozen compartments when another compartment
+is above 0 °C: give a range to anything that must not freeze. Then the app draws each bulkhead
+where the plan sets it, in the 3D view and in the drawing, from the step at which it is set. The
+loading step of the first item behind a bulkhead starts with the instruction, for example "Set
+bulkhead B1. Front face 560 cm from the front wall, before this step."; a bulkhead with nothing
+behind it is named on the last step and again when loading is done. Set each bulkhead just before
+the first item behind it: through the rear doors the front compartment is loaded first. A bulkhead
+does not hold the load: secure the items in each compartment on their own. Once an item stands
+behind a bulkhead, the plan counts that bulkhead as closed, so with several stops the front
+compartment needs its own side door or the last deliveries. Give each compartment its evaporator
+(the refrigeration unit at the headboard for the front one, the remote evaporator under the ceiling
 for the others) and each bulkhead its return-air gap: the plan then keeps each evaporator inside
-its compartment, keeps the air under it and at each bulkhead face free, and stops warning that
-the cooling is not verified. Without a declared gap the plan keeps the rear-door air gap (at
-least 10 cm) at each face, so each bulkhead takes about twice that length of floor. Give each
-compartment behind a bulkhead its own ATP class from the certificate: the vehicle's class counts
-only for the front compartment, and items with a temperature range are not placed behind a
-bulkhead in a band that goes below 0 °C unless that compartment has its own class (a remote
-evaporator may only reach class A). The plan does not yet include how the bulkhead's weight
-shifts the axle loads: check on the vehicle that the registered tare includes the bulkheads and
-that the axle loads, the minimum on the steering axle included, stay within their limits. Only a rigid bulkhead counts as a separation between dangerous goods and food;
-a thermal curtain does not. If no bulkhead position is possible on the vehicle (for example a
-side door along the whole rail), the plan loads nothing and says why.
+its compartment, keeps the air under it and at each bulkhead face free, and stops warning that the
+cooling is not verified. Without a declared gap the plan keeps the rear-door air gap (at least 10
+cm) at each face, so each bulkhead takes about twice that length of floor. Give each compartment
+behind a bulkhead its own ATP class from the certificate: the vehicle's class counts only for the
+front compartment, and items with a temperature range are not placed behind a bulkhead in a band
+that goes below 0 °C unless that compartment has its own class (a remote evaporator may only reach
+class A). The plan does not yet include how the bulkhead's weight shifts the axle loads: check on
+the vehicle that the registered tare includes the bulkheads and that the axle loads, the minimum on
+the steering axle included, stay within their limits. Only a rigid bulkhead counts as a separation
+between dangerous goods and food; a thermal curtain does not. If no bulkhead position is possible
+on the vehicle (for example a side door along the whole rail), the plan loads nothing and says why.
 
 A reefer keeps free space for the cold air: under the ceiling, in front of the refrigeration
 unit and in front of the doors, and along the walls if they are flat. Give the vehicle its own

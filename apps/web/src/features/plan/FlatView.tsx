@@ -7,6 +7,7 @@ import { formatSize } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import type { Marks } from "./control";
 import type { PlacedBox, Vector } from "./model";
+import type { StandingBulkhead } from "./scene/vehicle-parts";
 
 // Smallest size of a stop number on the screen.
 const MIN_FONT_PX = 11;
@@ -21,6 +22,8 @@ export interface FlatViewProps {
   boxes: readonly PlacedBox[];
   /** Outlined and faded units (CF-02, CF-03). */
   marks: Pick<Marks, "chosen" | "dimmed">;
+  /** Movable bulkheads standing in the cargo space (TE-02); none by default. */
+  bulkheads?: readonly StandingBulkhead[];
 }
 
 /**
@@ -30,7 +33,7 @@ export interface FlatViewProps {
  * @param props - Cargo space, units and selection.
  * @returns Both drawings.
  */
-export function FlatView({ vehicle, interior, boxes, marks }: FlatViewProps) {
+export function FlatView({ vehicle, interior, boxes, marks, bulkheads = [] }: FlatViewProps) {
   const { t } = useTranslation();
   const language = usePreferences((p) => p.language);
   const units = usePreferences((p) => p.units);
@@ -42,8 +45,8 @@ export function FlatView({ vehicle, interior, boxes, marks }: FlatViewProps) {
       className="mx-auto flex w-full flex-col gap-6"
       style={{ maxWidth: `min(56rem, calc(36cqh * ${String(ratio)}))` }}
     >
-      <Drawing view="side" {...{ vehicle, interior, boxes, marks }} />
-      <Drawing view="top" {...{ vehicle, interior, boxes, marks }} />
+      <Drawing view="side" {...{ vehicle, interior, boxes, marks, bulkheads }} />
+      <Drawing view="top" {...{ vehicle, interior, boxes, marks, bulkheads }} />
       <p className="text-center text-sm text-foreground">
         {vehicle}. {t("view.interior", { size: formatSize(interior, units, language) })}
       </p>
@@ -57,6 +60,7 @@ function Drawing({
   interior,
   boxes,
   marks,
+  bulkheads = [],
 }: FlatViewProps & { view: "side" | "top" }) {
   const { t } = useTranslation();
   const [ref, size] = useElementSize();
@@ -125,6 +129,33 @@ function Drawing({
               )}
               {/* A veil, not transparency: units behind must not shine through. */}
               {faded && <rect x={x} y={y} width={w} height={h} className="fill-surface/65" />}
+            </g>
+          );
+        })}
+        {/* A bulkhead is a wall across the whole space, from the floor to the roof (ADR-0062):
+            drawn at its true place and widened evenly on a long body only so that it shows, with
+            its name above it in the side view. Before the outlines, which stay on top. */}
+        {bulkheads.map((bulkhead) => {
+          const w = Math.max(bulkhead.thicknessCm, line * 3);
+          const centre = bulkhead.xCm + bulkhead.thicknessCm / 2;
+          return (
+            <g key={bulkhead.label}>
+              <title>{t("view.bulkhead", { label: bulkhead.label })}</title>
+              <rect x={centre - w / 2} width={w} height={top} className="fill-scene-bulkhead" />
+              {view === "side" && (
+                <text
+                  x={centre}
+                  y={font}
+                  fontSize={font}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  paintOrder="stroke"
+                  strokeWidth={line * 2}
+                  className="fill-foreground stroke-surface font-semibold"
+                >
+                  {bulkhead.label}
+                </text>
+              )}
             </g>
           );
         })}

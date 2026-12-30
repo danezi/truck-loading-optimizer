@@ -8,6 +8,7 @@ import {
   PLAN_PAGE,
   PLAN_PATH,
   planWith,
+  REEFER,
   REFUSED,
   server,
 } from "../../test/plans";
@@ -197,6 +198,29 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     fireEvent.keyDown(document.body, { key: "ArrowLeft" });
     expect(scene().stepIndex).toBe(0);
     expect(scene().entering).toBe(false);
+  });
+
+  it("[TE-02] says to set the bulkhead before the first unit behind it", async () => {
+    await open(REEFER);
+    expect(scene().bulkheads).toEqual([{ label: "B1", xCm: 560, thicknessCm: 6, beforeStep: 13 }]);
+    for (let rank = 1; rank <= 12; rank += 1) {
+      fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    }
+    const card = () => screen.getByRole("region", { name: /./ });
+    expect(within(card()).getAllByText(/Step 12 of 34/).length).toBeGreaterThan(0);
+    expect(within(card()).queryByRole("note", { name: "Bulkhead to set" })).toBeNull();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(within(card()).getAllByText(/Step 13 of 34/).length).toBeGreaterThan(0);
+    const note = within(card()).getByRole("note", { name: "Bulkhead to set" });
+    expect(note.textContent).toBe(
+      "Set bulkhead B1Front face 560 cm from the front wall, before this step.",
+    );
+    expect(within(note).getByText("Set bulkhead B1")).toBeDefined();
+    // Said first to screen readers too: it is done before the unit goes in.
+    expect(card().textContent).toMatch(
+      /^Set bulkhead B1\. Front face 560 cm from the front wall, before this step\. Step 13 of 34, /,
+    );
+    expect(scene().stepIndex).toBe(12);
   });
 
   it("plays with Space, frames each step and stops following when the user turns the view", async () => {

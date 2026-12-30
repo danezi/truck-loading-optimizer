@@ -1,7 +1,16 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { json, PLAN, PLAN_PAGE, PLAN_PATH, REFUSED, server } from "../../test/plans";
+import {
+  json,
+  PLAN,
+  PLAN_PAGE,
+  PLAN_PATH,
+  REEFER,
+  REEFER_SET_AFTER,
+  REFUSED,
+  server,
+} from "../../test/plans";
 import { renderApp } from "../../test/render";
 import type { PlanAnswer } from "./model";
 import type { PlanSceneProps } from "./scene/PlanScene";
@@ -128,6 +137,30 @@ describe("[ER-01, SI-02, SI-03] the dock mode", () => {
     } finally {
       onLine.mockRestore();
     }
+  });
+
+  it("[TE-02] keeps a bulkhead set after loading on the last step and the end screen", async () => {
+    open(REEFER_SET_AFTER, `${DOCK}?step=34`);
+    const note = await screen.findByRole("note", { name: "Bulkhead to set" });
+    expect(note.textContent).toBe(
+      "Set bulkhead B1Front face 560 cm from the front wall, after the last step.",
+    );
+    // The wall is drawn on that step, where the card says to set it.
+    await waitFor(() => {
+      expect(scene().steps).toBe(34);
+    });
+    expect(scene().bulkheads?.map((b) => b.label)).toEqual(["B1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("heading", { name: "All 34 items are loaded" })).toBeDefined();
+    expect(screen.getByRole("note", { name: "Bulkhead to set" }).textContent).toContain(
+      "Set bulkhead B1",
+    );
+  });
+
+  it("has no bulkhead note when the bulkhead was set before a step", async () => {
+    open(REEFER, `${DOCK}?step=done`);
+    expect(await screen.findByRole("heading", { name: "All 34 items are loaded" })).toBeDefined();
+    expect(screen.queryByRole("note", { name: "Bulkhead to set" })).toBeNull();
   });
 
   it("opens the end of the load for step=done", async () => {

@@ -15,7 +15,18 @@ type Zone = Vehicle["zones"][number];
 type Support = components["schemas"]["Support"];
 
 /** What a part of the vehicle is made of. */
-export type Finish = "paint" | "steel" | "floor" | "lamp" | "beam" | "zone" | "clearance";
+export type Finish =
+  "paint" | "steel" | "floor" | "lamp" | "beam" | "zone" | "clearance" | "bulkhead";
+
+/** Where a movable bulkhead stands (cm), as {@link vehicleParts} draws it. */
+export interface StandingBulkhead {
+  /** Its name on the vehicle, e.g. "B1". */
+  label: string;
+  /** Front face from the headboard (cm). */
+  xCm: number;
+  /** Extent along the length (cm). */
+  thicknessCm: number;
+}
 
 /** A box-shaped part. */
 export interface Part {
@@ -421,14 +432,29 @@ function wheelsOf(
     });
 }
 
+// A movable bulkhead set by the loader: a solid wall across the whole cargo space (ADR-0062).
+function bulkheadParts(vehicle: Vehicle, bulkheads: readonly StandingBulkhead[]): Part[] {
+  const { width_cm: width, height_cm: height } = vehicle.interior;
+  return bulkheads.map(({ xCm, thicknessCm }) => ({
+    finish: "bulkhead",
+    min: [xCm, 0, 0],
+    max: [xCm + thicknessCm, width, height],
+  }));
+}
+
 /**
  * Work out the drawing of a vehicle.
  *
  * @param vehicle - The load carrier of the plan.
  * @param tractor - Its tractor, for a semi-trailer combination, or `null`.
+ * @param bulkheads - The movable bulkheads standing in the cargo space (TE-02); none by default.
  * @returns Its parts in the vehicle frame (cm).
  */
-export function vehicleParts(vehicle: Vehicle, tractor: Tractor | null): VehicleParts {
+export function vehicleParts(
+  vehicle: Vehicle,
+  tractor: Tractor | null,
+  bulkheads: readonly StandingBulkhead[] = [],
+): VehicleParts {
   const { length_cm: length, width_cm: width } = vehicle.interior;
   const deck = vehicle.floor.floor_height_above_ground_cm ?? DECK_CM[vehicle.kind];
   const ground = -deck;
@@ -441,7 +467,11 @@ export function vehicleParts(vehicle: Vehicle, tractor: Tractor | null): Vehicle
   const size = { ...usual, radius: Math.max(12, Math.min(usual.radius, (deck - 4) / 2)) };
   const axles = own.filter((s) => s.kind === "axle_group").flatMap(axlePositions);
   const front = groups[0]?.x_cm ?? 0;
-  const parts = [...bodyParts(vehicle), ...zoneParts(vehicle)];
+  const parts = [
+    ...bodyParts(vehicle),
+    ...zoneParts(vehicle),
+    ...bulkheadParts(vehicle, bulkheads),
+  ];
   let cab: Cab | null = null;
   switch (vehicle.kind) {
     case "van":
@@ -538,7 +568,7 @@ function belowCargo(
 ): Part[] {
   const { finish, min, max, thin } = part;
   // The frame stands around the cargo space; floor and zones come from the data.
-  if (thin === true || ["floor", "zone", "clearance"].includes(finish)) {
+  if (thin === true || ["floor", "zone", "clearance", "bulkhead"].includes(finish)) {
     return [part];
   }
   const under = min[0] < length && max[0] > 0 && min[1] < width && max[1] > 0;

@@ -3,6 +3,7 @@ import {
   BackSide,
   CylinderGeometry,
   DoubleSide,
+  EdgesGeometry,
   FrontSide,
   Matrix4,
   Vector3,
@@ -23,7 +24,7 @@ import {
 import type { Palette } from "./palette";
 import { floorTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
-import type { Finish, VehicleParts, Wheel } from "./vehicle-parts";
+import type { Finish, Part, VehicleParts, Wheel } from "./vehicle-parts";
 
 /** How walls, roof and doors are shown: open towards the viewer, see-through, or not at all. */
 export const WALL_MODES = ["open", "glass", "hidden"] as const;
@@ -81,6 +82,7 @@ export function VehicleModel(props: VehicleModelProps) {
         )),
       )}
       <Clearances drawing={drawing} cut={cut} palette={palette} />
+      <Bulkheads drawing={drawing} cut={cut} palette={palette} />
       <Floor drawing={drawing} palette={palette} />
       <Wheels wheels={drawing.wheels} palette={palette} />
       {drawing.cab !== null && <CabModel cab={drawing.cab} palette={palette} />}
@@ -162,6 +164,60 @@ function Clearances({
         clippingPlanes={cut === null ? [] : [...cut]}
       />
     </mesh>
+  );
+}
+
+// Movable bulkheads the loader sets (TE-02, ADR-0062): see-through with crisp edges, so that the
+// compartment in front stays visible and the wall is not taken for a forbidden zone.
+function Bulkheads({
+  drawing,
+  cut,
+  palette,
+}: {
+  drawing: VehicleParts;
+  cut: readonly Plane[] | null;
+  palette: Palette;
+}) {
+  const parts = useMemo(
+    () => drawing.parts.filter((part) => part.finish === "bulkhead"),
+    [drawing],
+  );
+  // Edges need a geometry with corners: nothing is built without a bulkhead.
+  return parts.length === 0 ? null : <BulkheadMeshes parts={parts} cut={cut} palette={palette} />;
+}
+
+function BulkheadMeshes({
+  parts,
+  cut,
+  palette,
+}: {
+  parts: readonly Part[];
+  cut: readonly Plane[] | null;
+  palette: Palette;
+}) {
+  const geometry = useDisposable(
+    () => merged(parts.map((part) => boxBetween(part.min, part.max))),
+    [parts],
+  );
+  const edges = useDisposable(() => new EdgesGeometry(geometry), [geometry]);
+  const clippingPlanes = cut === null ? [] : [...cut];
+  return (
+    <>
+      <mesh name="bulkhead" geometry={geometry}>
+        <meshStandardMaterial
+          color={palette["scene-bulkhead"]}
+          roughness={0.6}
+          transparent
+          opacity={0.4}
+          depthWrite={false}
+          side={DoubleSide}
+          clippingPlanes={clippingPlanes}
+        />
+      </mesh>
+      <lineSegments name="bulkhead edges" geometry={edges}>
+        <lineBasicMaterial color={palette["scene-bulkhead"]} clippingPlanes={clippingPlanes} />
+      </lineSegments>
+    </>
   );
 }
 

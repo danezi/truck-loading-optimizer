@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { components } from "../../../api/schema";
 import { usePreferences } from "../../../app/context";
 import { useMediaQuery } from "../../../app/media";
+import { standingAt, type SetBulkhead } from "../bulkheads";
 import type { Volume } from "../fill";
 import type { PlacedBox, Vector } from "../model";
 import type { Highlight } from "./LoadModel";
@@ -53,6 +54,10 @@ export interface PlanSceneProps {
   stopLabels: boolean;
   /** Free spaces and places for one more item, or `null` (CF-04, RP-01). */
   volumes: readonly Volume[] | null;
+  /** The plan's movable bulkheads; each is drawn from the step it is set before (TE-02). */
+  bulkheads?: readonly SetBulkhead[];
+  /** Number of loading steps, for the bulkheads set after the last one; 0 when unknown. */
+  steps?: number;
 }
 
 /**
@@ -62,12 +67,19 @@ export interface PlanSceneProps {
  * @param props - Plan, selection and what the toolbar asks for.
  * @returns The picture; it fills its parent.
  */
-export default function PlanScene({ vehicle, tractor, ...props }: PlanSceneProps) {
+export default function PlanScene({ vehicle, tractor, bulkheads = [], ...props }: PlanSceneProps) {
   const theme = usePreferences((p) => p.theme);
   const darkDevice = useMediaQuery("(prefers-color-scheme: dark)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const dark = theme === "dark" || (theme === "system" && darkDevice);
-  const drawing = useMemo(() => vehicleParts(vehicle, tractor), [vehicle, tractor]);
+  // Drawn again only when a bulkhead is set or taken away, not at every step.
+  const standing = standingAt(bulkheads, props.stepIndex, props.steps);
+  const standingKey = standing.map((b) => b.label).join(" ");
+  const drawing = useMemo(
+    () => vehicleParts(vehicle, tractor, standing),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- standingKey stands for the step
+    [vehicle, tractor, bulkheads, standingKey],
+  );
   // The theme class changes in an effect of the app: read the colours after it.
   const [palette, setPalette] = useState(readPalette);
   useEffect(() => {

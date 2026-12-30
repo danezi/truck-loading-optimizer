@@ -59,10 +59,11 @@ class FaultyPlanner(Planner):
     """An engine that returns broken plans everywhere (the validator must catch every one)."""
 
     def build(self, load_list: LoadList, vehicle: Vehicle, rules: RuleSet, *, seed: int,
-              tractor: Tractor | None, parameters: EngineParameters, name: str
-              ) -> LoadPlan:  # fmt: skip
+              tractor: Tractor | None, parameters: EngineParameters, name: str,
+              bulkhead_positions_cm: tuple[float, ...] | None = None) -> LoadPlan:  # fmt: skip
         return overlapping(super().build(load_list, vehicle, rules, seed=seed, tractor=tractor,
-                                         parameters=parameters, name=name))  # fmt: skip
+                                         parameters=parameters, name=name,
+                                         bulkhead_positions_cm=bulkhead_positions_cm))  # fmt: skip
 
     def recompute(self, previous: LoadPlan, load_list: LoadList, rules: RuleSet) -> LoadPlan:
         return overlapping(super().recompute(previous, load_list, rules))
@@ -542,6 +543,57 @@ def test_data_the_engine_refuses_give_a_conflict_not_a_server_error(
     refused = acme.compute(planner, acme.vehicle(), acme.load_list())
     assert refused.status_code == 409
     assert refused.json()["error"]["message"] == "the vehicle has no axle data"
+
+
+@pytest.mark.req("TE-02", "FL-07")
+def test_pinned_bulkheads_are_kept_or_refused_with_the_reason(
+    engines: tuple[Engine, Engine],
+) -> None:
+    reefer = json.loads((ROOT / "tests" / "scenarios" / "multi-temperature.json")
+                        .read_text("utf-8"))  # fmt: skip
+    acme = Tenant(engines)
+    planner = acme.user("planner-1", "planner")
+    response = acme.client.post("/v1/vehicles", headers=acme.admin,
+                                json={"vehicle": reefer["vehicle"]})  # fmt: skip
+    assert response.status_code == 201, response.text
+    vehicle_id = str(response.json()["id"])
+    list_id = acme.load_list(reefer["load_list"])
+
+    def compute(vehicle: str, positions: list[float]) -> Any:
+        return acme.client.post("/v1/plans", headers=planner, json={
+            "name": "Pinned", "vehicle_id": vehicle, "load_list_id": list_id,
+            "bulkhead_positions_cm": positions})  # fmt: skip
+
+    created = compute(vehicle_id, [600])
+    assert created.status_code == 201, created.text
+    assert created.json()["plan"]["bulkhead_positions_cm"] == [600]
+    # A full recomputation keeps the bulkhead the dispatcher has set.
+    full = acme.client.post(f"/v1/plans/{created.json()['id']}/recompute", headers=planner,
+                            json={"mode": "full"})  # fmt: skip
+    assert full.status_code == 201, full.text
+    assert full.json()["plan"]["bulkhead_positions_cm"] == [600]
+    off_grid = compute(vehicle_id, [605])
+    assert off_grid.status_code == 422
+    assert off_grid.json()["error"]["message"] == (
+        "bulkhead_positions_cm: bulkhead B1 at 605 cm is not one of its positions"
+    )
+    plain = compute(acme.vehicle(), [600])
+    assert plain.status_code == 422
+    assert "the vehicle has no movable bulkheads" in plain.json()["error"]["message"]
+    assert compute(vehicle_id, []).status_code == 422  # leave the field out instead
+    # The vehicle's rail changes afterwards: the pinned plan is a conflict, not a bad request.
+    changed = copy.deepcopy(reefer["vehicle"])
+    changed["multi_temperature"]["bulkheads"][0]["step_cm"] = 30
+    changed["multi_temperature"]["bulkheads"][0]["max_x_cm"] = 1190
+    assert acme.client.put(f"/v1/vehicles/{vehicle_id}", headers=acme.admin,
+                           json={"vehicle": changed}).status_code == 204  # fmt: skip
+    moved = acme.client.post(f"/v1/plans/{created.json()['id']}/recompute", headers=planner,
+                             json={"mode": "full"})  # fmt: skip
+    assert moved.status_code == 409
+    assert moved.json()["error"]["message"] == (
+        "the bulkheads pinned in this plan no longer fit the vehicle: "
+        "bulkhead B1 at 600 cm is not one of its positions"
+    )
 
 
 # --- the job pool (no database) ----------------------------------------------------------------

@@ -220,28 +220,31 @@ Dans un véhicule multi-température à cloisons mobiles, le plan choisit la pos
 cloison parmi les positions que permet son rail et place chaque unité dans un compartiment dont la
 température lui convient. Les unités sans plage de température ne vont pas dans un compartiment
 surgelé quand un autre compartiment est au-dessus de 0 °C : donnez une plage à tout ce qui ne doit
-pas geler. Tant que l'application ne montre pas les cloisons, les avertissements du plan disent
-où poser chaque cloison et avant quelle étape. Posez chaque cloison juste avant la première unité
-placée derrière elle : par les portes arrière, le compartiment avant est chargé en premier. Une
-cloison ne retient pas la charge : arrimez les unités de chaque compartiment séparément. Dès qu'une unité se trouve derrière une
-cloison, le plan considère cette cloison comme fermée ; avec plusieurs arrêts, le compartiment
-avant a donc besoin de sa propre porte latérale ou des dernières livraisons. Donnez à chaque compartiment son
-évaporateur (le groupe froid en face avant pour le premier, l'évaporateur sous le plafond pour
-les autres) et à chaque cloison son espace de retour d'air : le plan garde alors chaque
-évaporateur dans son compartiment, laisse libre l'air dessous et de chaque côté de la cloison, et
-n'avertit plus que le froid n'est pas vérifié. Sans espace déclaré, le plan garde de chaque
-côté l'espace d'air des portes arrière (au moins 10 cm) ; chaque cloison prend ainsi environ deux
-fois cette longueur de plancher. Donnez à chaque compartiment derrière une cloison sa propre
-classe ATP, celle du certificat : la classe du véhicule ne vaut que pour le compartiment avant,
-et les unités avec une plage de température ne vont pas derrière une cloison dans une plage
-au-dessous de 0 °C si ce compartiment n'a pas sa propre classe (un évaporateur sous le plafond
-n'atteint peut-être que la classe A). Le plan ne calcule pas encore comment le poids de la
-cloison déplace les charges à l'essieu : vérifiez sur le véhicule que la tare inscrite comprend
-les cloisons et que les charges à l'essieu, y compris le minimum sur l'essieu directeur, restent
-dans leurs limites. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
-denrées alimentaires ; un rideau thermique ne compte pas. Si aucune cloison ne peut être posée
-dans le véhicule (par exemple une porte latérale sur toute la longueur du rail), le plan ne
-charge rien et indique pourquoi.
+pas geler. L'application dessine chaque cloison là où le plan la pose, dans la vue 3D et dans le
+dessin, à partir de l'étape où elle est posée. L'étape de chargement de la première unité placée
+derrière une cloison commence par la consigne, par exemple « Mettre en place la cloison B1. Face
+avant à 560 cm de la paroi avant, avant cette étape. » ; une cloison sans rien derrière elle est
+indiquée à la dernière étape et encore une fois à la fin du chargement. Posez chaque cloison juste
+avant la première unité placée derrière elle : par les portes arrière, le compartiment avant est
+chargé en premier. Une cloison ne retient pas la charge : arrimez les unités de chaque compartiment
+séparément. Dès qu'une unité se trouve derrière une cloison, le plan considère cette cloison comme
+fermée ; avec plusieurs arrêts, le compartiment avant a donc besoin de sa propre porte latérale ou
+des dernières livraisons. Donnez à chaque compartiment son évaporateur (le groupe froid en face
+avant pour le premier, l'évaporateur sous le plafond pour les autres) et à chaque cloison son
+espace de retour d'air : le plan garde alors chaque évaporateur dans son compartiment, laisse libre
+l'air dessous et de chaque côté de la cloison, et n'avertit plus que le froid n'est pas vérifié.
+Sans espace déclaré, le plan garde de chaque côté l'espace d'air des portes arrière (au moins 10
+cm) ; chaque cloison prend ainsi environ deux fois cette longueur de plancher. Donnez à chaque
+compartiment derrière une cloison sa propre classe ATP, celle du certificat : la classe du véhicule
+ne vaut que pour le compartiment avant, et les unités avec une plage de température ne vont pas
+derrière une cloison dans une plage au-dessous de 0 °C si ce compartiment n'a pas sa propre classe
+(un évaporateur sous le plafond n'atteint peut-être que la classe A). Le plan ne calcule pas encore
+comment le poids de la cloison déplace les charges à l'essieu : vérifiez sur le véhicule que la
+tare inscrite comprend les cloisons et que les charges à l'essieu, y compris le minimum sur
+l'essieu directeur, restent dans leurs limites. Seule une cloison rigide compte comme séparation
+entre marchandises dangereuses et denrées alimentaires ; un rideau thermique ne compte pas. Si
+aucune cloison ne peut être posée dans le véhicule (par exemple une porte latérale sur toute la
+longueur du rail), le plan ne charge rien et indique pourquoi.
 
 Un véhicule frigorifique garde de l'espace libre pour l'air froid : sous le plafond, devant le
 groupe froid et devant les portes, ainsi que le long des parois lisses. Donnez au véhicule ses

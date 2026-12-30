@@ -26,6 +26,8 @@ import {
   PLAN_PAGE,
   PLAN_PATH,
   OUTDATED,
+  REEFER,
+  REEFER_SET_AFTER,
   REFUSED,
   server,
 } from "../test/plans";
@@ -117,6 +119,14 @@ export const PlanRefused: Story = { args: { path: PLAN_PAGE, fetch: plan(REFUSED
 export const PlanOutdated: Story = { args: { path: PLAN_PAGE, fetch: plan(OUTDATED) } };
 export const PlanIncomplete: Story = { args: { path: PLAN_PAGE, fetch: plan(INCOMPLETE) } };
 export const PlanEmpty: Story = { args: { path: PLAN_PAGE, fetch: plan(EMPTY) } };
+// A reefer with a movable bulkhead (TE-02, P2.76): drawn in place, and its step at the bay.
+export const PlanReefer: Story = { args: { path: PLAN_PAGE, fetch: plan(REEFER), view: "scene" } };
+export const DockBulkheadStep: Story = {
+  args: { path: `${PLAN_PAGE}/dock?step=13`, fetch: plan(REEFER) },
+};
+export const DockBulkheadAfterLoading: Story = {
+  args: { path: `${PLAN_PAGE}/dock?step=done`, fetch: plan(REEFER_SET_AFTER) },
+};
 export const PlanLoading: Story = {
   args: { path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: never }) },
 };

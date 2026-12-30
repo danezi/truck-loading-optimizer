@@ -15,6 +15,7 @@ export const SCENE_TOKENS = [
   "scene-lamp",
   "scene-beam",
   "scene-zone",
+  "scene-bulkhead",
   "scene-carton",
   "scene-tape",
   "scene-wood",

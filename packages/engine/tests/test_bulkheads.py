@@ -16,7 +16,7 @@ from hypothesis import HealthCheck, given, reject, settings
 from hypothesis import strategies as st
 from tlo_domain.plan import UnplacedReason
 from tlo_domain.vehicle import Vehicle
-from tlo_engine import build_plan
+from tlo_engine import BULKHEADS_PINNED, build_plan
 from tlo_engine.compartments import admissible, candidate_layouts, effective_vehicle
 from tlo_engine.construct import EngineParameters
 from tlo_engine.free_space import analyse_free_space
@@ -131,7 +131,11 @@ def test_pinned_positions_reproduce_the_plan_and_bad_ones_are_refused() -> None:
     pinned = build_plan(load_list(lines), vehicle, RULES, COMPAT, ADR, seed=7,
                         bulkhead_positions_cm=chosen.bulkhead_positions_cm)  # fmt: skip
     assert pinned.placements == chosen.placements
+    assert pinned.bulkhead_positions_cm == chosen.bulkhead_positions_cm
     assert parameter(pinned, "bulkhead_candidates_run") == "1"
+    # Recorded, so that a full recomputation keeps the bulkheads the dispatcher set (P2.76).
+    assert parameter(pinned, BULKHEADS_PINNED) == "true"
+    assert parameter(chosen, BULKHEADS_PINNED) is None
     for bad in ((105.0,), (700.0,), (300.0, 400.0)):
         with pytest.raises(ValueError, match="bulkhead positions not admissible"):
             build_plan(load_list(lines), vehicle, RULES, COMPAT, ADR, seed=7,

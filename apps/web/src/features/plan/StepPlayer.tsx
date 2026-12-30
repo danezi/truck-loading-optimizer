@@ -1,4 +1,4 @@
-import { Focus, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { BetweenVerticalStart, Focus, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { useEffect, useId, useMemo, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -313,6 +313,19 @@ export function StepCard({
   ];
   const titleId = useId();
   const heading = t("steps.stepOf", { rank: step.rank, count: simulation.steps.length });
+  // The bulkheads to set before this unit, and after the last one those with nothing behind
+  // them (TE-02, ADR-0062): an action for the loader, so it comes before the unit's place.
+  const last = step.rank === simulation.steps.length;
+  const bulkheadActions = [
+    ...step.bulkheads.map((bulkhead) => ({
+      title: t("steps.bulkheadSet", { label: bulkhead.label }),
+      detail: t("steps.bulkheadBefore", { distance: length(bulkhead.xCm) }),
+    })),
+    ...(last ? simulation.bulkheadsAfter : []).map((bulkhead) => ({
+      title: t("steps.bulkheadSet", { label: bulkhead.label }),
+      detail: t("steps.bulkheadAfter", { distance: length(bulkhead.xCm) }),
+    })),
+  ];
   return (
     <section
       aria-labelledby={titleId}
@@ -327,7 +340,13 @@ export function StepCard({
       {/* One short line for screen readers, and none while it plays: a whole card every few
           seconds would drown everything else. */}
       <p className="sr-only" aria-live="polite">
-        {playing ? "" : `${heading}, ${step.name}: ${position}`}
+        {playing
+          ? ""
+          : // What must be done first is said first (TE-02).
+            [
+              ...bulkheadActions.map(({ title, detail }) => `${title}. ${detail}`),
+              `${heading}, ${step.name}: ${position}.`,
+            ].join(" ")}
       </p>
       <header className="mb-3 flex items-start gap-2">
         {step.stop !== null && <StopMark number={step.stop} />}
@@ -347,6 +366,36 @@ export function StepCard({
           </p>
         </div>
       </header>
+      {bulkheadActions.length > 0 && (
+        <div
+          role="note"
+          aria-label={t("steps.bulkhead")}
+          className={cn(
+            "mb-3 flex items-start rounded-md border border-l-4 bg-surface",
+            size === "dock" ? "gap-3 px-4 py-3" : "gap-2 px-3 py-2",
+            TONES.info.border,
+          )}
+        >
+          <BetweenVerticalStart
+            aria-hidden="true"
+            className={cn(
+              "mt-0.5 shrink-0",
+              TONES.info.text,
+              size === "dock" ? "size-8" : "size-4",
+            )}
+          />
+          {/* An action for the loader, before the unit itself: as large as the position at the
+              bay (ER-01), a bold verb first and the measure below. */}
+          <div className="grid gap-2">
+            {bulkheadActions.map(({ title, detail }) => (
+              <div key={title} className="tabular-nums">
+                <p className={size === "dock" ? "text-2xl font-bold" : "font-semibold"}>{title}</p>
+                <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <dl className={cn("grid", look.gap)}>
         <Entry term={t("steps.position")} termClass={look.term}>
           <span className={cn("block tabular-nums", look.position)}>{position}</span>
