@@ -16,7 +16,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | Current phase | 2 |
 | Requirements with at least one test | 121 of 172 |
 | Must-have requirements with a test | 93 of 109 |
-| Must-have requirements due now | 89 |
+| Must-have requirements due now | 90 |
 | Due requirements without a test | 0 |
 
 ## Matrix
@@ -150,7 +150,7 @@ has no test. See [testing](testing.md#requirement-traceability).
 | VI-06 | Non-box shapes (cylinders, irregular objects): estimate the shape and the bounding box | S | 2 |  | - |
 | VI-07 | Validated measurements enrich the article master data (one measurement serves all later shipments) | M | 2 |  | - |
 | AS-01 | Natural-language understanding: quantities, dimensions and units, weight, content, stop, constraints | M | 2 |  | - |
-| AS-02 | Function calling on a strict schema; every action is validated by the server and confirmed to the user | M | 2 |  | `services/api/tests/test_ai.py` test_a_call_outside_the_schema_is_refused<br>`services/api/tests/test_ai.py` test_a_refusal_never_echoes_text_chosen_by_the_model<br>`services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai |
+| AS-02 | Function calling on a strict schema; every action is validated by the server and confirmed to the user | M | 2 | yes | `services/api/tests/test_ai.py` test_a_call_outside_the_schema_is_refused<br>`services/api/tests/test_ai.py` test_a_refusal_never_echoes_text_chosen_by_the_model<br>`services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai |
 | AS-03 | Follow-up questions when data is missing | M | 2 |  | `services/api/tests/test_ai.py` test_the_assistant_proposes_validated_actions_marked_as_ai |
 | AS-04 | Explain results: 'why is this item not loaded?', 'what must be removed to add X?' | S | 2 |  | - |
 | AS-05 | Multilingual (at least French, German, English, Polish, Romanian, Turkish) and voice control at the dock | S | 2 |  | - |
