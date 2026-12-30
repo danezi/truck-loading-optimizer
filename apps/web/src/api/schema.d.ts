@@ -1577,6 +1577,29 @@ export interface components {
       size: components["schemas"]["Dimensions"];
     };
     /**
+     * BulkheadMass
+     * @description The mass of a movable bulkhead and whether the registered tare includes it (RE-01, ADR-0071).
+     *
+     *     A bulkhead included in the tare (``in_tare`` True) shifts the axle loads when it is set
+     *     elsewhere than where it stood at weighing, with the gross mass unchanged; one outside the
+     *     tare (False) counts in the payload and the gross mass. Unsure? Leave ``in_tare`` unknown
+     *     (``None``, the default): the rules then check both cases. ``tare_cog_x_cm`` is the x of its
+     *     centre of mass at weighing (cm from the headboard), not given for a bulkhead outside the
+     *     tare; ``None`` means unknown, and the rules then take the worse end of the cargo space.
+     *
+     *     Example:
+     *         >>> BulkheadMass(mass_kg=75).in_tare is None
+     *         True
+     */
+    BulkheadMass: {
+      /** In Tare */
+      in_tare?: boolean | null;
+      /** Mass Kg */
+      mass_kg: number;
+      /** Tare Cog X Cm */
+      tare_cog_x_cm?: number | null;
+    };
+    /**
      * BulkheadStepOut
      * @description When the loader sets a movable bulkhead (TE-02, SI-03, ADR-0062).
      *
@@ -3185,13 +3208,15 @@ export interface components {
      *     The bulkhead spans the full interior width and height. Its front face can stand at
      *     ``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind
      *     that face. Only a ``rigid`` panel counts as a partition between dangerous goods and food
-     *     (ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. The tare is
-     *     taken to include the bulkhead; the shift of its mass with the position is not modelled
-     *     (flagged by the rules, ADR-0062).
+     *     (ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. Its
+     *     ``mass`` enters the axle loads and weights (ADR-0069 section 3, ADR-0071); without it the
+     *     rules warn that the bulkhead is counted nowhere (not in the payload, the gross mass or the
+     *     axle loads).
      */
     MovableBulkhead: {
       /** Label */
       label: string;
+      mass?: components["schemas"]["BulkheadMass"] | null;
       /** Max X Cm */
       max_x_cm: number;
       /** Min X Cm */

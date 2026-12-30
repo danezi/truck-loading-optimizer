@@ -68,7 +68,7 @@ def test_an_admissible_position_gives_only_the_setting_cooling_and_mass_warnings
     ] * 3
     assert "set bulkhead B1 at 350 cm after loading" in found[0].message
     assert "cooling of each compartment is not verified" in found[1].message
-    assert "shift of the bulkheads' mass" in found[2].message
+    assert "mass of bulkhead B1 not declared" in found[2].message
 
 
 @pytest.mark.req("TE-02", "FL-07")

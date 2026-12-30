@@ -49,6 +49,7 @@ Example:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Final
@@ -61,6 +62,7 @@ from tlo_validator.axles import (
     Affine,
     _at_least,
     _Body,
+    _bulkhead_loads,
     _check_state,
     _Context,
     _corner,
@@ -148,14 +150,20 @@ class LoadDistribution:
         vehicle: The load carrier.
         tractor: The tractor of a semi-trailer combination, if any.
         rules: The resolved rule set (legal limits and minimum shares).
+        bulkhead_positions_cm: Front face x of each movable bulkhead (cm) of the plan's layout;
+            their declared masses are a fixed part of every state, so the curve holds for this
+            layout only (RE-01, ADR-0071). Without positions the bulkheads' masses are left
+            out: pass the plan's positions for a plan of a vehicle that declares them.
 
     Raises:
         NotComputableError: If the vehicle data do not allow the plan (the reason is given).
     """
 
-    def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet) -> None:
+    def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet,
+                 bulkhead_positions_cm: Sequence[float] = ()) -> None:  # fmt: skip
         """Prepare the model; see the class docstring."""
         self._vehicle = vehicle
+        self._bulkheads = _bulkhead_loads(vehicle, bulkhead_positions_cm)
         statics = _Statics()
         if vehicle.kind is VehicleKind.SEMI_TRAILER and tractor is None:
             raise NotComputableError("the plan names no tractor: its axles limit the kingpin load")
@@ -210,9 +218,9 @@ class LoadDistribution:
         """
         report = _Report()
         middle = (x_cm, self._vehicle.interior.width_cm / 2, 0.0)
-        state = _State(
-            f"centre of gravity at {x_cm:.0f} cm", (_Mass("payload", mass_kg, mass_kg, middle),)
-        )
+        state = _State(f"centre of gravity at {x_cm:.0f} cm",
+                       (_Mass("payload", mass_kg, mass_kg, middle),), None,
+                       self._bulkheads)  # fmt: skip
         found = _check_state(report, state, self._ctx, full=True)
         cap = self._coupling_cap_kg
         if not strict or cap is None:

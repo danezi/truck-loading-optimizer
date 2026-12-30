@@ -173,9 +173,19 @@ def _request(plan: LoadPlan, item: Item, dismantle: bool = False) -> _Request:
     return _Request(load_list, tuple(sorted(dismantled)), units[0], item)
 
 
+def _axle_gap(plan: LoadPlan) -> str:
+    """Why :func:`_axles` gives no model, for the unplaced reason (explainability, 2.4)."""
+    if plan.vehicle.multi_temperature is not None and not plan.bulkhead_positions_cm:
+        return "the plan has no bulkhead layout: compute a new plan"
+    return "axle loads cannot be checked"
+
+
 def _axles(plan: LoadPlan, rules: RuleSet) -> AxleModel | None:
+    # Without a layout the bulkheads, their compartments and their mass are unknown (ADR-0071).
+    if plan.vehicle.multi_temperature is not None and not plan.bulkhead_positions_cm:
+        return None
     try:
-        return AxleModel(plan.vehicle, plan.tractor, rules)
+        return AxleModel(plan.vehicle, plan.tractor, rules, plan.bulkhead_positions_cm)
     except NotComputableError:
         return None
 
@@ -287,7 +297,7 @@ def suggest_positions(
     axles = _axles(plan, rules)
     if axles is None:
         return UnplacedUnit(unit_id=request.unit.id, reason=UnplacedReason.MISSING_DATA,
-                            detail="axle loads cannot be checked")  # fmt: skip
+                            detail=_axle_gap(plan))  # fmt: skip
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
     found, reason = search_positions(request.unit, hold, compatibility, limit, min_usable_cm)
     if not found:
@@ -369,7 +379,7 @@ def add_item(
     request = _request(plan, item)
     axles = _axles(plan, rules)
     if axles is None:
-        raise ValueError("axle loads cannot be checked")
+        raise ValueError(_axle_gap(plan))
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
     problem = _check(hold, request.unit, suggestion.rotation, suggestion.position)
     if problem is not None:
@@ -569,7 +579,7 @@ def minimal_changes(
     axles = _axles(plan, rules)
     if axles is None:
         return UnplacedUnit(unit_id=request.unit.id, reason=UnplacedReason.MISSING_DATA,
-                            detail="axle loads cannot be checked")  # fmt: skip
+                            detail=_axle_gap(plan))  # fmt: skip
     hold = hold_for_plan(plan, rules, compatibility, adr, axles)
     found, _ = search_positions(request.unit, hold, compatibility, 1, min_usable_cm)
     if found:

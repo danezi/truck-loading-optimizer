@@ -908,14 +908,15 @@ def _choose_layout(
     """
     by_id = {u.id: u for u in setup.units}
     budget = setup.parameters.time_budget_s
-    first = replace(setup, bulkheads=layouts[0])
+    # Each layout has its own axle model: the bulkheads' mass follows them (ADR-0069 section 3).
+    first = replace(setup, bulkheads=layouts[0], axles=setup.axles.at_bulkheads(layouts[0]))
     built = _construct(first, None)
     best = (_plan_score(built, first, by_id), layouts[0], first, built)
     runs = 1
     for positions in layouts[1:]:
         if budget is not None and clock is not None and clock() - started >= budget:
             break
-        trial = replace(setup, bulkheads=positions)
+        trial = replace(setup, bulkheads=positions, axles=setup.axles.at_bulkheads(positions))
         built = _construct(trial, None)
         runs += 1
         score = _plan_score(built, trial, by_id)

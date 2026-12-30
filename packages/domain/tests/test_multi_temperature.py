@@ -234,3 +234,32 @@ def test_an_evaporator_name_may_not_be_taken_by_a_fixed_zone() -> None:
                                           "height_cm": 10}}}]  # fmt: skip
     with pytest.raises(ValidationError, match="zone evaporator E2 has the name"):
         v.Vehicle.model_validate(data)
+
+
+@pytest.mark.req("RE-01", "TE-02")
+def test_a_bulkhead_mass_is_optional_and_round_trips() -> None:
+    weighed = bulkhead(mass={"mass_kg": 75, "in_tare": True, "tare_cog_x_cm": 203})
+    vehicle = v.Vehicle.model_validate(layered(bulkheads=[weighed]))
+    assert vehicle.multi_temperature is not None
+    mass = vehicle.multi_temperature.bulkheads[0].mass
+    assert mass == v.BulkheadMass(mass_kg=75, in_tare=True, tare_cog_x_cm=203)
+    assert v.Vehicle.model_validate_json(vehicle.model_dump_json()) == vehicle
+    plain = v.Vehicle.model_validate(layered()).multi_temperature
+    assert plain is not None
+    assert plain.bulkheads[0].mass is None
+    assert v.BulkheadMass(mass_kg=75, tare_cog_x_cm=203).in_tare is None
+
+
+@pytest.mark.req("RE-01", "TE-02")
+@pytest.mark.parametrize(
+    ("mass", "message"),
+    [
+        ({"mass_kg": 0, "in_tare": True}, "greater than 0"),
+        ({"mass_kg": 75, "in_tare": False, "tare_cog_x_cm": 203}, "only for a bulkhead that may"),
+        ({"mass_kg": 75, "in_tare": True, "tare_cog_x_cm": -1}, "greater than or equal to 0"),
+        ({"mass_kg": 75, "in_tare": True, "tare_cog_x_cm": 5000}, "lies outside the cargo space"),
+    ],
+)
+def test_a_bulkhead_mass_is_checked_at_the_boundary(mass: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        v.Vehicle.model_validate(layered(bulkheads=[bulkhead(mass=mass)]))

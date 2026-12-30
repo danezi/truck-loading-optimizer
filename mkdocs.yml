@@ -175,6 +175,7 @@ nav:
       - adr/0068-hand-reach-and-loading-sequence.md
       - adr/0069-cooling-and-bulkhead-mass-per-compartment.md
       - adr/0070-pinned-bulkhead-positions-in-the-plan-request.md
+      - adr/0071-bulkhead-mass-with-unknown-tare-inclusion.md
   - Design:
       - design/index.md
   - Development:

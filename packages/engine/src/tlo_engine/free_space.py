@@ -460,7 +460,7 @@ def analyse_free_space(
     axles: AxleModel | None = None
     if with_loads:
         try:
-            axles = AxleModel(vehicle, plan.tractor, rules)
+            axles = AxleModel(vehicle, plan.tractor, rules, plan.bulkhead_positions_cm)
         except NotComputableError:
             axles = None
     placed = placed_from_plan(plan)

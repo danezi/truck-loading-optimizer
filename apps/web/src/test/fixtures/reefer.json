@@ -99,7 +99,8 @@
             "step_cm": 10.0,
             "thickness_cm": 6.0,
             "rigid": true,
-            "return_gap_cm": 10.0
+            "return_gap_cm": 10.0,
+            "mass": null
           }
         ],
         "bands": [
@@ -908,7 +909,7 @@
     {
       "code": "estimated_data",
       "severity": "warning",
-      "message": "the shift of the bulkheads' mass with their position is not in the axle loads: the tare is taken to include them. Check on the vehicle that the registered tare includes the bulkheads (else reduce the payload by their mass) and the axle loads, the minimum on the steering axle or kingpin included (RE-01, TE-02)",
+      "message": "mass of bulkhead B1 not declared: it is counted nowhere (not in the payload, the gross mass or the axle loads), as if the registered tare included it where it stood at weighing. Declare the mass, or check on the vehicle the payload and the axle loads, the minimum on the steering axle or kingpin included (RE-01, TE-02)",
       "unit_ids": [],
       "line_ids": [],
       "measured": null,

@@ -117,7 +117,8 @@ def recompute(
     if previous.vehicle.multi_temperature is not None and not previous.bulkhead_positions_cm:
         raise ValueError("the plan has no bulkhead layout: compute a new plan")
     try:
-        axles = AxleModel(previous.vehicle, previous.tractor, rules)
+        axles = AxleModel(previous.vehicle, previous.tractor, rules,
+                          previous.bulkhead_positions_cm)  # fmt: skip
     except NotComputableError as error:
         raise ValueError(f"axle loads cannot be checked: {error}") from None
     # A line taken apart before stays apart only while that is still safe: no loading direction
