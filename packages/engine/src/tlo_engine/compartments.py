@@ -35,6 +35,7 @@ __all__ = [
     "Slab",
     "admissible",
     "band_count",
+    "bulkhead_payload_kg",
     "candidate_layouts",
     "compartment_rank",
     "effective_vehicle",
@@ -122,6 +123,27 @@ def effective_vehicle(vehicle: Vehicle, positions: Sequence[float]) -> Vehicle:
         }))  # fmt: skip
     zones.append(_compartment(layout.bands[-1], front, vehicle.interior.length_cm, vehicle))
     return vehicle.model_copy(update={"zones": tuple(zones)})
+
+
+def bulkhead_payload_kg(vehicle: Vehicle) -> float:
+    """The bulkhead mass that takes payload: outside the tare or inclusion unknown (kg).
+
+    A bulkhead in the tare only shifts mass (its moment is in the axle model); one outside it,
+    or whose inclusion is unknown (the conservative case, ADR-0071), is carried as payload
+    whatever the layout, even before one is chosen (RE-01, TE-02, P2.85). A bulkhead without a
+    declared mass counts nothing (flagged by the validator).
+
+    Args:
+        vehicle: The vehicle.
+
+    Returns:
+        The sum, 0 without a multi-temperature layout.
+    """
+    layout = vehicle.multi_temperature
+    if layout is None:
+        return 0.0
+    return math.fsum(b.mass.mass_kg for b in layout.bulkheads
+                if b.mass is not None and b.mass.in_tare is not True)  # fmt: skip
 
 
 def slabs(vehicle: Vehicle, positions: Sequence[float]) -> tuple[Slab, ...]:

@@ -315,7 +315,12 @@
     "unknown": "Unknown",
     "noAxles": "No axle data",
     "nothing": "Nothing planned",
-    "fullLoad": "{{axle}}, full load"
+    "fullLoad": "{{axle}}, full load",
+    "bulkheadCounted": "{{mass}}, counted in the load",
+    "bulkheadUnsure": "{{mass}}, counted in the load: tare not known, check the vehicle's tare weight",
+    "bulkheadTare": "{{mass}}, part of the tare (shifts the axle loads)",
+    "withBulkheads": "incl. bulkheads {{mass}}",
+    "tareUnknown": "tare not known"
   },
   "level": {
     "ok": "Within the limit",
@@ -352,6 +357,7 @@
     "noFindings": "The check found nothing.",
     "more": "Details of the check",
     "axlesAtStep": "Axles after step {{rank}}",
+    "bulkhead": "Bulkhead {{label}}",
     "onBoard": "Load on board",
     "centre": "Centre of gravity of the load",
     "centreAt": "{{x}} from the headboard, {{y}} from the left wall, {{z}} above the floor",

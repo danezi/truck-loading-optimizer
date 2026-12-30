@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
@@ -24,6 +25,58 @@ function LevelNote({ loadKg, limitKg }: { loadKg: number; limitKg: number | null
       {t(`level.${level}`)}
     </span>
   );
+}
+
+/**
+ * How a movable bulkhead's mass counts (RE-01, TE-02, ADR-0071), for the inspector: counted in
+ * the load, counted because its tare inclusion is unknown (with what to check), or part of the
+ * tare (only a shift of the axle loads).
+ *
+ * @param bulkhead - The server's bulkhead figure.
+ * @param t - Translation function.
+ * @param mass - Formats a mass in kg.
+ * @returns For example "80 kg, counted in the load".
+ */
+export function bulkheadText(
+  bulkhead: PlanAnswer["figures"]["bulkheads"][number],
+  t: TFunction,
+  mass: (kg: number) => string,
+): string {
+  const key =
+    bulkhead.in_tare === true
+      ? "figures.bulkheadTare"
+      : bulkhead.in_tare === false
+        ? "figures.bulkheadCounted"
+        : "figures.bulkheadUnsure";
+  return t(key, { mass: mass(bulkhead.mass_kg) });
+}
+
+/**
+ * The detail of the load figure: the payload, and the bulkheads counted in the load summed in
+ * one short clause (the inspector lists each).
+ *
+ * @param figures - The plan's figures.
+ * @param t - Translation function.
+ * @param mass - Formats a mass in kg.
+ * @param limit - The formatted payload.
+ * @returns For example "of 10,000 kg · incl. bulkheads 150 kg · tare not known".
+ */
+function loadDetail(
+  figures: PlanAnswer["figures"],
+  t: TFunction,
+  mass: (kg: number) => string,
+  limit: string,
+): string {
+  const counted = figures.bulkheads.filter((b) => b.payload_kg > 0);
+  const parts = [t("figures.of", { limit })];
+  if (counted.length > 0) {
+    const total = counted.reduce((sum, b) => sum + b.payload_kg, 0);
+    parts.push(t("figures.withBulkheads", { mass: mass(total) }));
+  }
+  if (counted.some((b) => b.in_tare === null)) {
+    parts.push(t("figures.tareUnknown"));
+  }
+  return parts.join(" · ");
 }
 
 const ROW = "grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap";
@@ -53,9 +106,9 @@ export function PlanFigures({ figures }: { figures: PlanAnswer["figures"] }) {
       <Stat
         compact
         label={t("figures.load")}
-        value={mass(figures.mass_kg)}
-        detail={t("figures.of", { limit: formatMass(figures.payload_kg, units, language) })}
-        status={<LevelNote loadKg={figures.mass_kg} limitKg={figures.payload_kg} />}
+        value={mass(figures.payload_used_kg)}
+        detail={loadDetail(figures, t, mass, formatMass(figures.payload_kg, units, language))}
+        status={<LevelNote loadKg={figures.payload_used_kg} limitKg={figures.payload_kg} />}
       />
       <Stat
         compact

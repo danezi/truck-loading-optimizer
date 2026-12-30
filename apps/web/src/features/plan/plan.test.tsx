@@ -117,6 +117,30 @@ describe("plan model", () => {
 });
 
 describe("plan screen", () => {
+  it("[RE-01] [TE-02] counts a bulkhead outside the tare in the load and names every bulkhead", async () => {
+    const plan = planWith((answer) => {
+      answer.figures.bulkheads = [
+        { label: "B1", mass_kg: 80, in_tare: false, payload_kg: 80 },
+        { label: "B2", mass_kg: 70, in_tare: null, payload_kg: 70 },
+        { label: "B3", mass_kg: 60, in_tare: true, payload_kg: 0 },
+      ];
+      answer.figures.payload_used_kg = answer.figures.mass_kg + 150;
+    });
+    open(plan);
+    expect(await screen.findByText("4,940 kg")).toBeDefined();
+    // The top bar sums the bulkheads counted in the load; the inspector names each.
+    expect(
+      screen.getByText("of 10,000 kg · incl. bulkheads 150 kg · tare not known"),
+    ).toBeDefined();
+    tab("Details");
+    const row = (name: string) => screen.getByText(name).closest("div")?.textContent;
+    expect(row("Bulkhead B1")).toBe("Bulkhead B180 kg, counted in the load");
+    expect(row("Bulkhead B2")).toBe(
+      "Bulkhead B270 kg, counted in the load: tare not known, check the vehicle's tare weight",
+    );
+    expect(row("Bulkhead B3")).toBe("Bulkhead B360 kg, part of the tare (shifts the axle loads)");
+  });
+
   it("[CF-06] shows the server's figures, the load list and the details of an item", async () => {
     open(PLAN);
     expect(await screen.findByRole("heading", { level: 1, name: "Tour 118" })).toBeDefined();

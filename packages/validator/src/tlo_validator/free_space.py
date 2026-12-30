@@ -34,7 +34,7 @@ from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Wall
 
 from tlo_validator.airflow import airflow_gaps
-from tlo_validator.compartments import with_compartments
+from tlo_validator.compartments import bulkhead_payload_kg, with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents, on_sides
 
 __all__ = ["check_free_spaces", "disjoint_volume"]
@@ -305,7 +305,8 @@ def check_free_spaces(plan: LoadPlan, report: FreeSpaceReport,
         if not _close(stated, computed):
             problems.append(f"{label}: {stated:.6g} cm³ stated, {computed:.6g} cm³ computed")
     loaded_kg = fsum(plan.unit(p.unit_id).article.mass_band_kg[1] for p in plan.placements)
-    remaining_kg = plan.vehicle.weights.payload_kg - loaded_kg
+    # A bulkhead outside the tare (or of unknown inclusion) takes payload too (P2.85).
+    remaining_kg = plan.vehicle.weights.payload_kg - loaded_kg - bulkhead_payload_kg(plan.vehicle)
     if abs(report.remaining_weight_kg - remaining_kg) > _MASS_ABS:
         problems.append(f"remaining weight: {report.remaining_weight_kg:.6g} kg stated, "
                         f"{remaining_kg:.6g} kg computed")  # fmt: skip

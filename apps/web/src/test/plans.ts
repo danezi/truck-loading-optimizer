@@ -104,6 +104,7 @@ export const INCOMPLETE = planWith((answer) => {
   ];
   answer.figures.units_loaded -= 2;
   answer.figures.mass_kg -= 960;
+  answer.figures.payload_used_kg -= 960;
   answer.figures.volume_share -= (2 * 120 * 80 * 125) / (720 * 245 * 260);
 });
 
@@ -119,7 +120,14 @@ export const EMPTY = planWith((answer) => {
   if (answer.instructions) {
     answer.instructions.steps = [];
   }
-  answer.figures = { ...answer.figures, units_loaded: 0, mass_kg: 0, volume_share: 0, axles: [] };
+  answer.figures = {
+    ...answer.figures,
+    units_loaded: 0,
+    mass_kg: 0,
+    payload_used_kg: 0,
+    volume_share: 0,
+    axles: [],
+  };
 });
 
 // A list of plans as the API answers it.

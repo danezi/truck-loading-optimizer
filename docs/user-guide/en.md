@@ -210,10 +210,10 @@ named on the last step and again when loading is done. Set each bulkhead just be
 behind it: through the rear doors the front compartment is loaded first. A bulkhead does not hold
 the load: secure the items in each compartment on their own. The plan warns about the items that
 rest against a bulkhead and gives the force they must be secured against; a void up to a bulkhead is
-shown as "towards bulkhead B1 (do not brace against it)" with a locking bar in the side-wall rails or
-direct lashing, never padding against the bulkhead. Once an item stands behind a bulkhead, the plan
-counts that bulkhead as closed, so with several stops the front compartment needs its own side door
-or the last deliveries. Give each compartment its evaporator (the refrigeration unit at the
+shown as "towards bulkhead B1 (do not brace against it)" with a locking bar in the side-wall rails
+or direct lashing, never padding against the bulkhead. Once an item stands behind a bulkhead, the
+plan counts that bulkhead as closed, so with several stops the front compartment needs its own side
+door or the last deliveries. Give each compartment its evaporator (the refrigeration unit at the
 headboard for the front one, the remote evaporator under the ceiling for the others) and each
 bulkhead its return-air gap: the plan then keeps each evaporator inside its compartment, keeps the
 air under it and at each bulkhead face free, and stops warning that the cooling is not verified.
@@ -226,11 +226,13 @@ weight in the vehicle data and say whether the registered tare includes it and, 
 where it stood when the vehicle was weighed: the plan then follows how the bulkhead's weight shifts
 the axle loads, the minimum on the steering axle included. Not sure whether the tare includes it, or
 where it stood? Leave it unknown: the plan then checks both cases and the worse end of the cargo
-space. A bulkhead outside the tare counts as load. Without a weight the plan warns that it is
-counted nowhere: then check the payload and the axle loads on the vehicle. Only a rigid bulkhead
-counts as a separation between dangerous goods and food; a thermal curtain does not. If no bulkhead
-position is possible on the vehicle (for example a side door along the whole rail), the plan loads
-nothing and says why.
+space. A bulkhead outside the tare counts as load: the load in the top bar includes it ("bulkhead B1
+80 kg included", also when you left the tare unknown) and the remaining payload is reduced by it; a
+bulkhead in the tare is named there too, as it only shifts the axle loads. Without a weight the plan
+warns that it is counted nowhere: then check the payload and the axle loads on the vehicle. Only a
+rigid bulkhead counts as a separation between dangerous goods and food; a thermal curtain does not.
+If no bulkhead position is possible on the vehicle (for example a side door along the whole rail),
+the plan loads nothing and says why.
 
 A reefer keeps free space for the cold air: under the ceiling, in front of the refrigeration
 unit and in front of the doors, and along the walls if they are flat. Give the vehicle its own

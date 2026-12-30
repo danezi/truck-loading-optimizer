@@ -103,7 +103,8 @@ class FreeSpaceReport(DomainModel):
     ``remaining = body - loaded - unusable`` and
     ``unusable = too_small + inaccessible + forbidden``.
 
-    ``remaining_weight_kg`` is the payload minus the loaded mass (upper ends of mass ranges).
+    ``remaining_weight_kg`` is the payload minus the loaded mass (upper ends of mass ranges) and
+    minus the movable bulkheads that take payload (outside the tare or of unknown inclusion).
     ``axle_loads_checked`` is false when the axle loads could not be computed; every admissible
     load is then 0.
     """

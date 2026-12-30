@@ -13,11 +13,13 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 from tlo_domain.plan import LoadPlan
 from tlo_validator.axles import load_states, support_loads
+from tlo_validator.compartments import bulkhead_masses
 
 from tlo_api.planning import Checked
 
 __all__ = [
     "AxleFigure",
+    "BulkheadFigure",
     "PlanFigures",
     "StopValue",
     "ValueFigures",
@@ -52,6 +54,20 @@ class AxleFigure(BaseModel):
     limit_kg: Kilograms | None
 
 
+class BulkheadFigure(BaseModel):
+    """The declared mass of a movable bulkhead, as the figures show it (RE-01, TE-02, P2.85).
+
+    ``in_tare`` true: the tare includes it, it only shifts mass (its moment is in the axle
+    loads) and ``payload_kg`` is 0. False: it takes payload. Null: unknown, counted in the
+    payload to be safe (ADR-0071). A bulkhead without a declared mass is not listed.
+    """
+
+    label: str
+    mass_kg: Kilograms
+    in_tare: bool | None
+    payload_kg: Kilograms
+
+
 class StopValue(BaseModel):
     """The declared value loaded for one stop (``stop_id`` null: units without a stop)."""
 
@@ -83,7 +99,9 @@ class PlanFigures(BaseModel):
     not be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.
     ``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).
     ``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is
-    null when no line of the list declares a value.
+    null when no line of the list declares a value. ``bulkheads`` lists the declared masses of
+    the movable bulkheads; ``payload_used_kg`` is ``mass_kg`` plus the bulkheads that take
+    payload, the figure compared with ``payload_kg`` (P2.85).
     """
 
     units_loaded: int
@@ -93,6 +111,8 @@ class PlanFigures(BaseModel):
     volume_share: Annotated[float, Field(ge=0)]
     axles: list[AxleFigure]
     values: ValueFigures | None = None
+    bulkheads: list[BulkheadFigure] = []
+    payload_used_kg: Kilograms
 
 
 def units_total(plan: LoadPlan) -> int:
@@ -226,10 +246,14 @@ def plan_figures(checked: Checked) -> PlanFigures:
     plan = checked.plan
     states = load_states(plan)
     axles = support_loads(plan, checked.rules) if checked.rules is not None else ()
+    mass = states[0].mass_kg if states else 0.0
+    bulkheads = [BulkheadFigure(label=b.label, mass_kg=b.mass_kg, in_tare=b.in_tare,
+                                payload_kg=b.payload_kg)
+                 for b in bulkhead_masses(plan.vehicle)]  # fmt: skip
     return PlanFigures(
         units_loaded=len(plan.placements),
         units_total=units_total(plan),
-        mass_kg=states[0].mass_kg if states else 0.0,
+        mass_kg=mass,
         payload_kg=plan.vehicle.weights.payload_kg,
         volume_share=volume_share(plan),
         axles=[
@@ -237,4 +261,6 @@ def plan_figures(checked: Checked) -> PlanFigures:
             for a in axles
         ],
         values=plan_values(plan),
+        bulkheads=bulkheads,
+        payload_used_kg=mass + fsum(b.payload_kg for b in bulkheads),
     )

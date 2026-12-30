@@ -1258,7 +1258,9 @@
         "limit_kg": 11500.0
       }
     ],
-    "values": null
+    "values": null,
+    "bulkheads": [],
+    "payload_used_kg": 4790.0
   },
   "validation": [
     {

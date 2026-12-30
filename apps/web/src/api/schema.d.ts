@@ -1577,6 +1577,24 @@ export interface components {
       size: components["schemas"]["Dimensions"];
     };
     /**
+     * BulkheadFigure
+     * @description The declared mass of a movable bulkhead, as the figures show it (RE-01, TE-02, P2.85).
+     *
+     *     ``in_tare`` true: the tare includes it, it only shifts mass (its moment is in the axle
+     *     loads) and ``payload_kg`` is 0. False: it takes payload. Null: unknown, counted in the
+     *     payload to be safe (ADR-0071). A bulkhead without a declared mass is not listed.
+     */
+    BulkheadFigure: {
+      /** In Tare */
+      in_tare: boolean | null;
+      /** Label */
+      label: string;
+      /** Mass Kg */
+      mass_kg: number;
+      /** Payload Kg */
+      payload_kg: number;
+    };
+    /**
      * BulkheadMass
      * @description The mass of a movable bulkhead and whether the registered tare includes it (RE-01, ADR-0071).
      *
@@ -2410,8 +2428,9 @@ export interface components {
      *         too_small_volume_cm3: Of that, the space narrower than ``min_usable_cm`` (cm³).
      *         inaccessible_volume_cm3: Of that, the space large enough but out of reach (cm³).
      *         forbidden_volume_cm3: Of that, the forbidden zones of the vehicle (cm³, FL-07).
-     *         remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges (kg);
-     *             negative when the load is above the payload.
+     *         remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges, and minus
+     *             the movable bulkheads that take payload (kg); negative when the load is above the
+     *             payload.
      *         min_usable_cm: Smallest usable size along each axis (cm).
      */
     FinalIndicatorsOut: {
@@ -3536,15 +3555,24 @@ export interface components {
      *     not be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.
      *     ``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).
      *     ``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is
-     *     null when no line of the list declares a value.
+     *     null when no line of the list declares a value. ``bulkheads`` lists the declared masses of
+     *     the movable bulkheads; ``payload_used_kg`` is ``mass_kg`` plus the bulkheads that take
+     *     payload, the figure compared with ``payload_kg`` (P2.85).
      */
     PlanFigures: {
       /** Axles */
       axles: components["schemas"]["AxleFigure"][];
+      /**
+       * Bulkheads
+       * @default []
+       */
+      bulkheads: components["schemas"]["BulkheadFigure"][];
       /** Mass Kg */
       mass_kg: number;
       /** Payload Kg */
       payload_kg: number;
+      /** Payload Used Kg */
+      payload_used_kg: number;
       /** Units Loaded */
       units_loaded: number;
       /** Units Total */
@@ -4886,7 +4914,8 @@ export interface components {
      *             vehicles (cm³); ``None`` when the validator does not confirm it for every vehicle.
      *             Space left in one vehicle cannot take goods of another.
      *         unusable_volume_cm3: Empty space that cannot be used, summed (cm³); ``None`` as above.
-     *         remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, summed (kg).
+     *         remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, and minus the
+     *             movable bulkheads that take payload, summed (kg).
      *         axle_highest_share: Highest load over limit of any axle group, kingpin or coupling with
      *             the full load (departure state only); ``None`` when no support has a limit. The
      *             validator checks every state and the minimum loads.
