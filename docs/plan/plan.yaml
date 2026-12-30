@@ -2152,7 +2152,7 @@ steps:
       - A void at a bulkhead face is reported like any other longitudinal void (blocking needed)
     requirement_ids: [RE-01, RE-03, AR-03, TE-02]
     depends_on: [P2.75]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
