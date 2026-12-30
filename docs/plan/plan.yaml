@@ -1361,9 +1361,9 @@ steps:
       - The owner approved the ADR
     requirement_ids: [AS-02, AS-05]
     depends_on: [P2.11]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-30
+    pr: 105
 
   - id: P2.13
     phase: 2
