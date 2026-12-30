@@ -212,9 +212,13 @@ Voids and securing (`find_gaps`, `_row_voids`, AR-03, warnings as today):
   the blocking force; do not load against the bulkhead" when the body has rails or locking bars,
   else `LASH_DIRECTLY`. No dunnage or bracing against a bulkhead (no rated strength).
 - Rows are summed per compartment: slabs split a row, and a slab is not free space.
-- A slab is not a blocking surface: no contact chain of `_Chains` passes or ends at it. The user
-  guide states that the units on both sides need their own securing (0.8 g forward, 0.5 g
-  rearward and sideways, EN 12195-1).
+- A slab is not a blocking surface: no contact chain of `_Chains` passes or ends at it, and a
+  tipping message names it ("not against bulkhead B1: it holds nothing"). The units resting
+  against a face, their contact chains and the units on them get a `blocking_capacity` warning
+  with the force they need to be secured against: the rule set's `rearward_g` at the front face,
+  `forward_g` at the back face, never a hardcoded value; without the coefficient the warning
+  says the securing cannot be sized (DM-03). Implemented in P2.84 (validator only: the engine
+  already keeps every unit stable by itself).
 
 ### 5. Engine (`tlo_engine`)
 

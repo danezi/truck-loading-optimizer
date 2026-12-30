@@ -119,6 +119,19 @@ export function gapsOf(simulation: Simulation | null, names: ReadonlyMap<string,
 }
 
 /**
+ * The wall a void reaches; a hint naming no wall, step or bulkhead is refused (no fallback).
+ *
+ * @param hint - The validator's void.
+ * @returns The wall it names.
+ */
+function wallOf(hint: StepHint): NonNullable<StepHint["wall"]> {
+  if (hint.wall == null) {
+    throw new RangeError("a void hint names no wall, step or bulkhead");
+  }
+  return hint.wall;
+}
+
+/**
  * The sentence of a gap with its measure (RP-04), as the step card says it.
  *
  * @param hint - The validator's void.
@@ -129,9 +142,10 @@ export function gapsOf(simulation: Simulation | null, names: ReadonlyMap<string,
 export function hintText(hint: StepHint, t: TFunction, length: (cm: number) => string): string {
   return t("steps.hint", {
     size: length(hint.size_cm),
-    towards:
-      hint.other_rank === null
-        ? t(`steps.towards.${hint.wall ?? "headboard"}`)
+    towards: hint.bulkhead
+      ? t("steps.towards.bulkhead", { label: hint.bulkhead })
+      : hint.other_rank === null
+        ? t(`steps.towards.${wallOf(hint)}`)
         : t("steps.towards.step", { rank: hint.other_rank }),
     measure: t(`steps.measure.${hint.kind}`),
   });

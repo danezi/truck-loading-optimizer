@@ -201,7 +201,13 @@ export function simulationOf(view: PlanView): Simulation | null {
       return finding;
     });
     for (const hint of step.hints) {
-      if (hint.other_rank === null && !WALLS.some((wall) => wall === hint.wall)) {
+      // A void up to a bulkhead names the bulkhead, not a wall (ADR-0069 section 4).
+      const bulkhead = hint.bulkhead ?? null;
+      if (
+        hint.other_rank === null &&
+        bulkhead === null &&
+        !WALLS.some((wall) => wall === hint.wall)
+      ) {
         throw new RangeError(`unknown wall ${String(hint.wall)} of ${step.unit_id}`);
       }
     }

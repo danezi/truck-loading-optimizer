@@ -19,15 +19,21 @@ flagged as unverified (risk R1). The result is decision support (AR-07).
   rigid wall, or a unit that is itself held: a chain of touching units, each overlapping the
   next across and in height, ends at a rigid wall. Against tipping, the first contact also
   covers the unit's centre of gravity across and reaches its height (CTU Code and VDI practice,
-  project rule). Curtains and open sides are no walls.
+  project rule). Curtains and open sides are no walls. A movable bulkhead is no wall either
+  (no rated strength, ADR-0069): no chain passes through or ends at it.
 - **Wall forces (AR-02).** For each wall, the units whose chain ends at it push with
   ``g x sum(m_high) x max(0, c - mu x f_mu x c_z)``; friction counts only when the floor's
   coefficient, ``f_mu`` and ``c_z`` are known. The wall's capacity comes from its declared
   strength, else from its certification class and the rated payload. Exceeding it, or an
   unknown capacity, is a ``blocking_capacity`` warning: securing measures are needed.
+- **Bulkhead faces (AR-02, AR-05, TE-02).** The units resting against a bulkhead face, their
+  contact chains and the units resting on them need their own securing: a
+  ``blocking_capacity`` warning with ``rearward_g`` at the front face and ``forward_g`` at the
+  back face; a missing coefficient says the securing cannot be sized (DM-03).
 - **Voids (AR-03, RP-04).** Every horizontal void above ``max_gap_cm`` next to a unit, and
   every row whose voids add up to more than ``max_total_gap_cm``, is a ``void`` warning with a
-  securing hint.
+  securing hint. A bulkhead face bounds a void like a wall ("to bulkhead B1"), with a locking
+  bar or direct lashing as hint, never bracing against it; rows are summed per compartment.
 """
 
 from __future__ import annotations
@@ -121,8 +127,10 @@ _HINT_TEXT: Final = {
 class Gap:
     """A horizontal void next to a unit (AR-03): its size and what bounds it.
 
-    ``towards`` is the unit or wall on the other side (``headboard``, ``rear wall``, ``left
-    wall``, ``right wall``); ``wall`` is the wall's direction, ``None`` for a unit.
+    ``towards`` is the unit, wall or bulkhead on the other side (``headboard``, ``rear wall``,
+    ``left wall``, ``right wall``, ``bulkhead B1``); ``wall`` is the wall's direction, ``None``
+    for a unit or a bulkhead; ``bulkhead`` the label of a movable bulkhead bounding the void
+    (ADR-0069 section 4), else ``None``.
     """
 
     unit_id: str
@@ -130,6 +138,7 @@ class Gap:
     size_cm: float
     towards: str
     wall: Direction | None = None
+    bulkhead: str | None = None
 
 
 @dataclass(frozen=True)
@@ -289,8 +298,11 @@ def _touching(a: Extent, b: Extent, direction: Direction) -> bool:
 class _Chains:
     """Which units are held by a chain of contacts ending at a rigid wall, per direction."""
 
-    def __init__(self, units: list[_Placed], vehicle: Vehicle, headboard_gap_cm: float) -> None:
+    def __init__(self, units: list[_Placed], vehicle: Vehicle, headboard_gap_cm: float,
+                 slabs: Sequence[tuple[str, float, float]] = ()) -> None:  # fmt: skip
         self._units = units
+        # A movable bulkhead is no wall and no contact passes through it (ADR-0069 section 4).
+        self._slabs = slabs
         self._vehicle = vehicle
         self._limits = vehicle.interior.as_tuple()
         self._headboard = headboard_gap_cm
@@ -317,8 +329,28 @@ class _Chains:
                     u.label: [self._units[j] for j in near]
                     for u, near in zip(self._units, lists, strict=True)}  # fmt: skip
             facing = by_label[unit.label]
-            self._contacts[key] = [o for o in facing if _touching(unit.box, o.box, direction)]
+            self._contacts[key] = [o for o in facing if _touching(unit.box, o.box, direction)
+                                   and not self._apart(unit.box, o.box, direction)]  # fmt: skip
         return self._contacts[key]
+
+    def _apart(self, a: Extent, b: Extent, direction: Direction) -> bool:
+        """True if a bulkhead stands between two boxes along the length (never a contact)."""
+        if _AXIS[direction][0] != 0:
+            return False
+        left, right = (a, b) if a.low[0] <= b.low[0] else (b, a)
+        return any(front >= left.high[0] - TOLERANCE_CM and back <= right.low[0] + TOLERANCE_CM
+                   for _, front, back in self._slabs)  # fmt: skip
+
+    def slab_at(self, unit: _Placed, direction: Direction) -> str | None:
+        """The bulkhead whose face the unit touches in ``direction`` (it holds nothing)."""
+        axis, sign = _AXIS[direction]
+        if axis != 0:
+            return None
+        for label, front, back in self._slabs:
+            gap = front - unit.box.high[0] if sign > 0 else unit.box.low[0] - back
+            if -TOLERANCE_CM <= gap <= TOLERANCE_CM:
+                return label
+        return None
 
     def held(self, unit: _Placed, direction: Direction) -> bool:
         """True if a chain of contacts from ``unit`` ends at a rigid wall (sliding).
@@ -433,6 +465,9 @@ def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> li
                 if rolls == _AXIS[direction][0]
                 else "block it up to its centre of gravity or lash it directly"
             )
+            slab = chains.slab_at(item, direction)
+            if slab is not None:
+                how += f" (not against bulkhead {slab}: it holds nothing)"
             found.append(_violation(
                 ViolationCode.TIPPING,
                 f"{unit.label} can tip {direction.value}: b/h = {ratio:.2f} below c = {c:g}"
@@ -465,13 +500,8 @@ def _check_walls(plan: LoadPlan, placed: list[_Placed], chains: _Chains, rules: 
     credit = _friction(plan, rules)
     factor = _value(rules.securing.friction_safety_factor)
     vertical = _value(rules.securing.vertical_acceleration_g)
-    units = [p.unit for p in placed]
     by_label = {p.label: p for p in placed}
-    carried: dict[str, list[str]] = {p.label: [] for p in placed}
-    below_of = _below_map(units)
-    for upper in units:
-        for lower in below_of[upper.label]:
-            carried[lower.label].append(upper.label)
+    carried = _carried(placed)
     found = []
     for direction, c in sliding.items():
         # The units resting on a held unit push through it by friction (AR-02).
@@ -517,7 +547,124 @@ def _check_walls(plan: LoadPlan, placed: list[_Placed], chains: _Chains, rules: 
     return found
 
 
+def _carried(placed: list[_Placed]) -> dict[str, list[str]]:
+    """The units resting directly on each unit (they push through it by friction, AR-02)."""
+    units = [p.unit for p in placed]
+    carried: dict[str, list[str]] = {p.label: [] for p in placed}
+    below_of = _below_map(units)
+    for upper in units:
+        for lower in below_of[upper.label]:
+            carried[lower.label].append(upper.label)
+    return carried
+
+
+def _face_load(side_units: list[_Placed], seeds: list[str], chains: _Chains,
+               direction: Direction, carried: dict[str, list[str]]) -> list[str]:  # fmt: skip
+    """The units that push on a face: the seeds, their contact chains and what rests on them.
+
+    Contacts and resting are closed together until nothing is added: an upper unit that only
+    touches another upper unit pushes through it too (as in :func:`_check_walls`).
+    """
+    members = set(seeds)
+    while True:
+        grown = set(members)
+        for name in members:
+            grown.update(carried[name])
+        for item in side_units:
+            if item.label not in grown and any(
+                    o.label in grown for o in chains.contacts(item, direction)):  # fmt: skip
+                grown.add(item.label)
+        if grown == members:
+            return sorted(members)
+        members = grown
+
+
+def _check_bulkhead_faces(plan: LoadPlan, placed: list[_Placed], chains: _Chains,
+                          rules: RuleSet) -> list[Violation]:  # fmt: skip
+    """The load against each face of a movable bulkhead, which holds nothing (ADR-0069 §4).
+
+    A bulkhead has no rated strength: it is a wall of capacity 0 (CTU Code, Annex 7; VDI 2700
+    practice). The units touching a face (a void up to ``max_gap_cm``; a larger void is a
+    ``void`` warning), the units pushing on them through contacts and the units resting on
+    those need their own securing: rearward at the front face (acceleration), forward at the
+    back face (braking), with the force of :func:`_check_walls`. Contacts and resting are closed
+    together, within the compartment on that side of the slab. Without ``max_gap_cm`` the units
+    nearest the face count as resting against it (conservative). The coefficients are the rule
+    set's (AR-01); without one the securing cannot be sized (DM-03).
+    """
+    slabs = _slabs(plan)
+    if not slabs:
+        return []
+    accelerations = rules.accelerations
+    max_gap = _value(rules.stowage.max_gap_cm)
+    credit = _friction(plan, rules)
+    by_label = {p.label: p for p in placed}
+    carried = _carried(placed)
+    # Compartment edges along the length: a chain never crosses a slab (``_Chains``).
+    edges = [0.0, *(v for _, front, back in slabs for v in (front, back)),
+             plan.vehicle.interior.as_tuple()[0]]  # fmt: skip
+    found = []
+    for index, (label, front, back) in enumerate(slabs):
+        for direction, side, coefficient in (
+            (Direction.REARWARD, "front face", _value(accelerations.rearward_g)),
+            (Direction.FORWARD, "back face", _value(accelerations.forward_g)),
+        ):
+            rearward = direction is Direction.REARWARD
+            gaps = {p.label: front - p.box.high[0] if rearward else p.box.low[0] - back
+                    for p in placed}  # fmt: skip
+            # Only the units of the compartment on this side of the slab.
+            start, end = edges[2 * index:2 * index + 2] if rearward else (
+                edges[2 * index + 2:2 * index + 4])  # fmt: skip
+            side_units = sorted(
+                (p for p in placed if gaps[p.label] >= -TOLERANCE_CM
+                 and p.box.low[0] >= start - TOLERANCE_CM and p.box.high[0] <= end + TOLERANCE_CM),
+                key=lambda p: (gaps[p.label], p.label))  # fmt: skip
+            if not side_units:
+                continue
+            # Without the rule set's longest void, the nearest units are taken as resting
+            # against the face: conservative, they slide onto it first (DM-03).
+            nearest = min(gaps[p.label] for p in side_units)
+            reach = (max_gap if max_gap is not None else max(nearest, 0.0)) + TOLERANCE_CM
+            seeds = [p.label for p in side_units if gaps[p.label] <= reach]
+            if not seeds:
+                continue
+            ids = tuple(_face_load(side_units, seeds, chains, direction, carried))
+            if coefficient is None:
+                found.append(_violation(
+                    ViolationCode.BLOCKING_CAPACITY,
+                    f"bulkhead {label} is not a blocking surface and the rule set gives no "
+                    f"{direction.value} coefficient: the securing of the units against its "
+                    f"{side} cannot be sized (AR-01, DM-03)", ids,
+                    severity=Severity.WARNING))  # fmt: skip
+                continue
+            mass = sum(by_label[n].unit.article.mass_band_kg[1] for n in ids)
+            force = STANDARD_GRAVITY_M_S2 * mass * max(0.0, coefficient - credit)
+            if force <= 0:
+                continue  # friction alone holds them
+            found.append(_violation(
+                ViolationCode.BLOCKING_CAPACITY,
+                f"bulkhead {label} is not a blocking surface (no rated strength): "
+                f"{', '.join(ids)} rest against its {side} and need their own securing against "
+                f"{coefficient:g} g {direction.value}, {force / 10:.0f} daN (AR-02, AR-05, TE-02)",
+                ids, severity=Severity.WARNING, measured=force, limit=0.0,
+                unit_of_measure="N"))  # fmt: skip
+    return found
+
+
 # --- voids (AR-03, RP-04) -------------------------------------------------------------------
+
+
+def _slabs(plan: LoadPlan) -> list[tuple[str, float, float]]:
+    """``(label, front x, back x)`` of each set movable bulkhead, front to back (cm, TE-02).
+
+    A bulkhead spans the full width and height (ADR-0062): it bounds longitudinal voids, but it
+    is no wall: it has no rated strength and holds nothing (ADR-0069 section 4).
+    """
+    layout = plan.vehicle.multi_temperature
+    if layout is None or not plan.bulkhead_positions_cm:
+        return []
+    return [(b.label, x, x + b.thickness_cm)
+            for b, x in zip(layout.bulkheads, plan.bulkhead_positions_cm, strict=True)]  # fmt: skip
 
 
 @with_compartments
@@ -525,9 +672,10 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     """Every horizontal void larger than ``min_gap_cm`` next to a placed unit (AR-03, RP-04).
 
     In each direction, the nearest box overlapping the unit across (the other horizontal axis)
-    and in height bounds the void; without one, the wall does. A void between two units that
-    see each other across it is reported once, from the unit nearer the headboard or the left
-    wall.
+    and in height bounds the void; without one, the wall does. Along the length a set movable
+    bulkhead bounds it too, when nearer (ADR-0069 section 4): the void to its face needs
+    securing, as the bulkhead holds nothing. A void between two units that see each other across
+    it is reported once, from the unit nearer the headboard or the left wall.
 
     Args:
         plan: The plan.
@@ -538,6 +686,7 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     """
     boxes = extents(plan)
     limits = plan.vehicle.interior.as_tuple()
+    slabs = _slabs(plan)
     gaps = []
     seen: set[tuple[str, str, int]] = set()
     # Overlap across and in height is the same for both directions of an axis: computed once.
@@ -558,12 +707,25 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
             wall = _gap_to_wall(box, direction, limits)
             size, towards = min(ahead, default=(wall, _WALLS[direction]))
             at_wall = None if ahead else direction  # units always lie nearer than the wall
+            bulkhead = None
+            if axis == 0:
+                faces = [(front - box.high[0], label) for label, front, _ in slabs
+                         if front >= box.high[0] - TOLERANCE_CM] if sign > 0 else [
+                         (box.low[0] - back, label) for label, _, back in slabs
+                         if back <= box.low[0] + TOLERANCE_CM]  # fmt: skip
+                nearest = min(faces, default=None)
+                if nearest is not None and nearest[0] < size:
+                    size, bulkhead, at_wall = nearest[0], nearest[1], None
+                    towards = f"bulkhead {bulkhead}"
             if size <= min_gap_cm + TOLERANCE_CM:
                 continue
-            if (towards, box.label, axis) in seen:
-                continue  # already reported from the other unit, looking the other way
-            seen.add((box.label, towards, axis))
-            gaps.append(Gap(box.label, direction, max(size, 0.0), towards, at_wall))
+            # A void to a bulkhead belongs to one unit: no pair to deduplicate, and its name
+            # never meets a unit label in ``seen``.
+            if bulkhead is None:
+                if (towards, box.label, axis) in seen:
+                    continue  # already reported from the other unit, looking the other way
+                seen.add((box.label, towards, axis))
+            gaps.append(Gap(box.label, direction, max(size, 0.0), towards, at_wall, bulkhead))
     return tuple(gaps)
 
 
@@ -573,6 +735,10 @@ def _hint(gap: Gap, plan: LoadPlan, rules: RuleSet, rolling: dict[str, int | Non
     if rolling.get(gap.unit_id) == axis:
         return HintKind.CHOCKS
     vehicle = plan.vehicle
+    if gap.bulkhead is not None:
+        # No dunnage or bracing against a bulkhead: it has no rated strength (ADR-0069 §4).
+        bars = vehicle.equipment.has_rails or vehicle.equipment.locking_bar_count > 0
+        return HintKind.LOCKING_BAR if bars else HintKind.LASH_DIRECTLY
     if gap.wall is not None and not _rigid(vehicle, gap.wall):
         return HintKind.LASH_DIRECTLY  # a curtain or an open side: nothing to brace against
     if gap.wall is Direction.REARWARD:
@@ -593,32 +759,43 @@ def _row_voids(plan: LoadPlan, boxes: tuple[Extent, ...], limit_cm: float, singl
     """Rows whose small voids add up to more than ``limit_cm`` (CTU Code practice, AR-03).
 
     A row is the set of boxes crossed by a line through a box's middle along one axis. A row
-    with a single void above ``single_cm`` is left out: that void is already reported.
+    with a single void above ``single_cm`` is left out: that void is already reported. Along the
+    length the movable bulkheads split a row (ADR-0069 section 4): each compartment's part is
+    summed between its faces, and a slab is not free space.
     """
     limits = plan.vehicle.interior.as_tuple()
+    slabs = _slabs(plan)
+    # Compartments along the length: (start, end) between the faces of the set bulkheads.
+    edges = [0.0, *(v for _, front, back in slabs for v in (front, back)), limits[0]]
+    spans = {0: list(zip(edges[::2], edges[1::2], strict=True)), 1: [(0.0, limits[1])]}
     found = []
     reported: set[tuple[int, frozenset[str]]] = set()
     for axis in (0, 1):
         across = 1 - axis
         for box in boxes:
             middle = ((box.low[across] + box.high[across]) / 2, (box.low[2] + box.high[2]) / 2)
+            centre = (box.low[axis] + box.high[axis]) / 2
+            first, last = next(((a, b) for a, b in spans[axis] if a <= centre <= b),
+                               (0.0, limits[axis]))  # fmt: skip
             row = sorted((o for o in boxes
                           if o.low[across] < middle[0] < o.high[across]
-                          and o.low[2] < middle[1] < o.high[2]),
+                          and o.low[2] < middle[1] < o.high[2]
+                          and first - TOLERANCE_CM <= o.low[axis]
+                          and o.high[axis] <= last + TOLERANCE_CM),
                          key=lambda o: o.low[axis])  # fmt: skip
             members = frozenset(o.label for o in row)
             if (axis, members) in reported:
                 continue
             reported.add((axis, members))
-            occupied, end, largest = 0.0, 0.0, 0.0
+            occupied, end, largest = 0.0, first, 0.0
             for o in row:
                 largest = max(largest, o.low[axis] - end)
                 start = max(o.low[axis], end)
                 if o.high[axis] > start:
                     occupied += o.high[axis] - start
                 end = max(end, o.high[axis])
-            largest = max(largest, limits[axis] - end)
-            free = limits[axis] - occupied
+            largest = max(largest, last - end)
+            free = (last - first) - occupied
             if free > limit_cm + TOLERANCE_CM and largest <= single_cm + TOLERANCE_CM:
                 along = "length" if axis == 0 else "width"
                 found.append(
@@ -651,13 +828,20 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
     for gap in find_gaps(plan, single):
         kind = _hint(gap, plan, rules, rolling)
         hints.append(Hint(gap, kind))
-        ids = (gap.unit_id,) if gap.wall is not None else (gap.unit_id, gap.towards)
+        alone = gap.wall is not None or gap.bulkhead is not None
+        ids = (gap.unit_id,) if alone else (gap.unit_id, gap.towards)
+        measure = _HINT_TEXT[kind]
+        if gap.bulkhead is not None and kind is HintKind.LOCKING_BAR:
+            measure += (", anchored in the side-wall rails and rated for the blocking force; do "
+                        "not load against the bulkhead, it holds nothing")  # fmt: skip
+        elif gap.bulkhead is not None and kind is HintKind.LASH_DIRECTLY:
+            measure = "direct lashing: the bulkhead holds nothing"
+        refs = "AR-03, AR-05, RP-04, TE-02" if gap.bulkhead is not None else "AR-03, RP-04"
         found.append(
             _violation(
                 ViolationCode.VOID,
                 f"a {gap.size_cm:.0f} cm void {gap.direction.value} of "
-                f"{gap.unit_id} (to the {gap.towards}): use {_HINT_TEXT[kind]} "
-                "(AR-03, RP-04)",
+                f"{gap.unit_id} (to the {gap.towards}): use {measure} ({refs})",
                 ids,
                 severity=Severity.WARNING,
                 measured=gap.size_cm,
@@ -699,12 +883,13 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
              for box in extents(plan)]  # fmt: skip
     placed = [_Placed(u, unit_centre_of_gravity(plan, u.placement)) for u in units]
     headboard = _value(rules.stowage.max_headboard_gap_cm) or 0.0
-    chains = _Chains(placed, plan.vehicle, headboard)
+    chains = _Chains(placed, plan.vehicle, headboard, _slabs(plan))
     violations: list[Violation] = []
     hints: list[Hint] = []
     if placed:
         violations += _check_tipping(placed, chains, rules)
         violations += _check_walls(plan, placed, chains, rules)
+        violations += _check_bulkhead_faces(plan, placed, chains, rules)
         voids, hints = _check_voids(plan, placed, rules)
         violations += voids
     ordered = sorted(violations, key=lambda v: (v.code.value, v.unit_ids, v.message))

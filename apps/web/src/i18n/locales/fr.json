@@ -1130,7 +1130,8 @@
       "rear wall": "la paroi arrière",
       "left wall": "la paroi gauche",
       "right wall": "la paroi droite",
-      "step": "l'étape {{rank}}"
+      "step": "l'étape {{rank}}",
+      "bulkhead": "la cloison {{label}} (ne pas s'y appuyer)"
     },
     "measure": {
       "dunnage_bag_or_wedges": "un coussin de calage ou des cales en bois",

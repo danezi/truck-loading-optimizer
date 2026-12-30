@@ -227,28 +227,30 @@ avant à 560 cm de la paroi avant, avant cette étape. » ; une cloison sans rie
 indiquée à la dernière étape et encore une fois à la fin du chargement. Posez chaque cloison juste
 avant la première unité placée derrière elle : par les portes arrière, le compartiment avant est
 chargé en premier. Une cloison ne retient pas la charge : arrimez les unités de chaque compartiment
-séparément. Dès qu'une unité se trouve derrière une cloison, le plan considère cette cloison comme
-fermée ; avec plusieurs arrêts, le compartiment avant a donc besoin de sa propre porte latérale ou
-des dernières livraisons. Donnez à chaque compartiment son évaporateur (le groupe froid en face
-avant pour le premier, l'évaporateur sous le plafond pour les autres) et à chaque cloison son espace
-de retour d'air : le plan garde alors chaque évaporateur dans son compartiment, laisse libre l'air
-dessous et de chaque côté de la cloison, et n'avertit plus que le froid n'est pas vérifié. Sans
-espace déclaré, le plan garde de chaque côté l'espace d'air des portes arrière (au moins 10 cm) ;
-chaque cloison prend ainsi environ deux fois cette longueur de plancher. Donnez à chaque
-compartiment derrière une cloison sa propre classe ATP, celle du certificat : la classe du véhicule
-ne vaut que pour le compartiment avant, et les unités avec une plage de température ne vont pas
-derrière une cloison dans une plage au-dessous de 0 °C si ce compartiment n'a pas sa propre classe
-(un évaporateur sous le plafond n'atteint peut-être que la classe A). Indiquez dans les données du
-véhicule le poids de chaque cloison, si la tare inscrite la comprend et, si vous le savez, où elle
-se trouvait à la pesée : le plan calcule alors comment son poids déplace les charges à l'essieu, y
-compris le minimum sur l'essieu directeur. Vous ne savez pas si la tare la comprend, ou où elle se
-trouvait ? Laissez-le inconnu : le plan vérifie alors les deux cas et l'extrémité la plus
-défavorable de l'espace de chargement. Une cloison hors de la tare compte comme chargement. Sans
-poids, le plan avertit qu'elle n'est comptée nulle part : vérifiez alors la charge utile et les
-charges à l'essieu sur le véhicule. Seule une cloison rigide compte comme séparation entre
-marchandises dangereuses et denrées alimentaires ; un rideau thermique ne compte pas. Si aucune
-cloison ne peut être posée dans le véhicule (par exemple une porte latérale sur toute la longueur du
-rail), le plan ne charge rien et indique pourquoi.
+séparément. Le plan signale les unités appuyées contre une cloison et donne la force contre laquelle
+elles doivent être arrimées ; un vide jusqu'à une cloison est indiqué « vers la cloison B1 (ne pas s'y appuyer) » avec une barre de blocage dans les rails des parois latérales ou un arrimage direct,
+jamais un calage contre la cloison. Dès qu'une unité se trouve derrière une cloison, le plan
+considère cette cloison comme fermée ; avec plusieurs arrêts, le compartiment avant a donc besoin de
+sa propre porte latérale ou des dernières livraisons. Donnez à chaque compartiment son évaporateur
+(le groupe froid en face avant pour le premier, l'évaporateur sous le plafond pour les autres) et à
+chaque cloison son espace de retour d'air : le plan garde alors chaque évaporateur dans son
+compartiment, laisse libre l'air dessous et de chaque côté de la cloison, et n'avertit plus que le
+froid n'est pas vérifié. Sans espace déclaré, le plan garde de chaque côté l'espace d'air des portes
+arrière (au moins 10 cm) ; chaque cloison prend ainsi environ deux fois cette longueur de plancher.
+Donnez à chaque compartiment derrière une cloison sa propre classe ATP, celle du certificat : la
+classe du véhicule ne vaut que pour le compartiment avant, et les unités avec une plage de
+température ne vont pas derrière une cloison dans une plage au-dessous de 0 °C si ce compartiment
+n'a pas sa propre classe (un évaporateur sous le plafond n'atteint peut-être que la classe A).
+Indiquez dans les données du véhicule le poids de chaque cloison, si la tare inscrite la comprend
+et, si vous le savez, où elle se trouvait à la pesée : le plan calcule alors comment son poids
+déplace les charges à l'essieu, y compris le minimum sur l'essieu directeur. Vous ne savez pas si la
+tare la comprend, ou où elle se trouvait ? Laissez-le inconnu : le plan vérifie alors les deux cas
+et l'extrémité la plus défavorable de l'espace de chargement. Une cloison hors de la tare compte
+comme chargement. Sans poids, le plan avertit qu'elle n'est comptée nulle part : vérifiez alors la
+charge utile et les charges à l'essieu sur le véhicule. Seule une cloison rigide compte comme
+séparation entre marchandises dangereuses et denrées alimentaires ; un rideau thermique ne compte
+pas. Si aucune cloison ne peut être posée dans le véhicule (par exemple une porte latérale sur toute
+la longueur du rail), le plan ne charge rien et indique pourquoi.
 
 Un véhicule frigorifique garde de l'espace libre pour l'air froid : sous le plafond, devant le
 groupe froid et devant les portes, ainsi que le long des parois lisses. Donnez au véhicule ses

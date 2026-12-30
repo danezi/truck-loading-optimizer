@@ -1130,7 +1130,8 @@
       "rear wall": "the rear wall",
       "left wall": "the left wall",
       "right wall": "the right wall",
-      "step": "step {{rank}}"
+      "step": "step {{rank}}",
+      "bulkhead": "bulkhead {{label}} (do not brace against it)"
     },
     "measure": {
       "dunnage_bag_or_wedges": "a dunnage bag or wooden wedges",

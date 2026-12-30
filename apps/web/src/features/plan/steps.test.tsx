@@ -264,6 +264,35 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     expect(card.textContent).not.toMatch(/No void larger than/);
   });
 
+  it("[AR-05] names the bulkhead a void reaches and says not to brace against it", async () => {
+    const plan = planWith((answer) => {
+      const first = answer.instructions?.steps[0];
+      if (first === undefined) {
+        throw new RangeError("the fixture has a first step");
+      }
+      first.hints = [
+        {
+          kind: "locking_bar",
+          size_cm: 40,
+          direction: "rearward",
+          wall: null,
+          other_rank: null,
+          bulkhead: "B1",
+        },
+      ];
+    });
+    await open(plan);
+    fireEvent.change(screen.getByRole("slider", { name: "Loading step" }), {
+      target: { value: "1" },
+    });
+    const card = screen.getByRole("region", { name: /./ });
+    expect(
+      within(card).getByText(
+        "Void of 40 cm towards bulkhead B1 (do not brace against it): secure it with a locking bar in the rails.",
+      ),
+    ).toBeDefined();
+  });
+
   it.each(["ergonomic_height", "ergonomics_not_checked"] as const)(
     "lists %s findings first under handling, not securing (ST-04)",
     async (code) => {

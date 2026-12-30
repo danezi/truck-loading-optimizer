@@ -6638,8 +6638,19 @@
         "type": "object"
       },
       "StepHintOut": {
-        "description": "A securing measure for a void next to the step's unit (AR-03, RP-04).\n\nAttributes:\n    kind: The proposed measure.\n    size_cm: Width of the void (cm).\n    direction: Side of the unit where the void lies.\n    wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right\n        wall``), or ``None`` when another unit bounds it.\n    other_rank: The step of the unit on the other side, or ``None`` for a wall.",
+        "description": "A securing measure for a void next to the step's unit (AR-03, RP-04).\n\nAttributes:\n    kind: The proposed measure.\n    size_cm: Width of the void (cm).\n    direction: Side of the unit where the void lies.\n    wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right\n        wall``), or ``None`` when a unit or a bulkhead bounds it.\n    other_rank: The step of the unit on the other side, or ``None`` for a wall or a\n        bulkhead.\n    bulkhead: The label of the movable bulkhead bounding the void, or ``None``; it holds\n        nothing, so the void needs securing (TE-02, ADR-0069 section 4).",
         "properties": {
+          "bulkhead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulkhead"
+          },
           "direction": {
             "$ref": "#/components/schemas/Direction"
           },

@@ -226,26 +226,30 @@ beginnt mit der Anweisung, zum Beispiel "Trennwand B1 setzen. Vorderkante 560 cm
 vor diesem Schritt."; eine Trennwand ohne Einheit dahinter wird im letzten Schritt und noch einmal
 am Ende des Ladens genannt. Setzen Sie jede Trennwand kurz vor der ersten Einheit dahinter: Durch
 die Hecktüren wird das vordere Abteil zuerst geladen. Eine Trennwand hält die Ladung nicht: Sichern
-Sie die Einheiten in jedem Abteil für sich. Sobald eine Einheit hinter einer Trennwand steht, gilt
-die Trennwand im Plan als geschlossen; bei mehreren Haltestellen braucht das vordere Abteil daher
-eine eigene Seitentür oder die letzten Lieferungen. Geben Sie jedem Abteil seinen Verdampfer (für
-das vordere das Kühlaggregat an der Stirnwand, für die anderen den Verdampfer unter der Decke) und
-jeder Trennwand ihren Rückluftspalt: Der Plan hält dann jeden Verdampfer in seinem Abteil, hält die
-Luft darunter und an jeder Seite der Trennwand frei und warnt nicht mehr, dass die Kühlung nicht
-geprüft ist. Ohne angegebenen Spalt hält der Plan an jeder Seite den Luftspalt der Hecktüren frei
-(mindestens 10 cm); jede Trennwand kostet so etwa die doppelte Länge an Ladefläche. Geben Sie jedem
-Abteil hinter einer Trennwand seine eigene ATP-Klasse aus dem Zertifikat: Die Klasse des Fahrzeugs
-gilt nur für das vordere Abteil, und Einheiten mit Temperaturbereich kommen hinter einer Trennwand
-nicht in einen Bereich unter 0 °C, wenn dieses Abteil keine eigene Klasse hat (ein Verdampfer unter
-der Decke erreicht vielleicht nur Klasse A). Geben Sie in den Fahrzeugdaten das Gewicht jeder
-Trennwand an, ob das eingetragene Leergewicht sie enthält und, wenn bekannt, wo sie beim Wiegen
-stand: Der Plan rechnet dann, wie ihr Gewicht die Achslasten verschiebt, auch die Mindestlast der
-Lenkachse. Unsicher, ob das Leergewicht sie enthält oder wo sie stand? Lassen Sie es offen: Der Plan
-prüft dann beide Fälle und das ungünstigere Ende des Laderaums. Eine Trennwand außerhalb des
-Leergewichts zählt als Ladung. Ohne Gewicht warnt der Plan, dass sie nirgends zählt: Prüfen Sie dann
-Nutzlast und Achslasten am Fahrzeug. Nur eine feste Trennwand gilt als Trennung zwischen Gefahrgut
-und Lebensmitteln, ein Thermovorhang nicht. Kann im Fahrzeug keine Trennwand stehen (zum Beispiel
-wegen einer Seitentür über die ganze Schiene), lädt der Plan nichts und sagt, warum.
+Sie die Einheiten in jedem Abteil für sich. Der Plan warnt vor den Einheiten, die an einer Trennwand
+stehen, und nennt die Kraft, gegen die sie gesichert werden müssen; eine Lücke bis zu einer
+Trennwand erscheint als „bis zu der Trennwand B1 (nicht daran abstützen)“ mit einer Sperrstange in den
+Seitenwandschienen oder Direktzurren, nie mit Polstern gegen die Trennwand. Sobald eine Einheit
+hinter einer Trennwand steht, gilt die Trennwand im Plan als geschlossen; bei mehreren Haltestellen
+braucht das vordere Abteil daher eine eigene Seitentür oder die letzten Lieferungen. Geben Sie jedem
+Abteil seinen Verdampfer (für das vordere das Kühlaggregat an der Stirnwand, für die anderen den
+Verdampfer unter der Decke) und jeder Trennwand ihren Rückluftspalt: Der Plan hält dann jeden
+Verdampfer in seinem Abteil, hält die Luft darunter und an jeder Seite der Trennwand frei und warnt
+nicht mehr, dass die Kühlung nicht geprüft ist. Ohne angegebenen Spalt hält der Plan an jeder Seite
+den Luftspalt der Hecktüren frei (mindestens 10 cm); jede Trennwand kostet so etwa die doppelte
+Länge an Ladefläche. Geben Sie jedem Abteil hinter einer Trennwand seine eigene ATP-Klasse aus dem
+Zertifikat: Die Klasse des Fahrzeugs gilt nur für das vordere Abteil, und Einheiten mit
+Temperaturbereich kommen hinter einer Trennwand nicht in einen Bereich unter 0 °C, wenn dieses
+Abteil keine eigene Klasse hat (ein Verdampfer unter der Decke erreicht vielleicht nur Klasse A).
+Geben Sie in den Fahrzeugdaten das Gewicht jeder Trennwand an, ob das eingetragene Leergewicht sie
+enthält und, wenn bekannt, wo sie beim Wiegen stand: Der Plan rechnet dann, wie ihr Gewicht die
+Achslasten verschiebt, auch die Mindestlast der Lenkachse. Unsicher, ob das Leergewicht sie enthält
+oder wo sie stand? Lassen Sie es offen: Der Plan prüft dann beide Fälle und das ungünstigere Ende
+des Laderaums. Eine Trennwand außerhalb des Leergewichts zählt als Ladung. Ohne Gewicht warnt der
+Plan, dass sie nirgends zählt: Prüfen Sie dann Nutzlast und Achslasten am Fahrzeug. Nur eine feste
+Trennwand gilt als Trennung zwischen Gefahrgut und Lebensmitteln, ein Thermovorhang nicht. Kann im
+Fahrzeug keine Trennwand stehen (zum Beispiel wegen einer Seitentür über die ganze Schiene), lädt
+der Plan nichts und sagt, warum.
 
 Ein Kühlfahrzeug hält Platz für die Kaltluft frei: unter der Decke, vor dem Kühlaggregat und
 vor den Türen sowie an glatten Seitenwänden. Geben Sie dem Fahrzeug seine eigenen Luftspalte (auch einem Kühlcontainer);

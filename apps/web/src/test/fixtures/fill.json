@@ -2607,7 +2607,8 @@
               "size_cm": 60.0,
               "direction": "right",
               "wall": null,
-              "other_rank": 4
+              "other_rank": 4,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -2660,7 +2661,8 @@
               "size_cm": 60.0,
               "direction": "right",
               "wall": null,
-              "other_rank": 4
+              "other_rank": 4,
+              "bulkhead": null
             }
           ],
           "later_hints": [28],
@@ -2713,7 +2715,8 @@
               "size_cm": 60.0,
               "direction": "left",
               "wall": null,
-              "other_rank": 8
+              "other_rank": 8,
+              "bulkhead": null
             }
           ],
           "later_hints": [20],
@@ -3216,21 +3219,24 @@
               "size_cm": 140.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 9
+              "other_rank": 9,
+              "bulkhead": null
             },
             {
               "kind": "reposition_or_fill",
               "size_cm": 140.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 10
+              "other_rank": 10,
+              "bulkhead": null
             },
             {
               "kind": "reposition_or_fill",
               "size_cm": 140.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 6
+              "other_rank": 6,
+              "bulkhead": null
             }
           ],
           "later_hints": [29],
@@ -3283,7 +3289,8 @@
               "size_cm": 140.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 6
+              "other_rank": 6,
+              "bulkhead": null
             }
           ],
           "later_hints": [30],
@@ -3606,7 +3613,8 @@
               "size_cm": 240.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 8
+              "other_rank": 8,
+              "bulkhead": null
             }
           ],
           "later_hints": [29],
@@ -3659,14 +3667,16 @@
               "size_cm": 40.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 20
+              "other_rank": 20,
+              "bulkhead": null
             },
             {
               "kind": "reposition_or_fill",
               "size_cm": 120.0,
               "direction": "left",
               "wall": null,
-              "other_rank": 28
+              "other_rank": 28,
+              "bulkhead": null
             }
           ],
           "later_hints": [38],
@@ -3719,7 +3729,8 @@
               "size_cm": 40.0,
               "direction": "forward",
               "wall": null,
-              "other_rank": 21
+              "other_rank": 21,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4087,14 +4098,16 @@
               "size_cm": 100.0,
               "direction": "right",
               "wall": null,
-              "other_rank": 32
+              "other_rank": 32,
+              "bulkhead": null
             },
             {
               "kind": "reposition_or_fill",
               "size_cm": 100.0,
               "direction": "right",
               "wall": null,
-              "other_rank": 29
+              "other_rank": 29,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4147,7 +4160,8 @@
               "size_cm": 60.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4200,7 +4214,8 @@
               "size_cm": 60.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4253,7 +4268,8 @@
               "size_cm": 60.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4306,7 +4322,8 @@
               "size_cm": 60.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4449,7 +4466,8 @@
               "size_cm": 40.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4502,7 +4520,8 @@
               "size_cm": 40.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4555,7 +4574,8 @@
               "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4608,7 +4628,8 @@
               "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4661,7 +4682,8 @@
               "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4714,7 +4736,8 @@
               "size_cm": 20.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -4767,7 +4790,8 @@
               "size_cm": 20.0,
               "direction": "right",
               "wall": null,
-              "other_rank": 47
+              "other_rank": 47,
+              "bulkhead": null
             }
           ],
           "later_hints": [],

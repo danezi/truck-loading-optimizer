@@ -5419,7 +5419,8 @@
               "size_cm": 15.0,
               "direction": "right",
               "wall": "right wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -5472,7 +5473,8 @@
               "size_cm": 15.0,
               "direction": "right",
               "wall": "right wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -5660,7 +5662,8 @@
               "size_cm": 15.0,
               "direction": "right",
               "wall": "right wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -5938,7 +5941,8 @@
               "size_cm": 25.0,
               "direction": "right",
               "wall": "right wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -6081,14 +6085,16 @@
               "size_cm": 135.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             },
             {
               "kind": "dunnage_bag_or_wedges",
               "size_cm": 25.0,
               "direction": "right",
               "wall": "right wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -6141,7 +6147,8 @@
               "size_cm": 115.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [],
@@ -6194,7 +6201,8 @@
               "size_cm": 135.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             }
           ],
           "later_hints": [19],
@@ -6247,21 +6255,24 @@
               "size_cm": 110.0,
               "direction": "rearward",
               "wall": "rear wall",
-              "other_rank": null
+              "other_rank": null,
+              "bulkhead": null
             },
             {
               "kind": "dunnage_bag_or_wedges",
               "size_cm": 20.0,
               "direction": "left",
               "wall": null,
-              "other_rank": 18
+              "other_rank": 18,
+              "bulkhead": null
             },
             {
               "kind": "bracing_or_fill",
               "size_cm": 60.0,
               "direction": "right",
               "wall": null,
-              "other_rank": 16
+              "other_rank": 16,
+              "bulkhead": null
             }
           ],
           "later_hints": [],

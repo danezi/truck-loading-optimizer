@@ -58,8 +58,11 @@ class StepHintOut(BaseModel):
         size_cm: Width of the void (cm).
         direction: Side of the unit where the void lies.
         wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right
-            wall``), or ``None`` when another unit bounds it.
-        other_rank: The step of the unit on the other side, or ``None`` for a wall.
+            wall``), or ``None`` when a unit or a bulkhead bounds it.
+        other_rank: The step of the unit on the other side, or ``None`` for a wall or a
+            bulkhead.
+        bulkhead: The label of the movable bulkhead bounding the void, or ``None``; it holds
+            nothing, so the void needs securing (TE-02, ADR-0069 section 4).
     """
 
     kind: HintKind
@@ -67,6 +70,7 @@ class StepHintOut(BaseModel):
     direction: Direction
     wall: Wall | None
     other_rank: int | None
+    bulkhead: str | None = None
 
 
 class StepAxleOut(AxleFigure):
@@ -315,7 +319,8 @@ def estimated_units(plan: LoadPlan) -> set[str]:
 def hint_key(hint: Hint) -> tuple[ViolationCode, tuple[str, ...], float]:
     """Code, unit ids and size of the void finding that goes with a hint (the validator's own)."""
     gap = hint.gap
-    ids = (gap.unit_id,) if gap.wall is not None else (gap.unit_id, gap.towards)
+    alone = gap.wall is not None or gap.bulkhead is not None
+    ids = (gap.unit_id,) if alone else (gap.unit_id, gap.towards)
     return ViolationCode.VOID, ids, gap.size_cm
 
 
@@ -350,7 +355,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     for hint in checked.hints:
         gap = hint.gap
         # A unit the validator names is placed: a missing one fails loudly here.
-        other = None if gap.wall is not None else rank[gap.towards]
+        other = None if gap.wall is not None or gap.bulkhead is not None else rank[gap.towards]
         # A void between two units is filled when the later of them is loaded.
         here, direction = gap.unit_id, gap.direction
         if other is not None and other > rank[here]:
@@ -359,7 +364,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
         wall = _wall(gap.towards) if gap.wall is not None else None
         hints.setdefault(here, []).append(StepHintOut(
             kind=hint.kind, size_cm=gap.size_cm, direction=direction, wall=wall,
-            other_rank=other))  # fmt: skip
+            other_rank=other, bulkhead=gap.bulkhead))  # fmt: skip
     below = {p.unit_id: support_ranks(p.unit_id, boxes, rank) for p in sequence}
     loads = step_loads(checked)
     capacities: dict[str, LoadCapacity] = {}

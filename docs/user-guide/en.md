@@ -208,10 +208,13 @@ step of the first item behind a bulkhead starts with the instruction, for exampl
 Front face 560 cm from the front wall, before this step."; a bulkhead with nothing behind it is
 named on the last step and again when loading is done. Set each bulkhead just before the first item
 behind it: through the rear doors the front compartment is loaded first. A bulkhead does not hold
-the load: secure the items in each compartment on their own. Once an item stands behind a bulkhead,
-the plan counts that bulkhead as closed, so with several stops the front compartment needs its own
-side door or the last deliveries. Give each compartment its evaporator (the refrigeration unit at
-the headboard for the front one, the remote evaporator under the ceiling for the others) and each
+the load: secure the items in each compartment on their own. The plan warns about the items that
+rest against a bulkhead and gives the force they must be secured against; a void up to a bulkhead is
+shown as "towards bulkhead B1 (do not brace against it)" with a locking bar in the side-wall rails or
+direct lashing, never padding against the bulkhead. Once an item stands behind a bulkhead, the plan
+counts that bulkhead as closed, so with several stops the front compartment needs its own side door
+or the last deliveries. Give each compartment its evaporator (the refrigeration unit at the
+headboard for the front one, the remote evaporator under the ceiling for the others) and each
 bulkhead its return-air gap: the plan then keeps each evaporator inside its compartment, keeps the
 air under it and at each bulkhead face free, and stops warning that the cooling is not verified.
 Without a declared gap the plan keeps the rear-door air gap (at least 10 cm) at each face, so each

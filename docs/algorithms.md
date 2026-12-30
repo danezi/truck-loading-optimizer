@@ -760,6 +760,21 @@ without a temperature range in a compartment whose band can go below 0 °C, and 
 the delivery order and AD-04. `InstructionsOut.bulkheads` tells the loader when to set each
 bulkhead: before the first unit behind it.
 
+**Securing at a bulkhead (P2.84, ADR-0069 section 4).** A bulkhead has no rated strength, so it
+is never a blocking surface: no contact chain passes through or ends at it, and a tipping
+message says "not against bulkhead B1: it holds nothing". The validator's `check_securing`
+adds, per bulkhead face, a `blocking_capacity` warning for the units within `max_gap_cm` of it,
+their contact chains and the units resting on them (closed together, within the compartment),
+with the force `g x sum(m) x max(0, c - mu x f_mu x c_z)` of the wall check: `c` is the rule
+set's `rearward_g` at the front face and `forward_g` at the back face; without it the warning
+says the securing cannot be sized (DM-03). No warning is given when friction alone holds the
+units. Without `max_gap_cm` the nearest units of the compartment count as resting against the
+face. `find_gaps` bounds a void along the length by the nearest face ("to bulkhead B1",
+`Gap.bulkhead`), with a `locking_bar` hint when the body has rails or locking bars, else
+`lash_directly`; rows are summed per compartment. The API passes the label to the step card
+(`StepHintOut.bulkhead`). The engine needs no change: it already keeps every unit stable by
+itself.
+
 ## Cooling per compartment (P2.75, ADR-0069)
 
 Each band of a multi-temperature layout may name the `evaporator` that cools it (`x_cm`,
