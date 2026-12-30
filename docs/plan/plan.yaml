@@ -2192,9 +2192,9 @@ steps:
       - The figures name every declared bulkhead mass (unit and e2e tests)
     requirement_ids: [RE-01, TE-02, SI-05]
     depends_on: [P2.82]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-30
+    pr: 104
 
   - id: P2.83
     phase: 2
