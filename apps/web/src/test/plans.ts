@@ -104,6 +104,7 @@ export const INCOMPLETE = planWith((answer) => {
   ];
   answer.figures.units_loaded -= 2;
   answer.figures.mass_kg -= 960;
+  answer.figures.payload_used_kg -= 960;
   answer.figures.volume_share -= (2 * 120 * 80 * 125) / (720 * 245 * 260);
 });
 

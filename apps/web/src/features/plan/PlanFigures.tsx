@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "../../app/context";
@@ -23,6 +24,30 @@ function LevelNote({ loadKg, limitKg }: { loadKg: number; limitKg: number | null
       <Icon aria-hidden="true" className="size-3.5 shrink-0" />
       {t(`level.${level}`)}
     </span>
+  );
+}
+
+/**
+ * How a movable bulkhead's mass counts in the load (RE-01, TE-02, ADR-0071): included in the
+ * payload, included because its tare inclusion is unknown, or in the tare (only a shift).
+ *
+ * @param bulkhead - The server's bulkhead figure.
+ * @param t - Translation function.
+ * @param mass - Formats a mass in kg.
+ * @returns For example "bulkhead B1 80 kg included".
+ */
+export function bulkheadLine(
+  bulkhead: PlanAnswer["figures"]["bulkheads"][number],
+  t: TFunction,
+  mass: (kg: number) => string,
+): string {
+  const values = { label: bulkhead.label, mass: mass(bulkhead.mass_kg) };
+  if (bulkhead.in_tare === true) {
+    return t("figures.bulkheadTare", values);
+  }
+  return t(
+    bulkhead.in_tare === false ? "figures.bulkheadIncluded" : "figures.bulkheadUnsure",
+    values,
   );
 }
 
@@ -53,9 +78,12 @@ export function PlanFigures({ figures }: { figures: PlanAnswer["figures"] }) {
       <Stat
         compact
         label={t("figures.load")}
-        value={mass(figures.mass_kg)}
-        detail={t("figures.of", { limit: formatMass(figures.payload_kg, units, language) })}
-        status={<LevelNote loadKg={figures.mass_kg} limitKg={figures.payload_kg} />}
+        value={mass(figures.payload_used_kg)}
+        detail={[
+          t("figures.of", { limit: formatMass(figures.payload_kg, units, language) }),
+          ...figures.bulkheads.map((bulkhead) => bulkheadLine(bulkhead, t, mass)),
+        ].join(" · ")}
+        status={<LevelNote loadKg={figures.payload_used_kg} limitKg={figures.payload_kg} />}
       />
       <Stat
         compact

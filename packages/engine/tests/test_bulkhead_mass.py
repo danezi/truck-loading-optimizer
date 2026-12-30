@@ -20,7 +20,9 @@ from tlo_domain.plan import UnplacedReason, UnplacedUnit
 from tlo_domain.vehicle import Vehicle
 from tlo_engine.axles import AxleModel
 from tlo_engine.fill import suggest_positions
+from tlo_engine.free_space import analyse_free_space
 from tlo_engine.geometry import placed_from_plan
+from tlo_validator.free_space import check_free_spaces
 
 
 def reefer(bulkheads: int = 1, **extra: Any) -> dict[str, Any]:
@@ -250,3 +252,20 @@ def test_a_unit_that_tips_is_refused_for_stability_not_only_its_band(bulkheads: 
     assert tall_unit.unit_id == "L1/1"
     assert "tipping" in (tall_unit.detail or "")
     assert errors(plan) == []
+
+
+@given(mass=MASSES, bulkheads=st.integers(1, 2), chilled=st.integers(1, 4))
+@settings(max_examples=20, deadline=None)
+@pytest.mark.req("RE-01", "TE-02")
+def test_the_remaining_payload_never_overstates_what_is_left(
+    mass: dict[str, Any] | None, bulkheads: int, chilled: int
+) -> None:
+    # A bulkhead outside the tare, or of unknown inclusion, takes payload wherever it stands
+    # (P2.85, ADR-0071); the validator confirms the engine's figure with its own code.
+    vehicle = massive(mass, bulkheads, weights=weights(1500))
+    plan = build([{"article": goods(0, 8, (60, 40, 50), 120), "quantity": chilled}], vehicle)
+    report = analyse_free_space(plan, RULES, COMPAT, ADR, with_loads=False)
+    loaded = sum(placed.mass_high_kg for placed in placed_from_plan(plan))
+    taken = 0.0 if mass is None or mass.get("in_tare") is True else mass["mass_kg"] * bulkheads
+    assert report.remaining_weight_kg == pytest.approx(1500 - loaded - taken)
+    assert check_free_spaces(plan, report, RULES) == ()

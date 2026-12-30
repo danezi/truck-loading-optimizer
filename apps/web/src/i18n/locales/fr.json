@@ -315,7 +315,10 @@
     "unknown": "Inconnu",
     "noAxles": "Pas de données d'essieu",
     "nothing": "Rien de planifié",
-    "fullLoad": "{{axle}}, chargement complet"
+    "fullLoad": "{{axle}}, chargement complet",
+    "bulkheadIncluded": "cloison {{label}} {{mass}} incluse",
+    "bulkheadUnsure": "cloison {{label}} {{mass}} incluse (tare incertaine)",
+    "bulkheadTare": "cloison {{label}} dans la tare (déplace les charges par essieu)"
   },
   "level": {
     "ok": "Dans la limite",

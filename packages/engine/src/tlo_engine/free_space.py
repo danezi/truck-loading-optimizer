@@ -59,7 +59,7 @@ from tlo_domain.vehicle import Vehicle, Wall, ZoneKind
 
 from tlo_engine.airflow import with_airflow
 from tlo_engine.axles import AxleModel, NotComputableError
-from tlo_engine.compartments import effective_vehicle
+from tlo_engine.compartments import bulkhead_payload_kg, effective_vehicle
 from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_from_plan
 from tlo_engine.hold import Hold, hold_for_plan
 from tlo_engine.openings import in_use
@@ -282,7 +282,9 @@ class _Loads:
     def __init__(self, plan: LoadPlan, hold: Hold, axles: AxleModel) -> None:
         self.plan, self.hold, self.axles = plan, hold, axles
         self.loaded_kg = fsum(p.mass_high_kg for p in hold.placed)
-        self.remaining_kg = plan.vehicle.weights.payload_kg - self.loaded_kg
+        # A bulkhead outside the tare takes payload too (P2.85, ADR-0071).
+        self.remaining_kg = (plan.vehicle.weights.payload_kg - self.loaded_kg
+                             - bulkhead_payload_kg(plan.vehicle))  # fmt: skip
 
     def _probe(self, box: Corners, mass_kg: float, size: tuple[float, float, float]) -> Placed:
         article = Article.model_validate({
@@ -510,6 +512,7 @@ def analyse_free_space(
         unusable_volume_cm3=max(0.0, body - loaded - usable_volume),
         too_small_volume_cm3=max(0.0, free - large_volume),
         inaccessible_volume_cm3=max(0.0, large_volume - usable_volume),
-        remaining_weight_kg=vehicle.weights.payload_kg - fsum(p.mass_high_kg for p in placed),
+        remaining_weight_kg=(vehicle.weights.payload_kg - fsum(p.mass_high_kg for p in placed)
+                             - bulkhead_payload_kg(vehicle)),
         axle_loads_checked=axles is not None,
     )  # fmt: skip

@@ -18,7 +18,9 @@ existing zone and temperature rule applies unchanged. The engine derives them wi
 from __future__ import annotations
 
 import functools
+import math
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Concatenate, Final
 
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
@@ -27,6 +29,9 @@ from tlo_domain.vehicle import Vehicle, Wall, Zone, ZoneKind
 __all__ = [
     "BULKHEAD_PREFIX",
     "BulkheadDataError",
+    "BulkheadMassShare",
+    "bulkhead_masses",
+    "bulkhead_payload_kg",
     "check_bulkheads",
     "effective_plan",
     "with_compartments",
@@ -42,6 +47,53 @@ BULKHEAD_PREFIX: Final = "bulkhead "
 #: How far a position may lie from its grid (cm): the validator's own value, equal to the
 #: domain's grid tolerance (ADR-0062 section 3), kept separate so the check is independent.
 _GRID_TOLERANCE_CM: Final = 0.01
+
+
+@dataclass(frozen=True)
+class BulkheadMassShare:
+    """The declared mass of one movable bulkhead and the part of it that takes payload.
+
+    Attributes:
+        label: The bulkhead's label.
+        mass_kg: Its declared mass (kg).
+        in_tare: ``True`` when the tare includes it (it only shifts mass), ``False`` when not,
+            ``None`` when unknown.
+        payload_kg: The part counted in the payload: the whole mass outside the tare or when
+            the inclusion is unknown (the conservative case, ADR-0071), 0 in the tare.
+    """
+
+    label: str
+    mass_kg: float
+    in_tare: bool | None
+    payload_kg: float
+
+
+def bulkhead_masses(vehicle: Vehicle) -> tuple[BulkheadMassShare, ...]:
+    """The declared bulkhead masses of a vehicle, front to back (RE-01, TE-02, P2.85).
+
+    A bulkhead is carried wherever it stands, set or stowed, so its payload share is taken off
+    what is left for cargo. A bulkhead without a declared mass is not listed (the compartment
+    check flags it).
+
+    Args:
+        vehicle: The vehicle.
+
+    Returns:
+        One share per bulkhead with a declared mass; empty without a layout.
+    """
+    layout = vehicle.multi_temperature
+    if layout is None:
+        return ()
+    return tuple(
+        BulkheadMassShare(b.label, b.mass.mass_kg, b.mass.in_tare,
+                          0.0 if b.mass.in_tare is True else b.mass.mass_kg)
+        for b in layout.bulkheads if b.mass is not None
+    )  # fmt: skip
+
+
+def bulkhead_payload_kg(vehicle: Vehicle) -> float:
+    """The sum of the payload shares of :func:`bulkhead_masses` (kg)."""
+    return math.fsum(share.payload_kg for share in bulkhead_masses(vehicle))
 
 
 def _crossable(zone: Zone, vehicle: Vehicle) -> bool:

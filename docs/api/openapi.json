@@ -650,6 +650,44 @@
         "title": "BoxShape",
         "type": "object"
       },
+      "BulkheadFigure": {
+        "description": "The declared mass of a movable bulkhead, as the figures show it (RE-01, TE-02, P2.85).\n\n``in_tare`` true: the tare includes it, it only shifts mass (its moment is in the axle\nloads) and ``payload_kg`` is 0. False: it takes payload. Null: unknown, counted in the\npayload to be safe (ADR-0071). A bulkhead without a declared mass is not listed.",
+        "properties": {
+          "in_tare": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Tare"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mass_kg": {
+            "minimum": 0.0,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "payload_kg": {
+            "minimum": 0.0,
+            "title": "Payload Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "mass_kg",
+          "in_tare",
+          "payload_kg"
+        ],
+        "title": "BulkheadFigure",
+        "type": "object"
+      },
       "BulkheadMass": {
         "additionalProperties": false,
         "description": "The mass of a movable bulkhead and whether the registered tare includes it (RE-01, ADR-0071).\n\nA bulkhead included in the tare (``in_tare`` True) shifts the axle loads when it is set\nelsewhere than where it stood at weighing, with the gross mass unchanged; one outside the\ntare (False) counts in the payload and the gross mass. Unsure? Leave ``in_tare`` unknown\n(``None``, the default): the rules then check both cases. ``tare_cog_x_cm`` is the x of its\ncentre of mass at weighing (cm from the headboard), not given for a bulkhead outside the\ntare; ``None`` means unknown, and the rules then take the worse end of the cargo space.\n\nExample:\n    >>> BulkheadMass(mass_kg=75).in_tare is None\n    True",
@@ -2525,7 +2563,7 @@
         "type": "object"
       },
       "FinalIndicatorsOut": {
-        "description": "What is left once the load is on board (CF-06), confirmed by the validator.\n\n``remaining = body - loaded - unusable`` and\n``unusable = too_small + inaccessible + forbidden`` (cm³).\n\nAttributes:\n    body_volume_cm3: Volume of the cargo space (cm³).\n    loaded_volume_cm3: Volume the placed units take (cm³).\n    remaining_volume_cm3: Empty space an item of at least ``min_usable_cm`` on every side\n        can reach from an opening (cm³). An upper bound: filling one space can block\n        another.\n    unusable_volume_cm3: Empty space that cannot be used (cm³).\n    too_small_volume_cm3: Of that, the space narrower than ``min_usable_cm`` (cm³).\n    inaccessible_volume_cm3: Of that, the space large enough but out of reach (cm³).\n    forbidden_volume_cm3: Of that, the forbidden zones of the vehicle (cm³, FL-07).\n    remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges (kg);\n        negative when the load is above the payload.\n    min_usable_cm: Smallest usable size along each axis (cm).",
+        "description": "What is left once the load is on board (CF-06), confirmed by the validator.\n\n``remaining = body - loaded - unusable`` and\n``unusable = too_small + inaccessible + forbidden`` (cm³).\n\nAttributes:\n    body_volume_cm3: Volume of the cargo space (cm³).\n    loaded_volume_cm3: Volume the placed units take (cm³).\n    remaining_volume_cm3: Empty space an item of at least ``min_usable_cm`` on every side\n        can reach from an opening (cm³). An upper bound: filling one space can block\n        another.\n    unusable_volume_cm3: Empty space that cannot be used (cm³).\n    too_small_volume_cm3: Of that, the space narrower than ``min_usable_cm`` (cm³).\n    inaccessible_volume_cm3: Of that, the space large enough but out of reach (cm³).\n    forbidden_volume_cm3: Of that, the forbidden zones of the vehicle (cm³, FL-07).\n    remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges, and minus\n        the movable bulkheads that take payload (kg); negative when the load is above the\n        payload.\n    min_usable_cm: Smallest usable size along each axis (cm).",
         "properties": {
           "body_volume_cm3": {
             "title": "Body Volume Cm3",
@@ -4873,13 +4911,21 @@
         "type": "object"
       },
       "PlanFigures": {
-        "description": "What the top bar of a plan shows (CF-06).\n\n``units_total`` counts the loaded and the unloaded units and the pieces of lines that could\nnot be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.\n``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).\n``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is\nnull when no line of the list declares a value.",
+        "description": "What the top bar of a plan shows (CF-06).\n\n``units_total`` counts the loaded and the unloaded units and the pieces of lines that could\nnot be planned (missing data). ``mass_kg`` is the highest mass the mass ranges allow.\n``volume_share`` is the sum of the units' bounding boxes over the cargo space (0 to 1).\n``axles`` is empty when the vehicle has no axle data or nothing is loaded. ``values`` is\nnull when no line of the list declares a value. ``bulkheads`` lists the declared masses of\nthe movable bulkheads; ``payload_used_kg`` is ``mass_kg`` plus the bulkheads that take\npayload, the figure compared with ``payload_kg`` (P2.85).",
         "properties": {
           "axles": {
             "items": {
               "$ref": "#/components/schemas/AxleFigure"
             },
             "title": "Axles",
+            "type": "array"
+          },
+          "bulkheads": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BulkheadFigure"
+            },
+            "title": "Bulkheads",
             "type": "array"
           },
           "mass_kg": {
@@ -4890,6 +4936,11 @@
           "payload_kg": {
             "minimum": 0.0,
             "title": "Payload Kg",
+            "type": "number"
+          },
+          "payload_used_kg": {
+            "minimum": 0.0,
+            "title": "Payload Used Kg",
             "type": "number"
           },
           "units_loaded": {
@@ -4922,7 +4973,8 @@
           "mass_kg",
           "payload_kg",
           "volume_share",
-          "axles"
+          "axles",
+          "payload_used_kg"
         ],
         "title": "PlanFigures",
         "type": "object"
@@ -7683,7 +7735,7 @@
         "type": "string"
       },
       "VariantFiguresOut": {
-        "description": "The indicators of a variant: the same fields for every variant (CA-05, LO-03).\n\nComputed here from the checked plans, summed over the vehicles used.\n\nAttributes:\n    vehicles_used: Vehicles with a plan.\n    units_loaded: Units in a plan.\n    units_total: Units of the whole list, pieces of lines never planned included.\n    mandatory_left: Mandatory units in no plan.\n    mass_kg: Loaded mass, upper ends of mass ranges (kg).\n    payload_kg: Payload of the vehicles used (kg).\n    volume_share: Loaded bounding boxes over the cargo space of the vehicles used (0 to 1).\n    floor_share: Footprint of the units on the floor over the floor area (0 to 1).\n    remaining_volume_cm3: Usable empty space reachable from an opening, summed over the\n        vehicles (cm³); ``None`` when the validator does not confirm it for every vehicle.\n        Space left in one vehicle cannot take goods of another.\n    unusable_volume_cm3: Empty space that cannot be used, summed (cm³); ``None`` as above.\n    remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, summed (kg).\n    axle_highest_share: Highest load over limit of any axle group, kingpin or coupling with\n        the full load (departure state only); ``None`` when no support has a limit. The\n        validator checks every state and the minimum loads.\n    handling_runs: Article or orientation changes along the loading sequences, a proxy for\n        the loading effort and never a time (see :func:`tlo_api.figures.handling_runs`).",
+        "description": "The indicators of a variant: the same fields for every variant (CA-05, LO-03).\n\nComputed here from the checked plans, summed over the vehicles used.\n\nAttributes:\n    vehicles_used: Vehicles with a plan.\n    units_loaded: Units in a plan.\n    units_total: Units of the whole list, pieces of lines never planned included.\n    mandatory_left: Mandatory units in no plan.\n    mass_kg: Loaded mass, upper ends of mass ranges (kg).\n    payload_kg: Payload of the vehicles used (kg).\n    volume_share: Loaded bounding boxes over the cargo space of the vehicles used (0 to 1).\n    floor_share: Footprint of the units on the floor over the floor area (0 to 1).\n    remaining_volume_cm3: Usable empty space reachable from an opening, summed over the\n        vehicles (cm³); ``None`` when the validator does not confirm it for every vehicle.\n        Space left in one vehicle cannot take goods of another.\n    unusable_volume_cm3: Empty space that cannot be used, summed (cm³); ``None`` as above.\n    remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, and minus the\n        movable bulkheads that take payload, summed (kg).\n    axle_highest_share: Highest load over limit of any axle group, kingpin or coupling with\n        the full load (departure state only); ``None`` when no support has a limit. The\n        validator checks every state and the minimum loads.\n    handling_runs: Article or orientation changes along the loading sequences, a proxy for\n        the loading effort and never a time (see :func:`tlo_api.figures.handling_runs`).",
         "properties": {
           "axle_highest_share": {
             "anyOf": [

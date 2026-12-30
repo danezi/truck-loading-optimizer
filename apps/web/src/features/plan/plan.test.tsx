@@ -117,6 +117,24 @@ describe("plan model", () => {
 });
 
 describe("plan screen", () => {
+  it("[RE-01] [TE-02] counts a bulkhead outside the tare in the load and names every bulkhead", async () => {
+    const plan = planWith((answer) => {
+      answer.figures.bulkheads = [
+        { label: "B1", mass_kg: 80, in_tare: false, payload_kg: 80 },
+        { label: "B2", mass_kg: 70, in_tare: null, payload_kg: 70 },
+        { label: "B3", mass_kg: 60, in_tare: true, payload_kg: 0 },
+      ];
+      answer.figures.payload_used_kg = answer.figures.mass_kg + 150;
+    });
+    open(plan);
+    expect(await screen.findByText("4,940 kg")).toBeDefined();
+    expect(
+      screen.getByText(
+        "of 10,000 kg · bulkhead B1 80 kg included · bulkhead B2 70 kg included (tare not known) · bulkhead B3 in the tare (shifts the axle loads)",
+      ),
+    ).toBeDefined();
+  });
+
   it("[CF-06] shows the server's figures, the load list and the details of an item", async () => {
     open(PLAN);
     expect(await screen.findByRole("heading", { level: 1, name: "Tour 118" })).toBeDefined();

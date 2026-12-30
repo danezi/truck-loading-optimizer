@@ -228,7 +228,8 @@ indiquée à la dernière étape et encore une fois à la fin du chargement. Pos
 avant la première unité placée derrière elle : par les portes arrière, le compartiment avant est
 chargé en premier. Une cloison ne retient pas la charge : arrimez les unités de chaque compartiment
 séparément. Le plan signale les unités appuyées contre une cloison et donne la force contre laquelle
-elles doivent être arrimées ; un vide jusqu'à une cloison est indiqué « vers la cloison B1 (ne pas s'y appuyer) » avec une barre de blocage dans les rails des parois latérales ou un arrimage direct,
+elles doivent être arrimées ; un vide jusqu'à une cloison est indiqué « vers la cloison B1 (ne pas
+s'y appuyer) » avec une barre de blocage dans les rails des parois latérales ou un arrimage direct,
 jamais un calage contre la cloison. Dès qu'une unité se trouve derrière une cloison, le plan
 considère cette cloison comme fermée ; avec plusieurs arrêts, le compartiment avant a donc besoin de
 sa propre porte latérale ou des dernières livraisons. Donnez à chaque compartiment son évaporateur
@@ -246,11 +247,14 @@ et, si vous le savez, où elle se trouvait à la pesée : le plan calcule alors 
 déplace les charges à l'essieu, y compris le minimum sur l'essieu directeur. Vous ne savez pas si la
 tare la comprend, ou où elle se trouvait ? Laissez-le inconnu : le plan vérifie alors les deux cas
 et l'extrémité la plus défavorable de l'espace de chargement. Une cloison hors de la tare compte
-comme chargement. Sans poids, le plan avertit qu'elle n'est comptée nulle part : vérifiez alors la
-charge utile et les charges à l'essieu sur le véhicule. Seule une cloison rigide compte comme
-séparation entre marchandises dangereuses et denrées alimentaires ; un rideau thermique ne compte
-pas. Si aucune cloison ne peut être posée dans le véhicule (par exemple une porte latérale sur toute
-la longueur du rail), le plan ne charge rien et indique pourquoi.
+comme chargement : la charge de la barre supérieure l'inclut (« cloison B1 80 kg incluse », aussi
+quand la tare est laissée inconnue) et la charge utile restante la déduit ; une cloison dans la tare
+y est aussi nommée, car elle ne fait que déplacer les charges à l'essieu. Sans poids, le plan
+avertit qu'elle n'est comptée nulle part : vérifiez alors la charge utile et les charges à l'essieu
+sur le véhicule. Seule une cloison rigide compte comme séparation entre marchandises dangereuses et
+denrées alimentaires ; un rideau thermique ne compte pas. Si aucune cloison ne peut être posée dans
+le véhicule (par exemple une porte latérale sur toute la longueur du rail), le plan ne charge rien
+et indique pourquoi.
 
 Un véhicule frigorifique garde de l'espace libre pour l'air froid : sous le plafond, devant le
 groupe froid et devant les portes, ainsi que le long des parois lisses. Donnez au véhicule ses

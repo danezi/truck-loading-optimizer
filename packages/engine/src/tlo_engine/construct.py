@@ -55,7 +55,13 @@ from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, Wall, ZoneKind
 
 from tlo_engine.airflow import with_airflow
 from tlo_engine.axles import AxleModel, NotComputableError
-from tlo_engine.compartments import admissible, band_count, candidate_layouts, compartment_rank
+from tlo_engine.compartments import (
+    admissible,
+    band_count,
+    bulkhead_payload_kg,
+    candidate_layouts,
+    compartment_rank,
+)
 from tlo_engine.geometry import (
     TOLERANCE_CM,
     Placed,
@@ -730,7 +736,8 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
         # Each class draws its own ties, so earlier classes never depend on later ones.
         ties = (random.Random(f"{setup.seed}:{priority.value}")  # noqa: S311 - reproducible
                 if parameters.shuffle_ties else None)  # fmt: skip
-        left_kg = vehicle.weights.payload_kg - sum(p.mass_high_kg for p in hold.placed)
+        left_kg = (vehicle.weights.payload_kg - sum(p.mass_high_kg for p in hold.placed)
+                   - bulkhead_payload_kg(vehicle))  # fmt: skip
         tight = sum(u.article.mass_band_kg[1] for u in group) > left_kg
         if candidate is not None:
             ordered = [by_id[i] for i in candidate.orders[index]]

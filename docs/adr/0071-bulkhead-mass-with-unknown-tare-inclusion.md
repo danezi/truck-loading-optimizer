@@ -118,6 +118,13 @@ The ADR-0069 section 3 presentation is deferred to plan step **P2.85**:
 The capacities of the free spaces are already safe: they go through the axle model. The
 remaining-payload figures overstate what is left by the bulkhead's mass until P2.85.
 
+Implemented in P2.85 (2026-12-30): `PlanFigures.bulkheads` lists each declared mass with its
+payload share (the whole mass outside the tare or when the inclusion is unknown, 0 in the
+tare, shown as "in the tare (shifts the axle loads)" rather than a negative line), and
+`PlanFigures.payload_used_kg` adds the shares to the goods. The free-space report and the
+variants subtract them from the remaining payload; the engine and the validator compute them
+each with their own code. A stowed bulkhead counts like a set one: it is on board.
+
 ### Consequences
 
 - Good: a bulkhead whose data are unclear can never make an unsafe plan pass. The user guide

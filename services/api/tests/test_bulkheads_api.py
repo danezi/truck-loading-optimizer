@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tlo_api.control import final_indicators
 from tlo_api.errors import ApiError
+from tlo_api.figures import plan_figures
 from tlo_api.instructions import loading_instructions
 from tlo_api.planning import Planner, check, pinned_bulkheads, require_bulkheads, rules_for
 from tlo_api.plans import PlanRequest
@@ -105,3 +107,46 @@ def test_a_void_to_a_bulkhead_face_reaches_the_step_card_with_its_label() -> Non
     # The units against the bulkhead's back face are told it holds nothing.
     assert any(v.code is ViolationCode.BLOCKING_CAPACITY and "bulkhead B1" in v.message
                for v in checked.findings)  # fmt: skip
+
+
+def massive_plan(mass: dict[str, Any]) -> Any:
+    """The golden reefer with ``mass`` on B1, B1 pinned at 600 cm, checked."""
+    data = json.loads(json.dumps(SCENARIO["vehicle"]))
+    data["multi_temperature"]["bulkheads"][0]["mass"] = mass
+    tractor = Tractor.model_validate(SCENARIO["tractor"])
+    built = Planner().build(LoadList.model_validate(SCENARIO["load_list"]),
+                            Vehicle.model_validate(data), RULES, seed=SCENARIO["seed"],
+                            tractor=tractor, parameters=EngineParameters(), name="mass",
+                            bulkhead_positions_cm=(600.0,))  # fmt: skip
+    return check(built, RULES)
+
+
+@pytest.mark.req("RE-01", "TE-02", "SI-05")
+@pytest.mark.parametrize(
+    ("in_tare", "payload_kg"),
+    [(False, 80.0), (None, 80.0), (True, 0.0)],
+)
+def test_the_figures_name_each_bulkhead_mass_and_its_payload_share(
+    in_tare: bool | None, payload_kg: float
+) -> None:
+    mass: dict[str, Any] = {"mass_kg": 80}
+    if in_tare is not None:
+        mass["in_tare"] = in_tare
+    checked = massive_plan(mass)
+    figures = plan_figures(checked)
+    assert [b.model_dump() for b in figures.bulkheads] == [
+        {"label": "B1", "mass_kg": 80.0, "in_tare": in_tare, "payload_kg": payload_kg}]  # fmt: skip
+    assert figures.payload_used_kg == pytest.approx(figures.mass_kg + payload_kg)
+    indicators = final_indicators(checked)
+    assert indicators is not None
+    # The remaining payload never overstates what is left (P2.85).
+    assert indicators.remaining_weight_kg == pytest.approx(
+        figures.payload_kg - figures.payload_used_kg
+    )
+
+
+@pytest.mark.req("RE-01", "TE-02")
+def test_a_vehicle_without_bulkhead_masses_lists_none() -> None:
+    figures = plan_figures(check(plan((600.0,)), RULES))
+    assert figures.bulkheads == []
+    assert figures.payload_used_kg == figures.mass_kg

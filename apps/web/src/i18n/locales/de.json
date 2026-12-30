@@ -315,7 +315,10 @@
     "unknown": "Unbekannt",
     "noAxles": "Keine Achsdaten",
     "nothing": "Nichts eingeplant",
-    "fullLoad": "{{axle}}, voll beladen"
+    "fullLoad": "{{axle}}, voll beladen",
+    "bulkheadIncluded": "Trennwand {{label}} {{mass}} enthalten",
+    "bulkheadUnsure": "Trennwand {{label}} {{mass}} enthalten (Leergewicht unklar)",
+    "bulkheadTare": "Trennwand {{label}} im Leergewicht (verschiebt die Achslasten)"
   },
   "level": {
     "ok": "Im zulässigen Bereich",

@@ -60,8 +60,9 @@ class FinalIndicatorsOut(BaseModel):
         too_small_volume_cm3: Of that, the space narrower than ``min_usable_cm`` (cm³).
         inaccessible_volume_cm3: Of that, the space large enough but out of reach (cm³).
         forbidden_volume_cm3: Of that, the forbidden zones of the vehicle (cm³, FL-07).
-        remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges (kg);
-            negative when the load is above the payload.
+        remaining_weight_kg: Payload minus the loaded mass, upper ends of mass ranges, and minus
+            the movable bulkheads that take payload (kg); negative when the load is above the
+            payload.
         min_usable_cm: Smallest usable size along each axis (cm).
     """
 

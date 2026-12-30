@@ -156,7 +156,8 @@ class VariantFiguresOut(BaseModel):
             vehicles (cm³); ``None`` when the validator does not confirm it for every vehicle.
             Space left in one vehicle cannot take goods of another.
         unusable_volume_cm3: Empty space that cannot be used, summed (cm³); ``None`` as above.
-        remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, summed (kg).
+        remaining_weight_kg: Payload minus loaded mass, upper ends of mass ranges, and minus the
+            movable bulkheads that take payload, summed (kg).
         axle_highest_share: Highest load over limit of any axle group, kingpin or coupling with
             the full load (departure state only); ``None`` when no support has a limit. The
             validator checks every state and the minimum loads.
@@ -293,7 +294,7 @@ def variant_figures(stored: list[PlanOut], left: list[LeftOverOut]) -> VariantFi
                      / fsum(floors)) if floors else 0.0,
         remaining_volume_cm3=fsum(i.remaining_volume_cm3 for i in confirmed) if complete else None,
         unusable_volume_cm3=fsum(i.unusable_volume_cm3 for i in confirmed) if complete else None,
-        remaining_weight_kg=payload - mass,
+        remaining_weight_kg=payload - fsum(s.figures.payload_used_kg for s in stored),
         axle_highest_share=max(shares) if shares else None,
         handling_runs=sum(handling_runs(p) for p in plans),
     )  # fmt: skip

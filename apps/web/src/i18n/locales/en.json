@@ -315,7 +315,10 @@
     "unknown": "Unknown",
     "noAxles": "No axle data",
     "nothing": "Nothing planned",
-    "fullLoad": "{{axle}}, full load"
+    "fullLoad": "{{axle}}, full load",
+    "bulkheadIncluded": "bulkhead {{label}} {{mass}} included",
+    "bulkheadUnsure": "bulkhead {{label}} {{mass}} included (tare not known)",
+    "bulkheadTare": "bulkhead {{label}} in the tare (shifts the axle loads)"
   },
   "level": {
     "ok": "Within the limit",
