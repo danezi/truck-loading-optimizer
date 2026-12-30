@@ -9,6 +9,10 @@ For the free-space screen (P1.43) the same pipeline writes ``fill.json``: the fr
 validator confirms, the checked places for one more piece of the smallest article on board, and
 the new plan with that piece at the first place, checked again. Nothing in it is invented.
 
+For the movable bulkheads (P2.76) it writes ``reefer.json``: the golden scenario
+``multi-temperature-declared`` (a reefer semi-trailer with a frozen and a chilled compartment)
+planned and checked the same way, with the step at which the loader sets the bulkhead.
+
 Run ``uv run python tools/web/plan_fixture.py``, then ``make format``; a test fails when the file
 is out of date.
 """
@@ -29,8 +33,10 @@ from tlo_api.figures import plan_figures  # noqa: E402
 from tlo_api.instructions import loading_instructions  # noqa: E402
 from tlo_api.planning import Planner, check, rules_for, with_rule_sets  # noqa: E402
 from tlo_api.plans import PlanOut, SuggestionsOut, suggestion_out, validated_with  # noqa: E402
-from tlo_domain.load_list import LoadLine  # noqa: E402
+from tlo_domain.load_list import LoadLine, LoadList  # noqa: E402
 from tlo_domain.plan import LoadPlan, UnplacedUnit  # noqa: E402
+from tlo_domain.vehicle import Tractor, Vehicle  # noqa: E402
+from tlo_engine import EngineParameters  # noqa: E402
 
 OUTPUT = ROOT / "apps" / "web" / "src" / "test" / "fixtures" / "plan.json"
 FILL_OUTPUT = OUTPUT.with_name("fill.json")
@@ -38,6 +44,10 @@ FILL_OUTPUT = OUTPUT.with_name("fill.json")
 PLAN_ID = uuid.UUID("00000000-0000-4000-8000-000000000118")
 #: The plan with one more piece, as the API would store it.
 ADDED_ID = uuid.UUID("00000000-0000-4000-8000-000000000119")
+#: The reefer plan with a movable bulkhead (P2.76), and the golden scenario it comes from.
+REEFER_OUTPUT = OUTPUT.with_name("reefer.json")
+REEFER_ID = uuid.UUID("00000000-0000-4000-8000-000000000120")
+REEFER_SCENARIO = ROOT / "tests" / "scenarios" / "multi-temperature-declared.json"
 #: Places asked for, as the web app does (``MAX_PLACES`` in ``features/plan/fill.ts``).
 PLACES = 3
 
@@ -127,6 +137,33 @@ def fill(plan: LoadPlan) -> dict[str, object]:
     }
 
 
+def reefer() -> PlanOut:
+    """The reefer scenario planned, checked and answered as the API does (P2.76, TE-02).
+
+    Returns:
+        What ``GET /v1/plans/{plan_id}`` answers for it.
+
+    Raises:
+        SystemExit: If the plan is not validated or sets no bulkhead before a step: the fixture
+            must show the bulkhead step.
+    """
+    data = json.loads(REEFER_SCENARIO.read_text(encoding="utf-8"))
+    names = tuple(sorted(data["rule_sets"]))
+    rules = rules_for(names)
+    plan = Planner().build(LoadList.model_validate(data["load_list"]),
+                           Vehicle.model_validate(data["vehicle"]), rules, seed=data["seed"],
+                           tractor=Tractor.model_validate(data["tractor"]),
+                           parameters=EngineParameters(), name="Reefer 7")  # fmt: skip
+    checked = check(with_rule_sets(plan, names), rules)
+    out = PlanOut(id=REEFER_ID, status=checked.status, plan=checked.plan,
+                  figures=plan_figures(checked), validation=list(checked.findings),
+                  instructions=loading_instructions(checked),
+                  indicators=final_indicators(checked))  # fmt: skip
+    if out.instructions is None or not any(b.before_step for b in out.instructions.bulkheads):
+        raise SystemExit("reefer fixture: no bulkhead step")
+    return out
+
+
 def main() -> int:
     """Plan the round and write the fixture."""
     plan, _ = sample_plans._plan("round", sample_plans.ROUND)
@@ -139,6 +176,12 @@ def main() -> int:
         json.dumps(filled, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )
     print(f"{FILL_OUTPUT.relative_to(ROOT)}: one more {filled['line_id']}")
+    cooled = reefer()
+    REEFER_OUTPUT.write_text(cooled.model_dump_json(indent=2) + "\n", encoding="utf-8",
+                             newline="\n")  # fmt: skip
+    print(
+        f"{REEFER_OUTPUT.relative_to(ROOT)}: {cooled.status}, {cooled.plan.bulkhead_positions_cm}"
+    )
     return 0
 
 

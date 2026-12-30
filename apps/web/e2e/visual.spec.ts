@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { DATA, open, openPlan, pictureReady, PLAN, RENTAL, serve } from "./server.ts";
+import { DATA, open, openPlan, pictureReady, PLAN, REEFER, RENTAL, serve } from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
 // CI runs (docs/testing.md says how to update them). Soft expectations compare every picture of
@@ -143,6 +143,16 @@ for (const theme of ["light", "dark"] as const) {
         await expect.soft(page).toHaveScreenshot(`dock-${shape}-${theme}.png`);
       });
     }
+
+    // A movable bulkhead (TE-02, P2.76): the step that sets it, with the wall in the picture.
+    test("dock mode, bulkhead step", async ({ page }) => {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await serve(page, { plan: REEFER });
+      await open(page, `/plans/${PLAN.id}/dock?step=13`);
+      await pictureReady(page);
+      await expect(page.getByRole("note", { name: "Bulkhead to set" })).toBeVisible();
+      await expect.soft(page).toHaveScreenshot(`dock-bulkhead-${theme}.png`);
+    });
 
     // The rental flow on a phone (LO-02, LO-06): the answer, and one plain loading step.
     test("rental flow, phone", async ({ page }) => {

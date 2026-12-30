@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BetweenVerticalStart, CircleCheck } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useMemo, useState, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 
+import { usePreferences } from "../../app/context";
 import { useMediaQuery } from "../../app/media";
 import { ApiStatus } from "../../app/ApiStatus";
 import { Notice } from "../../app/Notice";
@@ -12,7 +13,10 @@ import { Problem } from "../../components/problem";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
+import { TONES } from "../../components/ui/tone";
+import { formatLength } from "../../lib/units";
 import { cn } from "../../lib/utils";
+import { bulkheadsOf, standingAt, type SetBulkhead } from "./bulkheads";
 import { FlatView } from "./FlatView";
 import { followMove, Guard, hasGraphics, loadPicture } from "./LoadView";
 import { keyAction, MOTION_MS, usePlayback, type PlaybackAction } from "./playback";
@@ -169,7 +173,7 @@ function DockSteps({
       >
         <div className="min-h-0 portrait:order-2">
           {step === null ? (
-            <Finished count={count} mode={mode} />
+            <Finished count={count} mode={mode} bulkheads={simulation.bulkheadsAfter} />
           ) : mode === "rental" ? (
             <PlainStep simulation={simulation} step={step} className="h-full" />
           ) : (
@@ -259,8 +263,18 @@ const DOCK_BUTTON =
 // Each tip is a check the driver can tick, ending with the doors.
 const RENTAL_TIPS = ["tight", "fill", "strap", "appliances", "doors", "check", "drive"] as const;
 
-function Finished({ count, mode }: { count: number; mode: DockMode }) {
+function Finished({
+  count,
+  mode,
+  bulkheads,
+}: {
+  count: number;
+  mode: DockMode;
+  bulkheads: readonly SetBulkhead[];
+}) {
   const { t } = useTranslation();
+  const units = usePreferences((p) => p.units);
+  const language = usePreferences((p) => p.language);
   const titleId = useId();
   const title =
     mode === "rental" ? t("rental.allLoaded", { count }) : t("dock.allLoaded", { count });
@@ -289,7 +303,39 @@ function Finished({ count, mode }: { count: number; mode: DockMode }) {
           </ul>
         </>
       ) : (
-        <p className="text-lg">{t("dock.finished")}</p>
+        <>
+          {/* A bulkhead with nothing behind it is set now: still said after the last step. */}
+          {bulkheads.length > 0 && (
+            <div
+              role="note"
+              aria-label={t("steps.bulkhead")}
+              className={cn(
+                "flex items-start gap-3 rounded-md border border-l-4 bg-surface px-4 py-3",
+                TONES.info.border,
+              )}
+            >
+              <BetweenVerticalStart
+                aria-hidden="true"
+                className={cn("mt-0.5 size-8 shrink-0", TONES.info.text)}
+              />
+              <div className="grid gap-2 tabular-nums">
+                {bulkheads.map((bulkhead) => (
+                  <div key={bulkhead.label}>
+                    <p className="text-2xl font-bold">
+                      {t("steps.bulkheadSet", { label: bulkhead.label })}
+                    </p>
+                    <p className="text-lg">
+                      {t("steps.bulkheadAfter", {
+                        distance: formatLength(Math.round(bulkhead.xCm * 10) / 10, units, language),
+                      })}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="text-lg">{t("dock.finished")}</p>
+        </>
       )}
     </section>
   );
@@ -314,6 +360,7 @@ function DockPicture({
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const { vehicle, tractor } = view.answer.plan;
   const { length_cm, width_cm, height_cm } = vehicle.interior;
+  const bulkheads = useMemo(() => bulkheadsOf(view.answer), [view.answer]);
   // The unit of the step and what it rests on are outlined, as in the workspace (CF-02).
   const highlight = useMemo(
     () => ({
@@ -349,6 +396,7 @@ function DockPicture({
           interior={[length_cm, width_cm, height_cm]}
           boxes={onBoard}
           marks={{ chosen: highlight.chosen, dimmed: null }}
+          bulkheads={standingAt(bulkheads, stepIndex, view.boxes.length)}
         />
       </div>
     );
@@ -379,6 +427,8 @@ function DockPicture({
               tints={null}
               stopLabels
               volumes={null}
+              bulkheads={bulkheads}
+              steps={view.boxes.length}
             />
           </Suspense>
         </Guard>

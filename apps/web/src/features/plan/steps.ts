@@ -8,6 +8,7 @@
 import type { TFunction } from "i18next";
 
 import type { components } from "../../api/schema";
+import { bulkheadsOf, type SetBulkhead } from "./bulkheads";
 import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
 
 type Violation = components["schemas"]["Violation"];
@@ -109,6 +110,8 @@ export interface LoadingStep {
   load: StepLoad;
   /** The load on it against its limit, or `null` when the server could not judge it. */
   capacity: Capacity | null;
+  /** Movable bulkheads to set before this unit goes in: it is the first behind them (TE-02). */
+  bulkheads: SetBulkhead[];
 }
 
 /** The steps of a plan and what holds for all of them. */
@@ -121,6 +124,8 @@ export interface Simulation {
   maxGapCm: number | null;
   /** Findings that name no unit: shown during every step (DM-03). */
   planNotes: Violation[];
+  /** Movable bulkheads with nothing behind them: set after the last step (TE-02). */
+  bulkheadsAfter: SetBulkhead[];
 }
 
 /**
@@ -177,6 +182,7 @@ export function simulationOf(view: PlanView): Simulation | null {
   const stops = new Map(answer.plan.load_list.stops.map((stop) => [stop.id, stop]));
   const rotations = new Map(answer.plan.placements.map((p) => [p.unit_id, p.rotation]));
   const estimated = new Set(instructions.steps.filter((s) => s.estimated).map((s) => s.rank));
+  const bulkheads = bulkheadsOf(answer);
   const steps = instructions.steps.map((step): LoadingStep => {
     const box = byId.get(step.unit_id);
     const line = lines.get(lineIdOf(step.unit_id));
@@ -247,6 +253,7 @@ export function simulationOf(view: PlanView): Simulation | null {
               limitKg: step.capacity.limit_kg ?? null,
               dynamicFactor: step.capacity.dynamic_factor ?? null,
             },
+      bulkheads: bulkheads.filter((bulkhead) => bulkhead.beforeStep === step.rank),
     };
   });
   const seen = new Set<string>();
@@ -263,6 +270,7 @@ export function simulationOf(view: PlanView): Simulation | null {
     voidsChecked: instructions.voids_checked,
     maxGapCm: instructions.max_gap_cm ?? null,
     planNotes,
+    bulkheadsAfter: bulkheads.filter((bulkhead) => bulkhead.beforeStep === null),
   };
 }
 

@@ -3563,6 +3563,8 @@ export interface components {
      * @description A plan to compute for a stored load list in a fleet vehicle (CA-01).
      */
     PlanRequest: {
+      /** Bulkhead Positions Cm */
+      bulkhead_positions_cm?: number[] | null;
       /**
        * Load List Id
        * Format: uuid

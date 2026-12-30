@@ -390,6 +390,7 @@
     "weightNote": "Total payload left. Axle loads and what the goods below can carry limit where it can go: plan any added item again."
   },
   "view": {
+    "bulkhead": "Bulkhead {{label}}",
     "side": "Side view",
     "top": "Top view",
     "front": "Front",
@@ -1153,6 +1154,10 @@
     "fragility": "Fragility: {{level}}",
     "dangerous": "Dangerous goods, UN {{un}}",
     "planNotes": "For the whole plan",
+    "bulkhead": "Bulkhead to set",
+    "bulkheadSet": "Set bulkhead {{label}}",
+    "bulkheadBefore": "Front face {{distance}} from the front wall, before this step.",
+    "bulkheadAfter": "Front face {{distance}} from the front wall, after the last step.",
     "notice": "Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing.",
     "followShort": "Follow camera",
     "size": "{{size}} · {{mass}}"

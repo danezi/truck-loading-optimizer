@@ -174,6 +174,7 @@ nav:
       - adr/0067-openings-in-use.md
       - adr/0068-hand-reach-and-loading-sequence.md
       - adr/0069-cooling-and-bulkhead-mass-per-compartment.md
+      - adr/0070-pinned-bulkhead-positions-in-the-plan-request.md
   - Design:
       - design/index.md
   - Development:

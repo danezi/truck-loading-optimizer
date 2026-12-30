@@ -2011,12 +2011,13 @@ steps:
     phase: 2
     title: Movable bulkheads in the web app and the API request
     description: >-
-      Split from P2.36 (ADR-0062, section 8). The vehicle form for a multi-temperature layout
-      (bulkheads, grid, bands), pinned bulkhead positions in the plan request for a dispatcher
-      who has already set them, the bulkheads and compartments in the 3D scene, and the step
-      card "set bulkhead B1 at 640 cm before step 14" in the player and the dock.
+      Split from P2.36 (ADR-0062, section 8). Pinned bulkhead positions in the plan request for
+      a dispatcher who has already set them (kept by a full recomputation), the bulkheads in the
+      3D scene and the drawing from the step they are set, and the step card "set bulkhead B1 at
+      560 cm" before the first unit behind it in the player and the dock. The vehicle form for
+      the layout and the pin field of the new-plan form are split out to P2.83.
     deliverables:
-      - API request field, vehicle form, 3D scene and step card with fr, de and en texts
+      - API request field, 3D scene, drawing and step card with fr, de and en texts
       - Storybook stories and visual snapshots, ui-designer review
     acceptance_criteria:
       - A pinned position is used as given or refused with a precise message
@@ -2155,6 +2156,27 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.83
+    phase: 2
+    title: Multi-temperature layout in the vehicle form
+    description: >-
+      Split from P2.76. The vehicle form for a multi-temperature layout: bulkheads (range, grid,
+      thickness, rigid, return-air gap), bands (temperatures, evaporator, ATP class), with the
+      domain checks shown at each field; the catalogue copy of a reefer then gets its layout
+      (ADR-0069). The new-plan form offers one position per bulkhead for a dispatcher who has
+      already set them, refused with the server's reason.
+    deliverables:
+      - Vehicle form and new-plan field with fr, de and en texts, Storybook stories, visual
+        snapshots, ui-designer review
+    acceptance_criteria:
+      - A layout entered in the form round-trips through the API unchanged (unit and e2e tests)
+      - A position the vehicle cannot take shows the server's reason at the field
+    requirement_ids: [TE-02, TE-03, TE-01, FL-07]
+    depends_on: [P2.76]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.08
     phase: 2
     level: epic
@@ -2171,7 +2193,7 @@ steps:
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-01, TE-02, TE-03, RE-01,
                       RE-03, RE-04, AR-03, RG-03, MA-08, LI-05]
     depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40,
-                 P2.73, P2.74, P2.75, P2.76, P2.81, P2.82]
+                 P2.73, P2.74, P2.75, P2.76, P2.81, P2.82, P2.83]
     status: todo
     completed_on: null
     pr: null

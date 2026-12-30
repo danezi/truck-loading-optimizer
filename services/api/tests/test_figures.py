@@ -44,6 +44,16 @@ def test_the_web_fixture_is_what_the_api_answers(stored: PlanOut) -> None:
     assert again.model_dump(mode="json") == written, UPDATE
 
 
+@pytest.mark.req("TE-02", "SI-03")
+def test_the_reefer_fixture_is_what_the_api_answers() -> None:
+    written = json.loads(plan_fixture.REEFER_OUTPUT.read_text(encoding="utf-8"))
+    assert plan_fixture.reefer().model_dump(mode="json") == written, UPDATE
+    assert written["status"] == "validated"
+    assert written["instructions"]["bulkheads"] == [
+        {"label": "B1", "position_cm": 560.0, "thickness_cm": 6.0, "before_step": 13}
+    ]
+
+
 @pytest.mark.req("CF-04", "RP-01")
 def test_the_fill_fixture_is_what_the_api_answers_and_moves_nothing(stored: PlanOut) -> None:
     written = json.loads(plan_fixture.FILL_OUTPUT.read_text(encoding="utf-8"))

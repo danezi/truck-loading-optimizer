@@ -40,6 +40,7 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-overlay: var(--overlay);
+  --color-scene-bulkhead: var(--scene-bulkhead);
   --color-stop-1: var(--stop-1);
   --color-stop-2: var(--stop-2);
   --color-stop-3: var(--stop-3);

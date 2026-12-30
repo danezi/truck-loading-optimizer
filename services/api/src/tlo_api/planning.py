@@ -36,7 +36,9 @@ from tlo_domain.load_list import LoadLine, LoadList, OpeningSide
 from tlo_domain.plan import LoadPlan, Parameter, Severity, UnplacedUnit, Violation
 from tlo_domain.rules import RuleSet, load_default_rule_sets, strictest
 from tlo_domain.vehicle import Tractor, Vehicle
-from tlo_engine import EngineParameters, build_plan
+from tlo_engine import BULKHEADS_PINNED, EngineParameters, build_plan
+from tlo_engine.airflow import with_airflow
+from tlo_engine.compartments import admissible
 from tlo_engine.fill import (
     Fit,
     Proposal,
@@ -190,6 +192,48 @@ def require_openings(load_list: LoadList, vehicle: Vehicle) -> None:
                            "ST-05)")  # fmt: skip
 
 
+def pinned_bulkheads(plan: LoadPlan) -> bool:
+    """Whether the plan's bulkhead positions were pinned by the request (ADR-0062, P2.76)."""
+    return any(p.name == BULKHEADS_PINNED and p.value == "true"
+               for p in plan.provenance.parameters)  # fmt: skip
+
+
+def bulkhead_problem(positions: Sequence[float], vehicle: Vehicle, rules: RuleSet) -> str | None:
+    """Why the engine could not use pinned bulkhead positions, or ``None`` (ADR-0062, ADR-0070).
+
+    The check is the engine's own, on the vehicle with its air gaps (ADR-0069).
+    """
+    if vehicle.multi_temperature is None:
+        return "the vehicle has no movable bulkheads"
+    return admissible(with_airflow(vehicle, rules), tuple(positions))
+
+
+def require_bulkheads(positions: Sequence[float] | None, vehicle: Vehicle, rules: RuleSet
+                      ) -> None:  # fmt: skip
+    """Refuse pinned bulkhead positions the engine could not use (TE-02, FL-07, ADR-0062).
+
+    A dispatcher who has already set the movable bulkheads pins their front faces in the
+    request; the plan then keeps them exactly. The check is the engine's own (positions on
+    their grids and ranges, each compartment holding its evaporator, no slab in an air gap,
+    ADR-0069), so a position that passes here is the one the plan records (ADR-0070).
+
+    Args:
+        positions: Front face x of each bulkhead (cm from the headboard), front to back, or
+            ``None`` to let the engine choose.
+        vehicle: The vehicle of the plan.
+        rules: The rule set of the plan (its air gaps).
+
+    Raises:
+        ApiError: 422 with the reason when the vehicle has no movable bulkheads, the count
+            differs or a position is not admissible.
+    """
+    if positions is None:
+        return
+    problem = bulkhead_problem(positions, vehicle, rules)
+    if problem is not None:
+        raise ApiError(422, "validation_error", f"bulkhead_positions_cm: {problem}")
+
+
 def check(plan: LoadPlan, rules: RuleSet) -> Checked:
     """Re-check a plan with every check of the independent validator (OP-07, QL-02).
 
@@ -228,16 +272,18 @@ class Planner:
     """
 
     def build(self, load_list: LoadList, vehicle: Vehicle, rules: RuleSet, *, seed: int,
-              tractor: Tractor | None, parameters: EngineParameters, name: str
-              ) -> LoadPlan:  # fmt: skip
+              tractor: Tractor | None, parameters: EngineParameters, name: str,
+              bulkhead_positions_cm: tuple[float, ...] | None = None) -> LoadPlan:  # fmt: skip
         """A new plan (CA-01); the search stops at its time budget.
 
-        Objects that can only travel taken apart are taken apart (LI-05, ADR-0066).
+        Objects that can only travel taken apart are taken apart (LI-05, ADR-0066). Pinned
+        bulkhead positions are kept as given (ADR-0062); ``None`` lets the engine choose.
         """
         data = reference()
         return build_plan(load_list, vehicle, rules, data.compatibility, data.adr, seed=seed,
                           tractor=tractor, parameters=parameters, name=name,
-                          clock=time.monotonic, dismantle=True)  # fmt: skip
+                          clock=time.monotonic, dismantle=True,
+                          bulkhead_positions_cm=bulkhead_positions_cm)  # fmt: skip
 
     def recompute(self, previous: LoadPlan, load_list: LoadList, rules: RuleSet) -> LoadPlan:
         """The plan after a change of the list, keeping what still holds (CA-07)."""

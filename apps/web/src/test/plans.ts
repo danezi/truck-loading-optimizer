@@ -1,9 +1,24 @@
 /** Plan answers for tests and stories: a real plan of the API, and variations of it. */
 import type { PlanAnswer } from "../features/plan/model";
 import fixture from "./fixtures/plan.json";
+import reeferFixture from "./fixtures/reefer.json";
 
 // Written by tools/web/plan_fixture.py from the API's own model and checked there.
 export const PLAN = fixture as unknown as PlanAnswer;
+
+// A reefer semi-trailer with a frozen and a chilled compartment and the movable bulkhead B1 at
+// 560 cm, set before step 13 (P2.76), from the same tool. Served at the reference plan's address
+// so that the page helpers work unchanged.
+export const REEFER: PlanAnswer = { ...(reeferFixture as unknown as PlanAnswer), id: PLAN.id };
+
+// The same reefer as if nothing stood behind B1: it is set after the last step.
+export const REEFER_SET_AFTER: PlanAnswer = (() => {
+  const copy = structuredClone(REEFER);
+  for (const bulkhead of copy.instructions?.bulkheads ?? []) {
+    bulkhead.before_step = null;
+  }
+  return copy;
+})();
 
 // The plan with other figures, findings or goods.
 export function planWith(change: (plan: PlanAnswer) => void): PlanAnswer {

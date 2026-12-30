@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectNoSeriousIssues } from "./axe.ts";
-import { open, pictureReady, PLAN, serve } from "./server.ts";
+import { open, pictureReady, PLAN, REEFER, serve } from "./server.ts";
 
 // The reference tablet of the loading bay (ADR-0044): 1180 x 820 CSS pixels, touch, landscape.
 const TABLET = { width: 1180, height: 820 };
@@ -54,3 +54,22 @@ for (const theme of ["light", "dark"] as const) {
     });
   });
 }
+
+test.describe("dock mode with a movable bulkhead", () => {
+  test.use({ hasTouch: true, viewport: TABLET });
+
+  test("[TE-02, SI-03] the bulkhead is set before the first unit behind it", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await serve(page, { plan: REEFER });
+    await open(page, `/plans/${PLAN.id}/dock?step=12`);
+    await pictureReady(page);
+    await expect(page.getByText("Item 12 of 34")).toBeVisible();
+    const note = page.getByRole("note", { name: "Bulkhead to set" });
+    await expect(note).toHaveCount(0);
+    await page.getByRole("button", { name: "Next" }).tap();
+    await expect(page.getByText("Item 13 of 34")).toBeVisible();
+    await expect(note).toContainText("Set bulkhead B1");
+    await expect(note).toContainText("Front face 560 cm from the front wall, before this step.");
+    await expectNoSeriousIssues(page, "the dock with a bulkhead step");
+  });
+});

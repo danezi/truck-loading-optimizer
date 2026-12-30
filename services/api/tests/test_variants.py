@@ -54,10 +54,11 @@ class WallBreakingPlanner(Planner):
     """An engine whose walls plans overlap: only the fast-loading variant must be refused."""
 
     def build(self, load_list: LoadList, vehicle: Vehicle, rules: RuleSet, *, seed: int,
-              tractor: Tractor | None, parameters: EngineParameters, name: str
-              ) -> LoadPlan:  # fmt: skip
+              tractor: Tractor | None, parameters: EngineParameters, name: str,
+              bulkhead_positions_cm: tuple[float, ...] | None = None) -> LoadPlan:  # fmt: skip
         plan = super().build(load_list, vehicle, rules, seed=seed, tractor=tractor,
-                             parameters=parameters, name=name)  # fmt: skip
+                             parameters=parameters, name=name,
+                             bulkhead_positions_cm=bulkhead_positions_cm)  # fmt: skip
         return overlapping(plan) if parameters.builder is Builder.WALLS else plan
 
 
@@ -65,12 +66,13 @@ class WallRefusingPlanner(Planner):
     """An engine that refuses the data for the walls builder only."""
 
     def build(self, load_list: LoadList, vehicle: Vehicle, rules: RuleSet, *, seed: int,
-              tractor: Tractor | None, parameters: EngineParameters, name: str
-              ) -> LoadPlan:  # fmt: skip
+              tractor: Tractor | None, parameters: EngineParameters, name: str,
+              bulkhead_positions_cm: tuple[float, ...] | None = None) -> LoadPlan:  # fmt: skip
         if parameters.builder is Builder.WALLS:
             raise ValueError("the walls builder cannot use this list")
         return super().build(load_list, vehicle, rules, seed=seed, tractor=tractor,
-                             parameters=parameters, name=name)  # fmt: skip
+                             parameters=parameters, name=name,
+                             bulkhead_positions_cm=bulkhead_positions_cm)  # fmt: skip
 
 
 class ExtraTruckPlanner(Planner):

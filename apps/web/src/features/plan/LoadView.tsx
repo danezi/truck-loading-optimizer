@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cn } from "../../lib/utils";
 import { formatLength } from "../../lib/units";
+import { bulkheadsOf } from "./bulkheads";
 import { ColourLegend } from "./ColourLegend";
 import { colouring, type ColourMode } from "./colour-modes";
 import type { Marks } from "./control";
@@ -76,6 +77,7 @@ export function LoadView(props: LoadViewProps) {
   const [failed, setFailed] = useState(false);
   const { vehicle } = props.view.answer.plan;
   const { length_cm, width_cm, height_cm } = vehicle.interior;
+  const bulkheads = useMemo(() => bulkheadsOf(props.view.answer), [props.view.answer]);
   const [PlanScene, setPlanScene] = useState(loadPicture);
   const possible = hasGraphics() && !failed;
   const giveUp = useCallback(() => {
@@ -95,6 +97,7 @@ export function LoadView(props: LoadViewProps) {
         interior={[length_cm, width_cm, height_cm]}
         boxes={props.view.boxes}
         marks={props.marks}
+        bulkheads={bulkheads}
       />
       {/* The drawing says what is marked and filtered too, with the way back (CF-02, CF-03). */}
       {props.marksText !== "" && <p className="sr-only">{props.marksText}</p>}
@@ -205,6 +208,7 @@ function Scene(props: SceneProps) {
   const language = usePreferences((p) => p.language);
   const wide = useMediaQuery(WORKSPACE_QUERY);
   const { vehicle, tractor } = view.answer.plan;
+  const bulkheads = useMemo(() => bulkheadsOf(view.answer), [view.answer]);
   const [walls, setWalls] = useState<WallMode>("open");
   const [sectionCm, setSectionCm] = useState<number | null>(null);
   const [sliceFromCm, setSliceFromCm] = useState<number | null>(null);
@@ -310,6 +314,8 @@ function Scene(props: SceneProps) {
               tints={colourMode === "packaging" ? null : colours.tints}
               stopLabels={colourMode === "packaging" || colourMode === "stop"}
               dimmed={marks.dimmed}
+              bulkheads={bulkheads}
+              steps={view.boxes.length}
               {...{ highlight, onSelect, walls, sectionCm, sliceFromCm, move, onLost, volumes }}
             />
           </Suspense>
