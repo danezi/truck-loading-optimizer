@@ -316,9 +316,12 @@
     "noAxles": "Pas de données d'essieu",
     "nothing": "Rien de planifié",
     "fullLoad": "{{axle}}, chargement complet",
-    "bulkheadIncluded": "cloison {{label}} {{mass}} incluse",
-    "bulkheadUnsure": "cloison {{label}} {{mass}} incluse (tare incertaine)",
-    "bulkheadTare": "cloison {{label}} dans la tare (déplace les charges par essieu)"
+    "bulkheadCounted": "{{mass}}, comptée dans la charge",
+    "bulkheadUnsure": "{{mass}}, comptée dans la charge : tare incertaine, vérifiez le poids à vide du véhicule",
+    "bulkheadTare": "{{mass}}, comprise dans la tare (modifie la répartition sur les essieux)",
+    "withBulkheads_one": "dont {{mass}} de cloison",
+    "withBulkheads_other": "dont {{mass}} de cloisons",
+    "tareUnknown": "tare incertaine"
   },
   "level": {
     "ok": "Dans la limite",
@@ -355,6 +358,7 @@
     "noFindings": "Le contrôle n'a rien relevé.",
     "more": "Détails du contrôle",
     "axlesAtStep": "Essieux après l’étape {{rank}}",
+    "bulkhead": "Cloison {{label}}",
     "onBoard": "Charge à bord",
     "centre": "Centre de gravité de la charge",
     "centreAt": "{{x}} de la face avant, {{y}} de la paroi gauche, à {{z}} du plancher",

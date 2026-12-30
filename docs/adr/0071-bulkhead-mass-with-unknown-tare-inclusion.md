@@ -123,7 +123,8 @@ payload share (the whole mass outside the tare or when the inclusion is unknown,
 tare, shown as "in the tare (shifts the axle loads)" rather than a negative line), and
 `PlanFigures.payload_used_kg` adds the shares to the goods. The free-space report and the
 variants subtract them from the remaining payload; the engine and the validator compute them
-each with their own code. A stowed bulkhead counts like a set one: it is on board.
+each with their own code. The share counts whatever the layout, even before one is chosen: the
+bulkhead is on board.
 
 ### Consequences
 

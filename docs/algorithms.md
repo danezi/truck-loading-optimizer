@@ -840,14 +840,15 @@ one outside the tare stands in the vehicle unset before then without being count
 at the dock). The load distribution plan (DO-02) includes the plan's bulkheads in every state,
 so its curve holds for that layout. A container's CTU half check counts a bulkhead outside the
 tare as cargo. **Figures (P2.85).** A bulkhead outside the tare, or of unknown inclusion (the
-conservative case), takes payload wherever it stands, set or stowed: the engine
+conservative case), takes payload whatever the layout: the engine
 (`compartments.bulkhead_payload_kg`) and the validator (`compartments.bulkhead_masses`) each
 take it off the remaining payload of the free-space report, and the validator refuses a report
 that forgets it. The API's `PlanFigures` lists every declared bulkhead mass (`bulkheads`:
 label, mass, `in_tare`, payload share) and gives `payload_used_kg`, the goods plus those
 shares, which the top bar compares with the payload; a variant's remaining payload subtracts
 it too. A bulkhead in the tare is listed with a payload share of 0: it only shifts the axle
-loads. The engine builds one `AxleModel` per candidate layout (`AxleModel.at_bulkheads`); a recompute, the
+loads.
+The engine builds one `AxleModel` per candidate layout (`AxleModel.at_bulkheads`); a recompute, the
 fill pass and the free-space analysis use the plan's positions. The validator computes the same
 terms with its own code (named variables in its worst-corner evaluation, ADR-0004).
 

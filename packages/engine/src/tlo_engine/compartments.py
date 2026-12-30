@@ -130,8 +130,8 @@ def bulkhead_payload_kg(vehicle: Vehicle) -> float:
 
     A bulkhead in the tare only shifts mass (its moment is in the axle model); one outside it,
     or whose inclusion is unknown (the conservative case, ADR-0071), is carried as payload
-    wherever it stands (RE-01, TE-02, P2.85). A bulkhead without a declared mass counts nothing
-    (flagged by the validator).
+    whatever the layout, even before one is chosen (RE-01, TE-02, P2.85). A bulkhead without a
+    declared mass counts nothing (flagged by the validator).
 
     Args:
         vehicle: The vehicle.

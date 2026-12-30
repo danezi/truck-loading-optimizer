@@ -20,6 +20,7 @@ import {
 } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { axleName } from "./axle-name";
+import { bulkheadText } from "./PlanFigures";
 import {
   axleShare,
   isOutdated,
@@ -89,7 +90,7 @@ export function PlanDetails(props: PlanDetailsProps) {
   // What forbids the load comes before everything else about it.
   const refused = view.answer.status === "refused";
   const outdated = isOutdated(view);
-  const { units_loaded: loaded } = view.answer.figures;
+  const { units_loaded: loaded, bulkheads } = view.answer.figures;
   const axles: (AxleFigure & { lowest_kg?: number })[] =
     step === null ? view.answer.figures.axles : step.load.axles;
   const load = step?.load ?? fullLoad;
@@ -174,6 +175,20 @@ export function PlanDetails(props: PlanDetailsProps) {
               </dd>
             </div>
           )}
+        </dl>
+      )}
+      {bulkheads.length > 0 && (
+        <dl className="text-sm">
+          {bulkheads.map((bulkhead) => (
+            <div key={bulkhead.label} className="flex flex-wrap justify-between gap-x-4 py-1">
+              <dt className="break-words text-muted-foreground">
+                {t("details.bulkhead", { label: bulkhead.label })}
+              </dt>
+              <dd className="ml-auto text-right tabular-nums">
+                {bulkheadText(bulkhead, t, (kg) => formatMass(Math.ceil(kg), units, language))}
+              </dd>
+            </div>
+          ))}
         </dl>
       )}
       {step !== null && axles.length > 0 && (

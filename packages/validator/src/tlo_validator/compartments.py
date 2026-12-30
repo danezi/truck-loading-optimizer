@@ -71,9 +71,9 @@ class BulkheadMassShare:
 def bulkhead_masses(vehicle: Vehicle) -> tuple[BulkheadMassShare, ...]:
     """The declared bulkhead masses of a vehicle, front to back (RE-01, TE-02, P2.85).
 
-    A bulkhead is carried wherever it stands, set or stowed, so its payload share is taken off
-    what is left for cargo. A bulkhead without a declared mass is not listed (the compartment
-    check flags it).
+    A bulkhead is on board whatever the layout, even before one is chosen, so its payload share
+    is taken off what is left for cargo. A bulkhead without a declared mass is not listed (the
+    compartment check flags it).
 
     Args:
         vehicle: The vehicle.
@@ -92,7 +92,16 @@ def bulkhead_masses(vehicle: Vehicle) -> tuple[BulkheadMassShare, ...]:
 
 
 def bulkhead_payload_kg(vehicle: Vehicle) -> float:
-    """The sum of the payload shares of :func:`bulkhead_masses` (kg)."""
+    """The bulkhead mass that takes payload: the sum of the shares of :func:`bulkhead_masses`.
+
+    Requirements: RE-01, TE-02 (ADR-0071).
+
+    Args:
+        vehicle: The vehicle.
+
+    Returns:
+        The sum (kg), 0 without a layout or declared masses.
+    """
     return math.fsum(share.payload_kg for share in bulkhead_masses(vehicle))
 
 

@@ -15,7 +15,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tlo_api.documents.content import _summary
 from tlo_api.documents.texts import TEXTS, Language
-from tlo_api.figures import floor_share, handling_runs, plan_figures, volume_share
+from tlo_api.figures import (
+    BulkheadFigure,
+    floor_share,
+    handling_runs,
+    plan_figures,
+    volume_share,
+)
 from tlo_api.planning import Checked, PlanStatus
 from tlo_api.plans import PlanOut
 from tlo_api.variants import LeftOverOut, variant_figures
@@ -197,3 +203,15 @@ def test_variant_figures_sum_over_the_vehicles(stored: PlanOut) -> None:
     ]
     with_left = variant_figures([stored], left)
     assert (with_left.units_total, with_left.mandatory_left) == (55, 3)
+
+
+@pytest.mark.req("RE-01", "TE-02", "CA-05")
+def test_a_variant_subtracts_a_bulkhead_that_takes_payload(stored: PlanOut) -> None:
+    # The stored figures as the API gives them for a bulkhead of 90 kg outside the tare.
+    bulkhead = BulkheadFigure(label="B1", mass_kg=90, in_tare=False, payload_kg=90)
+    figures = stored.figures.model_copy(update={
+        "bulkheads": [bulkhead], "payload_used_kg": stored.figures.mass_kg + 90})  # fmt: skip
+    massive = stored.model_copy(update={"figures": figures})
+    one = variant_figures([massive], [])
+    assert one.mass_kg == pytest.approx(4790)  # the goods only
+    assert one.remaining_weight_kg == pytest.approx(10000 - 4790 - 90)

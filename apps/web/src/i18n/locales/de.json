@@ -316,9 +316,12 @@
     "noAxles": "Keine Achsdaten",
     "nothing": "Nichts eingeplant",
     "fullLoad": "{{axle}}, voll beladen",
-    "bulkheadIncluded": "Trennwand {{label}} {{mass}} enthalten",
-    "bulkheadUnsure": "Trennwand {{label}} {{mass}} enthalten (Leergewicht unklar)",
-    "bulkheadTare": "Trennwand {{label}} im Leergewicht (verschiebt die Achslasten)"
+    "bulkheadCounted": "{{mass}}, in der Ladung eingerechnet",
+    "bulkheadUnsure": "{{mass}}, in der Ladung eingerechnet: Leergewicht unklar, Leergewicht des Fahrzeugs prüfen",
+    "bulkheadTare": "{{mass}}, Teil des Leergewichts (verschiebt die Achslasten)",
+    "withBulkheads_one": "inkl. {{mass}} Trennwand",
+    "withBulkheads_other": "inkl. {{mass}} Trennwände",
+    "tareUnknown": "Leergewicht unklar"
   },
   "level": {
     "ok": "Im zulässigen Bereich",
@@ -355,6 +358,7 @@
     "noFindings": "Die Prüfung hat nichts gefunden.",
     "more": "Einzelheiten der Prüfung",
     "axlesAtStep": "Achsen nach Schritt {{rank}}",
+    "bulkhead": "Trennwand {{label}}",
     "onBoard": "Ladung an Bord",
     "centre": "Schwerpunkt der Ladung",
     "centreAt": "{{x}} von der Stirnwand, {{y}} von der linken Wand, {{z}} über dem Boden",

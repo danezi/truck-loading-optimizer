@@ -28,27 +28,55 @@ function LevelNote({ loadKg, limitKg }: { loadKg: number; limitKg: number | null
 }
 
 /**
- * How a movable bulkhead's mass counts in the load (RE-01, TE-02, ADR-0071): included in the
- * payload, included because its tare inclusion is unknown, or in the tare (only a shift).
+ * How a movable bulkhead's mass counts (RE-01, TE-02, ADR-0071), for the inspector: counted in
+ * the load, counted because its tare inclusion is unknown (with what to check), or part of the
+ * tare (only a shift of the axle loads).
  *
  * @param bulkhead - The server's bulkhead figure.
  * @param t - Translation function.
  * @param mass - Formats a mass in kg.
- * @returns For example "bulkhead B1 80 kg included".
+ * @returns For example "80 kg, counted in the load".
  */
-export function bulkheadLine(
+export function bulkheadText(
   bulkhead: PlanAnswer["figures"]["bulkheads"][number],
   t: TFunction,
   mass: (kg: number) => string,
 ): string {
-  const values = { label: bulkhead.label, mass: mass(bulkhead.mass_kg) };
-  if (bulkhead.in_tare === true) {
-    return t("figures.bulkheadTare", values);
+  const key =
+    bulkhead.in_tare === true
+      ? "figures.bulkheadTare"
+      : bulkhead.in_tare === false
+        ? "figures.bulkheadCounted"
+        : "figures.bulkheadUnsure";
+  return t(key, { mass: mass(bulkhead.mass_kg) });
+}
+
+/**
+ * The detail of the load figure: the payload, and the bulkheads counted in the load summed in
+ * one short clause (the inspector lists each).
+ *
+ * @param figures - The plan's figures.
+ * @param t - Translation function.
+ * @param mass - Formats a mass in kg.
+ * @param limit - The formatted payload.
+ * @returns For example "of 10,000 kg · incl. 150 kg bulkheads · tare not known".
+ */
+function loadDetail(
+  figures: PlanAnswer["figures"],
+  t: TFunction,
+  mass: (kg: number) => string,
+  limit: string,
+): string {
+  const counted = figures.bulkheads.filter((b) => b.payload_kg > 0);
+  const parts = [t("figures.of", { limit })];
+  if (counted.length > 0) {
+    const total = counted.reduce((sum, b) => sum + b.payload_kg, 0);
+    parts.push(t("figures.withBulkheads", { count: counted.length, mass: mass(total) }));
   }
-  return t(
-    bulkhead.in_tare === false ? "figures.bulkheadIncluded" : "figures.bulkheadUnsure",
-    values,
-  );
+  if (counted.some((b) => b.in_tare === null)) {
+    parts.push(t("figures.tareUnknown"));
+  }
+  return parts.join(" · ");
 }
 
 const ROW = "grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap";
@@ -79,10 +107,7 @@ export function PlanFigures({ figures }: { figures: PlanAnswer["figures"] }) {
         compact
         label={t("figures.load")}
         value={mass(figures.payload_used_kg)}
-        detail={[
-          t("figures.of", { limit: formatMass(figures.payload_kg, units, language) }),
-          ...figures.bulkheads.map((bulkhead) => bulkheadLine(bulkhead, t, mass)),
-        ].join(" · ")}
+        detail={loadDetail(figures, t, mass, formatMass(figures.payload_kg, units, language))}
         status={<LevelNote loadKg={figures.payload_used_kg} limitKg={figures.payload_kg} />}
       />
       <Stat

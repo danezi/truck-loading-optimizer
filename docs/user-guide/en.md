@@ -227,7 +227,7 @@ where it stood when the vehicle was weighed: the plan then follows how the bulkh
 the axle loads, the minimum on the steering axle included. Not sure whether the tare includes it, or
 where it stood? Leave it unknown: the plan then checks both cases and the worse end of the cargo
 space. A bulkhead outside the tare counts as load: the load in the top bar includes it ("bulkhead B1
-80 kg included", also when you left the tare unknown) and the remaining payload leaves it out; a
+80 kg included", also when you left the tare unknown) and the remaining payload is reduced by it; a
 bulkhead in the tare is named there too, as it only shifts the axle loads. Without a weight the plan
 warns that it is counted nowhere: then check the payload and the axle loads on the vehicle. Only a
 rigid bulkhead counts as a separation between dangerous goods and food; a thermal curtain does not.

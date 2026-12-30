@@ -128,11 +128,17 @@ describe("plan screen", () => {
     });
     open(plan);
     expect(await screen.findByText("4,940 kg")).toBeDefined();
+    // The top bar sums the bulkheads counted in the load; the inspector names each.
     expect(
-      screen.getByText(
-        "of 10,000 kg · bulkhead B1 80 kg included · bulkhead B2 70 kg included (tare not known) · bulkhead B3 in the tare (shifts the axle loads)",
-      ),
+      screen.getByText("of 10,000 kg · incl. 150 kg bulkheads · tare not known"),
     ).toBeDefined();
+    tab("Details");
+    const row = (name: string) => screen.getByText(name).closest("div")?.textContent;
+    expect(row("Bulkhead B1")).toBe("Bulkhead B180 kg, counted in the load");
+    expect(row("Bulkhead B2")).toBe(
+      "Bulkhead B270 kg, counted in the load: tare not known, check the vehicle's tare weight",
+    );
+    expect(row("Bulkhead B3")).toBe("Bulkhead B360 kg, part of the tare (shifts the axle loads)");
   });
 
   it("[CF-06] shows the server's figures, the load list and the details of an item", async () => {

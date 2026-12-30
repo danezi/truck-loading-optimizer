@@ -10,9 +10,12 @@ import copy
 from typing import Any
 
 import pytest
-from test_securing import BOX
+from test_securing import BOX, RULES, box, plan, unit
+from tlo_domain.free_space import FreeSpaceReport
+from tlo_domain.plan import LoadPlan
 from tlo_domain.vehicle import Vehicle
 from tlo_validator.compartments import BulkheadMassShare, bulkhead_masses, bulkhead_payload_kg
+from tlo_validator.free_space import check_free_spaces
 
 
 def three_bulkheads(*masses: dict[str, Any] | None) -> Vehicle:
@@ -51,3 +54,34 @@ def test_each_declared_mass_is_listed_with_its_payload_share() -> None:
 def test_an_undeclared_mass_or_no_layout_counts_nothing() -> None:
     assert bulkhead_masses(three_bulkheads(None)) == ()
     assert bulkhead_payload_kg(Vehicle.model_validate(BOX)) == 0.0
+
+
+def report_with(remaining_kg: float) -> FreeSpaceReport:
+    """A free-space report whose remaining payload is ``remaining_kg`` (the rest is not checked)."""
+    body, unit = 600.0 * 240 * 240, 100.0**3
+    return FreeSpaceReport.model_validate({
+        "min_usable_cm": 10.0, "spaces": (),
+        "body_volume_cm3": body, "loaded_volume_cm3": unit, "free_volume_cm3": body - unit,
+        "remaining_volume_cm3": 0.0, "unusable_volume_cm3": body - unit,
+        "too_small_volume_cm3": body - unit, "inaccessible_volume_cm3": 0.0,
+        "remaining_weight_kg": remaining_kg, "axle_loads_checked": False,
+    })  # fmt: skip
+
+
+@pytest.mark.req("RE-01", "TE-02", "CF-06")
+def test_the_free_space_check_refuses_a_remaining_payload_that_forgets_the_bulkhead() -> None:
+    data = plan([unit(box((100, 100, 100), 200), 0, 70)], BOX).model_dump(mode="json")
+    data["vehicle"] = three_bulkheads({"mass_kg": 100, "in_tare": False}).model_dump(mode="json")
+    data["bulkhead_positions_cm"] = [150]
+    p = LoadPlan.model_validate(data)
+    payload = p.vehicle.weights.payload_kg
+
+    def weight_problems(remaining_kg: float) -> list[str]:
+        return [m for m in check_free_spaces(p, report_with(remaining_kg), RULES)
+                if m.startswith("remaining weight")]  # fmt: skip
+
+    # The goods (200 kg) and the bulkhead outside the tare (100 kg) take payload.
+    assert weight_problems(payload - 300) == []
+    assert weight_problems(payload - 200) == [
+        f"remaining weight: {payload - 200:.6g} kg stated, {payload - 300:.6g} kg computed"
+    ]

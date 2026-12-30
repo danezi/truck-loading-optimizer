@@ -10,7 +10,8 @@ interface Figures {
   bulkheads: { label: string; mass_kg: number; in_tare: boolean | null; payload_kg: number }[];
 }
 
-// The reefer of the fixtures with a declared mass on its bulkhead, as the API answers it.
+// The reefer of the fixtures, its figures patched as the API gives them for a bulkhead of 90 kg
+// outside the tare (the fixture's vehicle declares no bulkhead mass).
 const figures = (REEFER as unknown as { figures: Figures }).figures;
 const MASSIVE = {
   ...REEFER,
@@ -29,7 +30,8 @@ test.describe("bulkheads in the plan figures", () => {
     await open(page, `/plans/${PLAN.id}`);
     const used = new Intl.NumberFormat("en").format(Math.ceil(figures.mass_kg + 90));
     await expect(page.getByText(`${used} kg`, { exact: true })).toBeVisible();
-    await expect(page.getByText(/bulkhead B1 90 kg included/)).toBeVisible();
+    await expect(page.getByText(/incl\. 90 kg bulkhead$/)).toBeVisible();
+    await expect(page.getByText("90 kg, counted in the load")).toBeVisible();
     await expectNoSeriousIssues(page, "the plan with a bulkhead mass");
   });
 });
