@@ -112,12 +112,40 @@ Chosen option: "1 server geometry for N1, a file import plus WebXR depth for N2"
   error, the angle to the floor, edge contrast, whether the item touches the image border, and
   for N2 the point density and the plane fit residual. Below the threshold the user must check
   the values (VI-01); each low confidence gives its reason.
-- **Vision worker.** Its own container without database access or secrets; images and point
-  clouds checked from their bytes (type, size at most 10 MB, at most 4,000 × 4,000 pixels or
-  2 million points) before decoding; nothing written to disk; timeouts as in ADR-0031. OpenCV
-  (`opencv-python-headless`) and NumPy, pinned. A learned segmentation model may be added later
-  as an aid behind the same worker, under the conditions of ADR-0072 (open weights, pinned,
-  safetensors or ONNX, never pickled checkpoints).
+- **Port.** `VisionPort.measure(image)` of ADR-0031 becomes
+  `measure(photos: Sequence[Image], reference: ReferenceKind)` for N1 (a top photo and an
+  optional side photo) and gains `measure_depth(cloud: PointCloud, unit: LengthUnit)` for N2;
+  P2.59 records the change in ADR-0031. Vision stays behind the AI guard and
+  `TLO_AI_ENABLED`: its results are estimates (IA-03) and the forms work without it (AS-06).
+  Vision calls get a rate limit per account and a quota per tenant, as in ADR-0072
+  condition 4.
+- **Vision worker (T38).** Its own container, bound to loopback or a private network; off
+  loopback it requires its own inbound key and TLS, and holds none of the API's secrets and no
+  database access. CPU and memory limits on the container, bounded concurrency, a read-only root
+  filesystem and no core dumps. Photos, scans and point clouds are never written to disk, logs,
+  the audit trail, error reports or crash dumps. OpenCV (`opencv-python-headless`) and NumPy,
+  pinned.
+- **Images.** JPEG and PNG only, identified from their magic bytes; the pixel size is read from
+  the header before decoding (at most 4,000 × 4,000), at most 10 MB, `OPENCV_IO_MAX_IMAGE_PIXELS`
+  set and OpenEXR off. EXIF is ignored except the orientation, which is applied. The browser
+  converts other formats (HEIC from iPhones) to JPEG on a canvas before upload, so no HEIC
+  decoder enters the worker.
+- **Point clouds and meshes (N2).** One pinned parser library, chosen in P2.60 and recorded in
+  `docs/assets.md`. Only self-contained files: binary or ASCII PLY, OBJ with `mtllib` and
+  `usemtl` ignored, `.glb` or `.gltf` with data URIs only; external references are never
+  resolved, compression extensions (Draco, meshopt) are refused. Element, vertex and face counts
+  are checked from the header before any allocation (at most 2 million points and 4 million
+  faces), NaN and infinite coordinates are refused, and parsing runs in a worker process with a
+  memory limit and a hard timeout. PLY and OBJ carry no unit: the user confirms the unit (m, cm,
+  mm) unless the file states it, glTF is in metres, and a size outside the level's plausible
+  range is refused or gets the low-confidence reason "unit assumed".
+- **Capture in the browser.** `Permissions-Policy: camera=(self), xr-spatial-tracking=(self)`; a
+  visible capture indicator; a photo is taken only on tap, never from background frames. WebXR
+  sends only the derived point cloud, never camera frames, and that cloud is untrusted client
+  data with the same limits as a file import.
+- **A learned model** may be added later as a segmentation aid behind the same worker, under the
+  conditions of ADR-0072 (open weights, pinned, safetensors or ONNX, never pickled checkpoints),
+  never as the measurement itself.
 - **Reference parcels.** The protocol in
   [the reference-parcel protocol](../vision-reference-parcels.md) fixes the selection of the 200
   parcels, how their true sizes are measured, how they are photographed and scanned, the data
@@ -139,8 +167,9 @@ Chosen option: "1 server geometry for N1, a file import plus WebXR depth for N2"
   markers and boxes), a determinism test (same input, same output), and the acceptance run on the
   200 reference parcels reporting the error per dimension, the pass rate and the low-confidence
   rate per level.
-- The vision worker's input checks and its container limits are tested like the model server
-  (T38).
+- The vision worker's input checks (formats, headers, counts, units, external references) and
+  its container limits are tested like the model server (T38), with hostile files (oversized
+  headers, a glTF with an external URI, NaN coordinates, a TIFF renamed `.jpg`).
 
 ## More Information
 

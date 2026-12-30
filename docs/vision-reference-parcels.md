@@ -29,7 +29,8 @@ customer, sender or recipient data.
   standing as it would be loaded.
 - When the two readings differ by more than 5 mm, they measure again together. The mean is the
   true size.
-- The person, the date and the tool are recorded.
+- A pseudonym of the person ("A", "B"), the date and the tool are recorded; no names, and no
+  comparison between people (IA-01).
 
 ## 3. Photos and scans
 
@@ -47,19 +48,25 @@ measurement on an Android device with ARCore depth support.
 
 ## 4. Data format and storage
 
-- A CSV manifest: `id, group, length_mm, width_mm, height_mm, measured_by, date, tool`, and one
-  row per photo or scan: `id, level, file, device, condition`.
+- A CSV manifest with one row per item:
+  `id, group, length_mm, width_mm, height_mm, measured_by (pseudonym), date, tool`, and one row
+  per photo or scan: `id, level, file, device, condition`.
 - Files named `R001-n1-top-daylight-1.jpg` and so on.
 - The photos and scans stay **outside the public repository**, in the owner's private storage in
-  the EU. The repository holds only the manifest format and the evaluation script.
+  the EU, encrypted at rest, readable only by the owner and the people running the acceptance.
+  The repository holds only the manifest format and the evaluation script.
+- EXIF data (location, device serial, time) is removed before storing, after applying the
+  orientation.
+- The acceptance runs on a developer machine or in a protected environment, never in a CI job of
+  the public repository holding storage credentials (as for T23).
 
 ## 5. Privacy
 
 - No people, faces or number plates in the frame; a photo that shows one is deleted and taken
   again.
 - No address labels or customer names visible: cover them before the photo.
-- The set is used only for this acceptance and later regression runs, and deleted when the owner
-  decides.
+- The set is used only for this acceptance and later regression runs. It is kept until the
+  Phase 3 acceptance plus 12 months, reviewed at each phase gate, then deleted.
 
 ## 6. Evaluation
 
