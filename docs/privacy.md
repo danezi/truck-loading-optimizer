@@ -40,6 +40,17 @@ updated by every step that adds personal data.
 | API keys | A key's label (a system name such as "SAP ERP production", never a person's), scopes, expiry and last use; the key itself only as a hash | Authenticating machine clients (IN-01); keys belong to systems, never to a person or a hand-held device of one worker (IA-01: the request log and last use would track that person) | Kept after revocation or expiry, so that audit entries keep naming a record; deleted with the tenant | P2.18 |
 | Idempotent answers | The first answer to a POST that creates or changes records, sent with an `Idempotency-Key` (it may contain names and lines of load lists, plans or signatures), the caller (`user:<id>` or `key:<id>`) and the SHA-256 of the key and of the request | Letting a client retry a POST safely without acting twice (IN-01, ADR-0052) | 24 hours; a purge across tenants deletes expired answers every 10 minutes; only successful answers, at most 1 MB each; never for account or key routes; never audited or logged | P2.19 |
 | Webhooks | A webhook's label (a system name, never a person's), its address (no credentials in it: it is audited) and events; per delivery the event body (identifiers and states only: plan, vehicle and load-list identifiers, plan status), attempts, HTTP status and an error code | Telling the tenant's own systems that a plan is ready (IN-01, ADR-0053) | Subscriptions until the tenant is deleted (disabled, never deleted, audited); deliveries 30 days after creation once delivered or dead, deleted by an hourly purge across tenants; secrets never stored | P2.20 |
+| Assistant sentences | What a user types to the assistant and the model's answers in the same conversation; may hold what a user types | Turning a request into proposed actions (AS-01 to AS-03) | In memory for at most 30 minutes after the last turn, bound to the account and never logged; provider: zero retention under the DPA (ADR-0072) | P2.56 |
+| Voice clips and transcripts | A spoken command at the dock (at most 15 s); may capture other voices | Voice input (AS-05) | Audio kept in memory only and dropped after transcription; provider: zero retention under the DPA (ADR-0072) | P2.58 |
+
+Processors for AI (ADR-0072): none by default. AI is off unless the owner switches it on;
+development and the corpus evaluation use a self-hosted open-weight model, so no data leaves our
+machines. In production the owner chooses Mistral on its EU endpoint or self-hosting in the EU
+(the processor is then the hosting provider of P2.16); either is a sub-processor of our customers
+and is named in their data processing agreements before AI is turned on for a tenant (PD-03).
+Voice input at the dock is push-to-talk only; in Germany a device with a microphone at the
+workplace can need the works council's co-determination (BetrVG §87(1) no. 6), which the
+customer settles before turning it on.
 
 Not collected: individual loading times or performance per worker (IA-01), location of people. No
 field asks for private contact data, but the free texts above can hold what a user types or imports:

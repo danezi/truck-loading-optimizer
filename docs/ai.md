@@ -63,8 +63,13 @@ message or question list sets `truncated`.
 
 A port receives only the user's sentence and language, or the photo. It never gets the tenant,
 the user, the site or stored records (threat T14). The sentence is still user text: the
-interface asks users not to type personal data. Providers are chosen in Phase 2 among EU
-providers under a data processing agreement without retention or training on the data.
+interface asks users not to type personal data. Providers are chosen in Phase 2 with processing
+in the EU, under a data processing agreement without retention or training on the data.
+[ADR-0072](adr/0072-language-model-and-speech-providers.md) chooses the Mistral model family behind
+an OpenAI-compatible adapter: open weights hosted by us for development and the corpus evaluation
+(free, nothing leaves our machines), and Mistral's EU endpoint or self-hosting in the EU in
+production, switched on only by the owner. It also limits what is sent (a capped conversation
+history, voice clips of at most 15 s kept in memory only).
 
 ## Writing an adapter
 
