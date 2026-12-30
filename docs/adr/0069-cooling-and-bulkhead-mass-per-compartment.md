@@ -258,8 +258,10 @@ Implemented in two plan steps. **P2.75**: sections 1, 2 and 4 except the voids, 
 `Evaporator`, `return_gap_cm` and `atp_class` fields, the catalogue entry, and the engine
 rules of section 5 except `AxleModel`; until P2.82 the mass warning reads "the shift of the
 bulkheads' mass with their position is not in the axle loads: the tare is taken to include
-them". **P2.82**: section 3 (`BulkheadMass`, `MovableBulkhead.mass`, `AxleModel`), the voids
-and securing at a bulkhead face (section 4), and the tare-position warning.
+them". **P2.82**: section 3 (`BulkheadMass`, `MovableBulkhead.mass`, `AxleModel`) and the
+tare-position warning; ADR-0071 amends section 3 (unknown tare inclusion, an unknown weighing
+position over the whole cargo space) and moves its presentation to **P2.85**. **P2.84** (split
+from P2.82): the voids and securing at a bulkhead face (section 4).
 
 In scope overall: sections 1 to 6; `docs/algorithms.md`, `docs/domain-model.md`, the user guide
 (fr, de, en: evaporators, return gaps, bulkhead mass and tare, ATP per compartment, securing at

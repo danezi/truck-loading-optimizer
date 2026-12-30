@@ -21,6 +21,15 @@ The validator recomputes every load from the plan's geometry and the vehicle dat
   separate configurations, every one checked (automatic: all but the overload of the group left
   down beside it, which the control prevents). Without such a declaration the vehicle is not
   computable.
+- **Movable bulkheads (ADR-0069 section 3, ADR-0071).** A bulkhead whose mass is declared and
+  included in the tare acts as ``+m`` at the centre of its set position and ``-m`` where it stood
+  at weighing: a pure moment, the gross mass unchanged. An unknown weighing position adds one
+  variable in ``[0, m]`` that moves the ``-m`` from the front of the cargo space to its rear, so
+  the worst corner takes the worse end. A bulkhead outside the tare counts like goods in the
+  payload, the gross mass, the axle loads and the load curve; an unknown inclusion covers both.
+  The load states, their centre of gravity and the RE-02 checks keep the goods only (a bulkhead
+  is centred, its height is not modelled). During loading a bulkhead counts from the unit it is
+  set before.
 - **Worst case.** Every load and every limit is linear in the masses, so each check reaches its
   worst case at a corner of the mass ranges: each mass at its high or low value by the sign of
   its coefficient. A unit behind the rear axle counts at its low mass when the front axle's
@@ -34,7 +43,7 @@ The validator recomputes every load from the plan's geometry and the vehicle dat
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise, product
 from math import fsum
@@ -176,12 +185,97 @@ def unit_centre_of_gravity(plan: LoadPlan, placement: Placement) -> tuple[float,
 
 
 @dataclass(frozen=True)
+class _BulkheadLoad:
+    """The mass of one set movable bulkhead as the axle checks see it (RE-01, ADR-0069).
+
+    ``entries`` are lever entries ``(load, x)`` over named variables; ``ranges`` give each
+    variable's ``(name, low, high)`` in kg; ``payload`` holds the bulkhead as a mass when it is
+    outside the tare (then it counts in the payload, the gross mass and the load curve);
+    ``before_unit`` is the unit it is set before during loading, ``None`` when it is set after
+    loading.
+    """
+
+    label: str
+    entries: tuple[tuple[Affine, float], ...]
+    ranges: tuple[tuple[str, float, float], ...]
+    payload: tuple[_Mass, ...]
+    before_unit: str | None
+
+
+@dataclass(frozen=True)
 class _State:
-    """The units on board at one moment of the trip."""
+    """The units on board at one moment of the trip, and the bulkheads set then."""
 
     label: str
     units: tuple[_Mass, ...]
     stop_id: str | None = None
+    bulkheads: tuple[_BulkheadLoad, ...] = ()
+
+    def cargo(self) -> tuple[_Mass, ...]:
+        """The units and the bulkheads outside the tare: what the payload checks weigh."""
+        return self.units + tuple(m for b in self.bulkheads for m in b.payload)
+
+
+def _bulkhead_loads(vehicle: Vehicle, positions: Sequence[float],
+                    placements: Sequence[Placement] = ()) -> tuple[_BulkheadLoad, ...]:  # fmt: skip
+    """The declared bulkhead masses at ``positions`` (RE-01, ADR-0069 section 3, ADR-0071).
+
+    Lever rule of spec §5.2 on each term, with ``s`` the centre of the set bulkhead:
+
+    - outside the tare: ``+m`` at ``s``, counted in the payload;
+    - in the tare, weighed at ``r``: ``+m`` at ``s`` and ``-m`` at ``r`` (a pure moment);
+    - weighing position unknown: ``r`` is anywhere in the cargo space, ``-m`` at 0 plus a
+      variable ``v`` in ``[0, m]`` acting ``+v`` at 0 and ``-v`` at the length ``L``;
+    - inclusion unknown: as in the tare, plus a variable ``o`` in ``[0, m]`` acting ``+o`` at
+      the weighing point (0 when unknown) and counted in the payload: ``o = 0`` is the bulkhead
+      in the tare, ``o = m`` outside it. The box of ``(o, v)`` contains both cases, so every
+      check at its worst corner is at least as strict as either case.
+
+    A bulkhead without a declared mass is left out (flagged by the compartment check). The unit
+    it is set before is the first in loading order whose front is at or behind its back face,
+    as in the loading instructions. Variables are named by index (labels may hold any text).
+    """
+    layout = vehicle.multi_temperature
+    if layout is None or not positions:
+        return ()
+    ordered = sorted(placements, key=lambda p: p.loading_rank)
+    length, width, height = vehicle.interior.as_tuple()
+    result = []
+    for index, (bulkhead, x) in enumerate(zip(layout.bulkheads, positions, strict=True)):
+        mass = bulkhead.mass
+        if mass is None:
+            continue
+        back = x + bulkhead.thickness_cm
+        before = next((p.unit_id for p in ordered if p.position.x_cm >= back - TOLERANCE_CM),
+                      None)  # fmt: skip
+        centre, m = x + bulkhead.thickness_cm / 2, mass.mass_kg
+        name = f"bulkhead#{index}"
+        where = (centre, width / 2, height / 2)
+
+        def term(variable: str, x_cm: float, sign: float = 1.0) -> tuple[Affine, float]:
+            return (Affine(0.0, {variable: sign}), x_cm)
+
+        if mass.in_tare is False:
+            result.append(_BulkheadLoad(
+                bulkhead.label, (term(name, centre),), ((name, m, m),),
+                (_Mass(name, m, m, where, (x, back)),), before))  # fmt: skip
+            continue
+        weighed = mass.tare_cog_x_cm if mass.tare_cog_x_cm is not None else 0.0
+        entries = [term(name, centre), term(name, weighed, -1.0)]
+        ranges = [(name, m, m)]
+        payload: tuple[_Mass, ...] = ()
+        if mass.tare_cog_x_cm is None:
+            moved = f"{name}/tare position"
+            entries += [term(moved, 0.0), term(moved, length, -1.0)]
+            ranges.append((moved, 0.0, m))
+        if mass.in_tare is None:
+            outside = f"{name}/outside the tare"
+            entries.append(term(outside, weighed))
+            ranges.append((outside, 0.0, m))
+            payload = (_Mass(outside, 0.0, m, where, (x, back)),)
+        result.append(_BulkheadLoad(bulkhead.label, tuple(entries), tuple(ranges), payload,
+                                    before))  # fmt: skip
+    return tuple(result)
 
 
 def _states(plan: LoadPlan) -> list[_State]:
@@ -196,12 +290,14 @@ def _states(plan: LoadPlan) -> list[_State]:
         mass = _Mass(unit.id, low, high, unit_centre_of_gravity(plan, placement),
                      (start, start + length))  # fmt: skip
         units.append((mass, unit.stop_sequence, unit.stop_id))
-    states = [_State("full load", tuple(m for m, _, _ in units))]
+    # The bulkheads stay at their set positions in every travel state (ADR-0069 section 3).
+    bulkheads = _bulkhead_loads(plan.vehicle, plan.bulkhead_positions_cm, plan.placements)
+    states = [_State("full load", tuple(m for m, _, _ in units), None, bulkheads)]
     stops = sorted({(seq, stop) for _, seq, stop in units if seq is not None and stop is not None})
     for sequence, stop_id in stops:
         left = tuple(m for m, seq, _ in units if seq is None or seq > sequence)
         if left:
-            states.append(_State(f"after stop {stop_id}", left, stop_id))
+            states.append(_State(f"after stop {stop_id}", left, stop_id, bulkheads))
     return states
 
 
@@ -558,9 +654,11 @@ class _Loads:
 def _state_loads(state: _State, carrier: _Body, tractor: Tractor | None,
                  tractor_body: _Body | None) -> _Loads:  # fmt: skip
     ranges = _ranges(state.units + carrier.operating)
-    payload = _sum(state.units)
+    ranges.update({name: (low, high) for b in state.bulkheads for name, low, high in b.ranges})
+    payload = _sum(state.cargo())
     vehicle_total = carrier.own_mass() + payload
-    member_loads = carrier.loads([(_sum((m,)), m.position[0]) for m in state.units])
+    entries = [(_sum((m,)), m.position[0]) for m in state.units]
+    member_loads = carrier.loads(entries + [e for b in state.bulkheads for e in b.entries])
     slack, excess = carrier.slack, carrier.excess
     supports = [_Support(carrier, m.support, load, vehicle_total, vehicle_total, slack, excess)
                 for m, load in zip(carrier.members, member_loads, strict=True)]  # fmt: skip
@@ -959,9 +1057,10 @@ def _named(config: str) -> str:
 def _check_unsupported_weights(report: _Report, vehicle: Vehicle, state: _State) -> None:
     """Payload and maximum gross mass when the axle loads are not computed (container, gaps)."""
     operating = _operating(vehicle.operating_masses, "vehicle")
-    payload = _sum(state.units)
-    total = _sum(state.units + operating, vehicle.weights.tare_kg)
-    ranges = _ranges(state.units + operating)
+    cargo = state.cargo()
+    payload = _sum(cargo)
+    total = _sum(cargo + operating, vehicle.weights.tare_kg)
+    ranges = _ranges(cargo + operating)
     _at_most(report, ViolationCode.PAYLOAD, payload, vehicle.weights.payload_kg, ranges,
              "the load weighs up to {value}, above the payload of {limit}")  # fmt: skip
     _at_most(report, ViolationCode.PAYLOAD, total, vehicle.weights.gross_vehicle_weight_kg,
@@ -1044,8 +1143,10 @@ def _check_curve(report: _Report, vehicle: Vehicle, state: _State) -> None:
     curve = vehicle.load_curve
     if curve is None:
         return
-    low, high = _centroid_range(state.units, 0)
-    payload = sum(m.high for m in state.units)
+    # A bulkhead outside the tare is payload: in the sum and its centre of gravity (RE-03).
+    cargo = state.cargo()
+    low, high = _centroid_range(cargo, 0)
+    payload = sum(m.high for m in cargo)
     first, last = curve[0].x_cm, curve[-1].x_cm
     if low < first - TOLERANCE_CM or high > last + TOLERANCE_CM:
         before = low < first - TOLERANCE_CM
@@ -1115,7 +1216,8 @@ def _check_halves(report: _Report, vehicle: Vehicle, state: _State, rules: RuleS
     middle = vehicle.interior.length_cm / 2
     for half in ("front", "rear"):
         inside = outside = 0.0
-        for m in state.units:
+        # A bulkhead outside the tare is cargo too (ADR-0071).
+        for m in state.cargo():
             start, end = m.extent_x if m.extent_x is not None else (m.position[0],) * 2
             length = end - start
             front = min(max(middle - start, 0.0), length) / length if length > 0 else float(
@@ -1452,13 +1554,15 @@ def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep
     """Mass, centre of gravity and support loads after each unit, in loading order (SI-05).
 
     Each step equals :func:`load_states` (full load) and :func:`support_loads` for the plan cut
-    after that unit, up to rounding. The loads are linear in the masses and each unit's share of
-    a support does not depend on the other units (lever rule, spec §5.2), so the highest load
-    over the mass ranges is a running sum: each unit adds its coefficient times its low or high
-    mass, whichever is larger. The lowest load, for lift-off, is the same sum with the smaller of
-    the two. This keeps a 500-unit plan linear instead of quadratic. With load sharing the sums
-    run in every configuration and each support shows its highest and lowest (RE-04); a raised
-    group, which carries nothing, does not count towards its lowest.
+    after that unit, up to rounding, with the movable bulkheads set so far (ADR-0069 section 3): a
+    bulkhead counts from the unit it is set before, so one set after loading appears in no step and
+    the last step then differs from the full load by that bulkhead. The loads are linear in the
+    masses and each unit's share of a support does not depend on the other units (lever rule, spec
+    §5.2), so the highest load over the mass ranges is a running sum: each unit adds its coefficient
+    times its low or high mass, whichever is larger. The lowest load, for lift-off, is the same sum
+    with the smaller of the two. This keeps a 500-unit plan linear instead of quadratic. With load
+    sharing the sums run in every configuration and each support shows its highest and lowest
+    (RE-04); a raised group, which carries nothing, does not count towards its lowest.
 
     Args:
         plan: The plan.
@@ -1478,18 +1582,25 @@ def loading_progress(plan: LoadPlan, rules: RuleSet | None) -> tuple[LoadingStep
     configs = _progress_supports(plan, state, rules) if rules is not None else []
     highest = [[item.highest for item in supports] for supports in configs]
     lowest = [[item.lowest for item in supports] for supports in configs]
+    # Each bulkhead joins the sums when it is set, just before the unit it is set before.
+    joining: dict[str, list[tuple[str, float, float]]] = {}
+    for bulkhead in state.bulkheads:
+        if bulkhead.before_unit is not None:
+            joining.setdefault(bulkhead.before_unit, []).extend(bulkhead.ranges)
     mass, moments = 0.0, [0.0, 0.0, 0.0]
     result = []
     for unit in state.units:
         mass += unit.high
         moments = [moments[i] + unit.high * unit.position[i] for i in range(3)]
+        added = [*joining.get(unit.name, []), (unit.name, unit.low, unit.high)]
         top: dict[tuple[bool, str], SupportLoad] = {}
         bottom: dict[tuple[bool, str], float] = {}
         for config, supports in enumerate(configs):
             for index, item in enumerate(supports):
-                coef = item.coefs.get(unit.name, 0.0)
-                highest[config][index] += max(coef * unit.low, coef * unit.high)
-                lowest[config][index] += min(coef * unit.low, coef * unit.high)
+                for name, low, high in added:
+                    coef = item.coefs.get(name, 0.0)
+                    highest[config][index] += max(coef * low, coef * high)
+                    lowest[config][index] += min(coef * low, coef * high)
                 key = (item.tractor, item.label)
                 if key not in top:
                     top[key] = SupportLoad(item.tractor, item.label, -float("inf"), item.limit_kg)
@@ -1535,7 +1646,8 @@ def _progress_config(state: _State, carrier: _Body, tractor: Tractor | None,
                      tractor_body: _Body | None, rules: RuleSet
                      ) -> list[_ProgressSupport]:  # fmt: skip
     loads = _state_loads(state, carrier, tractor, tractor_body)
-    units = {m.name for m in state.units}
+    # Units and bulkheads join the sums at their step; the base holds the rest.
+    units = {m.name for m in state.units} | {n for b in state.bulkheads for n, _, _ in b.ranges}
     result = []
     for item in loads.supports:
         report = _Report()

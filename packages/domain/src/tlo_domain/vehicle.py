@@ -56,6 +56,7 @@ __all__ = [
     "AirflowClearances",
     "BodyCertification",
     "BodyType",
+    "BulkheadMass",
     "CompartmentBand",
     "Equipment",
     "Evaporator",
@@ -506,15 +507,42 @@ def on_grid(x_cm: float, start_cm: float, step_cm: float) -> bool:
     )
 
 
+class BulkheadMass(DomainModel):
+    """The mass of a movable bulkhead and whether the registered tare includes it (RE-01, ADR-0071).
+
+    A bulkhead included in the tare (``in_tare`` True) shifts the axle loads when it is set
+    elsewhere than where it stood at weighing, with the gross mass unchanged; one outside the
+    tare (False) counts in the payload and the gross mass. Unsure? Leave ``in_tare`` unknown
+    (``None``, the default): the rules then check both cases. ``tare_cog_x_cm`` is the x of its
+    centre of mass at weighing (cm from the headboard), not given for a bulkhead outside the
+    tare; ``None`` means unknown, and the rules then take the worse end of the cargo space.
+
+    Example:
+        >>> BulkheadMass(mass_kg=75).in_tare is None
+        True
+    """
+
+    mass_kg: PositiveKg
+    in_tare: Flag | None = None
+    tare_cog_x_cm: NonNegativeCm | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.in_tare is False and self.tare_cog_x_cm is not None:
+            raise ValueError("tare_cog_x_cm is only for a bulkhead that may be in the tare")
+        return self
+
+
 class MovableBulkhead(DomainModel):
     """A transverse bulkhead that locks at positions on a rail (TE-02, FL-07, ADR-0062).
 
     The bulkhead spans the full interior width and height. Its front face can stand at
     ``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind
     that face. Only a ``rigid`` panel counts as a partition between dangerous goods and food
-    (ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. The tare is
-    taken to include the bulkhead; the shift of its mass with the position is not modelled
-    (flagged by the rules, ADR-0062).
+    (ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. Its
+    ``mass`` enters the axle loads and weights (ADR-0069 section 3, ADR-0071); without it the
+    rules warn that the bulkhead is counted nowhere (not in the payload, the gross mass or the
+    axle loads).
     """
 
     label: Label
@@ -526,6 +554,8 @@ class MovableBulkhead(DomainModel):
     # Free air at each face (TE-03, ADR-0069); None: the larger of the body's rear-door gap and
     # the rule set's default, flagged.
     return_gap_cm: NonNegativeCm | None = None
+    # Mass and tare inclusion (RE-01, ADR-0071); None: not declared, flagged.
+    mass: BulkheadMass | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -868,6 +898,10 @@ class Vehicle(DomainModel):
         for bulkhead in layout.bulkheads:
             if bulkhead.max_x_cm + bulkhead.thickness_cm >= self.interior.length_cm:
                 raise ValueError(f"bulkhead {bulkhead.label} can stand outside the cargo space")
+            weighed = bulkhead.mass.tare_cog_x_cm if bulkhead.mass is not None else None
+            if weighed is not None and weighed > self.interior.length_cm:
+                raise ValueError(f"bulkhead {bulkhead.label}: tare_cog_x_cm lies outside the "
+                                 "cargo space")  # fmt: skip
         length, _, height = self.interior.as_tuple()
         evaporators = [band.evaporator for band in layout.bands if band.evaporator is not None]
         for evaporator in evaporators:

@@ -650,6 +650,47 @@
         "title": "BoxShape",
         "type": "object"
       },
+      "BulkheadMass": {
+        "additionalProperties": false,
+        "description": "The mass of a movable bulkhead and whether the registered tare includes it (RE-01, ADR-0071).\n\nA bulkhead included in the tare (``in_tare`` True) shifts the axle loads when it is set\nelsewhere than where it stood at weighing, with the gross mass unchanged; one outside the\ntare (False) counts in the payload and the gross mass. Unsure? Leave ``in_tare`` unknown\n(``None``, the default): the rules then check both cases. ``tare_cog_x_cm`` is the x of its\ncentre of mass at weighing (cm from the headboard), not given for a bulkhead outside the\ntare; ``None`` means unknown, and the rules then take the worse end of the cargo space.\n\nExample:\n    >>> BulkheadMass(mass_kg=75).in_tare is None\n    True",
+        "properties": {
+          "in_tare": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Tare"
+          },
+          "mass_kg": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "tare_cog_x_cm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tare Cog X Cm"
+          }
+        },
+        "required": [
+          "mass_kg"
+        ],
+        "title": "BulkheadMass",
+        "type": "object"
+      },
       "BulkheadStepOut": {
         "description": "When the loader sets a movable bulkhead (TE-02, SI-03, ADR-0062).\n\nAttributes:\n    label: The bulkhead's name on the vehicle.\n    position_cm: Front face x of the bulkhead (cm from the headboard).\n    thickness_cm: Its extent along x (cm).\n    before_step: The rank of the first unit loaded behind it: set the bulkhead just before\n        that step. ``None`` when nothing lies behind it: set it after loading.",
         "properties": {
@@ -4177,7 +4218,7 @@
       },
       "MovableBulkhead": {
         "additionalProperties": false,
-        "description": "A transverse bulkhead that locks at positions on a rail (TE-02, FL-07, ADR-0062).\n\nThe bulkhead spans the full interior width and height. Its front face can stand at\n``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind\nthat face. Only a ``rigid`` panel counts as a partition between dangerous goods and food\n(ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. The tare is\ntaken to include the bulkhead; the shift of its mass with the position is not modelled\n(flagged by the rules, ADR-0062).",
+        "description": "A transverse bulkhead that locks at positions on a rail (TE-02, FL-07, ADR-0062).\n\nThe bulkhead spans the full interior width and height. Its front face can stand at\n``min_x_cm + k * step_cm`` up to ``max_x_cm``; it occupies ``thickness_cm`` along x behind\nthat face. Only a ``rigid`` panel counts as a partition between dangerous goods and food\n(ADR 7.5.4 (a), AD-02); a thermal curtain does not, so the default is ``False``. Its\n``mass`` enters the axle loads and weights (ADR-0069 section 3, ADR-0071); without it the\nrules warn that the bulkhead is counted nowhere (not in the payload, the gross mass or the\naxle loads).",
         "properties": {
           "label": {
             "maxLength": 120,
@@ -4185,6 +4226,16 @@
             "pattern": "\\S",
             "title": "Label",
             "type": "string"
+          },
+          "mass": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkheadMass"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_x_cm": {
             "maximum": 1000000.0,

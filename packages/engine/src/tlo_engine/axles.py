@@ -12,6 +12,14 @@ ratio form one lever point at the ratio's resultant, each group carrying its sha
 a declared band and, for a liftable group whose control is unknown or automatic, the raised
 state are separate configurations; a plan must pass every one (automatic: all but the overload
 of the group left down beside the raised one).
+
+Movable bulkheads (ADR-0069 section 3, ADR-0071): a bulkhead with a declared mass at its set
+position adds variables. Included in the tare, it is a pure moment, ``+m`` at its centre and
+``-m`` where it was weighed; an unknown weighing position is a second variable in ``[0, m]``
+moving that ``-m`` from the front of the cargo space to its rear. Outside the tare it is
+payload; an unknown inclusion covers both. Each bulkhead layout has its own model
+(:meth:`AxleModel.at_bulkheads`); a model without positions refuses units when a bulkhead mass
+is declared.
 """
 
 from __future__ import annotations
@@ -147,6 +155,62 @@ class _Body:
 _Way = tuple[tuple[Support, float], ...]
 
 
+@dataclass(frozen=True)
+class _Extra:
+    """A bulkhead variable: mass range (kg), lever points ``(weight, x cm)``, payload or not.
+
+    ``at_cm`` is where the payload part acts for the load curve (the bulkhead's centre).
+    """
+
+    low: float
+    high: float
+    points: tuple[tuple[float, float], ...]
+    payload: bool
+    at_cm: float
+
+    def weight(self) -> float:
+        """Its coefficient in the gross mass: 1 for payload, 0 for a moment pair."""
+        return sum(w for w, _ in self.points)
+
+
+def _bulkhead_extras(vehicle: Vehicle, positions: Sequence[float]) -> tuple[_Extra, ...]:
+    """The declared bulkhead masses at ``positions`` (RE-01, ADR-0069 section 3, ADR-0071).
+
+    Lever rule (spec §5.2) on each point. Outside the tare: ``+m`` at the centre ``s``, payload.
+    In the tare: ``+m`` at ``s`` and ``-m`` where it was weighed; unknown there, anywhere in the
+    cargo space: ``-m`` at 0 and a variable in ``[0, m]`` moving it to the length ``L``.
+    Inclusion unknown: also a payload variable in ``[0, m]`` giving the ``-m`` back at the
+    weighing point; its box holds both cases, so the worst corner is never laxer than either.
+    """
+    layout = vehicle.multi_temperature
+    if layout is None or not positions:
+        return ()
+    length = vehicle.interior.length_cm
+    extras: list[_Extra] = []
+    for bulkhead, x in zip(layout.bulkheads, positions, strict=True):
+        mass = bulkhead.mass
+        if mass is None:
+            continue  # taken to be in the tare where it was weighed; flagged by the validator
+        s = x + bulkhead.thickness_cm / 2
+        m = mass.mass_kg
+        if mass.in_tare is False:
+            extras.append(_Extra(m, m, ((1.0, s),), True, s))
+            continue
+        weighed = mass.tare_cog_x_cm if mass.tare_cog_x_cm is not None else 0.0
+        extras.append(_Extra(m, m, ((1.0, s), (-1.0, weighed)), False, s))
+        if mass.tare_cog_x_cm is None:
+            extras.append(_Extra(0.0, m, ((1.0, 0.0), (-1.0, length)), False, s))
+        if mass.in_tare is None:
+            extras.append(_Extra(0.0, m, ((1.0, weighed),), True, s))
+    return tuple(extras)
+
+
+def _needs_positions(vehicle: Vehicle) -> bool:
+    """Whether the vehicle declares a bulkhead mass, which only acts at known positions."""
+    layout = vehicle.multi_temperature
+    return layout is not None and any(b.mass is not None for b in layout.bulkheads)
+
+
 def _legal_pair(rules: RuleSet, first: Support, second: Support, motor: bool) -> float | None:
     """The tandem limit of two single axles sharing a lever (96/53/EC 3.2, 3.5), if any."""
     if first.axle_count + second.axle_count != 2:
@@ -203,13 +267,24 @@ def _counts(support: Support, kind: str, front_of: float) -> bool:
 class AxleModel:
     """The engine's check of payload, weights, axle loads and load curve for every state."""
 
-    def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet) -> None:
+    def __init__(self, vehicle: Vehicle, tractor: Tractor | None, rules: RuleSet,
+                 bulkhead_positions_cm: Sequence[float] = ()) -> None:  # fmt: skip
         """Build the model.
+
+        Args:
+            vehicle: The load carrier.
+            tractor: Its tractor, for a semi-trailer.
+            rules: The resolved rule set.
+            bulkhead_positions_cm: Front face x of each movable bulkhead (cm), front to back;
+                empty without bulkheads or before a layout is chosen.
 
         Raises:
             NotComputableError: If the vehicle data do not allow the checks.
         """
         self.vehicle, self.tractor, self.rules = vehicle, tractor, rules
+        self._extras = _bulkhead_extras(vehicle, bulkhead_positions_cm)
+        # Without positions a declared bulkhead mass acts nowhere: refuse to check units then.
+        self._blind = not bulkhead_positions_cm and _needs_positions(vehicle)
         if vehicle.kind is VehicleKind.SEMI_TRAILER and tractor is None:
             raise NotComputableError("semi-trailer without tractor")
         carriers = self._bodies_of(vehicle.supports, vehicle.load_sharing,
@@ -236,6 +311,10 @@ class AxleModel:
         couplings = [s for s in vehicle.supports if s.kind is SupportKind.DRAWBAR_COUPLING]
         if couplings and None in self._coupling:
             raise NotComputableError("no minimum coupling load")
+
+    def at_bulkheads(self, positions: Sequence[float]) -> AxleModel:
+        """The same model with the movable bulkheads at ``positions`` (ADR-0069 section 3)."""
+        return AxleModel(self.vehicle, self.tractor, self.rules, positions)
 
     def _limit(self, support: Support, motor: bool, legal: bool) -> float:
         limit = support.max_load_kg
@@ -358,6 +437,8 @@ class AxleModel:
         """Why the units break a weight or axle rule in some state, or ``None``."""
         if not units:
             return None
+        if self._blind:
+            return "bulkhead positions unknown"
         for index, state in enumerate(self._states(list(units))):
             problem = self._check_state(state, full=index == 0)
             if problem is not None:
@@ -380,26 +461,42 @@ class AxleModel:
                 ) -> tuple[list[float], list[float]]:  # fmt: skip
         ops_c = carrier.operating if carrier is not None else ()
         ops_t = tractor_body.operating if tractor_body is not None else ()
+        # Layout: units, carrier operating masses, tractor operating masses, bulkhead variables.
         low = [u.mass_low_kg for u in units] + [m[0] for m in ops_c] + [m[0] for m in ops_t]
         high = [u.mass_high_kg for u in units] + [m[1] for m in ops_c] + [m[1] for m in ops_t]
-        return low, high
+        return low + [e.low for e in self._extras], high + [e.high for e in self._extras]
+
+    def _cargo(self, units: list[Placed], low: list[float], high: list[float], start: int
+               ) -> tuple[list[float], list[float], list[float]]:  # fmt: skip
+        """Centre x, low and high mass of the units and the payload bulkheads (load curve)."""
+        n = len(units)
+        xs = [u.centre_of_gravity()[0] for u in units]
+        lo_m, hi_m = low[:n], high[:n]
+        for i, extra in enumerate(self._extras):
+            if extra.payload:
+                xs.append(extra.at_cm)
+                lo_m.append(low[start + i])
+                hi_m.append(high[start + i])
+        return xs, lo_m, hi_m
 
     def _check_unsupported(self, units: list[Placed], *, full: bool) -> str | None:
         vehicle = self.vehicle
         low, high = self._masses(units, None, None)
         n_u = len(units)
-        payload = _Lin(0.0, (1.0,) * n_u)
+        cargo = (1.0,) * n_u + tuple(1.0 if e.payload else 0.0 for e in self._extras)
+        payload = _Lin(0.0, cargo)
         if full and _worst(payload, low, high, highest=True) > vehicle.weights.payload_kg - _SLACK:
             return "payload"
         # A container or swap body: its own operating masses count in the gross mass.
         ops = vehicle.operating_masses
+        curve = self._cargo(units, low, high, n_u)
         low = low + [m.mass_min_kg for m in ops]
         high = high + [m.mass_max_kg for m in ops]
-        total = _Lin(vehicle.weights.tare_kg, (1.0,) * len(low))
+        total = _Lin(vehicle.weights.tare_kg, cargo + (1.0,) * len(ops))
         if full and _worst(total, low, high, highest=True) > (
                 vehicle.weights.gross_vehicle_weight_kg - _SLACK):  # fmt: skip
             return "gross vehicle weight"
-        return self._curve(units, low, high)
+        return self._curve(*curve)
 
     def _check_config(self, units: list[Placed], masses: tuple[list[float], list[float]],
                       carrier: _Body, tractor_body: _Body | None, gross: list[float], *,
@@ -408,15 +505,24 @@ class AxleModel:
         low, high = masses
         n_u, n_c = len(units), len(carrier.operating)
         size = len(low)
+        start = size - len(self._extras)  # the bulkhead variables come last
         xs = [u.centre_of_gravity()[0] for u in units] + [m[2] for m in carrier.operating]
 
         def unit_vec(indices: range, k: float = 1.0) -> tuple[float, ...]:
             return tuple(k if i in indices else 0.0 for i in range(size))
 
-        payload = _Lin(0.0, unit_vec(range(n_u)))
+        def with_extras(base: tuple[float, ...], payload_only: bool) -> _Lin:
+            coef = list(base)
+            for i, extra in enumerate(self._extras):
+                payload = 1.0 if extra.payload else 0.0
+                coef[start + i] = payload if payload_only else extra.weight()
+            return _Lin(0.0, tuple(coef))
+
+        payload = with_extras(unit_vec(range(n_u)), True)
         if full and _worst(payload, low, high, highest=True) > vehicle.weights.payload_kg - _SLACK:
             return "payload"
-        vehicle_total = _Lin(carrier.tare_total, unit_vec(range(n_u + n_c)))
+        vehicle_total = with_extras(unit_vec(range(n_u + n_c)), False).plus(
+            _Lin(carrier.tare_total, (0.0,) * size))  # fmt: skip
         member_loads = self._lever(carrier, xs, size)
         c_over, c_under = carrier.over, carrier.under
         loads = [(carrier, i, load, vehicle_total, vehicle_total, c_over, c_under)
@@ -435,7 +541,7 @@ class AxleModel:
             t_loads, t_total, share = self._tractor_loads(
                 tractor_body, kingpin, n_u + n_c, size, c_over)  # fmt: skip
             combination = vehicle_total.plus(_Lin(tractor_body.tare_total,
-                                                  unit_vec(range(n_u + n_c, size))))  # fmt: skip
+                                                  unit_vec(range(n_u + n_c, start))))  # fmt: skip
             # The trailer's unassigned tare reaches the tractor through the kingpin.
             for i, load in enumerate(t_loads):
                 # Clamped as in the validator: a lever point never gets a negative tare share.
@@ -451,13 +557,19 @@ class AxleModel:
             if _worst(expr, low, high, highest=True) > limit - _SLACK:
                 return "gross weight"
         problem = self._support_checks(loads, low, high)
-        return problem or self._curve(units, low, high)
+        return problem or self._curve(*self._cargo(units, low, high, start))
 
     def _lever(self, body: _Body, xs: list[float], size: int) -> list[_Lin]:
         """Load on each member (kg): its share of its lever point plus its tare."""
         xa, xb = body.lever_x
         rear = [(x - xa) / (xb - xa) for x in xs] + [0.0] * (size - len(xs))
         front = [(1.0 - r) if i < len(xs) else 0.0 for i, r in enumerate(rear)]
+        # A bulkhead variable acts at each of its points with its weight (+1 or -1).
+        start = size - len(self._extras)
+        for i, extra in enumerate(self._extras):
+            on_rear = sum(w * (x - xa) / (xb - xa) for w, x in extra.points)
+            rear[start + i] = on_rear
+            front[start + i] = extra.weight() - on_rear
         points = (front, rear)
         return [_Lin(m.tare, tuple(c * m.share for c in points[m.lever])) for m in body.members]
 
@@ -558,13 +670,12 @@ class AxleModel:
                     return True
         return False
 
-    def _curve(self, units: list[Placed], low: list[float], high: list[float]) -> str | None:
+    def _curve(self, xs: list[float], lo_m: list[float], hi_m: list[float]) -> str | None:
+        """The payload against the load curve at its centre of gravity (RE-03)."""
         curve = self.vehicle.load_curve
         if curve is None:
             return None
-        n = len(units)
-        xs = [u.centre_of_gravity()[0] for u in units]
-        lo_m, hi_m = low[:n], high[:n]
+        n = len(xs)
         # Lowest and highest centre of gravity over the mass box: try every split.
         order = sorted(range(n), key=lambda i: xs[i])
         extremes = []

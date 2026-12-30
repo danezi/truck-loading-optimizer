@@ -614,14 +614,20 @@ def follow(client: TestClient, headers: dict[str, str], url: str) -> list[Any]:
 
 @pytest.mark.req("IN-01")
 def test_vehicles_and_load_lists_page_with_long_names(setup: Setup) -> None:
-    from test_fleet import CONTAINER
     from test_load_lists import CSV
 
+    # Defined here: the engine's tests also have a module named test_fleet, which a full run
+    # may import first.
+    container = {"kind": "container", "body_type": "container",
+                 "interior": {"length_cm": 589, "width_cm": 235, "height_cm": 236},
+                 "openings": [{"wall": "rear", "width_cm": 224, "height_cm": 226}],
+                 "weights": {"gross_vehicle_weight_kg": 23930, "tare_kg": 2230,
+                             "payload_kg": 21700}}  # fmt: skip
     _, client, _, admin, _ = setup
     names = ["€" * 120, "\U0001f69a" * 120, "Van A", "Van B"]
     for name in names:
         made = client.post(
-            "/v1/vehicles", headers=admin, json={"vehicle": {**CONTAINER, "name": name}}
+            "/v1/vehicles", headers=admin, json={"vehicle": {**container, "name": name}}
         )
         assert made.status_code == 201, made.text
     load_list = client.post("/v1/load-lists/import", content=CSV, headers={

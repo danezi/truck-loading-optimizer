@@ -408,7 +408,8 @@ def _distribution(checked: Checked, texts: dict[str, str]) -> Distribution:
     if checked.rules is None:
         return dataclasses.replace(empty, reason=texts["distribution.no_rules"])
     try:
-        model = LoadDistribution(vehicle, plan.tractor, checked.rules)
+        model = LoadDistribution(vehicle, plan.tractor, checked.rules,
+                                 plan.bulkhead_positions_cm)  # fmt: skip
     except NotComputableError as error:
         return dataclasses.replace(empty, reason=str(error))
     points = model.curve()

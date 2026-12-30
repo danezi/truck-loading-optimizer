@@ -2136,22 +2136,62 @@ steps:
 
   - id: P2.82
     phase: 2
-    title: Bulkhead mass and voids at bulkhead faces
+    title: Bulkhead mass in the axle loads
     description: >-
-      Split from P2.75 (ADR-0069, sections 3 and 4). The mass of each movable bulkhead with
-      whether the registered tare includes it and where it stood: its shift with the position in
-      the axle loads (minimum steering-axle load included), the worse end of the range when the
-      tare position is unknown, a bulkhead outside the tare in the payload and the load curve,
-      and the loading progress. The void between the last unit of a compartment and the bulkhead
-      face (a bulkhead does not hold the load), reported with a locking-bar or lashing hint.
+      Split from P2.75 (ADR-0069, section 3). The mass of each movable bulkhead with whether the
+      registered tare includes it and where it stood: its shift with the position in the axle
+      loads (minimum steering-axle load included), the worse end of the range when the tare
+      position is unknown, a bulkhead outside the tare in the payload and the load curve, and
+      the loading progress, and the load distribution plan. The voids at bulkhead faces moved to
+      P2.84, the presentation of the bulkheads in the figures to P2.85.
     deliverables:
       - Vehicle fields, engine and validator rules, docs
     acceptance_criteria:
       - Property tests in engine and validator; moving a bulkhead shifts the axle loads without
         changing the gross mass when the tare includes it
-      - A void at a bulkhead face is reported like any other longitudinal void (blocking needed)
-    requirement_ids: [RE-01, RE-03, AR-03, TE-02]
+      - An unknown tare inclusion or weighing position is checked at its worst case (ADR-0071); a
+        bulkhead whose mass is not declared is flagged
+    requirement_ids: [RE-01, RE-03, TE-02, DO-02]
     depends_on: [P2.75]
+    status: done
+    completed_on: 2026-12-30
+    pr: 102
+
+  - id: P2.84
+    phase: 2
+    title: Voids at bulkhead faces
+    description: >-
+      Split from P2.82 (ADR-0069, section 4). A bulkhead does not hold the load: the void
+      between the last unit of a compartment and the bulkhead face is reported like any other
+      longitudinal void, with a locking-bar or lashing hint, and the rows are counted per
+      compartment. The bulkhead gives no blocking credit.
+    deliverables:
+      - Engine and validator rules, securing texts, docs
+    acceptance_criteria:
+      - A void at a bulkhead face is reported like any other longitudinal void (blocking needed)
+      - Property tests in engine and validator; the bulkhead never counts as blocking
+    requirement_ids: [AR-03, TE-02]
+    depends_on: [P2.82]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.85
+    phase: 2
+    title: Bulkheads in the plan figures
+    description: >-
+      Split from P2.82 (ADR-0069 section 3, ADR-0071). The figures show each bulkhead's mass: a
+      "bulkhead B1" line in the payload when it is outside the tare, a "bulkhead B1 shift" line
+      when it is in the tare (no negative mass shown); the remaining payload of the free spaces,
+      the variants and the top bar subtracts a bulkhead outside the tare (engine and validator,
+      each with its own code).
+    deliverables:
+      - API figures, web top bar and inspector texts (fr, de, en), docs
+    acceptance_criteria:
+      - The remaining payload never overstates what is left with a bulkhead outside the tare
+      - The figures name every declared bulkhead mass (unit and e2e tests)
+    requirement_ids: [RE-01, TE-02, SI-05]
+    depends_on: [P2.82]
     status: todo
     completed_on: null
     pr: null
@@ -2193,7 +2233,8 @@ steps:
     requirement_ids: [AR-05, AR-06, AD-03, AD-05, ST-02, ST-04, ST-05, TE-01, TE-02, TE-03, RE-01,
                       RE-03, RE-04, AR-03, RG-03, MA-08, LI-05]
     depends_on: [P2.29, P2.30, P2.31, P2.32, P2.33, P2.34, P2.35, P2.36, P2.37, P2.38, P2.39, P2.40,
-                 P2.73, P2.74, P2.75, P2.76, P2.81, P2.82, P2.83]
+                 P2.73, P2.74, P2.75, P2.76, P2.81, P2.82, P2.83, P2.84,
+                 P2.85]
     status: todo
     completed_on: null
     pr: null

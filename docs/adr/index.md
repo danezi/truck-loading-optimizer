@@ -77,3 +77,4 @@ a safety rule needs a new ADR.
 | [0068](0068-hand-reach-and-loading-sequence.md) | Hand reach and loading sequence: a lane model for units carried by hand | accepted |
 | [0069](0069-cooling-and-bulkhead-mass-per-compartment.md) | Cooling and bulkhead mass per compartment: an evaporator and an ATP class per band, the bulkhead mass in both axle checks, the bulkhead face as a void and return-air boundary | accepted |
 | [0070](0070-pinned-bulkhead-positions-in-the-plan-request.md) | Pinned bulkhead positions in the plan request | accepted |
+| [0071](0071-bulkhead-mass-with-unknown-tare-inclusion.md) | Bulkhead mass with unknown tare inclusion and position | accepted |

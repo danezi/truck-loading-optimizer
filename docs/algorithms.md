@@ -749,7 +749,9 @@ free-space rules apply to the compartments. `check_geometry` adds:
 | Evaporator (TE-02, ADR-0069) | each compartment holds its declared evaporator: no slab crosses one or leaves it in the next compartment | `bulkhead_position` |
 | Setting | where and before which step to set each bulkhead | `estimated_data` warning |
 | Cooling not verified | a compartment without a declared evaporator or a bulkhead without a declared return-air gap | `estimated_data` warning |
-| Mass not modelled | the shift of the bulkheads' mass with their position (until P2.82) | `estimated_data` warning |
+| Mass not declared | a bulkhead without `mass`: it is counted nowhere, as if the tare included it where it stood at weighing | `estimated_data` warning |
+| Tare inclusion unknown | `in_tare` not given: both cases are checked | `estimated_data` warning |
+| Tare position unknown | a bulkhead that may be in the tare without `tare_cog_x_cm`: the worse end of the cargo space is used | `estimated_data` warning |
 
 A wrong number of positions, or derived zones that do not match them, raise
 `BulkheadDataError` (fail closed). A plan with no positions and no placements (no admissible
@@ -790,7 +792,43 @@ The engine applies the same definitions with its own code (it adds the evaporato
 return-air gaps as forbidden zones, judges a layout with the air gaps of the body, and keeps each
 ideal position within the evaporator bounds); every plan it returns passes these checks. The
 cooling warning disappears only when every band has an evaporator and every bulkhead a return-air
-gap. The bulkheads' mass and the voids at a bulkhead face follow in P2.82.
+gap. The voids at a bulkhead face follow in P2.84.
+
+## Bulkhead mass in the axle loads (P2.82, ADR-0069 section 3, ADR-0071)
+
+Each movable bulkhead may declare its `mass` (`mass_kg`, `in_tare` true, false or unknown,
+optional `tare_cog_x_cm`, the x of its centre at weighing). Set at front face `x` with thickness `t`, its centre is at
+`s = x + t/2`; the lever rule of spec §5.2 applies to each term below.
+
+- **In the tare, weighed at `r`.** `+m` at `s` and `-m` at `r`: a pure moment. The gross mass and
+  the payload do not change; the load moves between the axles by
+  `m (s - r) / (x_B - x_A)`, so setting a heavy bulkhead far back can unload the steering axle.
+- **Position unknown.** The bulkhead may have been weighed anywhere in the cargo space (parked
+  against the headboard, say): `+m` at `s`, `-m` at 0, and a variable `v` in `[0, m]` acting
+  `+v` at 0 and `-v` at the length `L`. Every load is linear in `v`, so each check reaches its
+  worst case at `v = 0` or `v = m`: the worse end. A warning says so.
+- **Inclusion unknown.** The terms of "in the tare" plus a variable `o` in `[0, m]` acting `+o`
+  at the weighing point (0 when unknown) and counted in the payload and the gross mass: `o = 0`
+  is the bulkhead in the tare, `o = m` outside it. The box holds both cases, so each check is at
+  least as strict as either (ADR-0071). A warning says so.
+- **Outside the tare.** `m` at `s` like goods: in the payload, the gross mass, the axle loads and
+  the load curve (its sum and centre of gravity).
+- **Not declared.** Nothing is added; a warning says that it is counted nowhere. The engine's
+  model without positions refuses every unit of a vehicle that declares a bulkhead mass (fail
+  closed).
+
+The bulkheads stay in every travel state (after each stop). The load states and their centre of
+gravity (RE-02) keep the goods only: a bulkhead is centred and its height is not modelled. In the
+loading progress (SI-05) a bulkhead counts from the unit it is set before (the first in loading
+order whose front is at or behind its back face); one set after loading appears in no step, and
+one outside the tare stands in the vehicle unset before then without being counted (no driving
+at the dock). The load distribution plan (DO-02) includes the plan's bulkheads in every state,
+so its curve holds for that layout. A container's CTU half check counts a bulkhead outside the
+tare as cargo. The presentation of the bulkheads in the figures and the remaining payload
+follow in P2.85. The
+engine builds one `AxleModel` per candidate layout (`AxleModel.at_bulkheads`); a recompute, the
+fill pass and the free-space analysis use the plan's positions. The validator computes the same
+terms with its own code (named variables in its worst-corner evaluation, ADR-0004).
 
 ## Validator: tipping, wall blocking and voids (P1.15, ADR-0017)
 

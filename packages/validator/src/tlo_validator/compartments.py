@@ -65,15 +65,6 @@ def _crossable(zone: Zone, vehicle: Vehicle) -> bool:
     return (left or right) and y1 - y0 < width / 2
 
 
-#: Until P2.82 the bulkheads' mass does not follow their position in the axle loads.
-_MASS_NOT_MODELLED: Final = (
-    "the shift of the bulkheads' mass with their position is not in the axle loads: the tare is "
-    "taken to include them. Check on the vehicle that the registered tare includes the "
-    "bulkheads (else reduce the payload by their mass) and the axle loads, the minimum on the "
-    "steering axle or kingpin included (RE-01, TE-02)"
-)
-
-
 class BulkheadDataError(ValueError):
     """The bulkhead data of a plan cannot be checked: the validator refuses it (fail closed).
 
@@ -238,9 +229,9 @@ def check_bulkheads(plan: LoadPlan) -> list[Violation]:
     solid forbidden zone, an air-flow clearance it may not cross, a door clearance or a side
     door. ``estimated_data`` warnings for a plan with a layout: where and when to set each
     bulkhead (until the web app shows it, P2.76); the compartments whose evaporator or
-    bulkheads whose return-air gap is not declared (their cooling is not verified); the shift
-    of the bulkheads' mass, not yet in the axle loads (P2.82). A plan that places nothing and
-    records no positions (no admissible layout) gets nothing.
+    bulkheads whose return-air gap is not declared (their cooling is not verified); the
+    bulkheads whose mass, tare inclusion or tare position is not declared (ADR-0071). A plan
+    that places nothing and records no positions (no admissible layout) gets nothing.
 
     Args:
         plan: The plan, as given or effective (only the vehicle's own zones are obstacles).
@@ -277,8 +268,39 @@ def check_bulkheads(plan: LoadPlan) -> list[Violation]:
     if cooling:
         found.append(_warning(f"the cooling of each compartment is not verified: "
                               f"{'; '.join(cooling)} (TE-02, TE-03)"))  # fmt: skip
-    found.append(_warning(_MASS_NOT_MODELLED))
+    found.extend(_warning(message) for message in _mass_gaps(vehicle))
     return found
+
+
+def _mass_gaps(vehicle: Vehicle) -> list[str]:
+    """What the axle loads cannot follow of the bulkheads' mass (RE-01, ADR-0071)."""
+    layout = vehicle.multi_temperature
+    if layout is None:
+        return []
+    gaps = []
+    undeclared = [b.label for b in layout.bulkheads if b.mass is None]
+    if undeclared:
+        one = len(undeclared) == 1
+        it, they = ("it", "it is") if one else ("them", "they are")
+        gaps.append(f"mass of {_plural('bulkhead', undeclared)} not declared: {they} counted "
+                    "nowhere (not in the payload, the gross mass or the axle loads), as if the "
+                    f"registered tare included {it} where {'it' if one else 'they'} stood at "
+                    "weighing. Declare the mass, or check on the vehicle the payload and the axle "
+                    "loads, the minimum on the steering axle or kingpin included (RE-01, "
+                    "TE-02)")  # fmt: skip
+    masses = [(b.label, b.mass) for b in layout.bulkheads if b.mass is not None]
+    inclusion = [label for label, mass in masses if mass.in_tare is None]
+    if inclusion:
+        gaps.append(f"whether the registered tare includes {_plural('bulkhead', inclusion)} is "
+                    "unknown: both cases are checked (RE-01, TE-02)")  # fmt: skip
+    unknown = [label for label, mass in masses
+               if mass.in_tare is not False and mass.tare_cog_x_cm is None]  # fmt: skip
+    if unknown:
+        length = vehicle.interior.length_cm
+        gaps.append(f"tare position of {_plural('bulkhead', unknown)} unknown: the worse end of "
+                    f"the cargo space (0 to {length:g} cm) is used. Declare tare_cog_x_cm, the "
+                    "position at weighing (RE-01, TE-02)")  # fmt: skip
+    return gaps
 
 
 def _cooling_gaps(vehicle: Vehicle) -> list[str]:

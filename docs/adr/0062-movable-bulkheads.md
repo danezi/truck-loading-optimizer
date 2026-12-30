@@ -335,7 +335,8 @@ but not for the minimum steering-axle load. In this step the tare is taken to in
 bulkheads and the shift of their mass with the position is not modelled; every plan with a
 layout carries the warning of section 3. A mass with its reference position (or a flag saying
 whether the tare includes it) is deferred to plan step P2.75. Typical masses are about 40 to
-100 kg per trailer-width insulated panel (secondary value, unverified).
+100 kg per trailer-width insulated panel (secondary value, unverified). Done in P2.82, see ADR-0069
+section 3.
 
 ### 7. Public interface
 
