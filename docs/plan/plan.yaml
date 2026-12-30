@@ -2172,7 +2172,7 @@ steps:
       - Property tests in engine and validator; the bulkhead never counts as blocking
     requirement_ids: [AR-03, TE-02]
     depends_on: [P2.82]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
