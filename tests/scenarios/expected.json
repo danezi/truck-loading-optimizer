@@ -52,6 +52,7 @@
     "placed": 34,
     "unplaced": 0,
     "violation_codes": [
+      "blocking_capacity",
       "estimated_data",
       "floor_not_checked",
       "forklift_floor_load",
@@ -67,6 +68,7 @@
     "placed": 34,
     "unplaced": 0,
     "violation_codes": [
+      "blocking_capacity",
       "estimated_data",
       "floor_not_checked",
       "forklift_floor_load",
