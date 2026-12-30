@@ -2153,9 +2153,9 @@ steps:
         bulkhead whose mass is not declared is flagged
     requirement_ids: [RE-01, RE-03, TE-02, DO-02]
     depends_on: [P2.75]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-30
+    pr: 102
 
   - id: P2.84
     phase: 2
