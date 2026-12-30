@@ -177,11 +177,13 @@ nav:
       - adr/0070-pinned-bulkhead-positions-in-the-plan-request.md
       - adr/0071-bulkhead-mass-with-unknown-tare-inclusion.md
       - adr/0072-language-model-and-speech-providers.md
+      - adr/0073-vision-measurement-approach.md
   - Design:
       - design/index.md
   - Development:
       - development.md
       - testing.md
+      - vision-reference-parcels.md
   - Trust:
       - security.md
       - threat-model.md

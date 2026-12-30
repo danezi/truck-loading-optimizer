@@ -7,7 +7,10 @@ independent validator checks it. AI never computes or approves a load plan.
 
 Phase 1 defines the interfaces (ports) and test fakes ([ADR-0031](adr/0031-ai-ports.md)). The
 real adapters come in Phase 2: the language-model assistant in P2.04, vision levels N1 and N2
-in P2.05.
+in P2.05. Vision is measured by our own vision worker with classical geometry, without a provider
+([ADR-0073](adr/0073-vision-measurement-approach.md)): a printed ArUco marker gives the scale
+for N1, a depth scan imported as a file or WebXR depth on Android gives N2; the 200-parcel
+acceptance follows [the reference-parcel protocol](vision-reference-parcels.md).
 
 ## Degraded mode: everything works without AI
 

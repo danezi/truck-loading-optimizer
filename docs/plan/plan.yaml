@@ -1380,7 +1380,7 @@ steps:
       - The owner approved the ADR
     requirement_ids: [VI-01]
     depends_on: [P2.11]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
