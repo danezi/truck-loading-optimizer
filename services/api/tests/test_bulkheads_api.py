@@ -1,5 +1,7 @@
 """Pinned bulkhead positions in the plan request (P2.76, TE-02, FL-07, ADR-0062).
 
+Also the voids at a bulkhead face in the loading instructions (P2.84, ADR-0069 section 4).
+
 A dispatcher who has already set the movable bulkheads pins their front faces: the plan keeps
 them exactly, or the request is refused with the reason before the engine runs.
 """
@@ -12,11 +14,14 @@ from typing import Any
 
 import pytest
 from tlo_api.errors import ApiError
-from tlo_api.planning import Planner, pinned_bulkheads, require_bulkheads, rules_for
+from tlo_api.instructions import loading_instructions
+from tlo_api.planning import Planner, check, pinned_bulkheads, require_bulkheads, rules_for
 from tlo_api.plans import PlanRequest
 from tlo_domain.load_list import LoadList
+from tlo_domain.plan import ViolationCode
 from tlo_domain.vehicle import Tractor, Vehicle
 from tlo_engine import EngineParameters
+from tlo_validator.securing import HintKind
 
 ROOT = Path(__file__).resolve().parents[3]
 SCENARIO: dict[str, Any] = json.loads(
@@ -85,3 +90,18 @@ def test_the_request_field_is_optional_and_bounded() -> None:
     for bad in ([], [-1], [float("inf")], [1.0] * 21):
         with pytest.raises(ValueError, match="bulkhead_positions_cm"):
             PlanRequest.model_validate({**ids, "bulkhead_positions_cm": bad})
+
+
+@pytest.mark.req("AR-03", "TE-02")
+def test_a_void_to_a_bulkhead_face_reaches_the_step_card_with_its_label() -> None:
+    checked = check(plan((1000.0,)), RULES)
+    instructions = loading_instructions(checked)
+    assert instructions is not None
+    hints = [h for step in instructions.steps for h in step.hints if h.bulkhead is not None]
+    assert hints
+    assert {h.bulkhead for h in hints} == {"B1"}
+    assert all(h.wall is None and h.other_rank is None for h in hints)
+    assert all(h.kind in (HintKind.LOCKING_BAR, HintKind.LASH_DIRECTLY) for h in hints)
+    # The units against the bulkhead's back face are told it holds nothing.
+    assert any(v.code is ViolationCode.BLOCKING_CAPACITY and "bulkhead B1" in v.message
+               for v in checked.findings)  # fmt: skip

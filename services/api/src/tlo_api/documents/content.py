@@ -218,14 +218,16 @@ def _orientation(placement: Placement, texts: dict[str, str]) -> str:
     return f"{texts[rotation.height_axis.value]}, {texts['along.' + along]} ({rotation.value})"
 
 
-def _towards(towards: str, texts: dict[str, str]) -> str:
+def _towards(towards: str, texts: dict[str, str], bulkhead: str | None = None) -> str:
+    if bulkhead is not None:
+        return texts["towards.bulkhead"].format(label=bulkhead)
     key = f"towards.{towards}"
     return texts[key] if key in texts else texts["towards.unit"].format(unit=towards)
 
 
 def _hint_text(hint: Hint, texts: dict[str, str]) -> str:
     return texts["hint"].format(unit=hint.gap.unit_id, size=number(hint.gap.size_cm),
-                                towards=_towards(hint.gap.towards, texts),
+                                towards=_towards(hint.gap.towards, texts, hint.gap.bulkhead),
                                 measure=texts[f"measure.{hint.kind.value}"])  # fmt: skip
 
 

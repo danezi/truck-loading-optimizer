@@ -210,3 +210,29 @@ def test_fill_refuses_a_plan_without_a_bulkhead_layout_with_the_reason() -> None
     assert isinstance(found, UnplacedUnit)
     assert found.reason is UnplacedReason.MISSING_DATA
     assert found.detail == "the plan has no bulkhead layout: compute a new plan"
+
+
+@given(
+    frozen=st.integers(0, 8),
+    chilled=st.integers(0, 8),
+    bulkheads=st.integers(1, 2),
+    seed=st.integers(0, 2),
+)
+@settings(max_examples=30, deadline=None)
+@pytest.mark.req("AR-04", "TE-02")
+def test_no_engine_plan_leans_a_unit_on_a_bulkhead(
+    frozen: int, chilled: int, bulkheads: int, seed: int
+) -> None:
+    # The engine keeps every unit stable by itself (hold.py): a unit that would tip is left
+    # out, so no plan leans one on a bulkhead, which holds nothing (P2.84, ADR-0069 section
+    # 4). Units next to the faces are placed; the validator, run here as the oracle, finds no
+    # tipping, while the face warnings say they need their own securing.
+    stable, tall = (60, 60, 70), (50, 50, 160)
+    lines = [{"article": goods(-25, -18, stable, 80), "quantity": frozen},
+             {"article": goods(0, 8, stable, 80), "quantity": chilled},
+             {"article": goods(0, 8, tall, 80), "quantity": 1}]  # fmt: skip
+    lines = [line for line in lines if line["quantity"]]
+    plan = build(lines, reefer(bulkheads=bulkheads), seed=seed)
+    assert errors(plan) == []
+    # The tall unit is the last line: it tips by itself, so it is never placed.
+    assert f"L{len(lines) - 1}/1" not in {pl.unit_id for pl in plan.placements}

@@ -1124,13 +1124,14 @@
     "nothingBelow": "Darunter wurde nichts gefunden.",
     "supportEstimatedOne": "Bei Schritt {{list}} sind Maße oder Gewicht geschätzt.",
     "supportEstimatedMany": "Bei den Schritten {{list}} sind Maße oder Gewicht geschätzt.",
-    "hint": "Lücke von {{size}} zur Seite {{towards}}: Maßnahme: {{measure}}.",
+    "hint": "Lücke von {{size}} bis zu {{towards}}: mit {{measure}} sichern.",
     "towards": {
       "headboard": "der Stirnwand",
       "rear wall": "der Rückwand",
       "left wall": "der linken Wand",
       "right wall": "der rechten Wand",
-      "step": "Schritt {{rank}}"
+      "step": "Schritt {{rank}}",
+      "bulkhead": "der Trennwand {{label}} (nicht daran abstützen)"
     },
     "measure": {
       "dunnage_bag_or_wedges": "einem Staupolster oder Holzkeilen",

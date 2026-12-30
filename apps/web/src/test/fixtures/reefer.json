@@ -984,6 +984,39 @@
       "unit_of_measure": null
     },
     {
+      "code": "blocking_capacity",
+      "severity": "warning",
+      "message": "bulkhead B1 is not a blocking surface (no rated strength): C1/1, C1/10, C1/11, C1/12, C1/13, C1/14, C1/2, C1/3, C1/4, C1/5, C1/6, C1/7, C1/8, C1/9, D1/1, D1/2, D1/3, D1/4, D1/5, D1/6, D1/7, D1/8 rest against its back face and need their own securing against 0.8 g forward, 5018 daN (AR-02, AR-05, TE-02)",
+      "unit_ids": [
+        "C1/1",
+        "C1/10",
+        "C1/11",
+        "C1/12",
+        "C1/13",
+        "C1/14",
+        "C1/2",
+        "C1/3",
+        "C1/4",
+        "C1/5",
+        "C1/6",
+        "C1/7",
+        "C1/8",
+        "C1/9",
+        "D1/1",
+        "D1/2",
+        "D1/3",
+        "D1/4",
+        "D1/5",
+        "D1/6",
+        "D1/7",
+        "D1/8"
+      ],
+      "line_ids": [],
+      "measured": 50178.66672,
+      "limit": 0.0,
+      "unit_of_measure": "N"
+    },
+    {
       "code": "void",
       "severity": "warning",
       "message": "a 164 cm void rearward of D1/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
@@ -1056,30 +1089,30 @@
     {
       "code": "void",
       "severity": "warning",
-      "message": "a 86 cm void rearward of F1/7 (to the C1/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-      "unit_ids": ["F1/7", "C1/1"],
+      "message": "a 70 cm void rearward of F1/7 (to the bulkhead B1): use direct lashing: the bulkhead holds nothing (AR-03, AR-05, RP-04, TE-02)",
+      "unit_ids": ["F1/7"],
       "line_ids": [],
-      "measured": 86.0,
+      "measured": 70.0,
       "limit": 10.0,
       "unit_of_measure": "cm"
     },
     {
       "code": "void",
       "severity": "warning",
-      "message": "a 86 cm void rearward of F1/8 (to the C1/10): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-      "unit_ids": ["F1/8", "C1/10"],
+      "message": "a 70 cm void rearward of F1/8 (to the bulkhead B1): use direct lashing: the bulkhead holds nothing (AR-03, AR-05, RP-04, TE-02)",
+      "unit_ids": ["F1/8"],
       "line_ids": [],
-      "measured": 86.0,
+      "measured": 70.0,
       "limit": 10.0,
       "unit_of_measure": "cm"
     },
     {
       "code": "void",
       "severity": "warning",
-      "message": "a 86 cm void rearward of F1/9 (to the C1/11): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
-      "unit_ids": ["F1/9", "C1/11"],
+      "message": "a 70 cm void rearward of F1/9 (to the bulkhead B1): use direct lashing: the bulkhead holds nothing (AR-03, AR-05, RP-04, TE-02)",
+      "unit_ids": ["F1/9"],
       "line_ids": [],
-      "measured": 86.0,
+      "measured": 70.0,
       "limit": 10.0,
       "unit_of_measure": "cm"
     }
@@ -1625,8 +1658,17 @@
         "neighbours": [7, 11],
         "walls": ["left wall"],
         "estimated": false,
-        "hints": [],
-        "later_hints": [13],
+        "hints": [
+          {
+            "kind": "lash_directly",
+            "size_cm": 70.0,
+            "direction": "rearward",
+            "wall": null,
+            "other_rank": null,
+            "bulkhead": "B1"
+          }
+        ],
+        "later_hints": [],
         "findings": [3],
         "load": {
           "mass_kg": 5000.0,
@@ -1684,8 +1726,17 @@
         "neighbours": [8, 10, 12],
         "walls": [],
         "estimated": false,
-        "hints": [],
-        "later_hints": [14],
+        "hints": [
+          {
+            "kind": "lash_directly",
+            "size_cm": 70.0,
+            "direction": "rearward",
+            "wall": null,
+            "other_rank": null,
+            "bulkhead": "B1"
+          }
+        ],
+        "later_hints": [],
         "findings": [3],
         "load": {
           "mass_kg": 5500.0,
@@ -1743,8 +1794,17 @@
         "neighbours": [9, 11],
         "walls": [],
         "estimated": false,
-        "hints": [],
-        "later_hints": [15],
+        "hints": [
+          {
+            "kind": "lash_directly",
+            "size_cm": 70.0,
+            "direction": "rearward",
+            "wall": null,
+            "other_rank": null,
+            "bulkhead": "B1"
+          }
+        ],
+        "later_hints": [],
         "findings": [3],
         "load": {
           "mass_kg": 6000.0,
@@ -1802,17 +1862,9 @@
         "neighbours": [14, 16],
         "walls": ["left wall"],
         "estimated": false,
-        "hints": [
-          {
-            "kind": "reposition_or_fill",
-            "size_cm": 86.0,
-            "direction": "forward",
-            "wall": null,
-            "other_rank": 10
-          }
-        ],
+        "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 6450.0,
           "centre_of_gravity": {
@@ -1869,17 +1921,9 @@
         "neighbours": [13, 15, 17],
         "walls": [],
         "estimated": false,
-        "hints": [
-          {
-            "kind": "reposition_or_fill",
-            "size_cm": 86.0,
-            "direction": "forward",
-            "wall": null,
-            "other_rank": 11
-          }
-        ],
+        "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 6900.0,
           "centre_of_gravity": {
@@ -1936,17 +1980,9 @@
         "neighbours": [14, 18],
         "walls": [],
         "estimated": false,
-        "hints": [
-          {
-            "kind": "reposition_or_fill",
-            "size_cm": 86.0,
-            "direction": "forward",
-            "wall": null,
-            "other_rank": 12
-          }
-        ],
+        "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 7350.0,
           "centre_of_gravity": {
@@ -2005,7 +2041,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 7800.0,
           "centre_of_gravity": {
@@ -2064,7 +2100,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 8250.0,
           "centre_of_gravity": {
@@ -2123,7 +2159,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 8700.0,
           "centre_of_gravity": {
@@ -2182,7 +2218,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 9150.0,
           "centre_of_gravity": {
@@ -2241,7 +2277,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 9600.0,
           "centre_of_gravity": {
@@ -2300,7 +2336,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 10050.0,
           "centre_of_gravity": {
@@ -2359,7 +2395,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 10500.0,
           "centre_of_gravity": {
@@ -2418,7 +2454,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 10950.0,
           "centre_of_gravity": {
@@ -2477,7 +2513,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 11400.0,
           "centre_of_gravity": {
@@ -2536,7 +2572,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 11850.0,
           "centre_of_gravity": {
@@ -2595,7 +2631,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [3],
+        "findings": [3, 6],
         "load": {
           "mass_kg": 12300.0,
           "centre_of_gravity": {
@@ -2654,7 +2690,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12312.0,
           "centre_of_gravity": {
@@ -2713,7 +2749,7 @@
         "estimated": false,
         "hints": [],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12324.0,
           "centre_of_gravity": {
@@ -2776,11 +2812,12 @@
             "size_cm": 164.0,
             "direction": "rearward",
             "wall": "rear wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           }
         ],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12336.0,
           "centre_of_gravity": {
@@ -2843,11 +2880,12 @@
             "size_cm": 164.0,
             "direction": "rearward",
             "wall": "rear wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           }
         ],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12348.0,
           "centre_of_gravity": {
@@ -2910,11 +2948,12 @@
             "size_cm": 104.0,
             "direction": "rearward",
             "wall": "rear wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           }
         ],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12360.0,
           "centre_of_gravity": {
@@ -2977,11 +3016,12 @@
             "size_cm": 104.0,
             "direction": "rearward",
             "wall": "rear wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           }
         ],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12372.0,
           "centre_of_gravity": {
@@ -3044,11 +3084,12 @@
             "size_cm": 104.0,
             "direction": "rearward",
             "wall": "rear wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           }
         ],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12384.0,
           "centre_of_gravity": {
@@ -3111,18 +3152,20 @@
             "size_cm": 104.0,
             "direction": "rearward",
             "wall": "rear wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           },
           {
             "kind": "reposition_or_fill",
             "size_cm": 86.0,
             "direction": "right",
             "wall": "right wall",
-            "other_rank": null
+            "other_rank": null,
+            "bulkhead": null
           }
         ],
         "later_hints": [],
-        "findings": [],
+        "findings": [6],
         "load": {
           "mass_kg": 12396.0,
           "centre_of_gravity": {

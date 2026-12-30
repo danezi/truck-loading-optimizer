@@ -4384,10 +4384,15 @@ export interface components {
      *         size_cm: Width of the void (cm).
      *         direction: Side of the unit where the void lies.
      *         wall: The wall bounding the void (``headboard``, ``rear wall``, ``left wall``, ``right
-     *             wall``), or ``None`` when another unit bounds it.
-     *         other_rank: The step of the unit on the other side, or ``None`` for a wall.
+     *             wall``), or ``None`` when a unit or a bulkhead bounds it.
+     *         other_rank: The step of the unit on the other side, or ``None`` for a wall or a
+     *             bulkhead.
+     *         bulkhead: The label of the movable bulkhead bounding the void, or ``None``; it holds
+     *             nothing, so the void needs securing (TE-02, ADR-0069 section 4).
      */
     StepHintOut: {
+      /** Bulkhead */
+      bulkhead?: string | null;
       direction: components["schemas"]["Direction"];
       kind: components["schemas"]["HintKind"];
       /** Other Rank */

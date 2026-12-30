@@ -263,8 +263,9 @@ export function StepCard({
     ...step.hints.map((hint) =>
       t("steps.hint", {
         size: length(hint.size_cm),
-        towards:
-          hint.other_rank === null
+        towards: hint.bulkhead
+          ? t("steps.towards.bulkhead", { label: hint.bulkhead })
+          : hint.other_rank === null
             ? t(`steps.towards.${towardsKey(hint.wall)}`)
             : t("steps.towards.step", { rank: hint.other_rank }),
         measure: t(`steps.measure.${hint.kind}`),
