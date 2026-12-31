@@ -1744,7 +1744,8 @@ steps:
     title: Indicative strap count (EN 12195-1)
     description: >-
       Number of straps for friction and direct lashing per EN 12195-1 with configurable friction
-      coefficients, from the source chosen by the owner.
+      coefficients, from the source chosen in ADR-0075: the European Best Practice Guidelines
+      (2014) and the CTU Code, every value flagged unverified until the standard is bought.
     deliverables:
       - Engine and validator rules
       - Domain-expert review
