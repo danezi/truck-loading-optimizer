@@ -219,15 +219,17 @@ def test_only_the_full_column_of_three_tips() -> None:
 def columns(draw: st.DrawFn) -> list[tuple[float, float, float, float, float]]:
     """2 or 3 units stacked, each stable alone forward: (length, height, x, low kg, high kg)."""
     result = []
-    x0, x1 = MIDDLE, MIDDLE + 200.0
+    # The span is carried as its own value: x1 - x0 recomputed from coordinates can round to
+    # just below 20 and make the length range empty.
+    x0, span = MIDDLE, 200.0
     for _ in range(draw(st.integers(2, 3))):
-        length = draw(st.floats(20, x1 - x0))
+        length = draw(st.floats(20, span))
         height = draw(st.floats(10, 1.2 * length))  # alone: (length / 2) / (height / 2) >= 0.83
-        x = draw(st.floats(x0, x1 - length))
+        x = draw(st.floats(x0, x0 + (span - length)))
         high = draw(st.floats(10, 500))
         low = draw(st.floats(1, high))
         result.append((length, height, x, low, high))
-        x0, x1 = x, x + length
+        x0, span = x, length
     return result
 
 
