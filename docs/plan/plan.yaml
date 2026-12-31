@@ -1803,9 +1803,9 @@ steps:
         against the count before the stack tipping fix is reported by reason
     requirement_ids: [AR-04, AR-05]
     depends_on: [P2.86]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-31
+    pr: 114
 
   - id: P2.88
     phase: 2
