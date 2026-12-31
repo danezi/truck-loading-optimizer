@@ -1007,7 +1007,11 @@ All comparisons use the geometric tolerance t = 0.0001 cm.
 Formulas are documented here with their source and requirement ID when they are implemented,
 for example the simplified McKee formula for the box compression strength of corrugated
 cardboard (§4.2) and the securing forces of EN 12195-1 (§5.3). The cited standards are paid
-documents: values taken from secondary sources are checked against the official texts first.
+documents. Values taken from secondary sources are flagged unverified (risk R1) and become
+verified only after a comparison with the official text. For EN 12195-1 the sources are the
+European Commission's European Best Practice Guidelines on Cargo Securing (2014) and the CTU
+Code, the more conservative value winning, until the owner buys the standard
+([ADR-0075](adr/0075-en-12195-1-source.md)).
 
 ### Packaging strength (P1.11, ADR-0013)
 
