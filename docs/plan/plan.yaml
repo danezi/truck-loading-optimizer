@@ -1759,9 +1759,9 @@ steps:
       - The UI and the PDF show the count as indicative, to be checked by a trained person, never as a certification
     requirement_ids: [AR-05]
     depends_on: [P2.15]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-31
+    pr: 112
 
   - id: P2.86
     phase: 2
