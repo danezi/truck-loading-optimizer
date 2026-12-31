@@ -83,3 +83,4 @@ a safety rule needs a new ADR.
 | [0074](0074-integration-test-systems.md) | Integration test systems: our own contract simulators in CI, then the SAP sandbox, Odoo Community and Fleetbase; paid systems only with the owner | accepted |
 | [0075](0075-en-12195-1-source.md) | EN 12195-1 values from the European Commission's guidelines and the CTU Code, flagged unverified; the standard is bought by the owner before a paid pilot | accepted |
 | [0076](0076-eu-hosting-provider.md) | EU hosting: Scaleway in Paris behind portable infrastructure as code, STACKIT for customers who need a German C5 provider; nothing is booked without the owner | accepted |
+| [0077](0077-penetration-test-provider.md) | Penetration test: a time-boxed grey-box test by an EU firm with certified testers, chosen from three quotes, after a free self-test; a bug bounty only after launch | accepted |
