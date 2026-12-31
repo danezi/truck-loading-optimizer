@@ -1440,16 +1440,19 @@ steps:
     title: Choose the penetration test provider (owner decision)
     description: >-
       An external penetration test of the deployed product; a paid service. Owner decision: an ADR
-      with the options and their costs; nothing paid is used before approval.
+      with the options and their costs; nothing paid is used before approval. Decided in ADR-0077
+      on the owner's standing instruction: a grey-box test by an EU firm with certified testers,
+      chosen from three quotes, after a free self-test. The decision serves SE-03, which P2.70
+      delivers and tests.
     deliverables:
       - ADR with options and costs
     acceptance_criteria:
       - The owner approved the ADR
-    requirement_ids: [SE-03]
+    requirement_ids: []
     depends_on: [P2.11]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-31
+    pr: 110
 
   # --- P2.01 Public API and webhooks ---
 
@@ -2804,12 +2807,14 @@ steps:
     title: Vulnerability management and ISO 27001 path
     description: >-
       Secure development and vulnerability management policies, and a gap analysis toward ISO/IEC
-      27001 and NIS2.
+      27001 and NIS2. The policy schedules the penetration test every year and after major changes
+      (ADR-0077 item 10), with fix deadlines by severity.
     deliverables:
       - Policies
       - Gap analysis
     acceptance_criteria:
       - Policies published in the docs; gap analysis with owners and dates
+      - The yearly penetration test has a next due date in the policy
     requirement_ids: [SE-03, SE-04]
     depends_on: [P2.11]
     status: todo
@@ -2854,13 +2859,20 @@ steps:
     phase: 2
     title: Penetration test and fixes
     description: >-
-      External penetration test of the deployed product by the chosen provider, and the fixes of its
-      findings.
+      External penetration test of the deployed product by the provider chosen under ADR-0077, and
+      the fixes of its findings. First a free self-test (OWASP ZAP baseline, ASVS level 2 and API
+      Top 10 checklists) with its findings fixed; then three quotes, the owner signs the contract,
+      the firm tests the staging environment with synthetic data, and a retest closes the findings.
+      The full report stays outside the public repository (ADR-0077 item 9).
     deliverables:
-      - Pentest report
-      - Fixes
+      - Self-test report and fixes
+      - Redacted pentest attestation (the full report and retest letter stay in encrypted storage)
+      - Fixes, each with a regression test
     acceptance_criteria:
-      - Penetration test passed with no open critical or high finding
+      - The self-test findings are fixed or accepted with a reason before the external test
+      - Penetration test passed with no open critical or high finding, confirmed by the retest
+      - Every fixed finding has a regression test
+      - Tester accounts, keys and settings removed, checked against the audit trail
     requirement_ids: [SE-03]
     depends_on: [P2.17, P2.66]
     status: todo
@@ -2879,7 +2891,7 @@ steps:
     acceptance_criteria:
       - The owner confirmed the pilot customer and the protocol
     requirement_ids: [NF-01]
-    depends_on: [P2.66]
+    depends_on: [P2.66, P2.70]
     status: todo
     completed_on: null
     pr: null

@@ -94,6 +94,12 @@ as valid.
   `ANCHORS=file` also reveals a chain rewritten as a whole or cut at its end. The check
   fails closed: a login with more rights than the reader, a missing reader policy or a run that
   reads nothing is an error, and only a full intact run writes new anchors (`NEW_ANCHORS=file`).
+- Penetration testing (SE-03, [ADR-0077](adr/0077-penetration-test-provider.md)): before the
+  customer IT acceptance, a free self-test (OWASP ZAP baseline, ASVS level 2 and API Top 10
+  checklists) and then a time-boxed grey-box test of the staging environment by an EU firm with
+  certified testers, on synthetic data only, with a retest (P2.70). The full report stays outside
+  this public repository; only a redacted attestation is published. The test is repeated every
+  year and after major changes under the vulnerability management policy (P2.67).
 - Specification requirements SE-01 to SE-05 (TLS, roles and audit log, vulnerability management,
   tenant isolation) are implemented and traced as the API grows; the
   [threat model](threat-model.md) maps each of them to a plan step.
