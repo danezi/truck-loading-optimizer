@@ -180,6 +180,7 @@ nav:
       - adr/0073-vision-measurement-approach.md
       - adr/0074-integration-test-systems.md
       - adr/0075-en-12195-1-source.md
+      - adr/0076-eu-hosting-provider.md
   - Design:
       - design/index.md
   - Development:

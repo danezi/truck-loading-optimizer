@@ -44,11 +44,20 @@ updated by every step that adds personal data.
 | Assistant sentences | What a user types to the assistant and the model's answers in the same conversation; may hold what a user types | Turning a request into proposed actions (AS-01 to AS-03) | In memory for at most 30 minutes after the last turn, bound to the account and never logged; provider: zero retention under the DPA (ADR-0072) | P2.56 |
 | Voice clips and transcripts | A spoken command at the dock (at most 15 s); may capture other voices | Voice input (AS-05) | Audio kept in memory only and dropped after transcription; provider: zero retention under the DPA (ADR-0072) | P2.58 |
 
+Hosting processor (ADR-0076): none yet. The recommended provider is Scaleway (an EU company),
+region Paris, with a backup copy in another EU region. It becomes a processor only once the
+owner opens the account and signs its data processing agreement; it is then named as a
+sub-processor in the customers' agreements (PD-03). It will hold every category in the table
+above, the technical logs (30 days by default, no query strings and no full client addresses)
+and the backups (30 days by default). Data erased on request stays in the backups until they
+expire.
+
 Processors for AI (ADR-0072): none by default. AI is off unless the owner switches it on;
 development and the corpus evaluation use a self-hosted open-weight model, so no data leaves our
 machines. In production the owner chooses Mistral on its EU endpoint or self-hosting in the EU
-(the processor is then the hosting provider of P2.16); either is a sub-processor of our customers
-and is named in their data processing agreements before AI is turned on for a tenant (PD-03).
+(the processor is then the hosting provider of P2.16, ADR-0076); either is a sub-processor of
+our customers and is named in their data processing agreements before AI is turned on for a
+tenant (PD-03).
 Voice input at the dock is push-to-talk only; in Germany a device with a microphone at the
 workplace can need the works council's co-determination (BetrVG §87(1) no. 6), which the
 customer settles before turning it on.
