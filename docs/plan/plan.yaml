@@ -1390,12 +1390,13 @@ steps:
     description: >-
       Which systems the connectors are tested against: access to an SAP S/4HANA test system, and a
       simulator, an open-source system or a customer system for WMS and TMS. Owner decision: an ADR
-      with the options and their costs; nothing paid is used before approval.
+      with the options and their costs; nothing paid is used before approval. The decision serves
+      IN-02, IN-03 and IN-04; the connector steps P2.52 to P2.54 deliver them and carry their IDs.
     deliverables:
       - ADR
     acceptance_criteria:
       - The owner approved the ADR
-    requirement_ids: [IN-02, IN-03, IN-04]
+    requirement_ids: []
     depends_on: [P2.11]
     status: in_progress
     completed_on: null
