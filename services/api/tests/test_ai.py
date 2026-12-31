@@ -189,7 +189,7 @@ def test_a_valid_constraint_is_proposed_with_its_form() -> None:
 # --- vision (VI-01, IA-03) ---------------------------------------------------------------------
 
 
-@pytest.mark.req("IA-03")
+@pytest.mark.req("VI-01", "IA-03")
 def test_a_photo_measurement_is_an_estimate_and_checked_when_unsure() -> None:
     draft = DraftLine.model_validate({"id": "L1", "designation": "Box"})
     port = FixedVision(40, 60, 30, confidence=0.95)

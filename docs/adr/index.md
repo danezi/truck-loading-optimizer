@@ -79,3 +79,4 @@ a safety rule needs a new ADR.
 | [0070](0070-pinned-bulkhead-positions-in-the-plan-request.md) | Pinned bulkhead positions in the plan request | accepted |
 | [0071](0071-bulkhead-mass-with-unknown-tare-inclusion.md) | Bulkhead mass with unknown tare inclusion and position | accepted |
 | [0072](0072-language-model-and-speech-providers.md) | Mistral models behind an open adapter: self-hosted for development, EU endpoint or self-hosting in production | accepted |
+| [0073](0073-vision-measurement-approach.md) | Vision: classical geometry on our own server, ArUco reference (N1), depth from file import or WebXR (N2) | accepted |

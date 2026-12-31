@@ -1380,9 +1380,9 @@ steps:
       - The owner approved the ADR
     requirement_ids: [VI-01]
     depends_on: [P2.11]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-30
+    pr: 106
 
   - id: P2.14
     phase: 2
