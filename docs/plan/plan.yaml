@@ -1783,9 +1783,9 @@ steps:
       - With the mode off, validation results are unchanged on every golden scenario
     requirement_ids: [AR-04, AR-05, AR-07]
     depends_on: [P2.29]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-31
+    pr: 113
 
   - id: P2.87
     phase: 2
