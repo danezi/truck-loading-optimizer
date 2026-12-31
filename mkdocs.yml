@@ -178,6 +178,7 @@ nav:
       - adr/0071-bulkhead-mass-with-unknown-tare-inclusion.md
       - adr/0072-language-model-and-speech-providers.md
       - adr/0073-vision-measurement-approach.md
+      - adr/0074-integration-test-systems.md
   - Design:
       - design/index.md
   - Development:

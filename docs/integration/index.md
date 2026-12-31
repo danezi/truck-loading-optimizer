@@ -63,3 +63,21 @@ operations, new optional fields, new values in lists your code should ignore if 
 know them. A deprecated element keeps working for at least 12 months. A removal is announced
 with `Deprecation` and `Sunset` headers at least 6 months ahead and happens only in a new
 major version (`/v2`). Write your client to ignore unknown fields.
+
+## Connectors and the systems we test them against
+
+Ready-made connectors for SAP S/4HANA, a WMS and a TMS are being built in Phase 2 (plan steps
+P2.52 to P2.54). Each one is tested in three layers
+([ADR-0074](../adr/0074-integration-test-systems.md)):
+
+1. on every change, against our own simulator of the interface (SAP OData V2 services, Odoo,
+   Fleetbase), including errors, paging and timeouts;
+2. against a real implementation: the SAP Business Accelerator Hub sandbox (read-only),
+   Odoo Community for picking waves and Fleetbase for tours, in a separate manual or nightly run;
+3. against your own quality-assurance system, during the integration acceptance with you.
+   Please give us a system with test data, not a copy of production data; if that is not
+   possible, a data processing agreement comes first. Nothing recorded from your system is
+   stored in our repository.
+
+If you plan a connector to your system, tell us which interface version you run; we add it to
+the simulator first.
