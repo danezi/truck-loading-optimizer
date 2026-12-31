@@ -1440,12 +1440,15 @@ steps:
     title: Choose the penetration test provider (owner decision)
     description: >-
       An external penetration test of the deployed product; a paid service. Owner decision: an ADR
-      with the options and their costs; nothing paid is used before approval.
+      with the options and their costs; nothing paid is used before approval. Decided in ADR-0077
+      on the owner's standing instruction: a grey-box test by an EU firm with certified testers,
+      chosen from three quotes, after a free self-test. The decision serves SE-03, which P2.70
+      delivers and tests.
     deliverables:
       - ADR with options and costs
     acceptance_criteria:
       - The owner approved the ADR
-    requirement_ids: [SE-03]
+    requirement_ids: []
     depends_on: [P2.11]
     status: in_progress
     completed_on: null
@@ -2829,13 +2832,17 @@ steps:
     phase: 2
     title: Penetration test and fixes
     description: >-
-      External penetration test of the deployed product by the chosen provider, and the fixes of its
-      findings.
+      External penetration test of the deployed product by the provider chosen under ADR-0077, and
+      the fixes of its findings. First a free self-test (OWASP ZAP baseline, ASVS level 2 and API
+      Top 10 checklists) with its findings fixed; then three quotes, the owner signs the contract,
+      the firm tests the staging environment with synthetic data, and a retest closes the findings.
     deliverables:
-      - Pentest report
+      - Self-test report and fixes
+      - Pentest report and retest letter
       - Fixes
     acceptance_criteria:
-      - Penetration test passed with no open critical or high finding
+      - The self-test findings are fixed or accepted with a reason before the external test
+      - Penetration test passed with no open critical or high finding, confirmed by the retest
     requirement_ids: [SE-03]
     depends_on: [P2.17, P2.66]
     status: todo
