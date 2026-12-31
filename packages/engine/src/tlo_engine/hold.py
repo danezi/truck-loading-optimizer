@@ -168,6 +168,27 @@ def _stack_tips(lower: Placed, carried: list[Placed], shared: set[str], rect: Re
     return tipping
 
 
+#: A unit on board with its stack: support, sums per direction, member ids, units on top.
+_BoardStack = tuple[Rect, tuple[float, ...], set[str], list[Placed]]
+
+
+def _contribution(p: Placed, shared: bool, rect: Rect, bottom: float,
+                  coefficients: tuple[float, float, float]) -> tuple[float, ...]:  # fmt: skip
+    """One unit's term of the stack sums of :func:`_stack_tips`, per direction."""
+    forward, rearward, side = coefficients
+    gx, gy, gz = p.centre_of_gravity()
+    h = gz - bottom
+    arms = (gx - rect[0], rect[1] - gx, gy - rect[2], rect[3] - gy)
+    terms = []
+    for arm, c in zip(arms, (forward, rearward, side, side), strict=True):
+        margin = arm - c * (1 + _TIP_MARGIN) * h
+        if margin < 0:
+            terms.append(p.mass_high_kg * margin)
+        else:
+            terms.append(0.0 if shared else p.mass_low_kg * margin)
+    return tuple(terms)
+
+
 def _highest_centre(lower: Placed, carried: list[Placed]) -> tuple[float, float, float]:
     """The stack's centre of gravity with the units on top heavy and the one below light."""
     weighted = [(lower.mass_low_kg, lower.centre_of_gravity())]
@@ -295,7 +316,12 @@ class Hold:
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self._placed: list[Placed] = []
         self._index = SlabIndex()
-        self._held_cache: dict[int, set[str]] = {}
+        # Blocking of stacks, kept up to date as units are placed (ADR-0050 style): for each unit
+        # on board its contacts per direction, and per direction the units held by a wall.
+        self._touch: dict[str, tuple[list[Placed], ...]] = {}
+        self._held_sets: tuple[set[str], ...] = (set(), set(), set(), set())
+        # Each unit's stack, valid until the next unit is placed (_board_stack).
+        self._stack_cache: dict[str, _BoardStack | None] = {}
         # The load paths between the units on board, kept up to date by place() and restore()
         # instead of searched again for every candidate (OP-01, OP-02, ADR-0050).
         self._graph = _Graph()
@@ -483,8 +509,9 @@ class Hold:
         else:
             self._placed.append(placed)
         self._insert_at = None
+        self._link_contacts(placed)
+        self._stack_cache.clear()
         self._index.add(placed)
-        self._held_cache.clear()
         self._rearmost_low_x = max(self._rearmost_low_x, placed.low[0])
         self._candidate = None
 
@@ -496,7 +523,9 @@ class Hold:
         units = list(placed)  # A copy: the argument may be this hold's own list.
         self._placed.clear()
         self._index.clear()
-        self._held_cache.clear()
+        self._touch = {}
+        self._held_sets = (set(), set(), set(), set())
+        self._stack_cache.clear()
         self._graph = _Graph()
         self._candidate = None
         self._insert_at = None
@@ -833,12 +862,72 @@ class Hold:
         coefficients = (forward, rearward, side)
         if self._tips(c.centre_of_gravity(), c.low[2], rect, coefficients):
             return UnplacedReason.TIPPING
-        # Every unit under the candidate now carries a higher stack (AR-04): each must stay
-        # stable with everything resting on it, about its own support, without blocking.
-        for lower, carried, shared in self._stacks_under(c):
-            if not self._stack_stands(lower, carried, shared, coefficients):
+        # Every unit under the candidate now carries a higher stack (AR-04): each must stand
+        # with everything resting on it, about its own support, or be held where it would tip.
+        mine = self._candidate_links(c)
+        if mine.up:  # units already rest on the candidate's top: the general walk
+            for lower, carried, shared in self._stacks_under(c):
+                if not self._stack_stands(lower, carried, shared, coefficients):
+                    return UnplacedReason.TIPPING
+            return None
+        for lower in self._lowers(c):
+            board = self._board_stack(lower, coefficients)
+            if board is None:
                 return UnplacedReason.TIPPING
+            lower_rect, totals, members, on_top = board
+            c_shared = any(q.unit_id not in members for q in mine.down)
+            added = _contribution(c, c_shared, lower_rect, lower.low[2], coefficients)
+            tipping = [k for k in range(4) if totals[k] + added[k] < 0]
+            if tipping:
+                stack = [*on_top, c]
+                centre = _highest_centre(lower, stack)
+                if not all(self._stack_held(lower, stack, k, centre) for k in tipping):
+                    return UnplacedReason.TIPPING
         return None
+
+    def _lowers(self, c: Placed) -> list[Placed]:
+        """The units the candidate rests on, directly or through others, in loading order."""
+        graph = self._graph
+        lowers: dict[str, Placed] = {}
+        frontier = list(self._candidate_links(c).down)
+        while frontier:
+            current = frontier.pop()
+            if current.unit_id not in lowers:
+                lowers[current.unit_id] = current
+                frontier += graph.down[current.unit_id]
+        return sorted(lowers.values(), key=lambda p: p.rank)
+
+    def _board_stack(self, lower: Placed, coefficients: tuple[float, float, float]
+                     ) -> _BoardStack | None:  # fmt: skip
+        """A unit on board with its stack: support, sums per direction, members, units on top.
+
+        The sums are those of :func:`_stack_tips`, one term per unit, so a candidate only adds
+        its own term. Kept until the next unit is placed; ``None`` without a support.
+        """
+        uid = lower.unit_id
+        if uid in self._stack_cache:
+            return self._stack_cache[uid]
+        rect = self._support_on_board(lower)
+        result = None
+        if rect is not None:
+            graph = self._graph
+            found: dict[str, Placed] = {}
+            frontier = [lower]
+            while frontier:
+                for other in graph.up[frontier.pop().unit_id]:
+                    if other.unit_id not in found:
+                        found[other.unit_id] = other
+                        frontier.append(other)
+            members = {uid, *found}
+            totals = list(_contribution(lower, False, rect, lower.low[2], coefficients))
+            for other_id, other in found.items():
+                shared = any(q.unit_id not in members for q in graph.down[other_id])
+                term = _contribution(other, shared, rect, lower.low[2], coefficients)
+                totals = [a + b for a, b in zip(totals, term, strict=True)]
+            carried = sorted(found.values(), key=lambda p: p.unit_id)
+            result = (rect, tuple(totals), members, carried)
+        self._stack_cache[uid] = result
+        return result
 
     def _stack_stands(self, lower: Placed, carried: list[Placed], shared: set[str],
                       coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
@@ -894,8 +983,41 @@ class Hold:
         gap = (p.low[0], length - p.high[0], p.low[1], width - p.high[1])[k]
         return gap <= _BLOCK_GAP_CM and self._rigid_wall(k)
 
+    def _link_contacts(self, placed: Placed) -> None:
+        """Record a new unit's contacts and extend the held sets (before it joins the index).
+
+        Contact is symmetric: a unit touching the new one towards ``k`` is touched by it from
+        the opposite side. A unit becomes held when it is at a rigid wall or touches a held
+        unit; a newly held unit holds, in turn, every unit touching it from behind.
+        """
+        mine = tuple(self._scan_contacts(placed, k) for k in range(4))
+        self._touch[placed.unit_id] = mine
+        for k, found in enumerate(mine):
+            for o in found:
+                self._touch[o.unit_id][k ^ 1].append(placed)
+        for k in range(4):
+            held = self._held_sets[k]
+            if not self._rigid_wall(k):
+                continue
+            if not (self._at_wall(placed, k) or any(o.unit_id in held for o in mine[k])):
+                continue
+            held.add(placed.unit_id)
+            frontier = [placed]
+            while frontier:
+                for q in self._touch[frontier.pop().unit_id][k ^ 1]:
+                    if q.unit_id not in held:
+                        held.add(q.unit_id)
+                        frontier.append(q)
+
     def _contacts(self, p: Placed, k: int) -> list[Placed]:
         """Units on board touching ``p`` on its face towards ``k``, overlapping across and up."""
+        known = self._touch.get(p.unit_id)
+        if known is not None:
+            return known[k]
+        return self._scan_contacts(p, k)
+
+    def _scan_contacts(self, p: Placed, k: int) -> list[Placed]:
+        """:meth:`_contacts` by a scan of the index (a candidate, or a unit being placed)."""
         axis, ahead = (0, k == 1) if k < 2 else (1, k == 3)
         across = 1 - axis
         face = p.high[axis] if ahead else p.low[axis]
@@ -913,23 +1035,6 @@ class Hold:
             found.append(o)
         return found
 
-    def _held(self, k: int) -> set[str]:
-        """The units on board held in direction ``k`` by a chain of contacts to a rigid wall."""
-        cached = self._held_cache.get(k)
-        if cached is not None:
-            return cached
-        held: set[str] = set()
-        if self._rigid_wall(k):
-            axis, ahead = (0, k == 1) if k < 2 else (1, k == 3)
-            # From the wall back: every contact lies nearer the wall, so it is decided first.
-            ordered = sorted(self.placed, key=lambda p: (-p.high[axis] if ahead else p.low[axis],
-                                                         p.rank))  # fmt: skip
-            for p in ordered:
-                if self._at_wall(p, k) or any(o.unit_id in held for o in self._contacts(p, k)):
-                    held.add(p.unit_id)
-        self._held_cache[k] = held
-        return held
-
     def _stack_held(self, lower: Placed, carried: list[Placed], k: int,
                     centre: tuple[float, float, float]) -> bool:  # fmt: skip
         """True if a unit of the stack is held in ``k`` over a face reaching ``centre``."""
@@ -939,7 +1044,7 @@ class Hold:
         def covers(p: Placed) -> bool:
             return p.low[across] <= centre[across] <= p.high[across]
 
-        held = self._held(k)
+        held = self._held_sets[k]
         for member in (lower, *carried):
             if not covers(member):
                 continue
