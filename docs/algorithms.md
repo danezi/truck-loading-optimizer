@@ -210,6 +210,20 @@ byte-identical plans:
 
 `test_speed.py` compares both with brute-force references: the plans must be byte-identical.
 
+The stack tipping rule (ADR-0017 amendment of 2026-12-31) refuses many spots on top of units,
+and every later unit tried them again: the 300-unit case went over OP-01 on CI. Three more
+changes, again with byte-identical plans:
+
+- **Contacts and held units kept up to date.** Each placement records its contacts and extends
+  the sets of held units by search; the sums of each stack are kept until the next placement.
+- **Remembered physical refusals.** A spot refused by the support, load, floor or tipping
+  check stays refused for the same article and rotation until a placement links to the units
+  that answer read (load path relations, transitively, and their contacts), touches them,
+  makes one of them held or comes near the spot. Only refusals are remembered: a stale answer
+  could only leave a unit out, never let one in. A property test builds random instances with
+  and without the memo and compares the plans byte for byte.
+- **Centre of gravity computed once** per placed unit.
+
 ### Free spaces and final indicators (P1.21, ADR-0022)
 
 `tlo_engine.free_space.analyse_free_space(plan, rules, compatibility, adr)` returns a

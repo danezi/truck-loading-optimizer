@@ -85,6 +85,15 @@ _BLOCK_GAP_CM: Final = TOLERANCE_CM / 2
 #: The engine keeps this relative margin inside the tipping criterion (rounding only).
 _TIP_MARGIN: Final = 1e-6
 
+#: Whether :meth:`Hold.reason` remembers the spots refused by the load checks between
+#: placements (a test switches it off to show that the plans are the same with and without).
+REFUSAL_MEMO: Final = True
+
+#: Grid cell of the refusal memo along the length (cm).
+_MEMO_CELL_CM: Final = 50.0
+
+_MemoKey = tuple[int, bool, Rotation, tuple[float, float, float]]
+
 #: Relative margin inside mass limits and carton strength (rounding of the other computation).
 _CAPACITY_MARGIN: Final = 1e-9
 
@@ -327,6 +336,9 @@ class Hold:
         self._graph = _Graph()
         # The same relations for the candidate being checked: computed once per candidate.
         self._candidate: tuple[Placed, _Links] | None = None
+        # The candidate's contacts per direction, scanned once for all the units below it.
+        self._candidate_contacts: tuple[Placed | None, dict[int, list[Placed]]] = (None, {})
+        self._memo_clear()
         self._info: dict[str, _Info] = {}
         # The units of one line share their article object: its rules are derived once. The
         # article is kept with its entry, so its id cannot be reused while the hold lives.
@@ -455,12 +467,18 @@ class Hold:
         candidate = Placed(unit.id, article, rotation, low, size, unit.stop_sequence,
                            len(self.placed) + 1)  # fmt: skip
         info = self.info(unit)
+        for check in (self._direction, self._zones, self._temperature):
+            problem = check(candidate, info)
+            if problem is not None:
+                return problem
+        # Support, loads and tipping: after the unit's own rules, before the rules between
+        # units; tipping after the others, so a full or unstackable spot keeps its reason.
+        problem = self._physical(candidate, info)
+        if problem is not None:
+            return problem
         checks = (
-            self._direction, self._zones, self._temperature, self._support_and_stacking,
-            self._floor,
-            # After the physical rules, so a full or unstackable spot keeps its reason (OP-06).
-            self._tipping, self._way_in, self._delivery_order, self._dangerous_goods,
-            self._accessible, self._separation,
+            self._way_in, self._delivery_order, self._dangerous_goods, self._accessible,
+            self._separation,
         )  # fmt: skip
         for check in checks:
             problem = check(candidate, info)
@@ -509,11 +527,13 @@ class Hold:
         else:
             self._placed.append(placed)
         self._insert_at = None
-        self._link_contacts(placed)
+        fresh = self._link_contacts(placed)
+        self._memo_forget(placed, fresh)
         self._stack_cache.clear()
         self._index.add(placed)
         self._rearmost_low_x = max(self._rearmost_low_x, placed.low[0])
         self._candidate = None
+        self._candidate_contacts = (None, {})
 
     def restore(self, placed: Sequence[Placed]) -> None:
         """Go back to a saved state: exactly these units on board, in this loading order.
@@ -526,8 +546,10 @@ class Hold:
         self._touch = {}
         self._held_sets = (set(), set(), set(), set())
         self._stack_cache.clear()
+        self._memo_clear()
         self._graph = _Graph()
         self._candidate = None
+        self._candidate_contacts = (None, {})
         self._insert_at = None
         self._rearmost_low_x = -inf
         for unit in units:
@@ -720,7 +742,8 @@ class Hold:
             depth[unit.unit_id] = 1 + max(below, default=0)
         return max(depth.values(), default=0)
 
-    def _support_and_stacking(self, c: Placed, info: _Info) -> UnplacedReason | None:
+    def _support(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Whether a unit off the floor may rest on others and is fully supported (ST-01)."""
         if c.low[2] <= TOLERANCE_CM:
             return None
         if not info.may_rest_on_others or not isinstance(c.article.shape, BoxShape):
@@ -732,6 +755,14 @@ class Hold:
             return UnplacedReason.SUPPORT
         if not covered(c.footprint(), [p.footprint() for p in below]):
             return UnplacedReason.SUPPORT
+        return None
+
+    def _stacking(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """The loads a supported unit puts on every unit of its load path (MA-05, EM-03, ST-02)."""
+        if c.low[2] <= TOLERANCE_CM:
+            return None
+        if self._f_dyn is None:
+            return UnplacedReason.SUPPORT  # refused by _support already; narrows the type
         floor_limit = self._floor_limit()
         for lower in self._possible_carriers(c):
             carried = self._carried_by(lower, c)
@@ -769,7 +800,7 @@ class Hold:
     def _floor(self, c: Placed, info: _Info) -> UnplacedReason | None:
         """Floor pressure of a unit placed on the floor (ST-02, FL-05, ADR-0059).
 
-        A unit on top is checked in :meth:`_support_and_stacking`, where every floor unit of
+        A unit on top is checked in :meth:`_stacking`, where every floor unit of
         its load path counts its own high mass and the full mass of every unit it carries (the
         engine's conservative reading); the margin keeps the engine inside the validator.
         """
@@ -850,7 +881,110 @@ class Hold:
         return (min(p[0] for p in parts), max(p[1] for p in parts),
                 min(p[2] for p in parts), max(p[3] for p in parts))  # fmt: skip
 
+    def _physical(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Support, loads on the units below, floor and tipping (ST-01, MA-05, ST-02, AR-04).
+
+        Tipping comes last, so a full or unstackable spot keeps its reason (OP-06). With the
+        stack rule many spots on top of units are refused, and every later unit tries them
+        again. A refusal depends only on the article, the rotation and the spot, on the units
+        around the spot and on the units linked to them through the load path relations, with
+        their contacts and which of those are held: it is remembered until a placement changes
+        one of these (:meth:`_memo_forget`). Only refusals are remembered, so a stale answer
+        could only leave a unit out, never let one in.
+        """
+        checks = (self._support, self._stacking, self._floor, self._tipping)
+        if not REFUSAL_MEMO:
+            return next((p for check in checks if (p := check(c, info)) is not None), None)
+        key: _MemoKey = (id(c.article), info.may_rest_on_others, c.rotation, c.low)
+        known = self._memo.get(key)
+        if known is not None and known[0] is c.article:
+            return known[1]
+        problem = next((p for check in checks if (p := check(c, info)) is not None), None)
+        if problem is not None:
+            self._memo[key] = (c.article, problem)
+            x0, x1, y0, y1 = c.footprint()
+            self._memo_region[key] = (x0, x1, y0, y1)
+            for cell in self._memo_cells(x0, x1):
+                self._memo_by_cell.setdefault(cell, set()).add(key)
+            for uid in self._memo_watch(c):
+                self._memo_by_unit.setdefault(uid, set()).add(key)
+        return problem
+
+    def _memo_clear(self) -> None:
+        self._memo: dict[_MemoKey, tuple[Article, UnplacedReason]] = {}
+        self._memo_region: dict[_MemoKey, Rect] = {}
+        self._memo_by_cell: dict[int, set[_MemoKey]] = {}
+        self._memo_by_unit: dict[str, set[_MemoKey]] = {}
+
+    @staticmethod
+    def _memo_cells(x0: float, x1: float) -> range:
+        margin = 2 * TOLERANCE_CM
+        return range(int((x0 - margin) // _MEMO_CELL_CM), int((x1 + margin) // _MEMO_CELL_CM) + 1)
+
+    def _memo_watch(self, c: Placed) -> set[str]:
+        """The units a refusal of ``c`` may have read.
+
+        Every unit linked to the candidate's column through the load path relations (resting
+        on, carrying, below or above by footprint), transitively; their contacts; and the
+        candidate's own contacts. A unit placed later changes the answer only if it links to
+        one of these, touches one, makes one held or comes near the spot.
+        """
+        graph, mine = self._graph, self._candidate_links(c)
+        members: set[str] = set()
+        frontier = [*mine.down, *mine.up, *mine.under, *mine.over]
+        while frontier:
+            current = frontier.pop()
+            uid = current.unit_id
+            if uid not in members:
+                members.add(uid)
+                frontier += graph.down[uid]
+                frontier += graph.up[uid]
+                frontier += graph.under[uid]
+                frontier += graph.over[uid]
+        watch = set(members)
+        for uid in members:
+            for found in self._touch[uid]:
+                watch.update(o.unit_id for o in found)
+        owner, cached = self._candidate_contacts
+        if owner is c:
+            for found in cached.values():
+                watch.update(o.unit_id for o in found)
+        return watch
+
+    def _memo_forget(self, placed: Placed, fresh: set[str]) -> None:
+        """Forget the refusals a new unit may change (it is linked and its contacts recorded).
+
+        Those near its footprint, and those that read a unit it is linked to, touches or makes
+        held (:meth:`_memo_watch` closes over the links, so the direct ones are enough).
+        """
+        if not self._memo:
+            return
+        graph, uid = self._graph, placed.unit_id
+        touched = set(fresh)
+        for linked in (graph.down[uid], graph.up[uid], graph.under[uid], graph.over[uid],
+                       *self._touch[uid]):  # fmt: skip
+            touched.update(p.unit_id for p in linked)
+        drop: set[_MemoKey] = set()
+        for other in touched:
+            drop |= self._memo_by_unit.pop(other, set())
+        x0, x1, y0, y1 = placed.footprint()
+        margin = 2 * TOLERANCE_CM
+        for cell in self._memo_cells(x0, x1):
+            keys = self._memo_by_cell.get(cell)
+            if not keys:
+                continue
+            for key in [k for k in keys if k not in self._memo]:
+                keys.discard(key)
+            for key in keys:
+                rx0, rx1, ry0, ry1 = self._memo_region[key]
+                if (rx0 - margin < x1 and x0 < rx1 + margin
+                        and ry0 - margin < y1 and y0 < ry1 + margin):  # fmt: skip
+                    drop.add(key)
+        for key in drop:
+            self._memo.pop(key, None)
+
     def _tipping(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Whether the candidate, or a stack it joins, tips (AR-04)."""
         forward, rearward, side = self.coefficients
         if forward is None or rearward is None or side is None:
             return UnplacedReason.MISSING_DATA
@@ -983,13 +1117,15 @@ class Hold:
         gap = (p.low[0], length - p.high[0], p.low[1], width - p.high[1])[k]
         return gap <= _BLOCK_GAP_CM and self._rigid_wall(k)
 
-    def _link_contacts(self, placed: Placed) -> None:
+    def _link_contacts(self, placed: Placed) -> set[str]:
         """Record a new unit's contacts and extend the held sets (before it joins the index).
 
         Contact is symmetric: a unit touching the new one towards ``k`` is touched by it from
         the opposite side. A unit becomes held when it is at a rigid wall or touches a held
-        unit; a newly held unit holds, in turn, every unit touching it from behind.
+        unit; a newly held unit holds, in turn, every unit touching it from behind. Returns the
+        ids of the units newly held in some direction.
         """
+        fresh: set[str] = set()
         mine = tuple(self._scan_contacts(placed, k) for k in range(4))
         self._touch[placed.unit_id] = mine
         for k, found in enumerate(mine):
@@ -1002,19 +1138,28 @@ class Hold:
             if not (self._at_wall(placed, k) or any(o.unit_id in held for o in mine[k])):
                 continue
             held.add(placed.unit_id)
+            fresh.add(placed.unit_id)
             frontier = [placed]
             while frontier:
                 for q in self._touch[frontier.pop().unit_id][k ^ 1]:
                     if q.unit_id not in held:
                         held.add(q.unit_id)
+                        fresh.add(q.unit_id)
                         frontier.append(q)
+        return fresh
 
     def _contacts(self, p: Placed, k: int) -> list[Placed]:
         """Units on board touching ``p`` on its face towards ``k``, overlapping across and up."""
         known = self._touch.get(p.unit_id)
         if known is not None:
             return known[k]
-        return self._scan_contacts(p, k)
+        owner, cached = self._candidate_contacts
+        if owner is not p:
+            cached = {}
+            self._candidate_contacts = (p, cached)
+        if k not in cached:
+            cached[k] = self._scan_contacts(p, k)
+        return cached[k]
 
     def _scan_contacts(self, p: Placed, k: int) -> list[Placed]:
         """:meth:`_contacts` by a scan of the index (a candidate, or a unit being placed)."""
