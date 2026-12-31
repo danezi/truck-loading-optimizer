@@ -120,6 +120,46 @@ def test_tipping_reference_cases(size: tuple[float, float, float], expected: lis
     assert tipping([unit(box(size), MIDDLE, centred(size[1]))]) == expected
 
 
+@pytest.mark.req("AR-04")
+def test_a_stack_of_stable_units_can_tip_as_a_whole() -> None:
+    # Each 100 x 100 x 70 box alone: 50 / 35 = 1.43 >= 0.8. Stacked, the centre of gravity of
+    # the pair is 70 cm above the floor: 50 / 70 = 0.71 < 0.8 forward (sideways 0.71 >= 0.6).
+    crate = box((100, 100, 70))
+    found = check([unit(crate, MIDDLE, 70), unit(crate, MIDDLE, 70, 70)]).violations
+    tips = [v for v in found if v.code is ViolationCode.TIPPING]
+    assert [(v.unit_ids, v.message.split(" can tip ")[1].split(":")[0]) for v in tips] == [
+        (("L0/1", "L1/1"), "forward")
+    ]
+    assert tips[0].measured == pytest.approx(50 / 70)
+    assert tips[0].severity is Severity.ERROR
+
+
+@pytest.mark.req("AR-04")
+def test_a_low_stack_of_the_same_units_stands() -> None:
+    crate = box((100, 100, 60))  # stacked: 50 / 60 = 0.83 >= 0.8
+    found = check([unit(crate, MIDDLE, 70), unit(crate, MIDDLE, 70, 60)]).violations
+    assert [v for v in found if v.code is ViolationCode.TIPPING] == []
+
+
+@pytest.mark.req("AR-04")
+def test_a_heavy_top_unit_raises_the_centre_of_gravity_of_the_stack() -> None:
+    # 120 cm stacked: equal masses put the centre at 60 (50 / 60 = 0.83, stable); a top unit
+    # five times heavier puts it at 80 (50 / 80 = 0.63 < 0.8).
+    light, heavy = box((100, 100, 60), 100), box((100, 100, 60), 500)
+    assert [v for v in check([unit(light, MIDDLE, 70), unit(light, MIDDLE, 70, 60)]).violations
+            if v.code is ViolationCode.TIPPING] == []  # fmt: skip
+    found = check([unit(light, MIDDLE, 70), unit(heavy, MIDDLE, 70, 60)]).violations
+    assert [v.unit_ids for v in found if v.code is ViolationCode.TIPPING] == [("L0/1", "L1/1")]
+
+
+@pytest.mark.req("AR-04")
+def test_a_stack_blocked_at_the_headboard_up_to_its_centre_of_gravity_stands() -> None:
+    crate = box((100, 100, 70))
+    # Against the headboard of a box body: held forward; rearward 50 / 70 = 0.71 >= 0.5.
+    found = check([unit(crate, 0, 70), unit(crate, 0, 70, 70)], BOX).violations
+    assert [v for v in found if v.code is ViolationCode.TIPPING] == []
+
+
 @pytest.mark.req("AR-01")
 def test_the_coefficient_set_is_chosen_as_a_whole() -> None:
     one_g = strictest([RULES, SETS["FORWARD-1G"]])

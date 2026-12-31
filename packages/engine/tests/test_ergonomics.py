@@ -58,10 +58,11 @@ def test_a_unit_above_the_manual_reference_should_go_lowest() -> None:
 
 @pytest.mark.req("ST-04")
 def test_stacking_high_costs_no_unit_and_gives_warnings_only() -> None:
-    # Thirty 8 kg boxes, 80 cm high: twelve per layer, so the third layer has hands at 200 cm.
-    crate = box((120, 100, 80), 8, packaging={"type": "wooden_crate"},
+    # Nine 8 kg crates, 240 x 160 x 80 cm: three per layer, so the third layer has hands at
+    # 240 cm. Wide enough that the three-high stack stands (sideways 80 / 120 >= 0.6, AR-04).
+    crate = box((240, 160, 80), 8, packaging={"type": "wooden_crate"},
                 stacking={"max_levels": 4, "max_load_on_top_kg": 100})  # fmt: skip
-    lines = [{"article": crate, "quantity": 30}]
+    lines = [{"article": crate, "quantity": 9}]
     plan = build(lines)
     assert not plan.unplaced
     found = check_ergonomics(plan, RULES)

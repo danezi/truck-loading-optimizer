@@ -69,7 +69,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Loads and crush | each carrying unit counts the full weight of everything above it (× `f_dyn`); cartons with every reduction factor and the smaller of the article's and the default inputs; nothing on a carton laid on its side |
 | Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059); a unit too heavy for the floor in every rotation is left out with `floor_load`; a free space on the floor takes at most the rating times its floor area |
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports without a declared load sharing, semi-trailer without tractor) gets no units at all; with load sharing every configuration must pass (ADR-0064) |
-| Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
+| Tipping | every unit stable by itself, and every unit with everything resting on it (its stack), without credit for blocking; lying cylinders are not loaded |
 | Loading access (ST-03, ST-05) | a candidate needs a free way in against the units loaded before it; otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. A unit carried by hand uses the lane model; every unit is inserted into the loading order at the latest rank where its way is free and every later unit keeps its own (ADR-0068). The extreme points also start at the front edge of each side and roof opening, at the right wall (right points) and at the top-rear corner of each unit longer than 60 cm (back points), so a unit can sit within a span and within reach |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come; a unit the customer requires accessible counts like accessible dangerous goods and carries nothing (MA-08) |
 | Loading direction (MA-08) | only the rotations that turn the required face to the required side or lay the required axis along the direction of travel; none left: `loading_direction`; such a line is never dismantled (ADR-0065) |
@@ -883,8 +883,17 @@ up to 30 cm a dunnage bag or wedges,
 up to 60 cm bracing, empty pallets or fill material (blankets or soft bags for a private move),
 beyond that repositioning; at the rear doors a locking bar when the body has rails or bars,
 else a timber bracing; next to a lying cylinder wedges or chocks. Certified wall strengths
-assume a load spread over the wall; a concentrated load is weaker (known limit). A stack is
-checked unit by unit; tipping of a whole column as one block is a known limit (ADR-0017).
+assume a load spread over the wall; a concentrated load is weaker (known limit).
+
+**Stacks (AR-04).** Units that are each stable can tip together. Every unit is also checked
+with everything resting on it, directly or through other units (its stack), about its own
+support: `b >= c x h` with the stack's centre of gravity, where the units on top count with
+their high mass and the unit itself with its low mass (ADR-0011), which puts the centre higher.
+A stack is accepted when it is stable or blocked up to that centre of gravity, and is reported
+(`tipping`, naming every unit of the stack) only where the unit alone is stable or blocked. Two
+100 x 100 x 70 cm crates are each stable (50 / 35), but stacked they tip forward
+(50 / 70 = 0.71 < 0.8). The engine applies the same check to every unit under a candidate,
+without credit for blocking.
 
 ## Shared geometric definitions
 

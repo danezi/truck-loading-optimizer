@@ -91,6 +91,29 @@ def test_boxes_are_stacked_only_where_everything_holds() -> None:
     assert errors(plan) == []
 
 
+@pytest.mark.req("AR-04")
+def test_units_stable_alone_are_not_stacked_into_a_column_that_tips() -> None:
+    # 100 x 100 x 70 crates: alone 50 / 35 = 1.43; two stacked 50 / 70 = 0.71 < 0.8 forward.
+    # The floor holds 14 of them; the others must stay unplaced rather than tip as a stack.
+    crate = box((100, 100, 70), 90, orientation={"this_side_up": True},
+                stacking={"max_levels": 3, "max_load_on_top_kg": 200},
+                packaging={"type": "wooden_crate"})  # fmt: skip
+    plan = build([{"article": crate, "quantity": 20}], vehicle=TRUCK)
+    assert all(p.position.z_cm == 0 for p in plan.placements)
+    assert set(reasons(plan).values()) <= {UnplacedReason.TIPPING, UnplacedReason.NO_SPACE}
+    assert errors(plan) == []
+
+
+@pytest.mark.req("AR-04")
+def test_units_low_enough_are_still_stacked() -> None:
+    crate = box((100, 100, 60), 90, orientation={"this_side_up": True},
+                stacking={"max_levels": 3, "max_load_on_top_kg": 200},
+                packaging={"type": "wooden_crate"})  # fmt: skip
+    plan = build([{"article": crate, "quantity": 20}], vehicle=TRUCK)
+    assert any(p.position.z_cm > 0 for p in plan.placements)
+    assert errors(plan) == []
+
+
 @pytest.mark.req("OP-07")
 def test_a_tall_narrow_unit_is_left_out_for_tipping() -> None:
     plan = build([{"article": box((40, 40, 200), 30, orientation={"this_side_up": True})}])

@@ -4,9 +4,9 @@
 rules of the shared definitions (``docs/algorithms.md``) on its own code (ADR-0004), and where
 a rule is costly or subtle it applies a stricter, simpler version, so that every plan it builds
 passes the validator: units rest only fully on boxes, every carton reduction factor applies,
-each supporting unit counts the full weight of everything above it, every unit must be stable
-against tipping by itself, separations ignore walls of other units, and every floor unit
-counts the full mass of everything above it against the floor rating.
+each supporting unit counts the full weight of everything above it, every unit and every stack
+must be stable against tipping by itself, separations ignore walls of other units, and every
+floor unit counts the full mass of everything above it against the floor rating.
 """
 
 from __future__ import annotations
@@ -123,6 +123,17 @@ class _Links:
     down: list[Placed] = field(default_factory=list)
     over: list[Placed] = field(default_factory=list)
     up: list[Placed] = field(default_factory=list)
+
+
+def _stack_centre(lower: Placed, carried: list[Placed]) -> tuple[float, float, float]:
+    """Centre of gravity of a unit and its stack: low mass below, high mass on top (ADR-0011)."""
+    weighted = [(lower.mass_low_kg, lower.centre_of_gravity())]
+    weighted += [(p.mass_high_kg, p.centre_of_gravity()) for p in carried]
+    total = fsum(m for m, _ in weighted)
+    if total <= 0:
+        return lower.centre_of_gravity()
+    gx, gy, gz = (fsum(m * g[i] for m, g in weighted) / total for i in range(3))
+    return (gx, gy, gz)
 
 
 class _Graph:
@@ -768,14 +779,76 @@ class Hold:
             return UnplacedReason.SUPPORT
         if c.rolling_axis() is not None:
             return UnplacedReason.TIPPING  # a lying cylinder rolls; chocks are not planned yet
-        gx, gy, gz = c.centre_of_gravity()
-        h = gz - c.low[2]
-        arms = ((gx - rect[0], forward), (rect[1] - gx, rearward), (gy - rect[2], side),
-                (rect[3] - gy, side))  # fmt: skip
-        for arm, coefficient in arms:
-            if h > 0 and (arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN)):
+        coefficients = (forward, rearward, side)
+        if self._tips(c.centre_of_gravity(), c.low[2], rect, coefficients):
+            return UnplacedReason.TIPPING
+        # Every unit under the candidate now carries a higher stack (AR-04): each must stay
+        # stable with everything resting on it, about its own support, without blocking.
+        for lower, carried in self._stacks_under(c):
+            lower_rect = self._support_on_board(lower)
+            if lower_rect is None:
+                continue
+            if self._tips(_stack_centre(lower, carried), lower.low[2], lower_rect, coefficients):
                 return UnplacedReason.TIPPING
         return None
+
+    @staticmethod
+    def _tips(centre: tuple[float, float, float], bottom: float, rect: Rect,
+              coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
+        """True if a body with this centre of gravity can tip about ``rect`` (AR-04)."""
+        forward, rearward, side = coefficients
+        gx, gy, gz = centre
+        h = gz - bottom
+        arms = ((gx - rect[0], forward), (rect[1] - gx, rearward), (gy - rect[2], side),
+                (rect[3] - gy, side))  # fmt: skip
+        return any(h > 0 and (arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN))
+                   for arm, coefficient in arms)  # fmt: skip
+
+    def _support_on_board(self, p: Placed) -> Rect | None:
+        """The tipping rectangle of a unit on board (as :meth:`_support_rect` for a candidate)."""
+        base = p.bearing_base()
+        if p.low[2] <= TOLERANCE_CM:
+            return base
+        parts = [r for q in self._graph.down[p.unit_id]
+                 if (r := intersection(base, q.footprint())) is not None]  # fmt: skip
+        if not parts:
+            return None
+        return (min(r[0] for r in parts), max(r[1] for r in parts),
+                min(r[2] for r in parts), max(r[3] for r in parts))  # fmt: skip
+
+    def _stacks_under(self, c: Placed) -> list[tuple[Placed, list[Placed]]]:
+        """Each unit the candidate rests on, directly or through others, with its new stack.
+
+        A stack is everything resting on the unit through units touching top to bottom, the
+        candidate included: the same relation as the validator's (contact, not footprint).
+        """
+        graph, mine = self._graph, self._candidate_links(c)
+        resting_on_c = {id(p) for p in mine.down}
+        lowers: dict[str, Placed] = {}
+        frontier = list(mine.down)
+        while frontier:
+            current = frontier.pop()
+            if current.unit_id in lowers:
+                continue
+            lowers[current.unit_id] = current
+            frontier += graph.down[current.unit_id]
+        result = []
+        for lower in sorted(lowers.values(), key=lambda p: p.rank):
+            found: dict[str, Placed] = {}
+            frontier = [lower]
+            while frontier:
+                current = frontier.pop()
+                if current is c:
+                    continue  # nothing rests on the candidate yet
+                above = list(graph.up[current.unit_id])
+                if id(current) in resting_on_c:
+                    above.append(c)
+                for other in above:
+                    if other.unit_id not in found:
+                        found[other.unit_id] = other
+                        frontier.append(other)
+            result.append((lower, sorted(found.values(), key=lambda p: p.unit_id)))
+        return result
 
     # --- delivery order (spec §6.2, LI-04) and accessibility (AD-04) ------------------------
 

@@ -1760,6 +1760,28 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.86
+    phase: 2
+    title: Blocking and lashing credit for stacks in the engine
+    description: >-
+      Since the stack tipping fix (ADR-0017 amendment of 2026-12-31) the engine accepts a stack
+      only when it stands free in every direction, without credit for blocking, which leaves many
+      stackable units unplaced (the 1 000-unit benchmark fell from 600 to 136 placed units). The
+      engine credits, with its own code, a chain of touching units to a rigid wall that reaches the
+      stack's centre of gravity, and, with the strap count of P2.29, a top-over lashing mode that
+      a decision (ADR) must allow first. The validator stays the judge.
+    deliverables:
+      - Engine blocking credit for stacks, ADR on the lashing mode, golden metrics accepted again
+    acceptance_criteria:
+      - Every plan still passes the validator without errors (1 000 random instances)
+      - The benchmark places at least as many units as before the fix wherever the validator
+        accepts the stacks
+    requirement_ids: [AR-04, AR-05]
+    depends_on: [P2.29]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.30
     phase: 2
     title: Securing equipment recommendations
