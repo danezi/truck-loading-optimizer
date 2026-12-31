@@ -1745,7 +1745,9 @@ steps:
     description: >-
       Number of straps for friction and direct lashing per EN 12195-1 with configurable friction
       coefficients, from the source chosen in ADR-0075: the European Best Practice Guidelines
-      (2014) and the CTU Code, every value flagged unverified until the standard is bought.
+      (2014) and the CTU Code, every value flagged unverified until the standard is bought; vans
+      of 3.5 t or less are flagged outside the standard's scope and never get fewer straps than
+      the strictest active rule set gives.
     deliverables:
       - Engine and validator rules
       - Domain-expert review
