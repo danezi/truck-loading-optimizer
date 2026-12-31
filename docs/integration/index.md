@@ -75,6 +75,9 @@ P2.52 to P2.54). Each one is tested in three layers
 2. against a real implementation: the SAP Business Accelerator Hub sandbox (read-only),
    Odoo Community for picking waves and Fleetbase for tours, in a separate manual or nightly run;
 3. against your own quality-assurance system, during the integration acceptance with you.
+   Please give us a system with test data, not a copy of production data; if that is not
+   possible, a data processing agreement comes first. Nothing recorded from your system is
+   stored in our repository.
 
 If you plan a connector to your system, tell us which interface version you run; we add it to
 the simulator first.
