@@ -33,7 +33,7 @@ Example:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Final
 
 from tlo_domain.adr import AdrTables
@@ -63,11 +63,18 @@ from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM
 from tlo_engine.geometry import Placed, placed_size
 from tlo_engine.hold import Hold
 from tlo_engine.openings import OpeningsInUse, openings_notices, reach_notices
+from tlo_engine.strapping import assign_straps, explained, lashing_possible
 
 __all__ = ["RECOMPUTE_PARAMETER", "recompute"]
 
 #: The provenance parameter counting the recalculations since the computation.
 RECOMPUTE_PARAMETER: Final = "recomputations"
+
+#: Lashing attempts before the mode-off rule (ADR-0079), as in build_plan.
+_LASHING_ATTEMPTS: Final = 4
+
+#: One run of the recomputation: the units on board, those left out and the hold.
+_Run = tuple[list[Placed], list[UnplacedUnit], Hold]
 
 _PRIORITY_ORDER: Final = {Priority.MANDATORY: 0, Priority.DESIRED: 1, Priority.OPTIONAL: 2}
 
@@ -136,11 +143,11 @@ def recompute(
     units = load_list.expand(frozenset(dismantled))
     by_id = {u.id: u for u in units}
 
-    def run(keep: Callable[[ExpandedUnit], bool]) -> tuple[list[Placed], list[UnplacedUnit]]:
+    def run(keep: Callable[[ExpandedUnit], bool], credit: frozenset[str] | None) -> _Run:
         # The bulkheads stay where the crew may already have set them (ADR-0062).
         hold = Hold(previous.vehicle, previous.tractor, rules, compatibility, adr, axles, {},
                     openings=OpeningsInUse.of(load_list),
-                    bulkheads=previous.bulkhead_positions_cm)  # fmt: skip
+                    bulkheads=previous.bulkhead_positions_cm, strap_credit=credit)  # fmt: skip
         kept = _keep(previous, by_id, hold, keep, check_axles=False)
         # Payload and axle loads are checked once for the kept set; only if it fails is each
         # unit checked with them, which drops the first one that tips a limit.
@@ -150,17 +157,44 @@ def recompute(
         # The units placed below join the hold: the kept set is read after them.
         unplaced = _place([u for u in units if u.id not in kept], hold, compatibility,
                           min_usable_cm)  # fmt: skip
-        return list(hold.placed), unplaced
+        return list(hold.placed), unplaced, hold
 
-    placed, unplaced = run(lambda _: True)
-    missing = _missing(unplaced, by_id)
-    if missing and any(by_id[p.unit_id].priority is not Priority.MANDATORY for p in placed):
-        again = run(lambda u: u.priority is Priority.MANDATORY)
-        if _missing(again[1], by_id) < missing:
-            placed, unplaced = again
+    def attempt(credit: frozenset[str] | None) -> _Run:
+        placed, unplaced, hold = run(lambda _: True, credit)
+        missing = _missing(unplaced, by_id)
+        if missing and any(by_id[p.unit_id].priority is not Priority.MANDATORY for p in placed):
+            again = run(lambda u: u.priority is Priority.MANDATORY, credit)
+            if _missing(again[1], by_id) < missing:
+                return again
+        return placed, unplaced, hold
+
+    # The lashing mode as in build_plan (ADR-0079): the units of a column no strap set holds
+    # may not be held that way in the next attempt; the last attempt uses the mode-off rule.
+    credit: frozenset[str] | None = (
+        frozenset() if lashing_possible(load_list, vehicle, rules) else None
+    )
+    lashing: dict[str, str] = {}
+    refusals: dict[str, str] = {}
+    for attempt_number in range(1, _LASHING_ATTEMPTS + 2):
+        placed, unplaced, hold = attempt(credit)
+        straps: tuple[dict[str, object], ...] = ()
+        if credit is None:
+            if attempt_number > 1:
+                lashing["lashing_fallback"] = "mode_off"
+            break
+        lashing["lashing_rounds"] = str(attempt_number)
+        assignment = assign_straps(load_list, vehicle, hold, rules)
+        straps = assignment.straps
+        if not assignment.failed:
+            break
+        refusals.update(assignment.reasons)
+        wider = credit | assignment.members
+        credit = wider if attempt_number < _LASHING_ATTEMPTS and wider != credit else None
+    unplaced = [explained(u, refusals) for u in unplaced]
     return _assemble(previous, load_list, dismantled, placed, unplaced, excluded_lines,
                      rules, compatibility,
-                     dismantling_notices(added, (p.unit_id for p in placed)))  # fmt: skip
+                     dismantling_notices(added, (p.unit_id for p in placed)), straps,
+                     lashing)  # fmt: skip
 
 
 def _missing(unplaced: list[UnplacedUnit], by_id: dict[str, ExpandedUnit]) -> int:
@@ -212,9 +246,13 @@ def _keep(previous: LoadPlan, by_id: dict[str, ExpandedUnit], hold: Hold,
 def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ...],
               placed: list[Placed], unplaced: list[UnplacedUnit],
               excluded_lines: Sequence[ExcludedLine] | None, rules: RuleSet,
-              compatibility: CompatibilityData, notices: Sequence[Violation] = ()
-              ) -> LoadPlan:  # fmt: skip
-    """The new plan: violations about units recomputed, those about remaining lines kept."""
+              compatibility: CompatibilityData, notices: Sequence[Violation] = (),
+              straps: Sequence[dict[str, object]] = (),
+              lashing: Mapping[str, str] | None = None) -> LoadPlan:  # fmt: skip
+    """The new plan: violations about units recomputed, those about remaining lines kept.
+
+    ``lashing`` replaces the lashing parameters of the previous plan (ADR-0079).
+    """
     units = load_list.expand(frozenset(dismantled))
     order = {u.id: i for i, u in enumerate(units)}
     line_ids = {line.id for line in load_list.lines}
@@ -248,6 +286,9 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
                                     unit_ids=tuple(missing)))  # fmt: skip
     parameters = {p.name: p.value for p in previous.provenance.parameters}
     parameters[RECOMPUTE_PARAMETER] = str(int(parameters.get(RECOMPUTE_PARAMETER, "0")) + 1)
+    for name in ("lashing_rounds", "lashing_fallback"):
+        parameters.pop(name, None)
+    parameters.update(lashing or {})
     # The versions are those that computed this plan (OP-05); seed, objective and the search
     # settings stay those of the computation it started from.
     provenance = previous.provenance.model_copy(update={
@@ -262,5 +303,5 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
         "placements": [_placement(p, i) for i, p in enumerate(placed, start=1)],
         "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "bulkhead_positions_cm": previous.bulkhead_positions_cm,
-        "violations": violations, "provenance": provenance,
+        "violations": violations, "provenance": provenance, "straps": list(straps),
     })  # fmt: skip

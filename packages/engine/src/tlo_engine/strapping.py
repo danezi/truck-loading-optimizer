@@ -1,0 +1,570 @@
+"""Top-over straps of the lashing mode, the engine's own assignment (AR-04, AR-05, ADR-0079).
+
+Written apart from :mod:`tlo_validator.strapping` (ADR-0004): the validator judges every plan
+again and never reads the engine's count. The engine is stricter where that is cheap.
+
+- **Which stacks.** A column (each unit resting on exactly one unit, the next one on top)
+  that tips only sideways unheld by the hold's own criterion (:meth:`Hold.unheld_tips`). With
+  the mode on, the hold lets such a column stand (:class:`tlo_engine.hold.Hold`,
+  ``strap_credit``). Any other floor stack that tips unheld (a branching stack, a forward or
+  rearward tip) is refused with its reason, so the next round builds it otherwise.
+- **Candidate straps.** A left and a right declared lashing point of at least the strap LC,
+  at most half ``strap_anchor_offset_cm`` apart along the length, whose swept range (widened
+  by ``strap_edge_margin_cm``) lies within every unit of the column. Anchors are taken in
+  ascending x, then y, never twice in a plan.
+- **A candidate holds** when no crossed unit lies outside the anchors, belongs to another
+  stop or reaches within ``strap_min_top_clearance_cm`` of the roof, no movable bulkhead lies
+  in its range, no touched unit is a cylinder or takes nothing on top, and both top corners of
+  the column's top unit lie on its path (the upper convex hull of the anchors and the crossed
+  units' top corners) with both legs at least ``min_top_over_angle_deg``.
+- **Count.** At least the largest of: the friction lashing count of every interface in every
+  direction (no wall credit, the friction factor of each interface's pair, the lowest of its
+  row or column when unknown, never above the anti-slip or declared floor value), the tipping
+  count of
+  every block for each side (each unit at its worse mass, the uneven-leg push taken off), the
+  minimum, and two straps for a block longer than ``two_strap_block_length_cm``, straddling
+  every centre of gravity. At most one strap per 50 cm of the floor unit.
+- **Clamp.** Each strap presses ``2 x max(strap_pretension_max_n, rule STF)`` on every unit
+  it touches; every unit below counts it in full (:meth:`Hold.clamp_fits`).
+- **Applied after** the last loading step of a unit in its swept range.
+
+The result is decision support to be checked by a trained person (AR-07).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+from math import asin, atan2, ceil, cos, degrees, fsum, radians, sin
+from typing import Final
+
+from tlo_domain.article import CylinderShape, UndersideMaterial
+from tlo_domain.load_list import LoadList
+from tlo_domain.plan import MAX_STRAPS, UnplacedUnit
+from tlo_domain.rules import RuleSet, SourcedValue
+from tlo_domain.vehicle import BodyCertification, FloorMaterial, Vehicle
+
+from tlo_engine.geometry import TOLERANCE_CM, Placed
+from tlo_engine.hold import G, Hold
+from tlo_engine.lashing import straps_against_sliding
+
+__all__ = ["StrapAssignment", "assign_straps", "lashing_possible"]
+
+#: Vehicles up to this gross weight are vans: no credit (ADR-0079 rule 15).
+_VAN_KG: Final = 3500.0
+
+#: One strap per this length of the floor unit at most (ADR-0078 "impractical").
+_SPACING_CM: Final = 50.0
+
+#: Floor classes of the EN 12195-1 friction table, by floor material (ADR-0078 section 6).
+_FLOORS: Final = {
+    FloorMaterial.WOOD: "plywood", FloorMaterial.HARDWOOD: "plywood",
+    FloorMaterial.PLYWOOD: "plywood", FloorMaterial.FILM_FACED_PLYWOOD: "plywood",
+    FloorMaterial.ALUMINIUM_T_FLOOR: "grooved_aluminium", FloorMaterial.ALUMINIUM: "steel_sheet",
+    FloorMaterial.STEEL: "steel_sheet",
+}  # fmt: skip
+
+#: Underside classes of the table, by underside material.
+_UNDERSIDES: Final = {UndersideMaterial.WOOD: "planed_wood", UndersideMaterial.PLASTIC: "plastic",
+                      UndersideMaterial.STEEL: "steel"}  # fmt: skip
+
+#: The engine's margins inside the validator's criteria (rounding only).
+_ANGLE_MARGIN_DEG: Final = 1e-6
+_COUNT_MARGIN: Final = 1e-6
+#: The longest detail an unplaced unit carries (``tlo_domain.plan.Text``).
+_DETAIL_MAX: Final = 1000
+#: Left and right tipping directions (0 forward, 1 rearward, 2 left, 3 right).
+_SIDEWAYS: Final = frozenset({2, 3})
+
+
+@dataclass(frozen=True)
+class _Settings:
+    """The rule-set values the engine reads for the straps (cm, N, degrees)."""
+
+    offset_cm: float
+    margin_cm: float
+    clamp_n: float
+    min_straps: int
+    two_strap_cm: float
+    min_angle_deg: float
+    cap_deg: float
+    clearance_cm: float
+    lc_n: float
+    stf_n: float
+    k: float
+    f_mu: float
+    c: tuple[float, float, float, float]
+    c_tip: float
+    c_z: float
+    fs: tuple[float, float, float, float]
+    minimum: int
+    table: dict[tuple[str, str], float]
+    anti_slip: float | None
+    floor: FloorMaterial | None
+    declared_mu: float | None
+
+    def mu(self, underside: UndersideMaterial | None, at_floor: bool) -> float:
+        """The friction factor under a unit: its pair, else the lowest of its row or column.
+
+        On units (not the floor) the lowest for its underside on any floor; a declared floor
+        value or an anti-slip mat counts where lower (never above the validator's reading).
+        """
+        under = _UNDERSIDES.get(underside) if underside is not None else None
+        floor = _FLOORS.get(self.floor) if at_floor and self.floor is not None else None
+        values = [v for (u, f), v in self.table.items()
+                  if (under is None or u == under) and (floor is None or f == floor)]  # fmt: skip
+        mu = min(values)
+        if at_floor and self.floor is FloorMaterial.ANTI_SLIP and self.anti_slip is not None:
+            mu = min(mu, self.anti_slip)
+        if at_floor and self.declared_mu is not None:
+            mu = min(mu, self.declared_mu)
+        return mu
+
+
+def _value(field: SourcedValue | None) -> float | None:
+    return None if field is None else field.value
+
+
+def _settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> _Settings | None:
+    """The values, or ``None`` when one is missing or the mode cannot credit (van, weak LC)."""
+    lash, acc, sec = rules.lashing, rules.accelerations, rules.securing
+    raw = [
+        lash.strap_anchor_offset_cm, lash.strap_edge_margin_cm, lash.strap_pretension_max_n,
+        lash.min_straps_per_unblocked_block, lash.two_strap_block_length_cm,
+        lash.min_top_over_angle_deg, lash.max_vertical_angle_deg,
+        lash.strap_min_top_clearance_cm, lash.strap_lc_n, lash.strap_stf_n,
+        lash.tension_transfer_k, sec.friction_safety_factor, acc.forward_g, acc.rearward_g,
+        acc.sideways_g, acc.sideways_tipping_g, sec.vertical_acceleration_g, lash.fs_forward,
+        lash.fs_rearward, lash.fs_sideways, lash.min_top_over_lashings,
+        # Read like the validator, though vans get no credit here: a rule set without it is
+        # incomplete for the mode.
+        lash.light_vehicle_sideways_g,
+    ]  # fmt: skip
+    values = [_value(f) for f in raw]
+    table: dict[tuple[str, str], float] = {}
+    for under in _UNDERSIDES.values():
+        for floor_class in sorted(set(_FLOORS.values())):
+            found = _value(getattr(rules.friction, f"{under}_on_{floor_class}", None))
+            if found is None:
+                return None
+            table[(under, floor_class)] = found
+    if any(v is None for v in values):
+        return None
+    v = [float(x) for x in values if x is not None]
+    (offset, margin, pretension, min_straps, two_strap, min_angle, cap, clearance, lc, stf, k,
+     f_mu, forward, rearward, side, side_tip, c_z, fs_f, fs_r, fs_s, minimum,
+     _light) = v  # fmt: skip
+    securing = load_list.securing
+    if securing is not None and securing.strap_lc_n is not None and securing.strap_lc_n < lc:
+        return None
+    if (vehicle.weights.gross_vehicle_weight_kg <= _VAN_KG
+            or vehicle.equipment.body_certification is BodyCertification.ISO_27956):  # fmt: skip
+        return None
+    declared = securing.strap_stf_n if securing is not None else None
+    return _Settings(
+        offset_cm=offset, margin_cm=margin, clamp_n=2 * max(pretension, stf),
+        min_straps=ceil(min_straps), two_strap_cm=two_strap, min_angle_deg=min_angle,
+        cap_deg=cap, clearance_cm=clearance, lc_n=lc,
+        stf_n=(min(stf, declared) if declared is not None else stf) * (1 - _COUNT_MARGIN),
+        k=k, f_mu=f_mu, c=(forward, rearward, side, side), c_tip=max(side, side_tip), c_z=c_z,
+        fs=(fs_f, fs_r, fs_s, fs_s), minimum=ceil(minimum), table=table,
+        anti_slip=_value(sec.anti_slip_mat_min_friction), floor=vehicle.floor.material,
+        declared_mu=vehicle.floor.friction_coefficient,
+    )  # fmt: skip
+
+
+def lashing_possible(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> bool:
+    """Whether the lashing mode can credit any strap for this load list and vehicle (ADR-0079).
+
+    Requirements: AR-05.
+
+    Args:
+        load_list: The load list; its ``securing`` turns the mode on.
+        vehicle: The vehicle, with its lashing points.
+        rules: The rule set.
+
+    Returns:
+        True when the mode is on, every value is in the rule set, the vehicle is no van and
+        has lashing points of at least the strap LC on both halves of the width.
+    """
+    if not load_list.lashing_mode():
+        return False
+    settings = _settings(load_list, vehicle, rules)
+    if settings is None:
+        return False
+    half = vehicle.interior.width_cm / 2
+    strong = [p.position.y_cm for p in vehicle.equipment.lashing_points
+              if p.capacity_n >= settings.lc_n]  # fmt: skip
+    return any(y < half for y in strong) and any(y > half for y in strong)
+
+
+@dataclass(frozen=True)
+class StrapAssignment:
+    """The straps the engine lists, and the floor stacks it could not hold (ADR-0079).
+
+    Attributes:
+        straps: The strap records (``left_anchor``, ``right_anchor``, ``x_cm``,
+            ``credited_to``, ``after_rank``), sorted as the plan keeps them.
+        failed: Why each floor stack no strap set holds is refused, by its floor unit.
+        members: Every unit of those stacks, which the next lashing round may not hold with
+            straps.
+        reasons: The refusal reason of each unit in ``members``.
+    """
+
+    straps: tuple[dict[str, object], ...]
+    failed: dict[str, str]
+    members: frozenset[str]
+    reasons: dict[str, str]
+
+
+@dataclass(frozen=True)
+class _Path:
+    """One candidate strap: anchors, swept range, crossed and touched units, hull."""
+
+    left: int
+    right: int
+    x_cm: float
+    x_low: float
+    x_high: float
+    crossed: tuple[Placed, ...]
+    touched: tuple[Placed, ...]
+    hull: tuple[tuple[float, float], ...]
+
+
+def _hull(points: list[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
+    """The upper convex hull of the points in (y, z), left to right."""
+    upper: list[tuple[float, float]] = []
+    for point in sorted(set(points)):
+        while len(upper) >= 2:
+            (ay, az), (by, bz) = upper[-2], upper[-1]
+            # Keep b only if it lies strictly above the chord from a to the new point.
+            if (by - ay) * (point[1] - az) - (bz - az) * (point[0] - ay) < 0:
+                break
+            upper.pop()
+        upper.append(point)
+    return tuple(upper)
+
+
+def _height(hull: tuple[tuple[float, float], ...], y: float) -> float:
+    if y <= hull[0][0]:
+        return hull[0][1]
+    for (y0, z0), (y1, z1) in pairwise(hull):
+        if y <= y1:
+            return z0 if y1 <= y0 else z0 + (z1 - z0) * (y - y0) / (y1 - y0)
+    return hull[-1][1]
+
+
+def _leg_deg(hull: tuple[tuple[float, float], ...], y: float, z: float, side: int) -> float:
+    """The angle of the path leaving ``(y, z)`` outwards (``side`` -1 left, +1 right)."""
+    if any(abs(py - y) <= TOLERANCE_CM / 2 and pz < z - TOLERANCE_CM for py, pz in hull):
+        return 90.0
+    outward = [p for p in hull if (p[0] - y) * side > TOLERANCE_CM]
+    if not outward:
+        return 0.0
+    py, pz = outward[0] if side > 0 else outward[-1]
+    return degrees(atan2(z - pz, abs(py - y)))
+
+
+def _path(vehicle: Vehicle, placed: Sequence[Placed], left: int, right: int,
+          settings: _Settings) -> _Path:  # fmt: skip
+    points = vehicle.equipment.lashing_points
+    a, b = points[left].position, points[right].position
+    x_low = min(a.x_cm, b.x_cm) - settings.margin_cm
+    x_high = max(a.x_cm, b.x_cm) + settings.margin_cm
+    crossed = tuple(p for p in placed if p.high[0] > x_low + TOLERANCE_CM
+                    and p.low[0] < x_high - TOLERANCE_CM)  # fmt: skip
+    corners = [(p.low[1], p.high[2]) for p in crossed] + [(p.high[1], p.high[2]) for p in crossed]
+    hull = _hull([(a.y_cm, a.z_cm), (b.y_cm, b.z_cm), *corners])
+    # Lenient: every unit the validator may count as touched takes the clamp here too.
+    touched = tuple(p for p in crossed
+                    if p.high[2] >= _height(hull, p.low[1]) - 2 * TOLERANCE_CM
+                    or p.high[2] >= _height(hull, p.high[1]) - 2 * TOLERANCE_CM)  # fmt: skip
+    return _Path(left, right, (a.x_cm + b.x_cm) / 2, x_low, x_high, crossed, touched, hull)
+
+
+def _usable(vehicle: Vehicle, hold: Hold, path: _Path, settings: _Settings) -> bool:
+    """The strap problems of ADR-0079 rules 9 to 12 and 14, read strictly."""
+    points = vehicle.equipment.lashing_points
+    a, b = points[path.left].position, points[path.right].position
+    if any(p.low[1] < a.y_cm or p.high[1] > b.y_cm for p in path.crossed):
+        return False
+    if len({p.stop for p in path.crossed}) > 1:
+        return False
+    top = max((p.high[2] for p in path.crossed), default=0.0)
+    if top > vehicle.interior.height_cm - settings.clearance_cm - TOLERANCE_CM:
+        return False
+    for front in hold.bulkheads:
+        layout = vehicle.multi_temperature
+        thickness = max((b.thickness_cm for b in layout.bulkheads), default=0.0) if layout else 0.0
+        if front < path.x_high + TOLERANCE_CM and front + thickness > path.x_low - TOLERANCE_CM:
+            return False
+    return not any(isinstance(p.article.shape, CylinderShape) or hold.takes_nothing_on_top(p)
+                   for p in path.touched)  # fmt: skip
+
+
+def _legs(path: _Path, top: Placed) -> tuple[float, float] | None:
+    """Both legs at the top unit's corners, or ``None`` when the strap does not bear on it."""
+    z, (y0, y1) = top.high[2], (top.low[1], top.high[1])
+    if (
+        z < _height(path.hull, y0) - TOLERANCE_CM / 2
+        or z < _height(path.hull, y1) - TOLERANCE_CM / 2
+    ):
+        return None
+    return _leg_deg(path.hull, y0, z, -1), _leg_deg(path.hull, y1, z, +1)
+
+
+def _block_count(hold: Hold, column: Sequence[Placed], index: int, flattest: float,
+                 push: float, settings: _Settings) -> int | None:  # fmt: skip
+    """Straps for the block from ``column[index]`` up, both sides, alone and as a block.
+
+    ``flattest`` is the flattest leg (degrees) and ``push`` the largest uneven-leg push (a
+    fraction of the tension) of the candidate straps: together never better than any strap.
+    """
+    bottom, block, top = column[index], column[index:], column[-1]
+    support = hold.support_of(bottom)
+    if support is None:
+        return None
+    y0, y1 = support[2], support[3]
+    if any(p.low[1] < y0 or p.high[1] > y1 for p in block):
+        return None  # overhangs its support across (rule 5)
+    alpha = min(flattest, settings.cap_deg) - _ANGLE_MARGIN_DEG
+    rise = top.high[2] - bottom.low[2]
+    worst = 0.0
+    for rightward in (False, True):
+        lever = min(y1 - y0, y1 - top.low[1] if rightward else top.high[1] - y0)
+        if lever <= TOLERANCE_CM:
+            return None
+        restoring = sin(radians(alpha)) - push * rise / lever
+        if restoring <= _COUNT_MARGIN:
+            return None
+        hold_n = (settings.k / 2) * settings.stf_n * restoring * lever
+        terms = []
+        for p in block:
+            _, gy, gz = p.centre_of_gravity()
+            arm = y1 - gy if rightward else gy - y0
+            moment = settings.c_tip * (gz - bottom.low[2]) - settings.c_z * arm
+            terms.append(p.mass_high_kg * moment if moment > 0 else p.mass_low_kg * moment)
+        _, gy, gz = bottom.centre_of_gravity()
+        arm = y1 - gy if rightward else gy - y0
+        alone = bottom.mass_high_kg * (settings.c_tip * (gz - bottom.low[2]) - settings.c_z * arm)
+        tipping = max(fsum(terms), alone, 0.0) * G * settings.fs[3 if rightward else 2]
+        worst = max(worst, tipping / hold_n)
+    return ceil(worst * (1 + _COUNT_MARGIN))
+
+
+def _stack_count(column: Sequence[Placed], flattest: float, push: float,
+                 settings: _Settings) -> int | None:  # fmt: skip
+    """Friction lashing at every interface in every direction, no wall credit (ADR-0078)."""
+    alpha = min(flattest, settings.cap_deg) - _ANGLE_MARGIN_DEG
+    straps = settings.minimum
+    for index in range(len(column)):
+        mass = fsum(p.mass_high_kg for p in column[index:])
+        mu = settings.mu(column[index].article.underside_material, index == 0)
+        if mu <= 0:
+            return None  # no friction: lashing by friction holds nothing
+        for k in range(4):
+            angle = alpha
+            if k >= 2:
+                left = sin(radians(alpha)) - push / (settings.k * settings.f_mu * mu)
+                if left <= _COUNT_MARGIN:
+                    return None
+                angle = degrees(asin(min(1.0, left)))
+            count = straps_against_sliding(mass, settings.c[k], mu, settings.f_mu,
+                                           settings.c_z, settings.fs[k], settings.k, angle,
+                                           settings.stf_n)  # fmt: skip
+            if count is None:
+                return None
+            straps = max(straps, count)
+    return straps
+
+
+def _spread(paths: list[_Path], n: int) -> list[_Path]:
+    """``n`` paths spread over the length: the first, the last and evenly between."""
+    if n == 1:
+        return [paths[len(paths) // 2]]
+    return [paths[round(i * (len(paths) - 1) / (n - 1))] for i in range(n)]
+
+
+def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], column: list[Placed],
+                   used: set[int], settings: _Settings) -> list[_Path] | str:  # fmt: skip
+    """The straps of one column, or why it cannot be held."""
+    top = column[-1]
+    if not all(hold.may_be_strapped(p) for p in column):
+        return "a unit of it may not be strapped (shape, packaging or nothing on top)"
+    if any(p.low[1] < top.low[1] or p.high[1] > top.high[1] for p in column):
+        return "its top unit does not cover it across"
+    lo = max(p.low[0] for p in column) + settings.margin_cm + TOLERANCE_CM / 2
+    hi = min(p.high[0] for p in column) - settings.margin_cm - TOLERANCE_CM / 2
+    half = vehicle.interior.width_cm / 2
+    points = vehicle.equipment.lashing_points
+    order = sorted(range(len(points)), key=lambda i: (points[i].position.x_cm,
+                                                      points[i].position.y_cm, i))  # fmt: skip
+    strong = [i for i in order if i not in used and points[i].capacity_n >= settings.lc_n
+              and lo <= points[i].position.x_cm <= hi]  # fmt: skip
+    lefts = [i for i in strong if points[i].position.y_cm < half]
+    rights = [i for i in strong if points[i].position.y_cm > half]
+    taken: set[int] = set()
+    paths: list[_Path] = []
+    for left in lefts:
+        lx = points[left].position.x_cm
+        near = [r for r in rights if r not in taken
+                and abs(points[r].position.x_cm - lx) <= settings.offset_cm / 2]  # fmt: skip
+        if not near:
+            continue
+        right = min(near, key=lambda r: (abs(points[r].position.x_cm - lx), order.index(r)))
+        path = _path(vehicle, placed, left, right, settings)
+        if not _usable(vehicle, hold, path, settings):
+            continue
+        legs = _legs(path, top)
+        if legs is None or min(legs) < settings.min_angle_deg + _ANGLE_MARGIN_DEG:
+            continue
+        taken.update((left, right))
+        paths.append(path)
+    if not paths:
+        return "no pair of lashing points gives a usable strap over it"
+    # The flattest leg and the largest push of any candidate: whichever are chosen hold.
+    found = [legs for path in paths if (legs := _legs(path, top)) is not None]
+    flattest = min(min(legs) for legs in found)
+    push = max(abs(cos(radians(a)) - cos(radians(b))) for a, b in found)
+    counts = [_stack_count(column, flattest, push, settings)]
+    counts += [_block_count(hold, column, i, flattest, push, settings) for i in range(len(column))]
+    if any(c is None for c in counts):
+        return "straps cannot hold it (angle, uneven legs or friction)"
+    needed = max(c for c in counts if c is not None)
+    length = max(p.high[0] for p in column) - min(p.low[0] for p in column)
+    long_block = length > settings.two_strap_cm - TOLERANCE_CM
+    if long_block:
+        needed = max(needed, settings.min_straps, 2)
+    floor_length = column[0].high[0] - column[0].low[0]
+    limit = max(1, int(floor_length // _SPACING_CM))
+    if needed > limit:
+        return f"it needs {needed} straps, more than one per {_SPACING_CM:g} cm"
+    if needed > len(paths):
+        return f"it needs {needed} straps, {len(paths)} pairs of lashing points fit"
+    chosen = _spread(paths, max(needed, 1))
+    if long_block:
+        xs = [p.x_cm for p in chosen]
+        centres = [p.centre_of_gravity()[0] for p in column]
+        for index in range(len(column)):
+            block = column[index:]
+            total = fsum(p.mass_high_kg for p in block)
+            centres.append(fsum(p.mass_high_kg * p.centre_of_gravity()[0] for p in block) / total)
+        if not all(min(xs) < cx - TOLERANCE_CM and max(xs) > cx + TOLERANCE_CM
+                   for cx in centres):  # fmt: skip
+            return "its straps cannot straddle its centre of gravity"
+    return chosen
+
+
+def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
+                  rules: RuleSet) -> StrapAssignment:  # fmt: skip
+    """The straps for every column that tips sideways, or the columns that cannot be held.
+
+    Requirements: AR-04, AR-05 (ADR-0079 sections 2 and 3).
+
+    Args:
+        load_list: The load list; its ``securing`` turns the mode on.
+        vehicle: The vehicle, with its lashing points.
+        hold: The plan's units on board, in loading order
+            (:func:`tlo_engine.hold.hold_for_plan`), whose criteria decide which columns tip
+            sideways.
+        rules: The rule set (``lashing.*``, accelerations, friction).
+
+    Returns:
+        The strap records sorted as the plan keeps them, the floor units of the columns no
+        strap set holds (with the reason), and the units of those columns.
+    """
+    placed = list(hold.placed)
+    ranks = {p.unit_id: i for i, p in enumerate(placed, start=1)}
+    failed: dict[str, str] = {}
+    stacks: dict[str, list[Placed]] = {}
+    columns = []
+    for p in placed:
+        if p.low[2] > TOLERANCE_CM:
+            continue
+        tips = hold.unheld_tips(p)
+        if not tips:
+            continue
+        column = hold.column_of(p)
+        stacks[p.unit_id] = column if column is not None else hold.stack_of(p)
+        if column is None:
+            failed[p.unit_id] = "it tips and is no single column straps could hold"
+        elif not tips <= _SIDEWAYS:
+            failed[p.unit_id] = "it tips forward or rearward, which top-over straps do not hold"
+        else:
+            columns.append(column)
+    if not stacks:
+        return StrapAssignment((), {}, frozenset(), {})
+    settings = _settings(load_list, vehicle, rules) if load_list.lashing_mode() else None
+    chosen: list[tuple[list[Placed], list[_Path]]] = []
+    used: set[int] = set()
+    for column in columns:
+        if settings is None:
+            failed[column[0].unit_id] = "the lashing mode cannot credit straps here"
+            continue
+        result = _column_straps(vehicle, hold, placed, column, used, settings)
+        if isinstance(result, str):
+            failed[column[0].unit_id] = result
+            continue
+        used.update(i for path in result for i in (path.left, path.right))
+        chosen.append((column, result))
+    if settings is not None:
+        failed.update(_clamp_failures(hold, chosen, settings))
+    straps = []
+    for column, paths in chosen:
+        if column[0].unit_id in failed:
+            continue
+        for path in paths:
+            straps.append({
+                "left_anchor": path.left, "right_anchor": path.right, "x_cm": path.x_cm,
+                "credited_to": column[0].unit_id,
+                "after_rank": max(ranks[p.unit_id] for p in path.crossed),
+            })  # fmt: skip
+    if len(straps) > MAX_STRAPS:  # more than a plan lists: none of them is credited
+        for column, _ in chosen:
+            failed.setdefault(column[0].unit_id, "the plan would list too many straps")
+        straps = []
+    straps.sort(key=lambda s: (s["x_cm"], s["credited_to"], s["left_anchor"]))
+    reasons = {p.unit_id: failed[root] for root, stack in sorted(stacks.items())
+               if root in failed for p in stack}  # fmt: skip
+    return StrapAssignment(tuple(straps), failed, frozenset(reasons), reasons)
+
+
+def _clamp_failures(hold: Hold, chosen: list[tuple[list[Placed], list[_Path]]],
+                    settings: _Settings) -> dict[str, str]:  # fmt: skip
+    """The columns whose straps overload a unit with their clamp force (rule 14)."""
+    by_id = {p.unit_id: p for p in hold.placed}
+    extra: dict[str, float] = {}
+    sources: dict[str, set[str]] = {}
+    for column, paths in chosen:
+        for path in paths:
+            for touched in path.touched:
+                for uid in hold.load_path_down(touched):
+                    extra[uid] = extra.get(uid, 0.0) + settings.clamp_n / G
+                    sources.setdefault(uid, set()).add(column[0].unit_id)
+    failed: dict[str, str] = {}
+    for uid in sorted(extra):
+        if not hold.clamp_fits(by_id[uid], extra[uid]):
+            for root in sorted(sources[uid]):
+                failed[root] = f"the clamp force of its straps overloads {uid}"
+    return failed
+
+
+def explained(unit: UnplacedUnit, refusals: Mapping[str, str]) -> UnplacedUnit:
+    """An unplaced unit with why straps could not hold it in an earlier round (ADR-0079).
+
+    Requirements: AR-05 (explainability, ADR-0079 section 8).
+
+    Args:
+        unit: An unplaced unit.
+        refusals: The refusal reasons of the lashing rounds (:attr:`StrapAssignment.reasons`).
+
+    Returns:
+        The unit, its detail extended with the refusal when there is one.
+    """
+    refusal = refusals.get(unit.unit_id)
+    if refusal is None:
+        return unit
+    note = f"top-over lashing refused: {refusal} (ADR-0079)"
+    detail = f"{unit.detail}; {note}" if unit.detail else note
+    return unit.model_copy(update={"detail": detail[:_DETAIL_MAX]})

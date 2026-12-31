@@ -312,9 +312,10 @@ def _placement(placed: Placed, rank: int) -> dict[str, object]:
             "position": {"x_cm": x, "y_cm": y, "z_cm": z}}  # fmt: skip
 
 
-def _assemble(plan: LoadPlan, request: _Request, placed: Sequence[Placed], changes: int,
+def _assemble(plan: LoadPlan, request: _Request, hold: Hold, changes: int,
               extra: Sequence[Violation] = ()) -> LoadPlan:  # fmt: skip
     """A plan with these units in this loading order; the rest of the list stays unplaced."""
+    placed = list(hold.placed)
     units = request.load_list.expand(frozenset(request.dismantled))
     on_board = {p.unit_id for p in placed}
     old = {u.unit_id: u for u in plan.unplaced}
@@ -344,7 +345,23 @@ def _assemble(plan: LoadPlan, request: _Request, placed: Sequence[Placed], chang
         "unplaced": unplaced, "violations": violations,
         "bulkhead_positions_cm": plan.bulkhead_positions_cm,
         "provenance": plan.provenance.model_copy(update={"parameters": parameters}),
+        "straps": _straps_kept(plan, placed),
     })  # fmt: skip
+
+
+def _straps_kept(plan: LoadPlan, placed: Sequence[Placed]) -> list[dict[str, object]]:
+    """The plan's straps unchanged, applied after the same unit at its new rank (ADR-0079).
+
+    No new unit enters a strap's swept range or rests on a unit a strap holds or presses, and
+    none of those is taken out (:func:`tlo_engine.hold.hold_for_plan`): the listed straps hold
+    their columns as before. Only the loading ranks move; the units keep their order.
+    """
+    if not plan.straps:
+        return []
+    old = {p.loading_rank: p.unit_id for p in plan.placements}
+    new = {p.unit_id: i for i, p in enumerate(placed, start=1)}
+    return [{**s.model_dump(mode="json"), "after_rank": new[old[s.after_rank]]}
+            for s in plan.straps]  # fmt: skip
 
 
 def add_item(
@@ -388,7 +405,7 @@ def add_item(
     hold.place(Placed(unit.id, unit.article, suggestion.rotation, suggestion.position,
                       placed_size(unit.article, suggestion.rotation), unit.stop_sequence,
                       len(hold.placed) + 1))  # fmt: skip
-    return _assemble(plan, request, hold.placed, 1)
+    return _assemble(plan, request, hold, 1)
 
 
 def pending_items(plan: LoadPlan) -> tuple[str, ...]:
@@ -467,7 +484,7 @@ def _move_one(plan: LoadPlan, request: _Request, hold: Hold, compatibility: Comp
         back = again[0]
         hold.place(Placed(moved.unit_id, moved.article, back.rotation, back.position, back.size,
                           moved.stop, len(hold.placed) + 1))  # fmt: skip
-        result = _assemble(plan, request, list(hold.placed), 2)
+        result = _assemble(plan, request, hold, 2)
         hold.restore(original)
         return Proposal(ProposalKind.MOVE_UNIT, result, moved_units=(moved.unit_id,))
     hold.restore(original)
@@ -500,7 +517,7 @@ def _dismantled(plan: LoadPlan, item: Item, rules: RuleSet, compatibility: Compa
                        message=f"line {item.id} must be dismantled to be loaded",
                        line_ids=(item.id,))  # fmt: skip
     return Proposal(ProposalKind.DISMANTLE,
-                    _assemble(plan, request, hold.placed, len(parts), (notice,)))  # fmt: skip
+                    _assemble(plan, request, hold, len(parts), (notice,)))  # fmt: skip
 
 
 def _larger_vehicle(plan: LoadPlan, request: _Request, rules: RuleSet,

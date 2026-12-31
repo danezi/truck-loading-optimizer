@@ -163,7 +163,8 @@ def metrics(plan: LoadPlan, rules: RuleSet) -> dict[str, Any]:
         over the cargo space volume), ``error_codes`` (errors of the validator: must stay
         empty) and ``violation_codes`` (the validator's warnings and the violations the plan
         carries itself, sorted and unique), which :func:`compare` checks; ``unplaced`` and
-        ``loaded_kg`` (upper mass band) are recorded for the review only.
+        ``loaded_kg`` (upper mass band) are recorded for the review only, and so is
+        ``straps`` (the straps listed), for a load list in the lashing mode (ADR-0079).
     """
     units = [plan.unit(p.unit_id) for p in plan.placements]
     interior = plan.vehicle.interior
@@ -180,6 +181,8 @@ def metrics(plan: LoadPlan, rules: RuleSet) -> dict[str, Any]:
         "loaded_kg": round(math.fsum(u.article.mass_band_kg[1] for u in units), 1),
         "error_codes": sorted({c for s, c in checked if s is Severity.ERROR}),
         "violation_codes": sorted(carried | {c for s, c in checked if s is not Severity.ERROR}),
+        # Only in the lashing mode, so the other cases keep their metrics (ADR-0079).
+        **({"straps": len(plan.straps)} if plan.load_list.lashing_mode() else {}),
     }  # fmt: skip
 
 

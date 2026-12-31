@@ -76,9 +76,10 @@ EVERY_SIDE: tuple[str, ...] = ("rear", "left", "right", "top")
 
 def load_list(lines: list[dict[str, Any]], stops: int = 0,
               openings: tuple[str, ...] | None = EVERY_SIDE,
-              fork_reach: float | None = None) -> LoadList:  # fmt: skip
+              fork_reach: float | None = None,
+              securing: dict[str, Any] | None = None) -> LoadList:  # fmt: skip
     data: dict[str, Any] = {"name": "l", "lines": [], "loading_openings": openings,
-                            "fork_side_reach_cm": fork_reach}  # fmt: skip
+                            "fork_side_reach_cm": fork_reach, "securing": securing}  # fmt: skip
     for i, line in enumerate(lines):
         entry = {"id": f"L{i}", **line}
         if stops:
@@ -93,8 +94,9 @@ def load_list(lines: list[dict[str, Any]], stops: int = 0,
 def build(lines: list[dict[str, Any]], vehicle: dict[str, Any] = TRUCK, stops: int = 0,
           seed: int = 7, tractor: dict[str, Any] | None = None,
           openings: tuple[str, ...] | None = EVERY_SIDE,
-          fork_reach: float | None = None) -> LoadPlan:  # fmt: skip
-    return build_plan(load_list(lines, stops, openings, fork_reach),
+          fork_reach: float | None = None,
+          securing: dict[str, Any] | None = None) -> LoadPlan:  # fmt: skip
+    return build_plan(load_list(lines, stops, openings, fork_reach, securing),
                       Vehicle.model_validate(vehicle), RULES,
                       COMPAT,
                       ADR, seed=seed,
@@ -107,7 +109,7 @@ def errors(plan: LoadPlan) -> list[str]:
         list(check_geometry(plan))
         + list(check_stacking(plan, RULES, COMPAT))
         + list(check_loads(plan, RULES, COMPAT))
-        + list(check_floor(plan))
+        + list(check_floor(plan, RULES))
         + list(check_airflow(plan, RULES))
         + list(check_axles(plan, RULES))
         + list(check_cargo(plan, COMPAT, ADR, RULES))

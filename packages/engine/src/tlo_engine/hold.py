@@ -25,6 +25,10 @@ from tlo_domain.article import (
     CylinderAxis,
     CylinderShape,
     DangerousGoods,
+    IbcShape,
+    MachineShape,
+    PackagingType,
+    PalletShape,
 )
 from tlo_domain.compatibility import (
     CompatibilityData,
@@ -101,6 +105,13 @@ _ATP: Final = re.compile(r"^(?:([FRC])([NR])([A-F])|I[NR])$")
 _ATP_LOWEST: Final = {"F": {"A": 0.0, "B": -10.0, "C": -20.0, "D": 2.0, "E": -10.0, "F": -20.0},
                       "R": {"A": 7.0, "B": -10.0, "C": -20.0, "D": 0.0}}  # fmt: skip
 _CLASS_1_CODE: Final = re.compile(r"^1\.([1-6])([A-HJKLNS])$")
+
+#: Packagings that may give way under a strap: no top-over credit (ADR-0079 rule 8).
+_SOFT_PACKAGING: Final = frozenset({PackagingType.FILM, PackagingType.UNKNOWN,
+                                    PackagingType.OTHER})  # fmt: skip
+
+#: The tipping directions top-over straps may hold: left and right (ADR-0079 rule 1).
+_SIDEWAYS: Final = frozenset({2, 3})
 
 
 def _customer_access(unit: ExpandedUnit) -> bool:
@@ -197,6 +208,24 @@ def _contribution(p: Placed, shared: bool, rect: Rect, bottom: float,
     return tuple(terms)
 
 
+def _tip_directions(centre: tuple[float, float, float], bottom: float, rect: Rect,
+                    coefficients: tuple[float, float, float]) -> frozenset[int]:  # fmt: skip
+    """The directions in which a body with this centre of gravity tips about ``rect`` (AR-04).
+
+    The same criterion as :meth:`Hold._tips`, per direction (0 forward, 1 rearward, 2 left,
+    3 right).
+    """
+    forward, rearward, side = coefficients
+    gx, gy, gz = centre
+    h = gz - bottom
+    if h <= 0:
+        return frozenset()
+    arms = ((gx - rect[0], forward), (rect[1] - gx, rearward), (gy - rect[2], side),
+            (rect[3] - gy, side))  # fmt: skip
+    return frozenset(k for k, (arm, coefficient) in enumerate(arms)
+                     if arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN))  # fmt: skip
+
+
 def _highest_centre(lower: Placed, carried: list[Placed]) -> tuple[float, float, float]:
     """The stack's centre of gravity with the units on top heavy and the one below light."""
     weighted = [(lower.mass_low_kg, lower.centre_of_gravity())]
@@ -271,8 +300,17 @@ class Hold:
                  compatibility: CompatibilityData, adr: AdrTables, axles: AxleModel,
                  later_stops: dict[int, bool], *, openings: OpeningsInUse,
                  bulkheads: tuple[float, ...] = (), check_positions: bool = True,
-                 sequencing: bool = False) -> None:  # fmt: skip
+                 sequencing: bool = False,
+                 strap_credit: frozenset[str] | None = None,
+                 strap_zones: tuple[tuple[float, float], ...] = ()) -> None:  # fmt: skip
         """Start with an empty vehicle.
+
+        ``strap_credit`` turns on the lashing mode's relaxed tipping rule (ADR-0079): a column of
+        box-like units that would tip only sideways may stand, for top-over straps to hold it
+        (:mod:`tlo_engine.strapping` then assigns them, or the plan is built again). The set
+        names the units that may not be held that way (a column of them failed before);
+        ``None`` keeps the rule of the mode off. ``strap_zones`` are the swept x ranges (cm)
+        of the straps a stored plan lists: no new unit enters them, so the straps keep holding.
 
         ``openings`` are the sides open at loading, at each stop and everywhere (ST-05,
         ADR-0067): door passage and ways in use the loading set, the delivery order the set of
@@ -370,6 +408,10 @@ class Hold:
         # the rule set has none.
         shoulder = rules.ergonomics.max_hand_height_10_15kg_cm
         self._shoulder_cm = shoulder.value if shoulder is not None else 130.0
+        self._strap_banned = strap_credit
+        self._strap_zones = strap_zones
+        self._strap_protected: frozenset[str] = frozenset()
+        self._strappable_articles: dict[int, tuple[Article, bool]] = {}
 
     # --- unit information -------------------------------------------------------------------
 
@@ -463,8 +505,15 @@ class Hold:
             return UnplacedReason.DOES_NOT_FIT_DOOR
         if overlaps_any(self._index.scan(low[0], high[0]), low, high):
             return UnplacedReason.NO_SPACE
+        if any(high[0] > x0 - TOLERANCE_CM and low[0] < x1 + TOLERANCE_CM
+               for x0, x1 in self._strap_zones):  # fmt: skip
+            return UnplacedReason.ZONE  # a listed strap passes there (ADR-0079)
         candidate = Placed(unit.id, article, rotation, low, size, unit.stop_sequence,
                            len(self.placed) + 1)  # fmt: skip
+        protected = self._strap_protected
+        if protected and any(q.unit_id in protected
+                             for q in self._candidate_links(candidate).down):  # fmt: skip
+            return UnplacedReason.ZONE  # it would load a unit a listed strap holds or presses
         info = self.info(unit)
         for check in (self._direction, self._zones, self._temperature):
             problem = check(candidate, info)
@@ -1001,11 +1050,12 @@ class Hold:
         if c.rolling_axis() is not None:
             return UnplacedReason.TIPPING  # a lying cylinder rolls; chocks are not planned yet
         coefficients = (forward, rearward, side)
-        if self._tips(c.centre_of_gravity(), c.low[2], rect, coefficients):
+        mine = self._candidate_links(c)
+        alone = _tip_directions(c.centre_of_gravity(), c.low[2], rect, coefficients)
+        if alone and not (alone <= _SIDEWAYS and self._candidate_column(c, mine)):
             return UnplacedReason.TIPPING
         # Every unit under the candidate now carries a higher stack (AR-04): each must stand
         # with everything resting on it, about its own support, or be held where it would tip.
-        mine = self._candidate_links(c)
         if mine.up:  # units already rest on the candidate's top: the general walk
             for lower, carried, shared in self._stacks_under(c):
                 if not self._stack_stands(lower, carried, shared, coefficients):
@@ -1023,9 +1073,244 @@ class Hold:
             if tipping:
                 stack = [*on_top, c]
                 centre = _highest_centre(lower, stack)
-                if not all(self._stack_held(lower, stack, k, centre) for k in tipping):
+                free = {k for k in tipping if not self._stack_held(lower, stack, k, centre)}
+                if free and not (free <= _SIDEWAYS and self._candidate_column(c, mine)):
+                    return UnplacedReason.TIPPING
+        # A stack with a block let stand for straps must stay a column (ADR-0079): a unit
+        # beside that block on a wide unit would make it one no strap set may hold.
+        if self._strap_banned is not None and not self._candidate_column(c, mine):
+            for lower in self._lowers(c):
+                if lower.low[2] <= TOLERANCE_CM and self.unheld_tips(lower):
                     return UnplacedReason.TIPPING
         return None
+
+    # --- lashing mode (ADR-0079) -------------------------------------------------------------
+
+    def _strappable(self, p: Placed) -> bool:
+        """Whether top-over straps may hold this unit in this search (ADR-0079 rule 8).
+
+        :meth:`may_be_strapped`, with the mode on and never a unit of a failed column.
+        """
+        if self._strap_banned is None or p.unit_id in self._strap_banned:
+            return False
+        return self.may_be_strapped(p)
+
+    def may_be_strapped(self, p: Placed) -> bool:
+        """Whether top-over straps may hold this unit (ADR-0079 rule 8, stricter).
+
+        Requirements: AR-05 (ADR-0079 rule 8).
+
+        Args:
+            p: A unit whose information the hold has (:meth:`info`).
+
+        Returns:
+            True for a box-like shape (box, pallet, IBC, machine), packaging that
+            does not give way, load accepted on top (stacking and content handling) and no
+            accessibility to keep.
+        """
+        info = self._info.get(p.unit_id)
+        if info is None or info.nothing_on_top or info.accessible or info.customer_access:
+            return False
+        known = self._strappable_articles.get(id(p.article))
+        if known is not None and known[0] is p.article:
+            return known[1]
+        article = p.article
+        # Stricter than the validator: no roll cages, whose castors give no friction to the
+        # clamp force (domain review of P2.87).
+        ok = (isinstance(article.shape, BoxShape | PalletShape | IbcShape | MachineShape)
+              and article.packaging.type not in _SOFT_PACKAGING)  # fmt: skip
+        self._strappable_articles[id(article)] = (article, ok)
+        return ok
+
+    def _candidate_column(self, c: Placed, mine: _Links) -> bool:
+        """Whether the candidate tops a column top-over straps may hold (ADR-0079).
+
+        A column: from the floor, each unit rests on exactly one unit and carries at most the
+        next one, nothing rests on the candidate, and every unit is strappable. The candidate's
+        own information is cached by :meth:`reason` before the physical checks run.
+        """
+        if self._strap_banned is None or mine.up or not self._strappable(c):
+            return False
+        below = list(mine.down)
+        upper = c
+        while upper.low[2] > TOLERANCE_CM:
+            if len(below) != 1:
+                return False
+            lower = below[0]
+            ups = [q for q in self._graph.up[lower.unit_id] if q is not upper]
+            if ups or not self._strappable(lower):
+                return False
+            upper, below = lower, list(self._graph.down[lower.unit_id])
+        return True
+
+    def column_of(self, floor_unit: Placed) -> list[Placed] | None:
+        """The column standing on a floor unit, or ``None`` when its stack branches (ADR-0079).
+
+        Requirements: AR-05 (ADR-0079 rule 5).
+
+        Args:
+            floor_unit: A unit on board standing on the floor.
+
+        Returns:
+            The units bottom first, each resting on the one before only and carrying the next
+            one only; ``None`` when a unit carries two or rests on two.
+        """
+        column = [floor_unit]
+        while True:
+            ups = self._graph.up[column[-1].unit_id]
+            if not ups:
+                return column
+            if len(ups) != 1 or len(self._graph.down[ups[0].unit_id]) != 1:
+                return None
+            column.append(ups[0])
+
+    def stack_of(self, floor_unit: Placed) -> list[Placed]:
+        """The floor unit and every unit resting on it, directly or through others, by rank.
+
+        Args:
+            floor_unit: A unit on board standing on the floor.
+
+        Returns:
+            The units of its stack, the floor unit included, in loading order.
+        """
+        found = {floor_unit.unit_id: floor_unit}
+        frontier = [floor_unit]
+        while frontier:
+            for other in self._graph.up[frontier.pop().unit_id]:
+                if other.unit_id not in found:
+                    found[other.unit_id] = other
+                    frontier.append(other)
+        return sorted(found.values(), key=lambda p: p.rank)
+
+    def unheld_tips(self, floor_unit: Placed) -> frozenset[int]:
+        """The directions in which some block of a floor stack tips unheld (AR-04).
+
+        The engine's own criterion (with its margin): every unit of the stack alone and with
+        everything resting on it, about its own support; a blocked direction counts only
+        where the hold credits the blocking. Branching stacks included, so a stack that is no
+        column is never left to straps silently (ADR-0079).
+
+        Requirements: AR-04, AR-05.
+
+        Args:
+            floor_unit: A unit on board standing on the floor.
+
+        Returns:
+            The directions (0 forward, 1 rearward, 2 left, 3 right); all four without a
+            support or without the accelerations.
+        """
+        forward, rearward, side = self.coefficients
+        if forward is None or rearward is None or side is None:
+            return frozenset(range(4))
+        coefficients = (forward, rearward, side)
+        free: set[int] = set()
+        for lower in self.stack_of(floor_unit):
+            rect = self._support_on_board(lower)
+            if rect is None:
+                return frozenset(range(4))
+            alone = _tip_directions(lower.centre_of_gravity(), lower.low[2], rect, coefficients)
+            own = lower.centre_of_gravity()
+            free.update(k for k in alone if not self._stack_held(lower, [], k, own))
+            above = self.stack_of(lower)[1:]
+            if above:
+                members = {lower.unit_id, *(p.unit_id for p in above)}
+                down = self._graph.down
+                shared = {p.unit_id for p in above
+                          if any(q.unit_id not in members for q in down[p.unit_id])}  # fmt: skip
+                carried = sorted(above, key=lambda p: p.unit_id)
+                centre = _highest_centre(lower, carried)
+                tipping = _stack_tips(lower, carried, shared, rect, coefficients)
+                free.update(k for k in tipping
+                            if not self._stack_held(lower, carried, k, centre))  # fmt: skip
+        return frozenset(free)
+
+    def takes_nothing_on_top(self, p: Placed) -> bool:
+        """Whether a unit on board takes nothing on top (ADR-0079 rule 9, LS-01).
+
+        Args:
+            p: A unit on board.
+
+        Returns:
+            True when its stacking or content handling forbids load on top, or the hold has
+            no information on it.
+        """
+        info = self._info.get(p.unit_id)
+        return info is None or info.nothing_on_top
+
+    def load_path_down(self, p: Placed) -> list[str]:
+        """The unit and every unit under it through the load paths (ADR-0079 rule 14).
+
+        Args:
+            p: A unit on board.
+
+        Returns:
+            Their identifiers, sorted.
+        """
+        found = {p.unit_id}
+        frontier = [p]
+        while frontier:
+            for lower in self._graph.down[frontier.pop().unit_id]:
+                if lower.unit_id not in found:
+                    found.add(lower.unit_id)
+                    frontier.append(lower)
+        return sorted(found)
+
+    def support_of(self, p: Placed) -> Rect | None:
+        """The tipping rectangle of a unit on board (AR-04).
+
+        Args:
+            p: A unit on board.
+
+        Returns:
+            ``(x0, x1, y0, y1)`` in cm, ``None`` without a support.
+        """
+        return self._support_on_board(p)
+
+    def clamp_fits(self, lower: Placed, extra_kg: float) -> bool:
+        """Whether a unit on board takes ``extra_kg`` more on its top (ADR-0079 rule 14).
+
+        The clamp force of the straps, as a mass: every unit counts the full mass of all units
+        above it plus the extra (the engine's conservative reading, ADR-0018); its mass limit
+        and carton strength with the dynamic factor, the floor rating without it (ADR-0059).
+
+        Requirements: AR-05, EM-03 (ADR-0079 rule 14).
+
+        Args:
+            lower: A unit on board.
+            extra_kg: The clamp force pressing on its top, as a mass (kg).
+
+        Returns:
+            True if every limit holds with the margin.
+        """
+        if extra_kg <= 0:
+            return True
+        info = self._info.get(lower.unit_id)
+        if info is None or info.nothing_on_top or self._f_dyn is None:
+            return False
+        found: dict[str, Placed] = {}
+        frontier = [lower]
+        while frontier:
+            for other in self._graph.up[frontier.pop().unit_id]:
+                if other.unit_id not in found:
+                    found[other.unit_id] = other
+                    frontier.append(other)
+        load_kg = fsum(p.mass_high_kg for p in found.values()) + extra_kg
+        rating = self.vehicle.floor.max_load_kg_per_m2
+        if rating is not None and lower.low[2] <= TOLERANCE_CM:
+            floor_kg = rating * (1 - _CAPACITY_MARGIN) * _contact_m2(lower)
+            if lower.mass_high_kg + load_kg > floor_kg:
+                return False
+        if info.mass_limit_kg is not None and load_kg * self._f_dyn > info.mass_limit_kg * (
+            1 - _CAPACITY_MARGIN
+        ):
+            return False
+        if has_strength_model(lower.article):
+            upright = lower.rotation.value[5] == "H"
+            strength = info.strength_n
+            if (not upright or strength is None
+                    or load_kg * G * self._f_dyn > strength * (1 - _CAPACITY_MARGIN)):  # fmt: skip
+                return False
+        return True
 
     def _lowers(self, c: Placed) -> list[Placed]:
         """The units the candidate rests on, directly or through others, in loading order."""
@@ -1075,8 +1360,13 @@ class Hold:
         return result
 
     def _stack_stands(self, lower: Placed, carried: list[Placed], shared: set[str],
-                      coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
-        """True if a unit and the units on it stand, or are held where they would tip."""
+                      coefficients: tuple[float, float, float],
+                      relax: bool = False) -> bool:  # fmt: skip
+        """True if a unit and the units on it stand, or are held where they would tip.
+
+        With ``relax`` (units on board only, lashing mode) a column that tips only sideways
+        stands too: straps are to hold it (ADR-0079).
+        """
         rect = self._support_on_board(lower)
         if rect is None:
             return False
@@ -1084,7 +1374,23 @@ class Hold:
         if not tipping:
             return True
         centre = _highest_centre(lower, carried)
-        return all(self._stack_held(lower, carried, k, centre) for k in tipping)
+        free = {k for k in tipping if not self._stack_held(lower, carried, k, centre)}
+        if not free:
+            return True
+        return relax and free <= _SIDEWAYS and self._board_column(lower)
+
+    def _board_column(self, unit: Placed) -> bool:
+        """Whether a unit on board belongs to a column straps may hold (ADR-0079)."""
+        if self._strap_banned is None:
+            return False
+        floor_unit = unit
+        while floor_unit.low[2] > TOLERANCE_CM:
+            down = self._graph.down[floor_unit.unit_id]
+            if len(down) != 1:
+                return False
+            floor_unit = down[0]
+        column = self.column_of(floor_unit)
+        return column is not None and all(self._strappable(p) for p in column)
 
     def stacks_stand(self) -> bool:
         """True if every stack on board stands or is held (after a unit was taken out)."""
@@ -1105,9 +1411,24 @@ class Hold:
             shared = {uid for uid in found
                       if any(q.unit_id not in members for q in self._graph.down[uid])}  # fmt: skip
             carried = sorted(found.values(), key=lambda p: p.unit_id)
-            if not self._stack_stands(lower, carried, shared, (forward, rearward, side)):
+            if not self._stack_stands(lower, carried, shared, (forward, rearward, side),
+                                      relax=True):  # fmt: skip
                 return False
         return True
+
+    def protect_strapped(self) -> None:
+        """Keep the units a listed strap holds or presses as they are (ADR-0079).
+
+        Every unit reaching into a strap zone and every unit under it: no new unit may rest
+        on them and none is taken out, so the listed straps keep holding their columns and
+        their clamp force stays within the limits. Called once the plan's units are on board.
+        """
+        protected: set[str] = set()
+        for p in self.placed:
+            if any(p.high[0] > x0 - TOLERANCE_CM and p.low[0] < x1 + TOLERANCE_CM
+                   for x0, x1 in self._strap_zones):  # fmt: skip
+                protected.update(self.load_path_down(p))
+        self._strap_protected = frozenset(protected)
 
     # --- blocking of stacks (AR-04, ADR-0017 amendment) -------------------------------------
 
@@ -1210,18 +1531,6 @@ class Hold:
                    for o in self._contacts(member, k)):  # fmt: skip
                 return True
         return False
-
-    @staticmethod
-    def _tips(centre: tuple[float, float, float], bottom: float, rect: Rect,
-              coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
-        """True if a body with this centre of gravity can tip about ``rect`` (AR-04)."""
-        forward, rearward, side = coefficients
-        gx, gy, gz = centre
-        h = gz - bottom
-        arms = ((gx - rect[0], forward), (rect[1] - gx, rearward), (gy - rect[2], side),
-                (rect[3] - gy, side))  # fmt: skip
-        return any(h > 0 and (arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN))
-                   for arm, coefficient in arms)  # fmt: skip
 
     def _support_on_board(self, p: Placed) -> Rect | None:
         """The tipping rectangle of a unit on board (as :meth:`_support_rect` for a candidate)."""
@@ -1393,6 +1702,8 @@ class Hold:
         The same corridors as the delivery-order check (LI-04), through the sides open at
         loading: a unit is taken out to make room before departure (RP-03, ADR-0067).
         """
+        if unit.unit_id in self._strap_protected:
+            return False  # a listed strap holds or presses it (ADR-0079)
         return not self._blocked(unit, [p for p in self.placed if p is not unit],
                                  self.openings.loading)  # fmt: skip
 
@@ -1630,12 +1941,22 @@ def hold_for_plan(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityDa
     The plan's placements are trusted (the validator checks them); later checks of new units
     (:meth:`Hold.reason`) re-check the units on board as usual. The look-ahead of later stops
     is empty: no unit is still to come, and the delivery-order check re-checks every unit on
-    board against each new one (LI-04).
+    board against each new one (LI-04). No new unit may enter the swept range of a strap the
+    plan lists (ADR-0079): the straps keep holding the columns they were assigned to.
     """
+    points = plan.vehicle.equipment.lashing_points
+    margin = rules.lashing.strap_edge_margin_cm
+    # Without the margin the whole length is a zone: conservative, nothing comes near a strap.
+    pad = margin.value if margin is not None else plan.vehicle.interior.length_cm
+    zones = tuple((min(points[s.left_anchor].position.x_cm, points[s.right_anchor].position.x_cm)
+                   - pad,
+                   max(points[s.left_anchor].position.x_cm, points[s.right_anchor].position.x_cm)
+                   + pad) for s in plan.straps)  # fmt: skip
     hold = Hold(plan.vehicle, plan.tractor, rules, compatibility, adr, axles, {},
                 openings=OpeningsInUse.of(plan.load_list), bulkheads=plan.bulkhead_positions_cm,
-                check_positions=False)  # fmt: skip
+                check_positions=False, strap_zones=zones)  # fmt: skip
     for placed in placed_from_plan(plan):
         hold.info(plan.unit(placed.unit_id))
         hold.place(placed)
+    hold.protect_strapped()
     return hold

@@ -1,8 +1,8 @@
 """Indicative top-over lashing of EN 12195-1, the engine's own implementation (AR-05, ADR-0078).
 
 Written apart from :mod:`tlo_validator.lashing` (ADR-0004): a property test compares the two.
-The engine does not use these counts to place units yet; a "secured by lashing" mode needs its
-own decision (plan step P2.86). Formulas from the European Best Practice Guidelines on Cargo
+The lashing mode's strap assignment (:mod:`tlo_engine.strapping`, ADR-0079) uses the sliding
+count. Formulas from the European Best Practice Guidelines on Cargo
 Securing for Road Transport (2014), reproducing EN 12195-1:2010 (secondary source, risk R1).
 """
 

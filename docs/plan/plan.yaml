@@ -1803,9 +1803,9 @@ steps:
         against the count before the stack tipping fix is reported by reason
     requirement_ids: [AR-04, AR-05]
     depends_on: [P2.86]
-    status: todo
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2026-12-31
+    pr: 114
 
   - id: P2.88
     phase: 2
@@ -1820,6 +1820,26 @@ steps:
       - Lashing-required findings are never hidden or filtered
       - Visual snapshots and accessibility checks pass in light and dark
     requirement_ids: [AR-05, AR-07]
+    depends_on: [P2.87]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.89
+    phase: 2
+    title: Placement that lets top-over straps hold
+    description: >-
+      The engine puts units against the walls, where uneven strap legs refuse the credit of
+      ADR-0079, and same-height neighbours flatten the legs. Decide in an ADR between centred
+      placement candidates in the lashing mode and row blocks (units side by side strapped as one
+      section, clamp at the path corners), with the domain expert, then implement the choice.
+    deliverables:
+      - ADR, engine placement change, golden scenario with credited straps
+    acceptance_criteria:
+      - A golden scenario lists straps the validator credits, with zero validator errors
+      - With the mode on, the 1 000 random instances still pass the validator without errors
+      - With the mode off, plans are byte-identical to before
+    requirement_ids: [AR-04, AR-05]
     depends_on: [P2.87]
     status: todo
     completed_on: null
