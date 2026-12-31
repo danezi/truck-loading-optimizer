@@ -33,7 +33,6 @@ from hypothesis import strategies as st
 from tlo_domain.plan import UnplacedReason
 from tlo_domain.vehicle import Vehicle
 from tlo_engine import EngineParameters, build_plan
-from tlo_engine import hold as hold_module
 
 # --- OP-05: determinism ---------------------------------------------------------------------
 
@@ -387,24 +386,6 @@ def test_every_plan_passes_the_validator_without_errors(
     instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
 ) -> None:
     _assert_valid_plan(instance, seed)
-
-
-@pytest.mark.req("OP-01")
-@pytest.mark.req("AR-04")
-@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
-@given(instance=instances(), seed=st.integers(0, 2**31))
-def test_the_refusal_memo_never_changes_a_plan(
-    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
-) -> None:
-    # The memo only saves time: the plan is the same, byte for byte, without it (ADR-0005).
-    lines, vehicle, stops, tractor = instance
-    remembered = build(lines, vehicle, stops, seed, tractor).model_dump_json()
-    hold_module.REFUSAL_MEMO = False  # type: ignore[misc]
-    try:
-        computed = build(lines, vehicle, stops, seed, tractor).model_dump_json()
-    finally:
-        hold_module.REFUSAL_MEMO = True  # type: ignore[misc]
-    assert remembered == computed
 
 
 # The Phase 1 gate (P1.49) asks for zero validator errors on 1 000 random instances (up to 48

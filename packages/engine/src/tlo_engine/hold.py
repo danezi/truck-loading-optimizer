@@ -85,13 +85,11 @@ _BLOCK_GAP_CM: Final = TOLERANCE_CM / 2
 #: The engine keeps this relative margin inside the tipping criterion (rounding only).
 _TIP_MARGIN: Final = 1e-6
 
-#: Whether :meth:`Hold.reason` remembers the spots refused by the load checks between
-#: placements (a test switches it off to show that the plans are the same with and without).
-REFUSAL_MEMO: Final = True
-
 #: Grid cell of the refusal memo along the length (cm).
 _MEMO_CELL_CM: Final = 50.0
 
+#: A spot refused by the physical checks: id of the article, whether the unit may rest on
+#: others, rotation and lowest corner (cm). The article itself is kept with the answer.
 _MemoKey = tuple[int, bool, Rotation, tuple[float, float, float]]
 
 #: Relative margin inside mass limits and carton strength (rounding of the other computation).
@@ -165,20 +163,21 @@ def _stack_tips(lower: Placed, carried: list[Placed], shared: set[str], rect: Re
         points.append((p, (gx - x0, x1 - gx, gy - y0, y1 - gy), gz - bottom))
     tipping = []
     for k, c in enumerate((forward, rearward, side, side)):
-        total = 0.0
+        terms = []
         for p, arms, h in points:
             margin = arms[k] - c * (1 + _TIP_MARGIN) * h
             if margin < 0:
-                total += p.mass_high_kg * margin
+                terms.append(p.mass_high_kg * margin)
             elif p.unit_id not in shared:
-                total += p.mass_low_kg * margin
-        if total < 0:
+                terms.append(p.mass_low_kg * margin)
+        # fsum: exactly rounded, so the answer does not depend on the order of the units.
+        if fsum(terms) < 0:
             tipping.append(k)
     return tipping
 
 
-#: A unit on board with its stack: support, sums per direction, member ids, units on top.
-_BoardStack = tuple[Rect, tuple[float, ...], set[str], list[Placed]]
+#: A unit on board with its stack: support, terms per direction, member ids, units on top.
+_BoardStack = tuple[Rect, tuple[list[float], ...], set[str], list[Placed]]
 
 
 def _contribution(p: Placed, shared: bool, rect: Rect, bottom: float,
@@ -892,14 +891,11 @@ class Hold:
         one of these (:meth:`_memo_forget`). Only refusals are remembered, so a stale answer
         could only leave a unit out, never let one in.
         """
-        checks = (self._support, self._stacking, self._floor, self._tipping)
-        if not REFUSAL_MEMO:
-            return next((p for check in checks if (p := check(c, info)) is not None), None)
         key: _MemoKey = (id(c.article), info.may_rest_on_others, c.rotation, c.low)
         known = self._memo.get(key)
         if known is not None and known[0] is c.article:
             return known[1]
-        problem = next((p for check in checks if (p := check(c, info)) is not None), None)
+        problem = self._physical_now(c, info)
         if problem is not None:
             self._memo[key] = (c.article, problem)
             x0, x1, y0, y1 = c.footprint()
@@ -910,7 +906,16 @@ class Hold:
                 self._memo_by_unit.setdefault(uid, set()).add(key)
         return problem
 
+    def _physical_now(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """The answer of :meth:`_physical`, computed without the memo."""
+        for check in (self._support, self._stacking, self._floor, self._tipping):
+            problem = check(c, info)
+            if problem is not None:
+                return problem
+        return None
+
     def _memo_clear(self) -> None:
+        """Forget every refusal (a new hold, or a return to a saved state)."""
         self._memo: dict[_MemoKey, tuple[Article, UnplacedReason]] = {}
         self._memo_region: dict[_MemoKey, Rect] = {}
         self._memo_by_cell: dict[int, set[_MemoKey]] = {}
@@ -927,7 +932,8 @@ class Hold:
         Every unit linked to the candidate's column through the load path relations (resting
         on, carrying, below or above by footprint), transitively; their contacts; and the
         candidate's own contacts. A unit placed later changes the answer only if it links to
-        one of these, touches one, makes one held or comes near the spot.
+        one of these, touches one, makes one held or comes near the spot. The walk can cover
+        much of the load when long units bridge stacks: correct, only slower then.
         """
         graph, mine = self._graph, self._candidate_links(c)
         members: set[str] = set()
@@ -973,7 +979,7 @@ class Hold:
             keys = self._memo_by_cell.get(cell)
             if not keys:
                 continue
-            for key in [k for k in keys if k not in self._memo]:
+            for key in [k for k in keys if k not in self._memo_region]:
                 keys.discard(key)
             for key in keys:
                 rx0, rx1, ry0, ry1 = self._memo_region[key]
@@ -982,6 +988,7 @@ class Hold:
                     drop.add(key)
         for key in drop:
             self._memo.pop(key, None)
+            self._memo_region.pop(key, None)
 
     def _tipping(self, c: Placed, info: _Info) -> UnplacedReason | None:
         """Whether the candidate, or a stack it joins, tips (AR-04)."""
@@ -1008,10 +1015,11 @@ class Hold:
             board = self._board_stack(lower, coefficients)
             if board is None:
                 return UnplacedReason.TIPPING
-            lower_rect, totals, members, on_top = board
+            lower_rect, terms, members, on_top = board
             c_shared = any(q.unit_id not in members for q in mine.down)
             added = _contribution(c, c_shared, lower_rect, lower.low[2], coefficients)
-            tipping = [k for k in range(4) if totals[k] + added[k] < 0]
+            # The same exactly rounded sums as _stack_tips, whatever the order of the terms.
+            tipping = [k for k in range(4) if fsum([*terms[k], added[k]]) < 0]
             if tipping:
                 stack = [*on_top, c]
                 centre = _highest_centre(lower, stack)
@@ -1033,10 +1041,10 @@ class Hold:
 
     def _board_stack(self, lower: Placed, coefficients: tuple[float, float, float]
                      ) -> _BoardStack | None:  # fmt: skip
-        """A unit on board with its stack: support, sums per direction, members, units on top.
+        """A unit on board with its stack: support, terms per direction, members, units on top.
 
-        The sums are those of :func:`_stack_tips`, one term per unit, so a candidate only adds
-        its own term. Kept until the next unit is placed; ``None`` without a support.
+        The terms are those of :func:`_stack_tips`, one per unit, so a candidate only adds its
+        own term. Kept until the next unit is placed; ``None`` without a support.
         """
         uid = lower.unit_id
         if uid in self._stack_cache:
@@ -1053,13 +1061,16 @@ class Hold:
                         found[other.unit_id] = other
                         frontier.append(other)
             members = {uid, *found}
-            totals = list(_contribution(lower, False, rect, lower.low[2], coefficients))
+            terms: tuple[list[float], ...] = tuple(
+                [t] for t in _contribution(lower, False, rect, lower.low[2], coefficients)
+            )
             for other_id, other in found.items():
                 shared = any(q.unit_id not in members for q in graph.down[other_id])
                 term = _contribution(other, shared, rect, lower.low[2], coefficients)
-                totals = [a + b for a, b in zip(totals, term, strict=True)]
+                for k in range(4):
+                    terms[k].append(term[k])
             carried = sorted(found.values(), key=lambda p: p.unit_id)
-            result = (rect, tuple(totals), members, carried)
+            result = (rect, terms, members, carried)
         self._stack_cache[uid] = result
         return result
 
