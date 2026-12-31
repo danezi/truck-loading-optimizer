@@ -29,6 +29,10 @@ The validator derives the loads from the geometry of the plan alone (ADR-0004, A
   roll cages stand on blocks, discs, lines, feet or castors), or does not cover exactly its
   top; or it rests on something other than the floor, one coincident carton below, or flush
   rigid tops (wooden crates, plastic containers).
+- **Straps (AR-05, ADR-0079 rules 13 and 14).** In the lashing mode, every unit a listed strap
+  touches takes the strap's clamp force on its top, ``2 x max(strap_pretension_max_n,
+  strap_stf_n)``, passed down like a weight; a strap on a unit that takes nothing on top or on a
+  lying cylinder is a ``strap_placement`` error.
 - **Humidity (EM-02).** Humid unless the body is a plain ``box`` without temperature control
   and the unit itself is not temperature-controlled: a reefer, any body or compartment with a
   temperature range, curtainsiders and flatbeds (rain, outside air) and containers (container
@@ -63,6 +67,7 @@ from tlo_domain.vehicle import BodyType, Vehicle, ZoneKind
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, extents
 from tlo_validator.stacking import Rect, _below_map, _intersection, _union_area, _Unit
+from tlo_validator.strapping import clamp_loads_n, strap_paths, strap_values
 from tlo_validator.strength import Strength, StrengthError, admissible_load
 
 __all__ = ["STANDARD_GRAVITY_M_S2", "LoadCapacity", "LoadDistribution", "check_loads",
@@ -183,8 +188,10 @@ def _adjacency(units: list[_Unit]) -> _Contacts:
     return _Contacts(below=below, above=above)
 
 
-def _propagate(units: list[_Unit], contacts_of: _Contacts) -> LoadDistribution:
-    received = {u.label: 0.0 for u in units}
+def _propagate(units: list[_Unit], contacts_of: _Contacts,
+               clamp_n: Mapping[str, float] | None = None) -> LoadDistribution:  # fmt: skip
+    clamp = clamp_n or {}
+    received = {u.label: clamp.get(u.label, 0.0) for u in units}
     shares: list[tuple[str, str, float]] = []
     floor = unsupported = 0.0
     for unit in sorted(units, key=lambda u: (-u.box.low[2], u.label)):
@@ -208,16 +215,20 @@ def _propagate(units: list[_Unit], contacts_of: _Contacts) -> LoadDistribution:
         shares=tuple(sorted(shares)),
         floor_n=floor,
         unsupported_n=unsupported,
-        total_n=sum(_weight_n(u.article) for u in units),
+        total_n=sum(_weight_n(u.article) for u in units)
+        + sum(clamp.get(u.label, 0.0) for u in units),
     )
 
 
 @with_compartments
-def propagate_loads(plan: LoadPlan) -> LoadDistribution:
+def propagate_loads(plan: LoadPlan, clamp_n: Mapping[str, float] | None = None
+                    ) -> LoadDistribution:  # fmt: skip
     """The static load on top of each unit and the load reaching the floor (EM-03).
 
     Args:
         plan: The plan; the engine's ``supported_by`` claims are ignored.
+        clamp_n: Extra force on the top of units, in N: the clamp force of the straps
+            (:func:`strap_clamps`, ADR-0079); none by default.
 
     Returns:
         The distribution of the static loads, in N.
@@ -227,7 +238,55 @@ def propagate_loads(plan: LoadPlan) -> LoadDistribution:
         ``floor_n`` is 196.133 N.
     """
     units = _units(plan)
-    return _propagate(units, _adjacency(units))
+    return _propagate(units, _adjacency(units), clamp_n)
+
+
+def strap_clamps(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityData
+                 ) -> tuple[dict[str, float], list[Violation]]:  # fmt: skip
+    """The clamp force of the listed straps per unit (N) and the strap placement errors.
+
+    Requirements: AR-05, MA-05 (ADR-0079 rules 13 and 14).
+
+    Args:
+        plan: The plan; a plan without straps gives no force and no error.
+        rules: The rule set (``lashing.*``).
+        compatibility: Content handling data ("nothing on top").
+
+    Returns:
+        The force per touched unit, and ``strap_placement`` errors for a strap that cannot be
+        used as listed (van, weak anchor, several stops, loaded after it, no room to the roof,
+        ...) or that presses on a unit that takes nothing on top or on a lying cylinder; a
+        missing rule-set value is a
+        ``load_on_top`` error, since the clamp force cannot be checked (DM-03).
+    """
+    if not plan.straps:
+        return {}, []
+    values = strap_values(plan, rules)
+    credited = tuple(sorted({s.credited_to for s in plan.straps}))
+    if isinstance(values, str):
+        return {}, [_error(ViolationCode.LOAD_ON_TOP,
+                           f"the clamp force of the listed straps cannot be checked: the rule set "
+                           f"lacks {values} (AR-05, DM-03)", credited)]  # fmt: skip
+    paths = strap_paths(plan, values)
+    articles = {u.label: u for u in _units(plan)}
+    found = []
+    for path in paths:
+        if path.problem is not None:
+            # Every listed strap is an instruction to the user: one that cannot be used as
+            # listed makes the plan invalid, credited or not (ADR-0079 rules 9 to 12, 15).
+            found.append(_error(ViolationCode.STRAP_PLACEMENT,
+                                f"strap {path.number} cannot be used as listed: {path.problem} "
+                                "(AR-05)", path.crossed or (path.strap.credited_to,)))  # fmt: skip
+        for label in path.touched:
+            unit = articles[label]
+            limits = conservative_stacking(unit.article)
+            handling = effective_handling(unit.article, compatibility).handling
+            if limits.nothing_on_top or handling.nothing_on_top or _is_lying_cylinder(unit):
+                found.append(_error(ViolationCode.STRAP_PLACEMENT,
+                                    f"strap {path.number} presses on {label}, which takes nothing "
+                                    "on top or is a lying cylinder: move the strap or the unit "
+                                    "(AR-05, MA-05)", (label,)))  # fmt: skip
+    return clamp_loads_n(paths, values), found
 
 
 def _coincident(a: Rect, b: Rect) -> bool:
@@ -377,8 +436,9 @@ def check_loads(
         compatibility: Content handling data ("nothing on top", temperature control).
 
     Returns:
-        Violations by loading order, then label: ``load_on_top`` and ``crush`` errors and
-        ``estimated_data`` warnings.
+        The ``strap_placement`` errors of the listed straps, then violations by loading order,
+        then label: ``load_on_top`` and ``crush`` errors and ``estimated_data`` warnings. The
+        loads include the clamp force of the listed straps (ADR-0079).
 
     Example:
         A 10 kg box on a single-wall carton of 30 x 25 x 30 cm without board data, in a dry box
@@ -386,9 +446,9 @@ def check_loads(
     """
     units = _units(plan)
     contacts_of = _adjacency(units)
-    distribution = _propagate(units, contacts_of)
+    clamp_n, found = strap_clamps(plan, rules, compatibility)
+    distribution = _propagate(units, contacts_of, clamp_n)
     vehicle_humid = _humid_vehicle(plan.vehicle)
-    found: list[Violation] = []
     for unit in sorted(units, key=lambda u: (u.placement.loading_rank, u.label)):
         load = distribution.on_top_n[unit.label]
         if load <= 0:
@@ -447,7 +507,7 @@ def load_capacities(
     """
     units = _units(plan)
     contacts_of = _adjacency(units)
-    distribution = _propagate(units, contacts_of)
+    distribution = _propagate(units, contacts_of, strap_clamps(plan, rules, compatibility)[0])
     vehicle_humid = _humid_vehicle(plan.vehicle)
     dynamic = rules.accelerations.vertical_dynamic_factor
     result = []

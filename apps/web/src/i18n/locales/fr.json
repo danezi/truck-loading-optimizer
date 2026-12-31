@@ -514,7 +514,9 @@
     "dismantled_parts": "Un objet ne doit pas voyager démonté",
     "openings_assumed": "Ouvertures utilisées supposées ou ignorées",
     "reach_assumed": "Portée manuelle ou des fourches supposée",
-    "lashing": "Sangles d'arrimage par friction indicatives (à vérifier par une personne formée)"
+    "lashing": "Sangles d'arrimage par friction indicatives (à vérifier par une personne formée)",
+    "lashing_required": "Valable uniquement avec les sangles indiquées (à poser et vérifier par une personne formée)",
+    "strap_placement": "Une sangle indiquée n'est pas utilisable ainsi"
   },
   "reason": {
     "no_space": "Plus de place",

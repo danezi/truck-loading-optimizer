@@ -24,7 +24,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Annotated, Final, Self
 
-from pydantic import Field, PrivateAttr, Strict, model_validator
+from pydantic import Field, PrivateAttr, Strict, computed_field, model_validator
 
 from tlo_domain.article import DataSource
 from tlo_domain.base import MAX_N, DomainModel, FiniteCm, Label
@@ -38,6 +38,7 @@ __all__ = [
     "DECISION_SUPPORT_NOTICE",
     "HARD_CONSTRAINT_CODES",
     "REASON_REQUIREMENTS",
+    "REQUIRED_ACTION_CODES",
     "VIOLATION_REQUIREMENTS",
     "ExcludedLine",
     "LoadPlan",
@@ -45,6 +46,7 @@ __all__ = [
     "Placement",
     "Provenance",
     "Severity",
+    "Strap",
     "UnplacedReason",
     "UnplacedUnit",
     "Violation",
@@ -133,6 +135,8 @@ class ViolationCode(StrEnum):
     OPENINGS_ASSUMED = "openings_assumed"
     REACH_ASSUMED = "reach_assumed"
     LASHING = "lashing"
+    LASHING_REQUIRED = "lashing_required"
+    STRAP_PLACEMENT = "strap_placement"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -206,6 +210,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.OPENINGS_ASSUMED: ("ST-05", "DM-03"),
         ViolationCode.REACH_ASSUMED: ("ST-03", "ST-05", "DM-03"),
         ViolationCode.LASHING: ("AR-05", "AR-07"),
+        ViolationCode.LASHING_REQUIRED: ("AR-04", "AR-05", "AR-07"),
+        ViolationCode.STRAP_PLACEMENT: ("AR-05", "MA-05"),
     }
 )
 
@@ -247,8 +253,13 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.FOOD_SEPARATION,
         ViolationCode.TEMPERATURE,
         ViolationCode.MANDATORY_NOT_LOADED,
+        ViolationCode.STRAP_PLACEMENT,
     }
 )
+
+#: Findings that are mandatory steps: the screens and the PDF never hide or filter them
+#: (ADR-0079 section 3).
+REQUIRED_ACTION_CODES: Final = frozenset({ViolationCode.LASHING_REQUIRED})
 
 
 class Placement(DomainModel):
@@ -387,6 +398,29 @@ class Provenance(DomainModel):
         return self
 
 
+#: Largest number of straps in one plan.
+MAX_STRAPS: Final = 500
+
+#: Tolerance on the derived strap position (cm).
+_STRAP_X_TOLERANCE_CM: Final = 1e-6
+
+
+class Strap(DomainModel):
+    """A top-over strap of the lashing mode (AR-05, ADR-0079 section 1).
+
+    The two anchors, indexes into ``vehicle.equipment.lashing_points``, define the strap;
+    ``x_cm`` is the mean of their x. The strap counts for the stack on ``credited_to`` only
+    and is applied after the unit of loading rank ``after_rank`` is placed. Whether it holds is
+    decided by the validator (ADR-0004).
+    """
+
+    left_anchor: Annotated[int, Strict(), Field(ge=0, le=9999)]
+    right_anchor: Annotated[int, Strict(), Field(ge=0, le=9999)]
+    x_cm: FiniteCm
+    credited_to: UnitId
+    after_rank: Annotated[int, Strict(), Field(ge=1, le=100_000)]
+
+
 class LoadPlan(DomainModel):
     """A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).
 
@@ -395,8 +429,11 @@ class LoadPlan(DomainModel):
     every compartment of positive length; supports name placed units; violations name known
     units and lines; every unplaced mandatory unit and every excluded mandatory line has an
     error-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an
-    ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a
-    placement is legal is decided by the engine and, independently, by the validator.
+    ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only
+    with the lashing mode, sorted, on existing anchors used once, left anchor on the left half
+    and right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a
+    placed unit after a valid rank (ADR-0079). Whether a placement is legal is decided by the
+    engine and, independently, by the validator.
     """
 
     name: Label
@@ -410,10 +447,22 @@ class LoadPlan(DomainModel):
     bulkhead_positions_cm: tuple[FiniteCm, ...] = Field(default=(), max_length=3)
     unplaced: tuple[UnplacedUnit, ...] = ()
     violations: tuple[Violation, ...] = ()
+    straps: tuple[Strap, ...] = Field(default=(), max_length=MAX_STRAPS)
     provenance: Provenance
     notice: Annotated[str, Strict(), Field(max_length=500)] = DECISION_SUPPORT_NOTICE
 
     _units: dict[str, ExpandedUnit] = PrivateAttr(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _derived_input(cls, data: object) -> object:
+        # valid_only_with_straps is derived and serialised; read back, it must agree.
+        if isinstance(data, dict) and "valid_only_with_straps" in data:
+            data = dict(data)
+            flag = data.pop("valid_only_with_straps")
+            if flag is not bool(data.get("straps")):
+                raise ValueError("valid_only_with_straps must say whether the plan lists straps")
+        return data
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -424,6 +473,7 @@ class LoadPlan(DomainModel):
         if len(set(self.dismantled_lines)) != len(self.dismantled_lines):
             raise ValueError("dismantled lines must not repeat")
         self._check_bulkheads()
+        self._check_straps()
         # Expand once and keep the result: placed_box() and units() must stay O(1) per call.
         units = self.load_list.expand(frozenset(self.dismantled_lines))
         self._units = {u.id: u for u in units}
@@ -497,6 +547,43 @@ class LoadPlan(DomainModel):
                 raise ValueError(f"unit {unit.id} has estimated data without an estimated_data "
                                  "violation")  # fmt: skip
         return self
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def valid_only_with_straps(self) -> bool:
+        """True if the plan holds only with its listed straps (ADR-0079 section 1)."""
+        return bool(self.straps)
+
+    def _check_straps(self) -> None:
+        if not self.straps:
+            return
+        if not self.load_list.lashing_mode():
+            raise ValueError("straps are listed but the top-over lashing mode is off")
+        points = self.vehicle.equipment.lashing_points
+        width = self.vehicle.interior.width_cm
+        ranks = {p.unit_id: p.loading_rank for p in self.placements}
+        used: set[int] = set()
+        for strap in self.straps:
+            for anchor in (strap.left_anchor, strap.right_anchor):
+                if anchor >= len(points):
+                    raise ValueError(f"strap anchor {anchor} is not a lashing point of the vehicle")
+                if anchor in used:
+                    raise ValueError(f"lashing point {anchor} holds more than one strap")
+                used.add(anchor)
+            left, right = points[strap.left_anchor].position, points[strap.right_anchor].position
+            if not left.y_cm < width / 2 < right.y_cm:
+                raise ValueError("a strap needs its left anchor on the left half and its right "
+                                 "anchor on the right half")  # fmt: skip
+            if abs(strap.x_cm - (left.x_cm + right.x_cm) / 2) > _STRAP_X_TOLERANCE_CM:
+                raise ValueError("a strap's x_cm is the mean of its anchors' x")
+            if strap.credited_to not in ranks:
+                raise ValueError(f"a strap is credited to {strap.credited_to}, which is not placed")
+            if strap.after_rank > len(self.placements):
+                raise ValueError(f"a strap is applied after rank {strap.after_rank}, which is not "
+                                 "a loading rank")  # fmt: skip
+        keys = [(s.x_cm, s.credited_to, s.left_anchor) for s in self.straps]
+        if keys != sorted(keys):
+            raise ValueError("straps are sorted by x_cm, then credited unit, then left anchor")
 
     def _check_bulkheads(self) -> None:
         layout = self.vehicle.multi_temperature

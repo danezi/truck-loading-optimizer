@@ -248,7 +248,7 @@ def check(plan: LoadPlan, rules: RuleSet) -> Checked:
         *check_geometry(plan),
         *check_stacking(plan, rules, data.compatibility),
         *check_loads(plan, rules, data.compatibility),
-        *check_floor(plan),
+        *check_floor(plan, rules),
         *check_ergonomics(plan, rules),
         *check_airflow(plan, rules),
         *check_axles(plan, rules),

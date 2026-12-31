@@ -800,7 +800,8 @@
           }
         ],
         "loading_openings": null,
-        "fork_side_reach_cm": null
+        "fork_side_reach_cm": null,
+        "securing": null
       },
       "findings": [],
       "customer_id": null
@@ -1078,7 +1079,8 @@
             }
           ],
           "loading_openings": null,
-          "fork_side_reach_cm": null
+          "fork_side_reach_cm": null,
+          "securing": null
         },
         "excluded": [],
         "incomplete": [],
@@ -1219,7 +1221,8 @@
             }
           ],
           "loading_openings": null,
-          "fork_side_reach_cm": null
+          "fork_side_reach_cm": null,
+          "securing": null
         },
         "excluded": [
           {

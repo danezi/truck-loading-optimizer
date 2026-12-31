@@ -485,6 +485,29 @@ class LashingFactors(_Section):
     light_vehicle_sideways_g: SourcedValue | None = _field(
         _H, "Sideways coefficient for vehicles up to 3.5 t, outside EN 12195-1", high=2.0
     )
+    # Top-over lashing credit (ADR-0079 section 6): project assumptions.
+    strap_anchor_offset_cm: SourcedValue | None = _field(
+        _L, "Largest distance along the length between the two anchors of a strap (cm)",
+        high=100.0,
+    )  # fmt: skip
+    strap_edge_margin_cm: SourcedValue | None = _field(
+        _H, "Margin between a strap and the end of the block it holds (cm)", high=50.0
+    )
+    strap_pretension_max_n: SourcedValue | None = _field(
+        _H, "Highest pretension of a strap pressing on the load (N)", low=500.0, high=20_000.0
+    )
+    min_straps_per_unblocked_block: SourcedValue | None = _field(
+        _H, "Fewest straps over a long block held by lashing", low=1.0, high=10.0
+    )
+    two_strap_block_length_cm: SourcedValue | None = _field(
+        _L, "Length above which a block held by lashing needs two straps (cm)", high=1000.0
+    )
+    min_top_over_angle_deg: SourcedValue | None = _field(
+        _H, "Smallest vertical angle of a strap leg credited (degrees)", high=90.0
+    )
+    strap_min_top_clearance_cm: SourcedValue | None = _field(
+        _H, "Room left between the load under a strap and the roof (cm)", high=100.0
+    )
 
 
 class FrictionFactors(_Section):

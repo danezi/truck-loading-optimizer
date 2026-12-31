@@ -324,6 +324,41 @@
       "value": 0.8,
       "source": "Project assumption pending VDI 2700 sheet 16: vans up to 3.5 t are outside EN 12195-1; sideways as forward (ADR-0075 section 3, ADR-0078 section 7); verify",
       "verified": false
+    },
+    "strap_anchor_offset_cm": {
+      "value": 10.0,
+      "source": "Project assumption: the two anchors of a strap lie within 10 cm of each other along the length, so the strap runs straight across (ADR-0079, section 6)",
+      "verified": false
+    },
+    "strap_edge_margin_cm": {
+      "value": 5.0,
+      "source": "Project assumption: a strap stays 5 cm from the end of the block it holds (ADR-0079, section 6)",
+      "verified": false
+    },
+    "strap_pretension_max_n": {
+      "value": 5000.0,
+      "source": "Project assumption: long-lever ratchets reach about 500 daN of pretension; the clamp force on the load uses it, never less than the STF (ADR-0079, section 6); verify",
+      "verified": false
+    },
+    "min_straps_per_unblocked_block": {
+      "value": 2.0,
+      "source": "Project assumption after the practice of the European Best Practice Guidelines (2014): a long block held by lashing gets a strap on each side of its centre of gravity (ADR-0079, section 6); verify",
+      "verified": false
+    },
+    "two_strap_block_length_cm": {
+      "value": 100.0,
+      "source": "Project assumption: blocks longer than 100 cm need two straps (ADR-0079, section 6)",
+      "verified": false
+    },
+    "min_top_over_angle_deg": {
+      "value": 30.0,
+      "source": "Project assumption after the European Best Practice Guidelines (2014): top-over lashing loses its effect at flat angles; legs below 30 degrees get no credit (ADR-0079, section 6); verify",
+      "verified": false
+    },
+    "strap_min_top_clearance_cm": {
+      "value": 5.0,
+      "source": "Project assumption: 5 cm between the load under a strap and the roof to pass the strap over it (ADR-0079, section 6)",
+      "verified": false
     }
   }
 }

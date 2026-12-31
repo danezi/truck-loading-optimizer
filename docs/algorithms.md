@@ -968,6 +968,55 @@ Guidelines (2014) and the CTU Code, every value is flagged unverified (ADR-0075)
 engine's own implementation; a property test compares the two. The engine does not use the
 counts to place units yet (plan step P2.86).
 
+## Validator: top-over lashing credit (P2.86, ADR-0079)
+
+In the lashing mode (`LoadList.securing.top_over_lashing`), a stack that would tip **sideways**
+may be held by top-over straps the plan lists (`LoadPlan.straps`). The validator reads the
+straps with its own code (`tlo_validator.strapping`) and never trusts a count from the engine.
+Forward and rearward tipping are never credited. Every value is a project assumption flagged
+unverified (R1), and the mode stays out of commercial releases until EN 12195-1 is compared.
+
+- **Strap path.** A strap is defined by its two declared lashing points. Its swept range is the
+  x range between them, widened by `strap_edge_margin_cm` on both sides; every unit overlapping
+  it is crossed. The path is the upper convex hull, in the (y, z) cross-section, of the two
+  anchors and the top corners of every crossed unit: a tensioned strap lies on it.
+- **Strap problems.** No credit on a van (3.5 t or less, ISO 27956), with an anchor weaker than
+  the strap LC, anchors more than `strap_anchor_offset_cm` apart along the length, a crossed
+  unit outside the anchors, crossed units of several stops, a crossed unit loaded after the
+  strap, or less than `strap_min_top_clearance_cm` to the roof. Each such listed strap is also
+  a `strap_placement` error, credited or not: the user would apply it as listed.
+- **Block.** A unit and everything resting on it, on a single floor stack, every unit box-like,
+  taking load on top and not in film, unknown or "other" packaging; its top unit covers it
+  across and its top must not overhang its support. A block in which a unit also rests on
+  another floor stack gets no credit. A strap counts for the block when it is credited to its
+  floor stack, its swept range lies inside the length of every unit of the block and both top
+  corners of the top unit lie on the path. The leg angle is the slope of the path leaving each
+  corner outwards, the smaller one, capped at `max_vertical_angle_deg`; below
+  `min_top_over_angle_deg` (or a rising leg) it gives no credit.
+- **Uneven legs (rule 5a).** Legs at different angles push the block sideways at its top by
+  `T x |cos(alpha_left) - cos(alpha_right)|`. The tipping count takes the angle whose sine is
+  `sin(alpha) - push x H / w` (H the top's height above the block's bottom); when nothing is
+  left the strap pushes the block over and gives no credit. Sideways sliding takes the angle
+  whose sine is `sin(alpha) - push / (k x f_mu x mu)`.
+- **Counts.** The block needs `n_T` straps (ADR-0078 tipping formula) for the unit alone and for
+  its stack at their worst masses, with `w` from the leeward support edge to the windward top
+  corner; a block longer than `two_strap_block_length_cm` (the whole block) needs at least
+  `min_straps_per_unblocked_block`, on both sides of the centre of gravity of every mass case.
+  The whole stack needs its full ADR-0078 count (sliding at every interface, tipping, minimum)
+  at the flattest credited angle, counting only straps shown to bear on a credited block; every
+  unit of the stack lies under at least that many of them; at most one strap per 50 cm of its
+  length; and no other sideways error of the stack may be left unheld. A user's declared STF
+  counts only where lower.
+- **Findings.** A stack whose sideways errors are all held gets one `lashing_required` warning
+  (the disclaimer and the counts first, "valid only with these straps", not verified, trained
+  person, then the straps with positions, anchors and steps, shortened to fit); otherwise the `tipping` error stays and names the failed rule.
+- **Clamp force.** Each strap presses `2 x max(strap_pretension_max_n, strap_stf_n)` on every
+  unit it touches, whatever the credit, and the forces of several straps add up. The load
+  propagation passes the force down, so it counts in the crush, load-on-top and floor-pressure
+  checks; the crush and load-on-top checks multiply it by the dynamic factor with the mass load
+  (stricter, ADR-0079 rule 14); axle loads do not change (internal force). A strap on a unit that takes nothing on
+  top or on a lying cylinder is a `strap_placement` error.
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the

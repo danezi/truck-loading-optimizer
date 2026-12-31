@@ -1779,7 +1779,7 @@ steps:
       - Validator credit with the clamp force in the crushing, load-on-top and floor-pressure checks
     acceptance_criteria:
       - The tests listed in ADR-0079 Confirmation for the validator pass
-      - Removing or moving a listed strap never turns an error into a pass (property test)
+      - Within the practical limit, removing a listed strap never turns a sideways tipping error into a credit (property test)
       - With the mode off, validation results are unchanged on every golden scenario
     requirement_ids: [AR-04, AR-05, AR-07]
     depends_on: [P2.29]

@@ -38,7 +38,7 @@ from typing import Annotated, Self
 from pydantic import Field, Strict, field_validator, model_validator
 
 from tlo_domain.article import Article
-from tlo_domain.base import DomainModel, Flag, Label
+from tlo_domain.base import DomainModel, Flag, Label, PositiveN
 
 __all__ = [
     "MAX_UNITS",
@@ -54,6 +54,7 @@ __all__ = [
     "OpeningSide",
     "PositionWish",
     "Priority",
+    "SecuringOptions",
     "Stop",
     "Toward",
     "TravelAxis",
@@ -340,6 +341,33 @@ class ExpandedUnit(DomainModel):
         return self
 
 
+class SecuringOptions(DomainModel):
+    """How the user secures the load (AR-05, ADR-0079 section 1).
+
+    ``top_over_lashing`` turns on the "secured by lashing" mode: a stack that would tip sideways
+    may be held by top-over straps listed in the plan. The user turns it on only after
+    confirming that straps of the stated values, edge protectors and tension indicators are on
+    hand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the
+    user's straps (N); they count only where lower than the rule set (more straps), never for
+    the anchors or the clamp force on the load.
+    """
+
+    top_over_lashing: Flag = False
+    strap_stf_n: PositiveN | None = None
+    strap_lc_n: PositiveN | None = None
+
+    @model_validator(mode="after")
+    def _tension_within_capacity(self) -> Self:
+        """A strap's standard tension force cannot exceed its lashing capacity (EN 12195-2)."""
+        if (
+            self.strap_stf_n is not None
+            and self.strap_lc_n is not None
+            and self.strap_stf_n > self.strap_lc_n
+        ):
+            raise ValueError("strap_stf_n must not exceed strap_lc_n")
+        return self
+
+
 class LoadList(DomainModel):
     """A load list: stops and lines (LI-01, LI-04).
 
@@ -349,6 +377,7 @@ class LoadList(DomainModel):
     that can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.
     ``fork_side_reach_cm`` is how far from the inner face of a side wall the forklift at loading
     can set a unit down, fork length plus any push (ST-03, ADR-0068); ``None`` assumes 120 cm.
+    ``securing`` holds the top-over lashing mode (ADR-0079); ``None`` means off.
 
     Example:
         >>> from tlo_domain.article import BoxShape
@@ -370,6 +399,7 @@ class LoadList(DomainModel):
     fork_side_reach_cm: (
         Annotated[float, Strict(), Field(gt=0, le=400, allow_inf_nan=False)] | None
     ) = None
+    securing: SecuringOptions | None = None
 
     @field_validator("loading_openings")
     @classmethod
@@ -397,6 +427,10 @@ class LoadList(DomainModel):
         if total > MAX_UNITS:
             raise ValueError(f"the list has {total} units; at most {MAX_UNITS} are accepted")
         return self
+
+    def lashing_mode(self) -> bool:
+        """True if the user turned on the top-over lashing mode (ADR-0079)."""
+        return self.securing is not None and self.securing.top_over_lashing
 
     def sides_at_loading(self) -> tuple[OpeningSide, ...]:
         """The sides that can be opened at loading: as declared, else the rear only (ST-05)."""

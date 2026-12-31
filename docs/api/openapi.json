@@ -3842,7 +3842,7 @@
       },
       "LoadList": {
         "additionalProperties": false,
-        "description": "A load list: stops and lines (LI-01, LI-04).\n\nStops must have unique identifiers and unique sequence numbers. When the list has stops,\nevery line must name one of them; a list without stops has a single destination. The\nassembled list may not exceed :data:`MAX_UNITS` units. ``loading_openings`` are the sides\nthat can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.\n``fork_side_reach_cm`` is how far from the inner face of a side wall the forklift at loading\ncan set a unit down, fork length plus any push (ST-03, ADR-0068); ``None`` assumes 120 cm.\n\nExample:\n    >>> from tlo_domain.article import BoxShape\n    >>> from tlo_domain.geometry import Dimensions\n    >>> box = Article(\n    ...     reference=\"MB\", designation=\"Moving box\", gross_mass_kg=15,\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ... )\n    >>> units = LoadList(name=\"Move\", lines=(LoadLine(id=\"boxes\", article=box, quantity=2),))\n    >>> [u.id for u in units.expand()]\n    ['boxes/1', 'boxes/2']",
+        "description": "A load list: stops and lines (LI-01, LI-04).\n\nStops must have unique identifiers and unique sequence numbers. When the list has stops,\nevery line must name one of them; a list without stops has a single destination. The\nassembled list may not exceed :data:`MAX_UNITS` units. ``loading_openings`` are the sides\nthat can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.\n``fork_side_reach_cm`` is how far from the inner face of a side wall the forklift at loading\ncan set a unit down, fork length plus any push (ST-03, ADR-0068); ``None`` assumes 120 cm.\n``securing`` holds the top-over lashing mode (ADR-0079); ``None`` means off.\n\nExample:\n    >>> from tlo_domain.article import BoxShape\n    >>> from tlo_domain.geometry import Dimensions\n    >>> box = Article(\n    ...     reference=\"MB\", designation=\"Moving box\", gross_mass_kg=15,\n    ...     shape=BoxShape(size=Dimensions(length_cm=60, width_cm=40, height_cm=40)),\n    ... )\n    >>> units = LoadList(name=\"Move\", lines=(LoadLine(id=\"boxes\", article=box, quantity=2),))\n    >>> [u.id for u in units.expand()]\n    ['boxes/1', 'boxes/2']",
         "properties": {
           "currency": {
             "anyOf": [
@@ -3901,6 +3901,16 @@
             "title": "Name",
             "type": "string"
           },
+          "securing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecuringOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stops": {
             "default": [],
             "items": {
@@ -3942,7 +3952,7 @@
       },
       "LoadPlan": {
         "additionalProperties": false,
-        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a\nplacement is legal is decided by the engine and, independently, by the validator.",
+        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only\nwith the lashing mode, sorted, on existing anchors used once, left anchor on the left half\nand right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a\nplaced unit after a valid rank (ADR-0079). Whether a placement is legal is decided by the\nengine and, independently, by the validator.",
         "properties": {
           "bulkhead_positions_cm": {
             "default": [],
@@ -3999,6 +4009,15 @@
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
           },
+          "straps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Strap"
+            },
+            "maxItems": 500,
+            "title": "Straps",
+            "type": "array"
+          },
           "tractor": {
             "anyOf": [
               {
@@ -4017,6 +4036,12 @@
             "title": "Unplaced",
             "type": "array"
           },
+          "valid_only_with_straps": {
+            "description": "True if the plan holds only with its listed straps (ADR-0079 section 1).",
+            "readOnly": true,
+            "title": "Valid Only With Straps",
+            "type": "boolean"
+          },
           "vehicle": {
             "$ref": "#/components/schemas/Vehicle"
           },
@@ -4033,7 +4058,8 @@
           "name",
           "vehicle",
           "load_list",
-          "provenance"
+          "provenance",
+          "valid_only_with_straps"
         ],
         "title": "LoadPlan",
         "type": "object"
@@ -6222,6 +6248,45 @@
         "title": "SecretOut",
         "type": "object"
       },
+      "SecuringOptions": {
+        "additionalProperties": false,
+        "description": "How the user secures the load (AR-05, ADR-0079 section 1).\n\n``top_over_lashing`` turns on the \"secured by lashing\" mode: a stack that would tip sideways\nmay be held by top-over straps listed in the plan. The user turns it on only after\nconfirming that straps of the stated values, edge protectors and tension indicators are on\nhand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the\nuser's straps (N); they count only where lower than the rule set (more straps), never for\nthe anchors or the clamp force on the load.",
+        "properties": {
+          "strap_lc_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strap Lc N"
+          },
+          "strap_stf_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strap Stf N"
+          },
+          "top_over_lashing": {
+            "default": false,
+            "title": "Top Over Lashing",
+            "type": "boolean"
+          }
+        },
+        "title": "SecuringOptions",
+        "type": "object"
+      },
       "Severity": {
         "description": "``error``: the plan must not be used as is. ``warning``: it may be, with care.",
         "enum": [
@@ -7007,6 +7072,51 @@
           "findings"
         ],
         "title": "StoredList",
+        "type": "object"
+      },
+      "Strap": {
+        "additionalProperties": false,
+        "description": "A top-over strap of the lashing mode (AR-05, ADR-0079 section 1).\n\nThe two anchors, indexes into ``vehicle.equipment.lashing_points``, define the strap;\n``x_cm`` is the mean of their x. The strap counts for the stack on ``credited_to`` only\nand is applied after the unit of loading rank ``after_rank`` is placed. Whether it holds is\ndecided by the validator (ADR-0004).",
+        "properties": {
+          "after_rank": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "After Rank",
+            "type": "integer"
+          },
+          "credited_to": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Credited To",
+            "type": "string"
+          },
+          "left_anchor": {
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Left Anchor",
+            "type": "integer"
+          },
+          "right_anchor": {
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Right Anchor",
+            "type": "integer"
+          },
+          "x_cm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "left_anchor",
+          "right_anchor",
+          "x_cm",
+          "credited_to",
+          "after_rank"
+        ],
+        "title": "Strap",
         "type": "object"
       },
       "SubscriptionCreated": {
@@ -8540,7 +8650,9 @@
           "dismantled_parts",
           "openings_assumed",
           "reach_assumed",
-          "lashing"
+          "lashing",
+          "lashing_required",
+          "strap_placement"
         ],
         "title": "ViolationCode",
         "type": "string"

@@ -183,6 +183,7 @@ nav:
       - adr/0076-eu-hosting-provider.md
       - adr/0077-penetration-test-provider.md
       - adr/0078-indicative-strap-count.md
+      - adr/0079-top-over-lashing-credit.md
   - Design:
       - design/index.md
   - Development:
