@@ -4,9 +4,9 @@
 rules of the shared definitions (``docs/algorithms.md``) on its own code (ADR-0004), and where
 a rule is costly or subtle it applies a stricter, simpler version, so that every plan it builds
 passes the validator: units rest only fully on boxes, every carton reduction factor applies,
-each supporting unit counts the full weight of everything above it, every unit must be stable
-against tipping by itself, separations ignore walls of other units, and every floor unit
-counts the full mass of everything above it against the floor rating.
+each supporting unit counts the full weight of everything above it, every unit and every stack
+must be stable against tipping by itself, separations ignore walls of other units, and every
+floor unit counts the full mass of everything above it against the floor rating.
 """
 
 from __future__ import annotations
@@ -39,7 +39,15 @@ from tlo_domain.load_list import ExpandedUnit, OpeningSide
 from tlo_domain.plan import LoadPlan, UnplacedReason
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet, SourcedValue
-from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
+from tlo_domain.vehicle import (
+    BodyCertification,
+    BodyType,
+    Tractor,
+    Vehicle,
+    Wall,
+    Zone,
+    ZoneKind,
+)
 
 from tlo_engine.airflow import clearances, with_airflow
 from tlo_engine.axles import AxleModel
@@ -70,8 +78,19 @@ __all__ = ["G", "Hold", "hold_for_plan"]
 #: Standard gravity (m/s², 3rd CGPM 1901), kg to N.
 G: Final = 9.80665
 
+#: Largest gap (cm) at which the engine counts a wall or a unit as blocking a stack: half the
+#: validator's tolerance, so that every contact the engine credits is one for the validator.
+_BLOCK_GAP_CM: Final = TOLERANCE_CM / 2
+
 #: The engine keeps this relative margin inside the tipping criterion (rounding only).
 _TIP_MARGIN: Final = 1e-6
+
+#: Grid cell of the refusal memo along the length (cm).
+_MEMO_CELL_CM: Final = 50.0
+
+#: A spot refused by the physical checks: id of the article, whether the unit may rest on
+#: others, rotation and lowest corner (cm). The article itself is kept with the answer.
+_MemoKey = tuple[int, bool, Rotation, tuple[float, float, float]]
 
 #: Relative margin inside mass limits and carton strength (rounding of the other computation).
 _CAPACITY_MARGIN: Final = 1e-9
@@ -123,6 +142,75 @@ class _Links:
     down: list[Placed] = field(default_factory=list)
     over: list[Placed] = field(default_factory=list)
     up: list[Placed] = field(default_factory=list)
+
+
+def _stack_tips(lower: Placed, carried: list[Placed], shared: set[str], rect: Rect,
+                coefficients: tuple[float, float, float]) -> list[int]:  # fmt: skip
+    """The directions in which a unit and the units on it tip as one block (AR-04).
+
+    Directions: 0 forward (-x), 1 rearward (+x), 2 left (-y), 3 right (+y). The block stands in
+    a direction when ``sum(m_i x (b_i - c x h_i)) >= 0``. Linear in each mass, so the worst
+    case takes a unit's high mass where its own margin is negative, its low mass where it is
+    positive, and nothing for a unit on top that also rests elsewhere (ADR-0011). The margin
+    keeps the engine strictly inside the validator's criterion.
+    """
+    forward, rearward, side = coefficients
+    x0, x1, y0, y1 = rect
+    bottom = lower.low[2]
+    points = []
+    for p in (lower, *carried):
+        gx, gy, gz = p.centre_of_gravity()
+        points.append((p, (gx - x0, x1 - gx, gy - y0, y1 - gy), gz - bottom))
+    tipping = []
+    for k, c in enumerate((forward, rearward, side, side)):
+        terms = []
+        for p, arms, h in points:
+            margin = arms[k] - c * (1 + _TIP_MARGIN) * h
+            if margin < 0:
+                terms.append(p.mass_high_kg * margin)
+            elif p.unit_id not in shared:
+                terms.append(p.mass_low_kg * margin)
+        # fsum: exactly rounded, so the answer does not depend on the order of the units.
+        if fsum(terms) < 0:
+            tipping.append(k)
+    return tipping
+
+
+#: A unit on board with its stack: support, terms per direction, member ids, units on top.
+_BoardStack = tuple[Rect, tuple[list[float], ...], set[str], list[Placed]]
+
+
+def _contribution(p: Placed, shared: bool, rect: Rect, bottom: float,
+                  coefficients: tuple[float, float, float]) -> tuple[float, ...]:  # fmt: skip
+    """One unit's term of the stack sums of :func:`_stack_tips`, per direction."""
+    forward, rearward, side = coefficients
+    gx, gy, gz = p.centre_of_gravity()
+    h = gz - bottom
+    arms = (gx - rect[0], rect[1] - gx, gy - rect[2], rect[3] - gy)
+    terms = []
+    for arm, c in zip(arms, (forward, rearward, side, side), strict=True):
+        margin = arm - c * (1 + _TIP_MARGIN) * h
+        if margin < 0:
+            terms.append(p.mass_high_kg * margin)
+        else:
+            terms.append(0.0 if shared else p.mass_low_kg * margin)
+    return tuple(terms)
+
+
+def _highest_centre(lower: Placed, carried: list[Placed]) -> tuple[float, float, float]:
+    """The stack's centre of gravity with the units on top heavy and the one below light."""
+    weighted = [(lower.mass_low_kg, lower.centre_of_gravity())]
+    weighted += [(p.mass_high_kg, p.centre_of_gravity()) for p in carried]
+    total = fsum(m for m, _ in weighted)
+    gx, gy, gz = (fsum(m * g[i] for m, g in weighted) / total for i in range(3))
+    return (gx, gy, gz)
+
+
+#: Bodies whose walls block a stack in the engine (stricter than the validator: no curtains,
+#: no declared strengths, no headboard gap).
+_RIGID_BODIES: Final = frozenset({BodyType.BOX, BodyType.REEFER, BodyType.CONTAINER})
+_FRONT_CERTIFIED: Final = frozenset({BodyCertification.EN12642_L, BodyCertification.EN12642_XL,
+                                     BodyCertification.ISO_1496})  # fmt: skip
 
 
 class _Graph:
@@ -236,11 +324,20 @@ class Hold:
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self._placed: list[Placed] = []
         self._index = SlabIndex()
+        # Blocking of stacks, kept up to date as units are placed (ADR-0050 style): for each unit
+        # on board its contacts per direction, and per direction the units held by a wall.
+        self._touch: dict[str, tuple[list[Placed], ...]] = {}
+        self._held_sets: tuple[set[str], ...] = (set(), set(), set(), set())
+        # Each unit's stack, valid until the next unit is placed (_board_stack).
+        self._stack_cache: dict[str, _BoardStack | None] = {}
         # The load paths between the units on board, kept up to date by place() and restore()
         # instead of searched again for every candidate (OP-01, OP-02, ADR-0050).
         self._graph = _Graph()
         # The same relations for the candidate being checked: computed once per candidate.
         self._candidate: tuple[Placed, _Links] | None = None
+        # The candidate's contacts per direction, scanned once for all the units below it.
+        self._candidate_contacts: tuple[Placed | None, dict[int, list[Placed]]] = (None, {})
+        self._memo_clear()
         self._info: dict[str, _Info] = {}
         # The units of one line share their article object: its rules are derived once. The
         # article is kept with its entry, so its id cannot be reused while the hold lives.
@@ -369,12 +466,18 @@ class Hold:
         candidate = Placed(unit.id, article, rotation, low, size, unit.stop_sequence,
                            len(self.placed) + 1)  # fmt: skip
         info = self.info(unit)
+        for check in (self._direction, self._zones, self._temperature):
+            problem = check(candidate, info)
+            if problem is not None:
+                return problem
+        # Support, loads and tipping: after the unit's own rules, before the rules between
+        # units; tipping after the others, so a full or unstackable spot keeps its reason.
+        problem = self._physical(candidate, info)
+        if problem is not None:
+            return problem
         checks = (
-            self._direction, self._zones, self._temperature, self._support_and_stacking,
-            self._floor,
-            # After the physical rules, so a full or unstackable spot keeps its reason (OP-06).
-            self._tipping, self._way_in, self._delivery_order, self._dangerous_goods,
-            self._accessible, self._separation,
+            self._way_in, self._delivery_order, self._dangerous_goods, self._accessible,
+            self._separation,
         )  # fmt: skip
         for check in checks:
             problem = check(candidate, info)
@@ -423,9 +526,13 @@ class Hold:
         else:
             self._placed.append(placed)
         self._insert_at = None
+        fresh = self._link_contacts(placed)
+        self._memo_forget(placed, fresh)
+        self._stack_cache.clear()
         self._index.add(placed)
         self._rearmost_low_x = max(self._rearmost_low_x, placed.low[0])
         self._candidate = None
+        self._candidate_contacts = (None, {})
 
     def restore(self, placed: Sequence[Placed]) -> None:
         """Go back to a saved state: exactly these units on board, in this loading order.
@@ -435,8 +542,13 @@ class Hold:
         units = list(placed)  # A copy: the argument may be this hold's own list.
         self._placed.clear()
         self._index.clear()
+        self._touch = {}
+        self._held_sets = (set(), set(), set(), set())
+        self._stack_cache.clear()
+        self._memo_clear()
         self._graph = _Graph()
         self._candidate = None
+        self._candidate_contacts = (None, {})
         self._insert_at = None
         self._rearmost_low_x = -inf
         for unit in units:
@@ -629,7 +741,8 @@ class Hold:
             depth[unit.unit_id] = 1 + max(below, default=0)
         return max(depth.values(), default=0)
 
-    def _support_and_stacking(self, c: Placed, info: _Info) -> UnplacedReason | None:
+    def _support(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Whether a unit off the floor may rest on others and is fully supported (ST-01)."""
         if c.low[2] <= TOLERANCE_CM:
             return None
         if not info.may_rest_on_others or not isinstance(c.article.shape, BoxShape):
@@ -641,6 +754,14 @@ class Hold:
             return UnplacedReason.SUPPORT
         if not covered(c.footprint(), [p.footprint() for p in below]):
             return UnplacedReason.SUPPORT
+        return None
+
+    def _stacking(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """The loads a supported unit puts on every unit of its load path (MA-05, EM-03, ST-02)."""
+        if c.low[2] <= TOLERANCE_CM:
+            return None
+        if self._f_dyn is None:
+            return UnplacedReason.SUPPORT  # refused by _support already; narrows the type
         floor_limit = self._floor_limit()
         for lower in self._possible_carriers(c):
             carried = self._carried_by(lower, c)
@@ -678,7 +799,7 @@ class Hold:
     def _floor(self, c: Placed, info: _Info) -> UnplacedReason | None:
         """Floor pressure of a unit placed on the floor (ST-02, FL-05, ADR-0059).
 
-        A unit on top is checked in :meth:`_support_and_stacking`, where every floor unit of
+        A unit on top is checked in :meth:`_stacking`, where every floor unit of
         its load path counts its own high mass and the full mass of every unit it carries (the
         engine's conservative reading); the margin keeps the engine inside the validator.
         """
@@ -759,7 +880,118 @@ class Hold:
         return (min(p[0] for p in parts), max(p[1] for p in parts),
                 min(p[2] for p in parts), max(p[3] for p in parts))  # fmt: skip
 
+    def _physical(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Support, loads on the units below, floor and tipping (ST-01, MA-05, ST-02, AR-04).
+
+        Tipping comes last, so a full or unstackable spot keeps its reason (OP-06). With the
+        stack rule many spots on top of units are refused, and every later unit tries them
+        again. A refusal depends only on the article, the rotation and the spot, on the units
+        around the spot and on the units linked to them through the load path relations, with
+        their contacts and which of those are held: it is remembered until a placement changes
+        one of these (:meth:`_memo_forget`). Only refusals are remembered, so a stale answer
+        could only leave a unit out, never let one in.
+        """
+        key: _MemoKey = (id(c.article), info.may_rest_on_others, c.rotation, c.low)
+        known = self._memo.get(key)
+        if known is not None and known[0] is c.article:
+            return known[1]
+        problem = self._physical_now(c, info)
+        if problem is not None:
+            self._memo[key] = (c.article, problem)
+            x0, x1, y0, y1 = c.footprint()
+            self._memo_region[key] = (x0, x1, y0, y1)
+            for cell in self._memo_cells(x0, x1):
+                self._memo_by_cell.setdefault(cell, set()).add(key)
+            for uid in self._memo_watch(c):
+                self._memo_by_unit.setdefault(uid, set()).add(key)
+        return problem
+
+    def _physical_now(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """The answer of :meth:`_physical`, computed without the memo."""
+        for check in (self._support, self._stacking, self._floor, self._tipping):
+            problem = check(c, info)
+            if problem is not None:
+                return problem
+        return None
+
+    def _memo_clear(self) -> None:
+        """Forget every refusal (a new hold, or a return to a saved state)."""
+        self._memo: dict[_MemoKey, tuple[Article, UnplacedReason]] = {}
+        self._memo_region: dict[_MemoKey, Rect] = {}
+        self._memo_by_cell: dict[int, set[_MemoKey]] = {}
+        self._memo_by_unit: dict[str, set[_MemoKey]] = {}
+
+    @staticmethod
+    def _memo_cells(x0: float, x1: float) -> range:
+        margin = 2 * TOLERANCE_CM
+        return range(int((x0 - margin) // _MEMO_CELL_CM), int((x1 + margin) // _MEMO_CELL_CM) + 1)
+
+    def _memo_watch(self, c: Placed) -> set[str]:
+        """The units a refusal of ``c`` may have read.
+
+        Every unit linked to the candidate's column through the load path relations (resting
+        on, carrying, below or above by footprint), transitively; their contacts; and the
+        candidate's own contacts. A unit placed later changes the answer only if it links to
+        one of these, touches one, makes one held or comes near the spot. The walk can cover
+        much of the load when long units bridge stacks: correct, only slower then.
+        """
+        graph, mine = self._graph, self._candidate_links(c)
+        members: set[str] = set()
+        frontier = [*mine.down, *mine.up, *mine.under, *mine.over]
+        while frontier:
+            current = frontier.pop()
+            uid = current.unit_id
+            if uid not in members:
+                members.add(uid)
+                frontier += graph.down[uid]
+                frontier += graph.up[uid]
+                frontier += graph.under[uid]
+                frontier += graph.over[uid]
+        watch = set(members)
+        for uid in members:
+            for found in self._touch[uid]:
+                watch.update(o.unit_id for o in found)
+        owner, cached = self._candidate_contacts
+        if owner is c:
+            for found in cached.values():
+                watch.update(o.unit_id for o in found)
+        return watch
+
+    def _memo_forget(self, placed: Placed, fresh: set[str]) -> None:
+        """Forget the refusals a new unit may change (it is linked and its contacts recorded).
+
+        Those near its footprint, and those that read a unit it is linked to, touches or makes
+        held (:meth:`_memo_watch` closes over the links, so the direct ones are enough).
+        """
+        if not self._memo:
+            return
+        graph, uid = self._graph, placed.unit_id
+        touched = set(fresh)
+        for linked in (graph.down[uid], graph.up[uid], graph.under[uid], graph.over[uid],
+                       *self._touch[uid]):  # fmt: skip
+            touched.update(p.unit_id for p in linked)
+        drop: set[_MemoKey] = set()
+        for other in touched:
+            drop |= self._memo_by_unit.pop(other, set())
+        x0, x1, y0, y1 = placed.footprint()
+        margin = 2 * TOLERANCE_CM
+        for cell in self._memo_cells(x0, x1):
+            keys = self._memo_by_cell.get(cell)
+            if not keys:
+                continue
+            for key in [k for k in keys if k not in self._memo_region]:
+                keys.discard(key)
+            for key in keys:
+                rx0, rx1, ry0, ry1 = self._memo_region[key]
+                if (rx0 - margin < x1 and x0 < rx1 + margin
+                        and ry0 - margin < y1 and y0 < ry1 + margin):  # fmt: skip
+                    drop.add(key)
+        for key in drop:
+            self._memo.pop(key, None)
+            self._memo_region.pop(key, None)
+
     def _tipping(self, c: Placed, info: _Info) -> UnplacedReason | None:
+        """Whether the candidate, or a stack it joins, tips (AR-04)."""
         forward, rearward, side = self.coefficients
         if forward is None or rearward is None or side is None:
             return UnplacedReason.MISSING_DATA
@@ -768,14 +1000,280 @@ class Hold:
             return UnplacedReason.SUPPORT
         if c.rolling_axis() is not None:
             return UnplacedReason.TIPPING  # a lying cylinder rolls; chocks are not planned yet
-        gx, gy, gz = c.centre_of_gravity()
-        h = gz - c.low[2]
+        coefficients = (forward, rearward, side)
+        if self._tips(c.centre_of_gravity(), c.low[2], rect, coefficients):
+            return UnplacedReason.TIPPING
+        # Every unit under the candidate now carries a higher stack (AR-04): each must stand
+        # with everything resting on it, about its own support, or be held where it would tip.
+        mine = self._candidate_links(c)
+        if mine.up:  # units already rest on the candidate's top: the general walk
+            for lower, carried, shared in self._stacks_under(c):
+                if not self._stack_stands(lower, carried, shared, coefficients):
+                    return UnplacedReason.TIPPING
+            return None
+        for lower in self._lowers(c):
+            board = self._board_stack(lower, coefficients)
+            if board is None:
+                return UnplacedReason.TIPPING
+            lower_rect, terms, members, on_top = board
+            c_shared = any(q.unit_id not in members for q in mine.down)
+            added = _contribution(c, c_shared, lower_rect, lower.low[2], coefficients)
+            # The same exactly rounded sums as _stack_tips, whatever the order of the terms.
+            tipping = [k for k in range(4) if fsum([*terms[k], added[k]]) < 0]
+            if tipping:
+                stack = [*on_top, c]
+                centre = _highest_centre(lower, stack)
+                if not all(self._stack_held(lower, stack, k, centre) for k in tipping):
+                    return UnplacedReason.TIPPING
+        return None
+
+    def _lowers(self, c: Placed) -> list[Placed]:
+        """The units the candidate rests on, directly or through others, in loading order."""
+        graph = self._graph
+        lowers: dict[str, Placed] = {}
+        frontier = list(self._candidate_links(c).down)
+        while frontier:
+            current = frontier.pop()
+            if current.unit_id not in lowers:
+                lowers[current.unit_id] = current
+                frontier += graph.down[current.unit_id]
+        return sorted(lowers.values(), key=lambda p: p.rank)
+
+    def _board_stack(self, lower: Placed, coefficients: tuple[float, float, float]
+                     ) -> _BoardStack | None:  # fmt: skip
+        """A unit on board with its stack: support, terms per direction, members, units on top.
+
+        The terms are those of :func:`_stack_tips`, one per unit, so a candidate only adds its
+        own term. Kept until the next unit is placed; ``None`` without a support.
+        """
+        uid = lower.unit_id
+        if uid in self._stack_cache:
+            return self._stack_cache[uid]
+        rect = self._support_on_board(lower)
+        result = None
+        if rect is not None:
+            graph = self._graph
+            found: dict[str, Placed] = {}
+            frontier = [lower]
+            while frontier:
+                for other in graph.up[frontier.pop().unit_id]:
+                    if other.unit_id not in found:
+                        found[other.unit_id] = other
+                        frontier.append(other)
+            members = {uid, *found}
+            terms: tuple[list[float], ...] = tuple(
+                [t] for t in _contribution(lower, False, rect, lower.low[2], coefficients)
+            )
+            for other_id, other in found.items():
+                shared = any(q.unit_id not in members for q in graph.down[other_id])
+                term = _contribution(other, shared, rect, lower.low[2], coefficients)
+                for k in range(4):
+                    terms[k].append(term[k])
+            carried = sorted(found.values(), key=lambda p: p.unit_id)
+            result = (rect, terms, members, carried)
+        self._stack_cache[uid] = result
+        return result
+
+    def _stack_stands(self, lower: Placed, carried: list[Placed], shared: set[str],
+                      coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
+        """True if a unit and the units on it stand, or are held where they would tip."""
+        rect = self._support_on_board(lower)
+        if rect is None:
+            return False
+        tipping = _stack_tips(lower, carried, shared, rect, coefficients)
+        if not tipping:
+            return True
+        centre = _highest_centre(lower, carried)
+        return all(self._stack_held(lower, carried, k, centre) for k in tipping)
+
+    def stacks_stand(self) -> bool:
+        """True if every stack on board stands or is held (after a unit was taken out)."""
+        forward, rearward, side = self.coefficients
+        if forward is None or rearward is None or side is None:
+            return False
+        for lower in self.placed:
+            found: dict[str, Placed] = {}
+            frontier = [lower]
+            while frontier:
+                for other in self._graph.up[frontier.pop().unit_id]:
+                    if other.unit_id not in found:
+                        found[other.unit_id] = other
+                        frontier.append(other)
+            if not found:
+                continue
+            members = {lower.unit_id, *found}
+            shared = {uid for uid in found
+                      if any(q.unit_id not in members for q in self._graph.down[uid])}  # fmt: skip
+            carried = sorted(found.values(), key=lambda p: p.unit_id)
+            if not self._stack_stands(lower, carried, shared, (forward, rearward, side)):
+                return False
+        return True
+
+    # --- blocking of stacks (AR-04, ADR-0017 amendment) -------------------------------------
+
+    def _rigid_wall(self, k: int) -> bool:
+        """True if the wall in direction ``k`` blocks a stack (never with movable bulkheads)."""
+        vehicle = self.vehicle
+        if vehicle.multi_temperature is not None:
+            return False
+        if vehicle.body_type in _RIGID_BODIES:
+            return True
+        certification = vehicle.equipment.body_certification
+        if k == 0:
+            return certification in _FRONT_CERTIFIED
+        return k >= 2 and certification is BodyCertification.EN12642_XL
+
+    def _at_wall(self, p: Placed, k: int) -> bool:
+        length, width, _ = self._limits
+        gap = (p.low[0], length - p.high[0], p.low[1], width - p.high[1])[k]
+        return gap <= _BLOCK_GAP_CM and self._rigid_wall(k)
+
+    def _link_contacts(self, placed: Placed) -> set[str]:
+        """Record a new unit's contacts and extend the held sets (before it joins the index).
+
+        Contact is symmetric: a unit touching the new one towards ``k`` is touched by it from
+        the opposite side. A unit becomes held when it is at a rigid wall or touches a held
+        unit; a newly held unit holds, in turn, every unit touching it from behind. Returns the
+        ids of the units newly held in some direction.
+        """
+        fresh: set[str] = set()
+        mine = tuple(self._scan_contacts(placed, k) for k in range(4))
+        self._touch[placed.unit_id] = mine
+        for k, found in enumerate(mine):
+            for o in found:
+                self._touch[o.unit_id][k ^ 1].append(placed)
+        for k in range(4):
+            held = self._held_sets[k]
+            if not self._rigid_wall(k):
+                continue
+            if not (self._at_wall(placed, k) or any(o.unit_id in held for o in mine[k])):
+                continue
+            held.add(placed.unit_id)
+            fresh.add(placed.unit_id)
+            frontier = [placed]
+            while frontier:
+                for q in self._touch[frontier.pop().unit_id][k ^ 1]:
+                    if q.unit_id not in held:
+                        held.add(q.unit_id)
+                        fresh.add(q.unit_id)
+                        frontier.append(q)
+        return fresh
+
+    def _contacts(self, p: Placed, k: int) -> list[Placed]:
+        """Units on board touching ``p`` on its face towards ``k``, overlapping across and up."""
+        known = self._touch.get(p.unit_id)
+        if known is not None:
+            return known[k]
+        owner, cached = self._candidate_contacts
+        if owner is not p:
+            cached = {}
+            self._candidate_contacts = (p, cached)
+        if k not in cached:
+            cached[k] = self._scan_contacts(p, k)
+        return cached[k]
+
+    def _scan_contacts(self, p: Placed, k: int) -> list[Placed]:
+        """:meth:`_contacts` by a scan of the index (a candidate, or a unit being placed)."""
+        axis, ahead = (0, k == 1) if k < 2 else (1, k == 3)
+        across = 1 - axis
+        face = p.high[axis] if ahead else p.low[axis]
+        found = []
+        for o in self._index.near(p.low[0] - _BLOCK_GAP_CM, p.high[0] + _BLOCK_GAP_CM):
+            if o.unit_id == p.unit_id:
+                continue
+            gap = (o.low[axis] - face) if ahead else (face - o.high[axis])
+            if not -_BLOCK_GAP_CM <= gap <= _BLOCK_GAP_CM:
+                continue
+            if (min(p.high[across], o.high[across]) - max(p.low[across], o.low[across])
+                    <= TOLERANCE_CM or min(p.high[2], o.high[2]) - max(p.low[2], o.low[2])
+                    <= TOLERANCE_CM):  # fmt: skip
+                continue
+            found.append(o)
+        return found
+
+    def _stack_held(self, lower: Placed, carried: list[Placed], k: int,
+                    centre: tuple[float, float, float]) -> bool:  # fmt: skip
+        """True if a unit of the stack is held in ``k`` over a face reaching ``centre``."""
+        across = 1 if k < 2 else 0
+        reach = centre[2] - _BLOCK_GAP_CM  # half the validator's allowance (rounding only)
+
+        def covers(p: Placed) -> bool:
+            return p.low[across] <= centre[across] <= p.high[across]
+
+        held = self._held_sets[k]
+        for member in (lower, *carried):
+            if not covers(member):
+                continue
+            if self._at_wall(member, k) and member.high[2] >= reach:
+                return True
+            if any(o.unit_id in held and covers(o) and min(o.high[2], member.high[2]) >= reach
+                   for o in self._contacts(member, k)):  # fmt: skip
+                return True
+        return False
+
+    @staticmethod
+    def _tips(centre: tuple[float, float, float], bottom: float, rect: Rect,
+              coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
+        """True if a body with this centre of gravity can tip about ``rect`` (AR-04)."""
+        forward, rearward, side = coefficients
+        gx, gy, gz = centre
+        h = gz - bottom
         arms = ((gx - rect[0], forward), (rect[1] - gx, rearward), (gy - rect[2], side),
                 (rect[3] - gy, side))  # fmt: skip
-        for arm, coefficient in arms:
-            if h > 0 and (arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN)):
-                return UnplacedReason.TIPPING
-        return None
+        return any(h > 0 and (arm <= 0 or arm < coefficient * h * (1 + _TIP_MARGIN))
+                   for arm, coefficient in arms)  # fmt: skip
+
+    def _support_on_board(self, p: Placed) -> Rect | None:
+        """The tipping rectangle of a unit on board (as :meth:`_support_rect` for a candidate)."""
+        base = p.bearing_base()
+        if p.low[2] <= TOLERANCE_CM:
+            return base
+        parts = [r for q in self._graph.down[p.unit_id]
+                 if (r := intersection(base, q.footprint())) is not None]  # fmt: skip
+        if not parts:
+            return None
+        return (min(r[0] for r in parts), max(r[1] for r in parts),
+                min(r[2] for r in parts), max(r[3] for r in parts))  # fmt: skip
+
+    def _stacks_under(self, c: Placed) -> list[tuple[Placed, list[Placed], set[str]]]:
+        """Each unit the candidate rests on, directly or through others, with its new stack.
+
+        A stack is everything resting on the unit through units touching top to bottom, the
+        candidate included: the same relation as the validator's (contact, not footprint). The
+        set names the units of the stack that also rest on a unit outside it.
+        """
+        graph, mine = self._graph, self._candidate_links(c)
+        resting_on_c = {id(p) for p in mine.down}
+        lowers: dict[str, Placed] = {}
+        frontier = list(mine.down)
+        while frontier:
+            current = frontier.pop()
+            if current.unit_id in lowers:
+                continue
+            lowers[current.unit_id] = current
+            frontier += graph.down[current.unit_id]
+        result = []
+        for lower in sorted(lowers.values(), key=lambda p: p.rank):
+            found: dict[str, Placed] = {}
+            frontier = [lower]
+            while frontier:
+                current = frontier.pop()
+                if current is c:
+                    above = list(mine.up)
+                else:
+                    above = list(graph.up[current.unit_id])
+                    if id(current) in resting_on_c:
+                        above.append(c)
+                for other in above:
+                    if other.unit_id not in found:
+                        found[other.unit_id] = other
+                        frontier.append(other)
+            members = {lower.unit_id, *found}
+            shared = {uid for uid, p in found.items()
+                      if any(q.unit_id not in members
+                             for q in (mine.down if p is c else graph.down[uid]))}  # fmt: skip
+            result.append((lower, sorted(found.values(), key=lambda p: p.unit_id), shared))
+        return result
 
     # --- delivery order (spec §6.2, LI-04) and accessibility (AD-04) ------------------------
 

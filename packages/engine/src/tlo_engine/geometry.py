@@ -240,6 +240,11 @@ class Placed:
 
     def centre_of_gravity(self) -> tuple[float, float, float]:
         """Centre of gravity in the vehicle frame (cm): declared and turned, else the centre."""
+        return self._centre_of_gravity
+
+    @cached_property
+    def _centre_of_gravity(self) -> tuple[float, float, float]:
+        """The centre of gravity, computed once: the stack checks ask for it very often."""
         dims = self.article.bounding_box().as_tuple()
         declared = self.article.center_of_gravity
         point = declared.as_tuple() if declared is not None else (dims[0] / 2, dims[1] / 2,

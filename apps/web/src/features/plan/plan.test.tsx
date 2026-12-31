@@ -41,14 +41,14 @@ describe("plan model", () => {
   it("[CF-06] puts every unit of the real plan inside the vehicle, in stops that add up", () => {
     const view = planView(PLAN);
     const { length_cm, width_cm, height_cm } = PLAN.plan.vehicle.interior;
-    expect(view.boxes).toHaveLength(50);
+    expect(view.boxes).toHaveLength(42);
     for (const { origin, size } of view.boxes) {
       expect(origin[0] + size[0]).toBeLessThanOrEqual(length_cm + 1e-6);
       expect(origin[1] + size[1]).toBeLessThanOrEqual(width_cm + 1e-6);
       expect(origin[2] + size[2]).toBeLessThanOrEqual(height_cm + 1e-6);
     }
     expect(view.stops.map((stop) => [stop.number, stop.name, stop.massKg])).toEqual([
-      [1, "Kehl", 1616],
+      [1, "Kehl", 1528],
       [2, "Offenburg", 1870],
       [3, "Freiburg", 1304],
     ]);
@@ -127,7 +127,7 @@ describe("plan screen", () => {
       answer.figures.payload_used_kg = answer.figures.mass_kg + 150;
     });
     open(plan);
-    expect(await screen.findByText("4,940 kg")).toBeDefined();
+    expect(await screen.findByText("4,852 kg")).toBeDefined();
     // The top bar sums the bulkheads counted in the load; the inspector names each.
     expect(
       screen.getByText("of 10,000 kg · incl. bulkheads 150 kg · tare not known"),
@@ -146,12 +146,12 @@ describe("plan screen", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tour 118" })).toBeDefined();
     expect(document.title).toBe("Tour 118 · Truck Loading Optimizer");
     expect(screen.getByText("Rules met")).toBeDefined();
-    expect(screen.getByText("36.9%")).toBeDefined();
-    expect(screen.getByText("4,790 kg")).toBeDefined();
+    expect(screen.getByText("35.3%")).toBeDefined();
+    expect(screen.getByText("4,702 kg")).toBeDefined();
     expect(screen.getByText("of 10,000 kg")).toBeDefined();
-    // 5279 of 7100 kg (74.35 %), rounded up.
-    expect(screen.getByText("74.4%")).toBeDefined();
-    expect(screen.getByRole("img", { name: /^Side view of .* with 50 units/ })).toBeDefined();
+    // 5294.6 of 7100 kg (74.57 %), rounded up.
+    expect(screen.getByText("74.6%")).toBeDefined();
+    expect(screen.getByRole("img", { name: /^Side view of .* with 42 units/ })).toBeDefined();
 
     tab("Load list");
     const drinks = screen.getByRole("button", {
@@ -168,7 +168,7 @@ describe("plan screen", () => {
     expect(screen.getByText("1, Kehl")).toBeDefined();
     const front = screen.getByRole("meter", { name: "Front" });
     expect(front.getAttribute("aria-valuetext")).toBe(
-      "74.4%, 5,279 kg of 7,100 kg, Within the limit",
+      "74.6%, 5,295 kg of 7,100 kg, Within the limit",
     );
   });
 
@@ -250,13 +250,13 @@ describe("plan screen", () => {
       path: PLAN_PAGE,
       fetch: server({ [PLAN_PATH]: answer }),
     });
-    await screen.findByText("36.9%");
+    await screen.findByText("35.3%");
     answer.mockImplementation(() => Promise.reject(new TypeError("network down")));
     await act(() => queryClient.invalidateQueries());
     expect(
       await screen.findByText(/this is the plan as last loaded/, {}, { timeout: 5000 }),
     ).toBeDefined();
-    expect(screen.getByText("36.9%")).toBeDefined();
+    expect(screen.getByText("35.3%")).toBeDefined();
   });
 
   it.each([

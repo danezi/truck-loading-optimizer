@@ -452,6 +452,8 @@ def _move_one(plan: LoadPlan, request: _Request, hold: Hold, compatibility: Comp
         kept = [replace(p, rank=i) for i, p in enumerate((p for p in original if p is not moved),
                                                           start=1)]  # fmt: skip
         hold.restore(kept)
+        if not hold.stacks_stand():
+            continue  # the unit taken out held a stack against tipping (AR-04)
         found, _ = search_positions(request.unit, hold, compatibility, 1, min_usable_cm)
         if not found:
             continue

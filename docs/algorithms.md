@@ -69,7 +69,7 @@ its own code and, where a rule is costly or subtle, in a stricter form:
 | Loads and crush | each carrying unit counts the full weight of everything above it (× `f_dyn`); cartons with every reduction factor and the smaller of the article's and the default inputs; nothing on a carton laid on its side |
 | Floor load (ST-02) | every floor unit counts its own high mass and the full mass of every unit above it, over its contact area, against the floor rating (ADR-0059); a unit too heavy for the floor in every rotation is left out with `floor_load`; a free space on the floor takes at most the rating times its floor area |
 | Payload and axles | the exact worst corner of the mass ranges, in every stop state; a vehicle that cannot be computed (no tare split, no legal limit, more than two supports without a declared load sharing, semi-trailer without tractor) gets no units at all; with load sharing every configuration must pass (ADR-0064) |
-| Tipping | every unit stable by itself (no credit for blocking); lying cylinders are not loaded |
+| Tipping | every unit stable by itself (no credit for blocking); every unit with everything resting on it (its stack) stands, or is held where it would tip by a rigid wall or a chain of units already on board, over a face reaching its centre of gravity (rigid bodies and a certified headboard only, never with movable bulkheads, half the validator's contact tolerance); lying cylinders are not loaded |
 | Loading access (ST-03, ST-05) | a candidate needs a free way in against the units loaded before it; otherwise `no_way_in` (ADR-0061), checked after the physical rules so they keep their reason. A unit carried by hand uses the lane model; every unit is inserted into the loading order at the latest rank where its way is free and every later unit keeps its own (ADR-0068). The extreme points also start at the front edge of each side and roof opening, at the right wall (right points) and at the top-rear corner of each unit longer than 60 cm (back points), so a unit can sit within a span and within reach |
 | Delivery order, accessibility | as the shared definitions; a unit without a way out is refused when any later unit is on board or still to come; a unit the customer requires accessible counts like accessible dangerous goods and carries nothing (MA-08) |
 | Loading direction (MA-08) | only the rotations that turn the required face to the required side or lay the required axis along the direction of travel; none left: `loading_direction`; such a line is never dismantled (ADR-0065) |
@@ -209,6 +209,20 @@ byte-identical plans:
   spent most of its time there.
 
 `test_speed.py` compares both with brute-force references: the plans must be byte-identical.
+
+The stack tipping rule (ADR-0017 amendment of 2026-12-31) refuses many spots on top of units,
+and every later unit tried them again: the 300-unit case went over OP-01 on CI. Three more
+changes, again with byte-identical plans:
+
+- **Contacts and held units kept up to date.** Each placement records its contacts and extends
+  the sets of held units by search; the sums of each stack are kept until the next placement.
+- **Remembered physical refusals.** A spot refused by the support, load, floor or tipping
+  check stays refused for the same article and rotation until a placement links to the units
+  that answer read (load path relations, transitively, and their contacts), touches them,
+  makes one of them held or comes near the spot. Only refusals are remembered: a stale answer
+  could only leave a unit out, never let one in. A property test builds random instances with
+  and without the memo and compares the plans byte for byte.
+- **Centre of gravity computed once** per placed unit.
 
 ### Free spaces and final indicators (P1.21, ADR-0022)
 
@@ -883,8 +897,25 @@ up to 30 cm a dunnage bag or wedges,
 up to 60 cm bracing, empty pallets or fill material (blankets or soft bags for a private move),
 beyond that repositioning; at the rear doors a locking bar when the body has rails or bars,
 else a timber bracing; next to a lying cylinder wedges or chocks. Certified wall strengths
-assume a load spread over the wall; a concentrated load is weaker (known limit). A stack is
-checked unit by unit; tipping of a whole column as one block is a known limit (ADR-0017).
+assume a load spread over the wall; a concentrated load is weaker (known limit).
+
+**Stacks (AR-04).** Units that are each stable can tip together. Every unit is also checked
+with everything resting on it, directly or through other units (its stack), about its own
+support. The stack stands in a direction when `sum(m_i x (b_i - c x h_i)) >= 0`, with `b_i` and
+`h_i` each unit's arm and height measured from that support. The sum is linear in each mass,
+so the worst case of the mass bands (ADR-0011) takes a unit's high mass where its own margin is
+negative and its low mass where it is positive; a unit on top that also rests on a unit outside
+the stack counts as nothing where it would stabilise. A stack is also accepted when a unit of
+the stack covers its highest centre of gravity (high mass on top, low mass below) across and
+touches a rigid wall, or a held unit, over a face reaching that height: a wall touching only
+the lower unit does not hold a stack whose centre lies above it. The error (`tipping`, naming
+every unit of the stack) is checked only where the unit alone stands or is held. Two
+100 x 100 x 70 cm crates are each stable (50 / 35), but stacked they tip forward
+(50 / 70 = 0.71 < 0.8). The engine applies the same rule to every unit under a candidate, with
+its own code, crediting only walls and units already on board: units are only ever added, so
+the finished plan holds at least that blocking. A fill proposal that takes a unit out checks
+again that every stack still stands. A unit bridging two lower units counts in each of their
+stacks: stricter than checking them as one block (P2.86).
 
 ## Shared geometric definitions
 
