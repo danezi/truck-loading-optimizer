@@ -16,6 +16,7 @@
       "centre_of_gravity",
       "ergonomic_height",
       "floor_not_checked",
+      "lashing",
       "openings_assumed",
       "reach_assumed",
       "void"
@@ -42,6 +43,7 @@
       "centre_of_gravity",
       "ergonomic_height",
       "floor_not_checked",
+      "lashing",
       "openings_assumed",
       "void"
     ]
@@ -59,6 +61,7 @@
     "vehicles": 1,
     "violation_codes": [
       "floor_not_checked",
+      "lashing",
       "openings_assumed",
       "void"
     ]

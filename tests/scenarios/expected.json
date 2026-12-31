@@ -9,6 +9,7 @@
     "violation_codes": [
       "floor_not_checked",
       "forklift_floor_load",
+      "lashing",
       "reach_assumed",
       "void"
     ]
@@ -25,6 +26,7 @@
       "centre_of_gravity",
       "ergonomic_height",
       "floor_not_checked",
+      "lashing",
       "mandatory_not_loaded",
       "reach_assumed",
       "void"
@@ -40,6 +42,7 @@
     "violation_codes": [
       "ergonomic_height",
       "floor_not_checked",
+      "lashing",
       "mandatory_not_loaded",
       "reach_assumed",
       "void"
@@ -57,6 +60,7 @@
       "estimated_data",
       "floor_not_checked",
       "forklift_floor_load",
+      "lashing",
       "openings_assumed",
       "void"
     ]
@@ -73,6 +77,7 @@
       "estimated_data",
       "floor_not_checked",
       "forklift_floor_load",
+      "lashing",
       "openings_assumed",
       "void"
     ]
@@ -89,6 +94,7 @@
       "centre_of_gravity",
       "estimated_data",
       "floor_not_checked",
+      "lashing",
       "mandatory_not_loaded",
       "openings_assumed",
       "void"
@@ -104,6 +110,7 @@
     "violation_codes": [
       "blocking_capacity",
       "floor_not_checked",
+      "lashing",
       "mandatory_not_loaded",
       "openings_assumed",
       "void"
@@ -122,6 +129,7 @@
       "ergonomic_height",
       "estimated_data",
       "floor_not_checked",
+      "lashing",
       "openings_assumed",
       "void"
     ]
@@ -136,6 +144,7 @@
     "violation_codes": [
       "floor_not_checked",
       "forklift_floor_load",
+      "lashing",
       "openings_assumed",
       "void"
     ]
@@ -152,6 +161,7 @@
       "ergonomic_height",
       "floor_not_checked",
       "forklift_floor_load",
+      "lashing",
       "mandatory_not_loaded",
       "openings_assumed",
       "void"
@@ -168,6 +178,7 @@
       "blocking_capacity",
       "centre_of_gravity",
       "floor_not_checked",
+      "lashing",
       "mandatory_not_loaded",
       "openings_assumed",
       "void"

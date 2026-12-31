@@ -513,7 +513,8 @@
     "partial_object": "Un objet voyage sans toutes ses pièces",
     "dismantled_parts": "Un objet ne doit pas voyager démonté",
     "openings_assumed": "Ouvertures utilisées supposées ou ignorées",
-    "reach_assumed": "Portée manuelle ou des fourches supposée"
+    "reach_assumed": "Portée manuelle ou des fourches supposée",
+    "lashing": "Sangles d'arrimage par friction indicatives (à vérifier par une personne formée)"
   },
   "reason": {
     "no_space": "Plus de place",

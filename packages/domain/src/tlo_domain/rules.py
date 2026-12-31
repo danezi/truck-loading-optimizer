@@ -47,6 +47,8 @@ __all__ = [
     "AirflowDefaults",
     "DensityBands",
     "ErgonomicLimits",
+    "FrictionFactors",
+    "LashingFactors",
     "LegalWeights",
     "PackagingFactors",
     "Policy",
@@ -446,6 +448,81 @@ class SecuringFactors(_Section):
     )
 
 
+class LashingFactors(_Section):
+    """Values of the indicative strap count (EN 12195-1, AR-05, ADR-0078).
+
+    ``fs`` values are the safety factors of friction lashing per direction (not ``f_mu``, which
+    is ``securing.friction_safety_factor``); ``k`` the tension transfer factor; STF the standard
+    tension force and LC the lashing capacity of one strap, in N (1 daN = 10 N). The angle cap
+    and the light-vehicle coefficient are project assumptions.
+    """
+
+    fs_forward: SourcedValue | None = _field(
+        _H, "Safety factor fs of friction lashing, forward", low=1.0, high=2.0
+    )
+    fs_rearward: SourcedValue | None = _field(
+        _H, "Safety factor fs of friction lashing, rearward", low=1.0, high=2.0
+    )
+    fs_sideways: SourcedValue | None = _field(
+        _H, "Safety factor fs of friction lashing, sideways", low=1.0, high=2.0
+    )
+    tension_transfer_k: SourcedValue | None = _field(
+        _L, "Factor k: tension of both legs of a top-over strap over its tension", low=1.0,
+        high=2.0,
+    )  # fmt: skip
+    strap_stf_n: SourcedValue | None = _field(
+        _L, "Standard tension force STF of one strap (N)", low=500.0, high=10_000.0
+    )
+    strap_lc_n: SourcedValue | None = _field(
+        _L, "Lashing capacity LC of one strap (N)", low=1000.0, high=100_000.0
+    )
+    max_vertical_angle_deg: SourcedValue | None = _field(
+        _L, "Largest vertical angle of a strap leg counted (degrees)", high=90.0, low_open=True
+    )
+    min_top_over_lashings: SourcedValue | None = _field(
+        _H, "Fewest top-over straps over a stack that is not blocked", high=10.0
+    )
+    light_vehicle_sideways_g: SourcedValue | None = _field(
+        _H, "Sideways coefficient for vehicles up to 3.5 t, outside EN 12195-1", high=2.0
+    )
+
+
+class FrictionFactors(_Section):
+    """Friction factors mu of surface pairs (EN 12195-1 Annex B, AR-05, ADR-0078).
+
+    Underside first, floor second. A wooden underside counts as planed wood (sawn wood grips
+    more, but it cannot be told apart); smooth aluminium floors count as steel sheet.
+    """
+
+    planed_wood_on_plywood: SourcedValue | None = _field(
+        _L, "Planed wood on plywood or laminate", high=1.0, low_open=True
+    )
+    planed_wood_on_grooved_aluminium: SourcedValue | None = _field(
+        _L, "Planed wood on grooved aluminium", high=1.0, low_open=True
+    )
+    planed_wood_on_steel_sheet: SourcedValue | None = _field(
+        _L, "Planed wood on steel sheet", high=1.0, low_open=True
+    )
+    plastic_on_plywood: SourcedValue | None = _field(
+        _L, "Plastic pallet on plywood or laminate", high=1.0, low_open=True
+    )
+    plastic_on_grooved_aluminium: SourcedValue | None = _field(
+        _L, "Plastic pallet on grooved aluminium", high=1.0, low_open=True
+    )
+    plastic_on_steel_sheet: SourcedValue | None = _field(
+        _L, "Plastic pallet on steel sheet", high=1.0, low_open=True
+    )
+    steel_on_plywood: SourcedValue | None = _field(
+        _L, "Steel crate on plywood or laminate", high=1.0, low_open=True
+    )
+    steel_on_grooved_aluminium: SourcedValue | None = _field(
+        _L, "Steel crate on grooved aluminium", high=1.0, low_open=True
+    )
+    steel_on_steel_sheet: SourcedValue | None = _field(
+        _L, "Steel crate on steel sheet", high=1.0, low_open=True
+    )
+
+
 class AirflowDefaults(_Section):
     """Air-flow gaps of a reefer that declares none (TE-03, ADR-0063), in cm.
 
@@ -696,7 +773,7 @@ class DensityBands(_Section):
 
 #: The sections of a rule set, in order.
 _SECTIONS: Final = ("weights", "accelerations", "packaging", "stowage", "securing", "densities",
-                    "ergonomics", "airflow")  # fmt: skip
+                    "ergonomics", "airflow", "lashing", "friction")  # fmt: skip
 
 
 class RuleSetKind(StrEnum):
@@ -733,6 +810,8 @@ class RuleSet(DomainModel):
     densities: DensityBands = DensityBands()
     ergonomics: ErgonomicLimits = ErgonomicLimits()
     airflow: AirflowDefaults = AirflowDefaults()
+    lashing: LashingFactors = LashingFactors()
+    friction: FrictionFactors = FrictionFactors()
     components: tuple[Annotated[str, Strict(), Field(max_length=120)], ...] = ()
 
     @model_validator(mode="after")

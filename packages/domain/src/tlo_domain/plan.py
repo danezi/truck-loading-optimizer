@@ -132,6 +132,7 @@ class ViolationCode(StrEnum):
     DISMANTLED_PARTS = "dismantled_parts"
     OPENINGS_ASSUMED = "openings_assumed"
     REACH_ASSUMED = "reach_assumed"
+    LASHING = "lashing"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -204,6 +205,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.DISMANTLED_PARTS: ("LI-05", "DM-03", "SA-05"),
         ViolationCode.OPENINGS_ASSUMED: ("ST-05", "DM-03"),
         ViolationCode.REACH_ASSUMED: ("ST-03", "ST-05", "DM-03"),
+        ViolationCode.LASHING: ("AR-05", "AR-07"),
     }
 )
 

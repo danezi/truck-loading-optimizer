@@ -308,8 +308,10 @@ def test_a_lying_cylinder_rolls_unless_chocked() -> None:
     chocked = [unit(drum, MIDDLE, 90), unit(box((100, 90, 30)), MIDDLE, 0),
                unit(box((100, 90, 30)), MIDDLE, 150)]  # fmt: skip
     assert tipping(chocked, BOX) == []
-    message = check([unit(drum, MIDDLE, 90)]).violations[0].message
-    assert "rolls" in message
+    messages = [v.message for v in check([unit(drum, MIDDLE, 90)]).violations
+                if v.code is ViolationCode.TIPPING]  # fmt: skip
+    assert messages
+    assert all("rolls" in message for message in messages)
 
 
 # --- blocking -------------------------------------------------------------------------------

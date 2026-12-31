@@ -513,7 +513,8 @@
     "partial_object": "An item travels without all its parts",
     "dismantled_parts": "An item must not travel taken apart",
     "openings_assumed": "Openings in use assumed or ignored",
-    "reach_assumed": "Hand reach or fork reach assumed"
+    "reach_assumed": "Hand reach or fork reach assumed",
+    "lashing": "Indicative top-over straps (to be checked by a trained person)"
   },
   "reason": {
     "no_space": "No space left",

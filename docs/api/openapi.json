@@ -8539,7 +8539,8 @@
           "partial_object",
           "dismantled_parts",
           "openings_assumed",
-          "reach_assumed"
+          "reach_assumed",
+          "lashing"
         ],
         "title": "ViolationCode",
         "type": "string"

@@ -1978,6 +1978,316 @@
         "unit_of_measure": "cm"
       },
       {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on FR-310/1 (3 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 304 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 39 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 90 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-310/1", "FR-330/1", "FR-330/12"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on FR-310/2 (3 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 304 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 40 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 90 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-310/2", "FR-330/10", "FR-330/11"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on FR-310/3 (2 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 282 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 39 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 90 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-310/3", "FR-330/12"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on FR-310/4 (3 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 304 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 40 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 90 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-310/4", "FR-330/2", "FR-330/3"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on FR-330/4 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 22 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 20 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-330/4"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on FR-330/5 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 22 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 35 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-330/5"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on FR-330/6 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 22 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 21 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-330/6"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on FR-330/7 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 22 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 20 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-330/7"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on FR-330/8 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 22 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 35 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-330/8"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on FR-330/9 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 22 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 21 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["FR-330/9"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 6 top-over straps over the stack on KE-110/1 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 480 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 38 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 6 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-110/1"],
+        "line_ids": [],
+        "measured": 6.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 6 top-over straps over the stack on KE-110/2 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 480 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 37 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 6 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-110/2"],
+        "line_ids": [],
+        "measured": 6.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 5 top-over straps over the stack on KE-110/3 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 480 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 56 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 5 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-110/3"],
+        "line_ids": [],
+        "measured": 5.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130.more-1/1 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130.more-1/1"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/1 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/1"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/2 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/2"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/3 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/3"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/4 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/4"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/5 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/5"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/6 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/6"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/7 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/7"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on KE-130/8 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 11 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["KE-130/8"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 10 top-over straps over the stack on OF-210/1 (1 unit), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 620 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 29 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 10 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-210/1"],
+        "line_ids": [],
+        "measured": 10.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 7 top-over straps over the stack on OF-210/2 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 620 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 47 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 7 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-210/2"],
+        "line_ids": [],
+        "measured": 7.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on OF-220/1 (3 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 198 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 27 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 100 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-220/1", "OF-230/1", "OF-230/10"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on OF-220/2 (3 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 198 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 27 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 100 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-220/2", "OF-230/5", "OF-230/6"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on OF-220/3 (3 units), governed by sliding right on the floor (mu 0.15 assumed, f_mu 0.75, 198 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 26 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 100 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-220/3", "OF-230/4", "OF-230/9"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on OF-230/2 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 9 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-230/2"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on OF-230/3 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 9 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-230/3"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on OF-230/7 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 9 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-230/7"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on OF-230/8 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 9 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["OF-230/8"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
         "code": "void",
         "severity": "warning",
         "message": "a 60 cm void right of FR-330/1 (to the FR-330/10): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
@@ -2150,7 +2460,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [5],
           "load": {
             "mass_kg": 260.0,
             "centre_of_gravity": {
@@ -2195,7 +2505,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [6],
           "load": {
             "mass_kg": 520.0,
             "centre_of_gravity": {
@@ -2240,7 +2550,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [7],
           "load": {
             "mass_kg": 780.0,
             "centre_of_gravity": {
@@ -2285,7 +2595,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [2],
+          "findings": [2, 6],
           "load": {
             "mass_kg": 802.0,
             "centre_of_gravity": {
@@ -2330,7 +2640,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [2],
+          "findings": [2, 6],
           "load": {
             "mass_kg": 824.0,
             "centre_of_gravity": {
@@ -2375,7 +2685,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [8],
           "load": {
             "mass_kg": 1084.0,
             "centre_of_gravity": {
@@ -2429,7 +2739,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [2],
+          "findings": [2, 5],
           "load": {
             "mass_kg": 1106.0,
             "centre_of_gravity": {
@@ -2483,7 +2793,7 @@
             }
           ],
           "later_hints": [26],
-          "findings": [2],
+          "findings": [2, 5, 7],
           "load": {
             "mass_kg": 1128.0,
             "centre_of_gravity": {
@@ -2537,7 +2847,7 @@
             }
           ],
           "later_hints": [20],
-          "findings": [2],
+          "findings": [2, 8],
           "load": {
             "mass_kg": 1150.0,
             "centre_of_gravity": {
@@ -2582,7 +2892,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [20],
-          "findings": [2],
+          "findings": [2, 8],
           "load": {
             "mass_kg": 1172.0,
             "centre_of_gravity": {
@@ -2627,7 +2937,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [9],
           "load": {
             "mass_kg": 1194.0,
             "centre_of_gravity": {
@@ -2672,7 +2982,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [10],
           "load": {
             "mass_kg": 1216.0,
             "centre_of_gravity": {
@@ -2717,7 +3027,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [11],
           "load": {
             "mass_kg": 1238.0,
             "centre_of_gravity": {
@@ -2762,7 +3072,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [12],
           "load": {
             "mass_kg": 1260.0,
             "centre_of_gravity": {
@@ -2807,7 +3117,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [13],
           "load": {
             "mass_kg": 1282.0,
             "centre_of_gravity": {
@@ -2852,7 +3162,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [14],
           "load": {
             "mass_kg": 1304.0,
             "centre_of_gravity": {
@@ -2897,7 +3207,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [0, 1],
+          "findings": [0, 1, 27],
           "load": {
             "mass_kg": 1924.0,
             "centre_of_gravity": {
@@ -2942,7 +3252,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [1],
+          "findings": [1, 28],
           "load": {
             "mass_kg": 2544.0,
             "centre_of_gravity": {
@@ -2987,7 +3297,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [29],
           "load": {
             "mass_kg": 2724.0,
             "centre_of_gravity": {
@@ -3057,7 +3367,7 @@
             }
           ],
           "later_hints": [27],
-          "findings": [],
+          "findings": [29],
           "load": {
             "mass_kg": 2733.0,
             "centre_of_gravity": {
@@ -3111,7 +3421,7 @@
             }
           ],
           "later_hints": [28],
-          "findings": [],
+          "findings": [29],
           "load": {
             "mass_kg": 2742.0,
             "centre_of_gravity": {
@@ -3156,7 +3466,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [30],
           "load": {
             "mass_kg": 2922.0,
             "centre_of_gravity": {
@@ -3201,7 +3511,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [31],
           "load": {
             "mass_kg": 3102.0,
             "centre_of_gravity": {
@@ -3246,7 +3556,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [32],
           "load": {
             "mass_kg": 3111.0,
             "centre_of_gravity": {
@@ -3291,7 +3601,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [33],
           "load": {
             "mass_kg": 3120.0,
             "centre_of_gravity": {
@@ -3345,7 +3655,7 @@
             }
           ],
           "later_hints": [27],
-          "findings": [],
+          "findings": [31],
           "load": {
             "mass_kg": 3129.0,
             "centre_of_gravity": {
@@ -3407,7 +3717,7 @@
             }
           ],
           "later_hints": [31],
-          "findings": [],
+          "findings": [30],
           "load": {
             "mass_kg": 3138.0,
             "centre_of_gravity": {
@@ -3461,7 +3771,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [],
+          "findings": [30],
           "load": {
             "mass_kg": 3147.0,
             "centre_of_gravity": {
@@ -3506,7 +3816,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [34],
           "load": {
             "mass_kg": 3156.0,
             "centre_of_gravity": {
@@ -3551,7 +3861,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [35],
           "load": {
             "mass_kg": 3165.0,
             "centre_of_gravity": {
@@ -3605,7 +3915,7 @@
             }
           ],
           "later_hints": [32],
-          "findings": [],
+          "findings": [31],
           "load": {
             "mass_kg": 3174.0,
             "centre_of_gravity": {
@@ -3659,7 +3969,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [1],
+          "findings": [1, 15],
           "load": {
             "mass_kg": 3654.0,
             "centre_of_gravity": {
@@ -3704,7 +4014,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [1],
+          "findings": [1, 16],
           "load": {
             "mass_kg": 4134.0,
             "centre_of_gravity": {
@@ -3749,7 +4059,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [1],
+          "findings": [1, 17],
           "load": {
             "mass_kg": 4614.0,
             "centre_of_gravity": {
@@ -3794,7 +4104,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [19],
           "load": {
             "mass_kg": 4625.0,
             "centre_of_gravity": {
@@ -3839,7 +4149,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [20],
           "load": {
             "mass_kg": 4636.0,
             "centre_of_gravity": {
@@ -3884,7 +4194,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [21],
           "load": {
             "mass_kg": 4647.0,
             "centre_of_gravity": {
@@ -3929,7 +4239,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [22],
           "load": {
             "mass_kg": 4658.0,
             "centre_of_gravity": {
@@ -3983,7 +4293,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [],
+          "findings": [23],
           "load": {
             "mass_kg": 4669.0,
             "centre_of_gravity": {
@@ -4037,7 +4347,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [],
+          "findings": [24],
           "load": {
             "mass_kg": 4680.0,
             "centre_of_gravity": {
@@ -4082,7 +4392,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [25],
           "load": {
             "mass_kg": 4691.0,
             "centre_of_gravity": {
@@ -4127,7 +4437,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [],
+          "findings": [26],
           "load": {
             "mass_kg": 4702.0,
             "centre_of_gravity": {
@@ -4181,7 +4491,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [],
+          "findings": [18],
           "load": {
             "mass_kg": 4713.0,
             "centre_of_gravity": {
