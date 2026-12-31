@@ -887,13 +887,19 @@ assume a load spread over the wall; a concentrated load is weaker (known limit).
 
 **Stacks (AR-04).** Units that are each stable can tip together. Every unit is also checked
 with everything resting on it, directly or through other units (its stack), about its own
-support: `b >= c x h` with the stack's centre of gravity, where the units on top count with
-their high mass and the unit itself with its low mass (ADR-0011), which puts the centre higher.
-A stack is accepted when it is stable or blocked up to that centre of gravity, and is reported
-(`tipping`, naming every unit of the stack) only where the unit alone is stable or blocked. Two
+support. The stack stands in a direction when `sum(m_i x (b_i - c x h_i)) >= 0`, with `b_i` and
+`h_i` each unit's arm and height measured from that support. The sum is linear in each mass,
+so the worst case of the mass bands (ADR-0011) takes a unit's high mass where its own margin is
+negative and its low mass where it is positive; a unit on top that also rests on a unit outside
+the stack counts as nothing where it would stabilise. A stack is also accepted when a unit of
+the stack covers its highest centre of gravity (high mass on top, low mass below) across and
+touches a rigid wall, or a held unit, over a face reaching that height: a wall touching only
+the lower unit does not hold a stack whose centre lies above it. The error (`tipping`, naming
+every unit of the stack) is checked only where the unit alone stands or is held. Two
 100 x 100 x 70 cm crates are each stable (50 / 35), but stacked they tip forward
-(50 / 70 = 0.71 < 0.8). The engine applies the same check to every unit under a candidate,
-without credit for blocking.
+(50 / 70 = 0.71 < 0.8). The engine applies the same rule to every unit under a candidate, with
+its own code and without credit for blocking. A unit bridging two lower units counts in each of
+their stacks: stricter than checking them as one block (P2.86).
 
 ## Shared geometric definitions
 

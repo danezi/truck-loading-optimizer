@@ -74,10 +74,15 @@ def plan(units: list[dict[str, Any]], vehicle_data: dict[str, Any] = FLATBED) ->
         }
         for i, u in enumerate(units)
     ]
+    estimated = [{"code": "estimated_data", "severity": "warning", "message": "estimated",
+                  "unit_ids": [f"L{i}/1"]}
+                 for i, u in enumerate(units)
+                 if u["article"].get("mass_source") == "estimated"]  # fmt: skip
     return LoadPlan.model_validate({
         "name": "p", "vehicle": vehicle_data,
         "load_list": LoadList.model_validate({"name": "l", "lines": lines}),
-        "placements": placements, "provenance": {"engine_version": "0.1.0", "seed": 1},
+        "placements": placements, "violations": estimated,
+        "provenance": {"engine_version": "0.1.0", "seed": 1},
     })  # fmt: skip
 
 
@@ -158,6 +163,104 @@ def test_a_stack_blocked_at_the_headboard_up_to_its_centre_of_gravity_stands() -
     # Against the headboard of a box body: held forward; rearward 50 / 70 = 0.71 >= 0.5.
     found = check([unit(crate, 0, 70), unit(crate, 0, 70, 70)], BOX).violations
     assert [v for v in found if v.code is ViolationCode.TIPPING] == []
+
+
+def _tips_of(units: list[dict[str, Any]], vehicle_data: dict[str, Any] = FLATBED
+             ) -> list[tuple[tuple[str, ...], str]]:  # fmt: skip
+    found = check(units, vehicle_data).violations
+    return [(v.unit_ids, v.message.split(" can tip ")[1].split(":")[0]) for v in found
+            if v.code is ViolationCode.TIPPING]  # fmt: skip
+
+
+def _slab_stack(rear: dict[str, Any]) -> list[dict[str, Any]]:
+    base = box((200, 100, 50), 100)
+    top = box((80, 100, 60), 500)  # alone on the base: 40 / 30 = 1.33
+    return [unit(base, 200, 70), unit(top, 200, 70, 50), unit(rear, 340, 70, 50)]
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("DM-03")
+def test_a_stack_takes_the_worst_end_of_each_mass_band() -> None:
+    # Forward margins f = b - c h: base +80, front unit -24, rear slab +122. With the rear slab
+    # at 10 kg the sum is 8000 - 12000 + 1220 < 0: the stack tips. Heavy on top everywhere
+    # would count the slab at 200 kg (+24400) and pass it.
+    estimated = box((60, 100, 20), 200, mass_low_kg=10, mass_source="estimated")
+    assert _tips_of(_slab_stack(estimated)) == [(("L0/1", "L1/1", "L2/1"), "forward")]
+
+
+@pytest.mark.req("AR-04")
+def test_the_same_stack_with_a_known_heavy_slab_stands() -> None:
+    assert _tips_of(_slab_stack(box((60, 100, 20), 200))) == []
+
+
+@pytest.mark.req("AR-04")
+def test_blocking_counts_only_up_to_the_stack_centre_of_gravity() -> None:
+    # A heavy top crate stands 20 cm back from the headboard: the base touches the wall, but
+    # the stack's centre of gravity (93 cm) lies above the base (70 cm). Flush with the base's
+    # rear edge, the stack also tips rearward (b/h = 0.45 below 0.5).
+    base, top = box((100, 240, 70), 100), box((80, 240, 70), 500)
+    assert _tips_of([unit(base, 0), unit(top, 20, 0, 70)], BOX) == [
+        (("L0/1", "L1/1"), "forward"),
+        (("L0/1", "L1/1"), "rearward"),
+    ]
+    # Flush with the headboard, the top crate is blocked above the centre of gravity.
+    assert _tips_of([unit(base, 0), unit(top, 0, 0, 70)], BOX) == []
+
+
+@pytest.mark.req("AR-04")
+def test_only_the_full_column_of_three_tips() -> None:
+    # 100 x 100 x 45: alone 50 / 22.5, pairs 50 / 45, three high 50 / 67.5 = 0.74 < 0.8.
+    crate = box((100, 100, 45))
+    column = [unit(crate, MIDDLE, 70, z) for z in (0, 45, 90)]
+    assert _tips_of(column) == [(("L0/1", "L1/1", "L2/1"), "forward")]
+
+
+@st.composite
+def columns(draw: st.DrawFn) -> list[tuple[float, float, float, float, float]]:
+    """2 or 3 units stacked, each stable alone forward: (length, height, x, low kg, high kg)."""
+    result = []
+    x0, x1 = MIDDLE, MIDDLE + 200.0
+    for _ in range(draw(st.integers(2, 3))):
+        length = draw(st.floats(20, x1 - x0))
+        height = draw(st.floats(10, 1.2 * length))  # alone: (length / 2) / (height / 2) >= 0.83
+        x = draw(st.floats(x0, x1 - length))
+        high = draw(st.floats(10, 500))
+        low = draw(st.floats(1, high))
+        result.append((length, height, x, low, high))
+        x0, x1 = x, x + length
+    return result
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("DM-03")
+@given(column=columns())
+def test_a_stack_error_matches_a_search_over_the_mass_bands(
+    column: list[tuple[float, float, float, float, float]],
+) -> None:
+    c = 0.8  # forward, from the rule sets in RULES
+    units, z = [], 0.0
+    for length, height, x, low, high in column:
+        extra = {"mass_low_kg": low, "mass_source": "estimated"} if low < high else {}
+        units.append(unit(box((length, 100, height), high, **extra), x, 70, z))
+        z += height
+    # Brute force: the column on the bottom unit tips forward for some masses in the bands.
+    x0 = column[0][2]
+    tips = False
+    for corner in range(2 ** len(column)):
+        total, z = 0.0, 0.0
+        for i, (length, height, x, low, high) in enumerate(column):
+            mass = high if corner >> i & 1 else low
+            total += mass * ((x + length / 2 - x0) - c * (z + height / 2))
+            z += height
+        tips = tips or total < -1e-6 * c * z * sum(col[4] for col in column)
+    reported = (("L0/1", *(f"L{i}/1" for i in range(1, len(column)))), "forward")
+    found = _tips_of(units)
+    near = any(  # skip draws within rounding of the boundary
+        abs(sum((high if corner >> i & 1 else low) * ((x + length / 2 - x0) - c * (
+            sum(col[1] for col in column[:i]) + height / 2)) for i, (length, height, x, low, high)
+            in enumerate(column))) < 1e-3 for corner in range(2 ** len(column)))  # fmt: skip
+    if not near:
+        assert (reported in found) == tips
 
 
 @pytest.mark.req("AR-01")

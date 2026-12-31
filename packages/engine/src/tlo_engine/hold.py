@@ -125,15 +125,34 @@ class _Links:
     up: list[Placed] = field(default_factory=list)
 
 
-def _stack_centre(lower: Placed, carried: list[Placed]) -> tuple[float, float, float]:
-    """Centre of gravity of a unit and its stack: low mass below, high mass on top (ADR-0011)."""
-    weighted = [(lower.mass_low_kg, lower.centre_of_gravity())]
-    weighted += [(p.mass_high_kg, p.centre_of_gravity()) for p in carried]
-    total = fsum(m for m, _ in weighted)
-    if total <= 0:
-        return lower.centre_of_gravity()
-    gx, gy, gz = (fsum(m * g[i] for m, g in weighted) / total for i in range(3))
-    return (gx, gy, gz)
+def _stack_tips(lower: Placed, carried: list[Placed], shared: set[str], rect: Rect,
+                coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
+    """True if a unit and the units resting on it can tip as one block about ``rect`` (AR-04).
+
+    The block stands in a direction when ``sum(m_i x (b_i - c x h_i)) >= 0``. Linear in each
+    mass, so the worst case takes a unit's high mass where its own margin is negative, its low
+    mass where it is positive, and nothing for a unit on top that also rests elsewhere
+    (ADR-0011). The margin keeps the engine strictly inside the validator's criterion.
+    """
+    forward, rearward, side = coefficients
+    x0, x1, y0, y1 = rect
+    bottom = lower.low[2]
+    members = [lower, *carried]
+    points = []
+    for p in members:
+        gx, gy, gz = p.centre_of_gravity()
+        points.append((p, (gx - x0, x1 - gx, gy - y0, y1 - gy), gz - bottom))
+    for k, c in enumerate((forward, rearward, side, side)):
+        total = 0.0
+        for p, arms, h in points:
+            margin = arms[k] - c * (1 + _TIP_MARGIN) * h
+            if margin < 0:
+                total += p.mass_high_kg * margin
+            elif p.unit_id not in shared:
+                total += p.mass_low_kg * margin
+        if total < 0:
+            return True
+    return False
 
 
 class _Graph:
@@ -784,11 +803,9 @@ class Hold:
             return UnplacedReason.TIPPING
         # Every unit under the candidate now carries a higher stack (AR-04): each must stay
         # stable with everything resting on it, about its own support, without blocking.
-        for lower, carried in self._stacks_under(c):
+        for lower, carried, shared in self._stacks_under(c):
             lower_rect = self._support_on_board(lower)
-            if lower_rect is None:
-                continue
-            if self._tips(_stack_centre(lower, carried), lower.low[2], lower_rect, coefficients):
+            if lower_rect is None or _stack_tips(lower, carried, shared, lower_rect, coefficients):
                 return UnplacedReason.TIPPING
         return None
 
@@ -816,11 +833,12 @@ class Hold:
         return (min(r[0] for r in parts), max(r[1] for r in parts),
                 min(r[2] for r in parts), max(r[3] for r in parts))  # fmt: skip
 
-    def _stacks_under(self, c: Placed) -> list[tuple[Placed, list[Placed]]]:
+    def _stacks_under(self, c: Placed) -> list[tuple[Placed, list[Placed], set[str]]]:
         """Each unit the candidate rests on, directly or through others, with its new stack.
 
         A stack is everything resting on the unit through units touching top to bottom, the
-        candidate included: the same relation as the validator's (contact, not footprint).
+        candidate included: the same relation as the validator's (contact, not footprint). The
+        set names the units of the stack that also rest on a unit outside it.
         """
         graph, mine = self._graph, self._candidate_links(c)
         resting_on_c = {id(p) for p in mine.down}
@@ -839,15 +857,20 @@ class Hold:
             while frontier:
                 current = frontier.pop()
                 if current is c:
-                    continue  # nothing rests on the candidate yet
-                above = list(graph.up[current.unit_id])
-                if id(current) in resting_on_c:
-                    above.append(c)
+                    above = list(mine.up)
+                else:
+                    above = list(graph.up[current.unit_id])
+                    if id(current) in resting_on_c:
+                        above.append(c)
                 for other in above:
                     if other.unit_id not in found:
                         found[other.unit_id] = other
                         frontier.append(other)
-            result.append((lower, sorted(found.values(), key=lambda p: p.unit_id)))
+            members = {lower.unit_id, *found}
+            shared = {uid for uid, p in found.items()
+                      if any(q.unit_id not in members
+                             for q in (mine.down if p is c else graph.down[uid]))}  # fmt: skip
+            result.append((lower, sorted(found.values(), key=lambda p: p.unit_id), shared))
         return result
 
     # --- delivery order (spec §6.2, LI-04) and accessibility (AD-04) ------------------------

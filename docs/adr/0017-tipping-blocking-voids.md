@@ -89,6 +89,8 @@ Specification §5.3, §6.2 (AR-01 to AR-04, AR-07, RP-04); EN 12195-1, EN 12642,
 VDI 2700, IMO/ILO/UNECE CTU Code (secondary sources, risk R1). ADR-0004, ADR-0008.
 
 Amended 2026-12-31: a column of units is now checked as one block. Every unit is also checked
-with everything resting on it (its stack), with the stack's centre of gravity (high mass on top,
-low mass below, ADR-0011), in the validator and, without blocking credit, in the engine. This
-closes the known limit above; it only makes the rule stricter.
+with everything resting on it (its stack): it stands when `sum(m_i x (b_i - c x h_i)) >= 0`,
+each mass at the worst end of its band for that direction (ADR-0011). Blocking counts only
+where a unit of the stack is held over a face reaching the stack's centre of gravity. The
+validator applies this with blocking credit, the engine without. This closes the known limit
+above; it only makes the rule stricter.

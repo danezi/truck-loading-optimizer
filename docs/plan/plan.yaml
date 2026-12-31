@@ -1768,8 +1768,11 @@ steps:
       only when it stands free in every direction, without credit for blocking, which leaves many
       stackable units unplaced (the 1 000-unit benchmark fell from 600 to 136 placed units). The
       engine credits, with its own code, a chain of touching units to a rigid wall that reaches the
-      stack's centre of gravity, and, with the strap count of P2.29, a top-over lashing mode that
-      a decision (ADR) must allow first. The validator stays the judge.
+      stack's centre of gravity, checks the lower units under a bridging unit as one block (today
+      a bridging unit counts in full on each), and, with the strap count of P2.29, a top-over
+      lashing mode that a decision (ADR) must allow first. The validator stays the judge. The
+      benchmark times now cover a lighter load (fewer units placed); its report names the placed
+      count next to the time.
     deliverables:
       - Engine blocking credit for stacks, ADR on the lashing mode, golden metrics accepted again
     acceptance_criteria:

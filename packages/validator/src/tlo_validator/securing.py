@@ -17,10 +17,13 @@ flagged as unverified (risk R1). The result is decision support (AR-07).
   ``tipping`` (error).
 - **Stacks (AR-04).** Units that are each stable can tip together: every unit is also checked
   with everything resting on it, directly or through others (its stack), about its own support.
-  The stack's centre of gravity weighs the units on top with their high mass and the unit
-  itself with its low mass (ADR-0011), which puts it higher. A stack is accepted when it is
-  stable or blocked up to that centre of gravity; it is reported only where the unit alone is
-  stable or blocked, so a unit is never reported twice in one direction.
+  It stands when ``sum(m_i x (b_i - c x h_i)) >= 0``; each mass takes the worst end of its band
+  for that direction (ADR-0011): high where the unit's own margin is negative, low where it is
+  positive, and nothing for a unit on top that also rests outside the stack. It is accepted
+  when it stands or when a unit of the stack is held, over a face reaching the stack's highest
+  centre of gravity (high mass on top, low below). A stack is checked only where the unit alone
+  stands or is held, so a unit's own error and its stack's error never repeat each other; in a
+  column, the stacks on several units can each be reported.
 - **Blocked.** A unit touches (gap at most t; at the headboard ``max_headboard_gap_cm`` + t) a
   rigid wall, or a unit that is itself held: a chain of touching units, each overlapping the
   next across and in height, ends at a rigid wall. Against tipping, the first contact also
@@ -463,14 +466,32 @@ def _stacks(placed: list[_Placed], below_of: dict[str, list[_Unit]]) -> dict[str
     return stacks
 
 
-def _stack_centre(item: _Placed, carried: list[_Placed]) -> tuple[float, float, float]:
-    """Centre of gravity of a unit and the units on it: low mass below, high mass on top."""
-    weighted = [(item.unit.article.mass_band_kg[0], item.centre)]
-    weighted += [(p.unit.article.mass_band_kg[1], p.centre) for p in carried]
+def _worst_masses(item: _Placed, carried: list[_Placed], shared: set[str], support: Rect,
+                  direction: Direction, c: float) -> list[tuple[float, _Placed]]:  # fmt: skip
+    """The mass of each unit of a stack that is worst for tipping in ``direction`` (ADR-0011).
+
+    The stack stands when ``sum(m_i x (b_i - c x h_i)) >= 0`` (spec §5.3, AR-04): linear in each
+    mass, so the worst case takes the high mass where a unit's own margin is negative and the
+    low mass where it is positive. A unit on top that also rests outside the stack bears on it
+    with an unknown share: its stabilising part counts as nothing.
+    """
+    bottom = item.box.low[2]
+    weighted = []
+    for member in (item, *carried):
+        low, high = member.unit.article.mass_band_kg
+        margin = _arm(direction, support, member.centre) - c * (member.centre[2] - bottom)
+        if margin < 0:
+            weighted.append((high, member))
+        else:
+            weighted.append((0.0 if member.label in shared else low, member))
+    return weighted
+
+
+def _centre(weighted: list[tuple[float, _Placed]]) -> tuple[float, float, float] | None:
     total = math.fsum(m for m, _ in weighted)
     if total <= 0:
-        return item.centre
-    x, y, z = (math.fsum(m * c[i] for m, c in weighted) / total for i in range(3))
+        return None
+    x, y, z = (math.fsum(m * p.centre[i] for m, p in weighted) / total for i in range(3))
     return (x, y, z)
 
 
@@ -486,6 +507,13 @@ def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> li
                            "and sideways_tipping_g (AR-01, DM-03)")]  # fmt: skip
     below_of = _below_map([p.unit for p in placed])
     stacks = _stacks(placed, below_of)
+    shared = {
+        item.label: {p.label for p in stacks[item.label]
+                     if any(lower.label != item.label and lower.label not in members
+                            for lower in below_of[p.label])}
+        for item in placed
+        for members in [{q.label for q in stacks[item.label]}]
+    }  # fmt: skip
     found = []
     for item in placed:
         unit = item.unit
@@ -499,7 +527,8 @@ def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> li
             arm = 0.0 if rolls == _AXIS[direction][0] else _arm(direction, support, item.centre)
             if _stable(arm, c, height) or chains.blocks_tipping(item, direction):
                 # Held alone; the stack on it may still tip, or reach above the blocking.
-                found += _check_stack(item, stacks[item.label], support, direction, c, chains)
+                found += _check_stack(item, stacks[item.label], shared[item.label], support,
+                                      direction, c, chains)  # fmt: skip
                 continue
             ratio = arm / height
             cog = "" if declared else ", centre of gravity assumed centred"
@@ -520,15 +549,17 @@ def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> li
     return found
 
 
-def _check_stack(item: _Placed, carried: list[_Placed], support: Rect, direction: Direction,
-                 c: float, chains: _Chains) -> list[Violation]:  # fmt: skip
+def _check_stack(item: _Placed, carried: list[_Placed], shared: set[str], support: Rect,
+                 direction: Direction, c: float, chains: _Chains) -> list[Violation]:  # fmt: skip
     """The ``tipping`` error of the stack on a unit that is held alone, if any (AR-04)."""
     if not carried:
         return []
-    stack = _Placed(item.unit, _stack_centre(item, carried))
-    arm = _arm(direction, support, stack.centre)
-    height = stack.centre[2] - item.box.low[2]
-    if _stable(arm, c, height) or chains.blocks_tipping(stack, direction):
+    centre = _centre(_worst_masses(item, carried, shared, support, direction, c))
+    if centre is None:
+        return []  # every unit counts as weightless: nothing can tip
+    arm = _arm(direction, support, centre)
+    height = centre[2] - item.box.low[2]
+    if _stable(arm, c, height) or _stack_blocked(item, carried, direction, chains):
         return []
     ratio = arm / height
     labels = (item.label, *(p.label for p in carried))
@@ -542,6 +573,41 @@ def _check_stack(item: _Placed, carried: list[_Placed], support: Rect, direction
         f"b/h = {ratio:.2f} below c = {c:g}; {how} (AR-04, AR-05)", labels,
         measured=ratio, limit=c, unit_of_measure="ratio",
     )]  # fmt: skip
+
+
+def _stack_blocked(item: _Placed, carried: list[_Placed], direction: Direction,
+                   chains: _Chains) -> bool:  # fmt: skip
+    """True if a unit of the stack is held up to the stack's highest centre of gravity.
+
+    The highest centre takes the units on top at their high mass and the unit below at its low
+    mass. A unit of the stack must cover it across and touch a rigid wall, or a held unit that
+    also covers it, over a face that reaches its height: a wall touching the lower unit alone
+    does not hold a stack whose centre of gravity lies above that unit.
+    """
+    weighted = [(item.unit.article.mass_band_kg[0], item)]
+    weighted += [(p.unit.article.mass_band_kg[1], p) for p in carried]
+    centre = _centre(weighted)
+    if centre is None:
+        return False
+    across = 1 - _AXIS[direction][0]
+    reach = centre[2] - TOLERANCE_CM
+
+    def covers(box: Extent) -> bool:
+        return box.low[across] - TOLERANCE_CM <= centre[across] <= box.high[across] + TOLERANCE_CM
+
+    for member in (item, *carried):
+        if not covers(member.box):
+            continue
+        if chains.at_wall(member, direction) and member.box.high[2] >= reach:
+            return True
+        if any(
+            covers(o.box)
+            and min(o.box.high[2], member.box.high[2]) >= reach
+            and chains.held(o, direction)
+            for o in chains.contacts(member, direction)
+        ):
+            return True
+    return False
 
 
 # --- wall forces (AR-02) --------------------------------------------------------------------
