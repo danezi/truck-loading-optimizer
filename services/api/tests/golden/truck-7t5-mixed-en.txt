@@ -230,3 +230,101 @@ Validator warnings
 - forklift_floor_load: forklift floor rating unknown: no forklift in the cargo space unless the body maker confirms it (ST-02, FL-05)
 - ergonomic_height: units above the manual handling reference of 25 kg: move them with handling aids or equipment, or as a team lift, and place them low (ST-04)
 - centre_of_gravity: full load: the load's centre of gravity lies up to 14.1 cm off the centre line, more than 3% of the width (7.3 cm)
+- lashing: indicative: 1 top-over strap over the stack on C1/1 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 30 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on C1/10 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 23 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 2 top-over straps over the stack on C1/2 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). 2 straps over 80 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on C1/3 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 30 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on C1/4 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 23 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 2 top-over straps over the stack on C1/5 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). 2 straps over 80 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on C1/6 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 30 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on C1/7 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 23 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 2 top-over straps over the stack on C1/8 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). 2 straps over 80 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on C1/9 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 45 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 30 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 5 top-over straps over the stack on E1/1 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 380 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 41 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). 5 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 7
+- lashing: indicative: 5 top-over straps over the stack on E1/2 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 380 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 36 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). 5 straps over 120 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/1 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/10 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/11 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/12 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/13 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/14 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/15 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/16 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/17 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/18 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/19 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/2 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/20 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 8
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/3 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/4 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/5 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 18 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/6 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/7 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/8 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 11 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.
+- lashing: indicative: 1 top-over strap over the stack on K1/9 (1 unit), governed by sliding rearward on the floor (mu 0.15 assumed, f_mu 0.75, 10 kg, c 0.5, fs 1.1); straps of STF 250 daN or more, legs at 14 degrees,
+both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN
+12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.

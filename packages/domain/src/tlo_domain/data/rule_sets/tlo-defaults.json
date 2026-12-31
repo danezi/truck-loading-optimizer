@@ -298,5 +298,32 @@
       "source": "Project assumption (secondary source: about elbow height, UK HSE L23 guide figures for men; lower for a mixed workforce); set by the client and the occupational physician (ST-04, ADR-0060)",
       "verified": false
     }
+  },
+  "lashing": {
+    "strap_stf_n": {
+      "value": 2500.0,
+      "source": "Project assumption: ratchet straps with STF of at least 250 daN on the label (ADR-0078, section 11); the plan asks for such straps; verify against the straps in use",
+      "verified": false
+    },
+    "strap_lc_n": {
+      "value": 20000.0,
+      "source": "Project assumption: a 50 mm strap with LC 2000 daN (ADR-0078, section 11); used by the direct-lashing formula only; verify against the label",
+      "verified": false
+    },
+    "max_vertical_angle_deg": {
+      "value": 60.0,
+      "source": "Project assumption: vertical angle of a strap leg counted up to 60 degrees, lower when the geometry gives less (ADR-0078, section 5)",
+      "verified": false
+    },
+    "min_top_over_lashings": {
+      "value": 1.0,
+      "source": "Project assumption: a stack that is not blocked gets at least one strap; vertical shocks are not covered by c_z alone (ADR-0078, section 4)",
+      "verified": false
+    },
+    "light_vehicle_sideways_g": {
+      "value": 0.8,
+      "source": "Project assumption pending VDI 2700 sheet 16: vans up to 3.5 t are outside EN 12195-1; sideways as forward (ADR-0075 section 3, ADR-0078 section 7); verify",
+      "verified": false
+    }
   }
 }

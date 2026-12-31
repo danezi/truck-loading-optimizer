@@ -5300,7 +5300,8 @@ export interface components {
       | "partial_object"
       | "dismantled_parts"
       | "openings_assumed"
-      | "reach_assumed";
+      | "reach_assumed"
+      | "lashing";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

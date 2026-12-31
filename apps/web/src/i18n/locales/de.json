@@ -513,7 +513,8 @@
     "partial_object": "Ein Gegenstand fährt nicht mit allen Teilen",
     "dismantled_parts": "Ein Gegenstand darf nicht zerlegt fahren",
     "openings_assumed": "Genutzte Öffnungen angenommen oder ignoriert",
-    "reach_assumed": "Hand- oder Gabelreichweite angenommen"
+    "reach_assumed": "Hand- oder Gabelreichweite angenommen",
+    "lashing": "Richtwert für Niederzurrgurte (von einer geschulten Person zu prüfen)"
   },
   "reason": {
     "no_space": "Kein Platz mehr",

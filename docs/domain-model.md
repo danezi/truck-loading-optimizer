@@ -320,7 +320,7 @@ its space and goes with a positive load.
 The numbers the rules use are data, so that they can change without redeployment. A `RuleSet`
 has an id, a version (`YYYY.N`), a validity period, a kind (law, standard, practice, project
 assumption), a jurisdiction (`EU`, a country, `ANY` for standards and practices, `MULTI` for a
-combination) and up to six sections of sourced values:
+combination) and sections of sourced values:
 
 | Section | Values |
 | --- | --- |
@@ -331,6 +331,8 @@ combination) and up to six sections of sourced values:
 | `securing` | friction factor fμ, anti-slip mat friction, vertical acceleration cz |
 | `ergonomics` | reference mass for manual handling and the highest hand height per mass band (up to 5, 5–10, 10–15, 15–25 kg); heavier bands never higher, so an override lowering one band must lower the heavier ones too (ST-04, ADR-0060) |
 | `airflow` | air gaps a reefer keeps when it declares none: `ceiling_cm`, `front_cm`, `rear_cm`; a larger gap is stricter (TE-03, ADR-0063) |
+| `lashing` | friction-lashing safety factors `fs` per direction and `k` (higher `fs` stricter, lower `k` stricter), strap STF and LC (N, lower is stricter), the strap leg angle cap (degrees, lower is stricter), the minimum straps per free stack and the van sideways coefficient (in g; higher is stricter) (AR-05, ADR-0078) |
+| `friction` | friction factor per underside (planed wood, plastic pallet, steel crate) and floor (plywood, grooved aluminium, steel sheet); lower is stricter (AR-05, ADR-0078) |
 
 Every value carries its source and a `verified` flag. All shipped values come from secondary
 sources or are project assumptions, so all are flagged unverified (Phase 0 gate, risk R1).
@@ -340,10 +342,10 @@ sources or are project assumptions, so all are flagged unverified (Phase 0 gate,
 | `EU-96-53` | law | Directive 96/53/EC: 40 t on 5–6 axles, axle limits per spacing band, 25 % on the drive axle |
 | `DE` | law | 40 t (44 t intermodal is not modelled yet), 11.5 t drive axle |
 | `FR` | law | 44 t national; the 40–44 t limits (12 t drive axle, 27 t tridem) applied at every weight |
-| `EN-12195-1` | standard | 0.8 / 0.5 / 0.5 g, 0.6 g for tipping, fμ 0.75, anti-slip mat 0.6, cz 1.0 |
+| `EN-12195-1` | standard | 0.8 / 0.5 / 0.5 g, 0.6 g for tipping, fμ 0.75, anti-slip mat 0.6, cz 1.0; lashing fs 1.25 / 1.1 / 1.1, k 2.0; friction table (planed wood 0.30 / 0.25 / 0.20, plastic pallet 0.20 / 0.15 / 0.15, steel crate 0.25 / 0.25 / 0.20 on plywood / grooved aluminium / steel sheet) |
 | `VDI-2700` | practice | 0.8 / 0.5 / 0.5 g (no tipping value) |
 | `FORWARD-1G` | practice | 1.0 g forward |
-| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.2 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands; manual handling up to 25 kg, hand heights 175 / 150 / 130 / 110 cm |
+| `TLO-DEFAULTS` | project | S 2.0, k humidity 0.8 (reefer 0.45), duration 0.6, overhang 0.6, stacking 0.4, lying 0.5; carton defaults ECT 30 / 70 / 110 N/cm and board 0.15 / 0.45 / 1.2 cm; minimum support 0.8, gap 10 cm, front-wall gap 0 cm, vertical factor 1.3, steering axle 20 %, density bands; manual handling up to 25 kg, hand heights 175 / 150 / 130 / 110 cm; straps STF 2500 N, LC 20 000 N, leg angle at most 60 degrees, at least 1 strap per free stack, vans sideways 0.8 g |
 
 **Combining.** `strictest(sets, on=date)` takes, value by value, the most conservative one: the
 lowest maximum, the highest minimum, the highest acceleration, the highest safety factor, the

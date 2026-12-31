@@ -2125,6 +2125,196 @@
               "unit_of_measure": "N"
             },
             {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on armchair/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 25 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 29 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["armchair/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on bicycle/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 34 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["bicycle/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/2"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/3 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 10 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/3"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on book-box/4 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/4"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on dining-table/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 40 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 40 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["dining-table/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 4 top-over straps over the stack on fridge-freezer/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 70 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 20 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 185 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["fridge-freezer/1"],
+              "line_ids": [],
+              "measured": 4.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/2"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/3 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/3"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/4 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/4"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/5 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/5"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/6 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 14 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/6"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/7 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/7"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on moving-box/8 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/8"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on sofa-3-seat/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 60 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 29 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["sofa-3-seat/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on tv-boxed/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 20 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["tv-boxed/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 4 top-over straps over the stack on washing-machine/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 70 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 85 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["washing-machine/1"],
+              "line_ids": [],
+              "measured": 4.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
               "code": "void",
               "severity": "warning",
               "message": "a 135 cm void rearward of book-box/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
@@ -3319,6 +3509,106 @@
               "unit_of_measure": "N"
             },
             {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on bicycle/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 39 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["bicycle/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/2"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/3 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/3"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on book-box/4 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 30 cm: friction lashing is impractical, block it or lash it directly. Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["book-box/4"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on fridge-freezer/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 70 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 36 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["fridge-freezer/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 22 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 22 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/2"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on sofa-3-seat/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 60 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 45 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["sofa-3-seat/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 3 top-over straps over the stack on washing-machine/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 70 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 31 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 3 straps over 85 cm: friction lashing is impractical, block it or lash it directly. Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["washing-machine/1"],
+              "line_ids": [],
+              "measured": 3.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
               "code": "void",
               "severity": "warning",
               "message": "a 60 cm void right of book-box/4 (to the moving-box/2): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
@@ -4021,6 +4311,96 @@
               "measured": 858.081875,
               "limit": null,
               "unit_of_measure": "N"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on armchair/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 25 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 45 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["armchair/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on dining-table/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 40 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 41 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["dining-table/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 17 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/1"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 23 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/2"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/3 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 17 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/3"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/4 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 23 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/4"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/5 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 27 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/5"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 1 top-over strap over the stack on moving-box/6 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["moving-box/6"],
+              "line_ids": [],
+              "measured": 1.0,
+              "limit": null,
+              "unit_of_measure": "straps"
+            },
+            {
+              "code": "lashing",
+              "severity": "warning",
+              "message": "indicative: 2 top-over straps over the stack on tv-boxed/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 20 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to verify against VDI 2700 sheet 16); sideways counted at 0.8 g. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+              "unit_ids": ["tv-boxed/1"],
+              "line_ids": [],
+              "measured": 2.0,
+              "limit": null,
+              "unit_of_measure": "straps"
             },
             {
               "code": "void",
@@ -5250,6 +5630,196 @@
         "unit_of_measure": "N"
       },
       {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on armchair/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 25 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 29 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["armchair/1"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on bicycle/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 34 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["bicycle/1"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on book-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["book-box/1"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on book-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["book-box/2"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on book-box/3 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 10 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 40 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["book-box/3"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on book-box/4 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["book-box/4"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on dining-table/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 40 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 40 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["dining-table/1"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on fridge-freezer/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 70 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 20 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 185 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["fridge-freezer/1"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/1"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/2 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/2"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/3 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 12 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/3"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/4 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/4"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/5 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/5"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 1 top-over strap over the stack on moving-box/6 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 14 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/6"],
+        "line_ids": [],
+        "measured": 1.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/7 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/7"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on moving-box/8 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 15 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 11 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 2 straps over 60 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["moving-box/8"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on sofa-3-seat/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 60 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 29 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["sofa-3-seat/1"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 2 top-over straps over the stack on tv-boxed/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 20 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 13 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["tv-boxed/1"],
+        "line_ids": [],
+        "measured": 2.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
+        "code": "lashing",
+        "severity": "warning",
+        "message": "indicative: 4 top-over straps over the stack on washing-machine/1 (1 unit), governed by sliding forward on the floor (mu 0.15 assumed, f_mu 0.75, 70 kg, c 0.8, fs 1.25); straps of STF 250 daN or more, legs at 18 degrees, both legs tensioned (k 2: tension indicator and edge protectors). A strap over several stacks side by side counts for one of them only: add their counts. To be checked by a trained person, not a certification (EN 12195-1, AR-05, AR-07). 4 straps over 85 cm: friction lashing is impractical, block it or lash it directly. Friction factor assumed (lowest value of the table): declare the underside and the floor material.",
+        "unit_ids": ["washing-machine/1"],
+        "line_ids": [],
+        "measured": 4.0,
+        "limit": null,
+        "unit_of_measure": "straps"
+      },
+      {
         "code": "void",
         "severity": "warning",
         "message": "a 135 cm void rearward of book-box/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04)",
@@ -5372,7 +5942,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 22],
           "load": {
             "mass_kg": 60.0,
             "centre_of_gravity": {
@@ -5426,7 +5996,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 14],
           "load": {
             "mass_kg": 75.0,
             "centre_of_gravity": {
@@ -5480,7 +6050,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 15],
           "load": {
             "mass_kg": 90.0,
             "centre_of_gravity": {
@@ -5525,7 +6095,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 7],
           "load": {
             "mass_kg": 105.0,
             "centre_of_gravity": {
@@ -5570,7 +6140,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 6],
           "load": {
             "mass_kg": 130.0,
             "centre_of_gravity": {
@@ -5615,7 +6185,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [1, 4, 5],
+          "findings": [1, 4, 5, 12],
           "load": {
             "mass_kg": 170.0,
             "centre_of_gravity": {
@@ -5669,7 +6239,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 16],
           "load": {
             "mass_kg": 185.0,
             "centre_of_gravity": {
@@ -5714,7 +6284,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 13],
           "load": {
             "mass_kg": 255.0,
             "centre_of_gravity": {
@@ -5759,7 +6329,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [0, 4, 5],
+          "findings": [0, 4, 5, 24],
           "load": {
             "mass_kg": 325.0,
             "centre_of_gravity": {
@@ -5804,7 +6374,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 8],
           "load": {
             "mass_kg": 340.0,
             "centre_of_gravity": {
@@ -5849,7 +6419,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 9],
           "load": {
             "mass_kg": 355.0,
             "centre_of_gravity": {
@@ -5894,7 +6464,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 23],
           "load": {
             "mass_kg": 375.0,
             "centre_of_gravity": {
@@ -5948,7 +6518,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4],
+          "findings": [4, 17],
           "load": {
             "mass_kg": 390.0,
             "centre_of_gravity": {
@@ -5993,7 +6563,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 18],
           "load": {
             "mass_kg": 405.0,
             "centre_of_gravity": {
@@ -6038,7 +6608,7 @@
           "estimated": true,
           "hints": [],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 19],
           "load": {
             "mass_kg": 420.0,
             "centre_of_gravity": {
@@ -6100,7 +6670,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4],
+          "findings": [4, 20],
           "load": {
             "mass_kg": 435.0,
             "centre_of_gravity": {
@@ -6154,7 +6724,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4, 5],
+          "findings": [4, 5, 21],
           "load": {
             "mass_kg": 450.0,
             "centre_of_gravity": {
@@ -6208,7 +6778,7 @@
             }
           ],
           "later_hints": [19],
-          "findings": [4, 5],
+          "findings": [4, 5, 10],
           "load": {
             "mass_kg": 465.0,
             "centre_of_gravity": {
@@ -6278,7 +6848,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [4],
+          "findings": [4, 11],
           "load": {
             "mass_kg": 480.0,
             "centre_of_gravity": {

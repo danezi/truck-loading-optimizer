@@ -43,5 +43,74 @@
       "source": "EN 12195-1:2010, road, vertical cz = 1.0 (secondary source, domain-expert review; verify)",
       "verified": false
     }
+  },
+  "lashing": {
+    "fs_forward": {
+      "value": 1.25,
+      "source": "Safety factor fs forward 1.25, EN 12195-1:2010 friction lashing, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction lashing chapter (secondary source, domain-expert review; verify)",
+      "verified": false
+    },
+    "fs_rearward": {
+      "value": 1.1,
+      "source": "Safety factor fs rearward 1.1, EN 12195-1:2010 friction lashing, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction lashing chapter (secondary source, domain-expert review; verify)",
+      "verified": false
+    },
+    "fs_sideways": {
+      "value": 1.1,
+      "source": "Safety factor fs sideways 1.1, EN 12195-1:2010 friction lashing, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction lashing chapter (secondary source, domain-expert review; verify)",
+      "verified": false
+    },
+    "tension_transfer_k": {
+      "value": 2.0,
+      "source": "Factor k = 2 (equal tension in both legs), EN 12195-1:2010 friction lashing, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction lashing chapter (secondary source, domain-expert review; verify)",
+      "verified": false
+    }
+  },
+  "friction": {
+    "planed_wood_on_plywood": {
+      "value": 0.3,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "planed_wood_on_grooved_aluminium": {
+      "value": 0.25,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "planed_wood_on_steel_sheet": {
+      "value": 0.2,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "plastic_on_plywood": {
+      "value": 0.2,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "plastic_on_grooved_aluminium": {
+      "value": 0.15,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "plastic_on_steel_sheet": {
+      "value": 0.15,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "steel_on_plywood": {
+      "value": 0.25,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "steel_on_grooved_aluminium": {
+      "value": 0.25,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    },
+    "steel_on_steel_sheet": {
+      "value": 0.2,
+      "source": "EN 12195-1:2010 Annex B friction factors, as reproduced in the European Best Practice Guidelines on Cargo Securing for Road Transport (2014), friction table (secondary source, domain-expert review; verify; the lower of dry and wet values applies)",
+      "verified": false
+    }
   }
 }

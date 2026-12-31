@@ -917,6 +917,57 @@ the finished plan holds at least that blocking. A fill proposal that takes a uni
 again that every stack still stands. A unit bridging two lower units counts in each of their
 stacks: stricter than checking them as one block (P2.86).
 
+## Validator: indicative strap count (P2.29, ADR-0078)
+
+`check_securing` also gives, for each unit on the floor and everything resting on it (its
+stack), an indicative number of top-over straps (AR-05) as a `lashing` warning. It is decision
+support: the warning says it must be checked by a trained person and is not a certification
+(AR-07). EN 12195-1:2010 is a paid standard; the formulas come from the European Best Practice
+Guidelines (2014) and the CTU Code, every value is flagged unverified (ADR-0075).
+
+| Symbol | Meaning | Rule-set value |
+|---|---|---|
+| `c`, `c_t`, `c_z` | accelerations: sliding per direction, sideways tipping, vertical | `accelerations.*`, `securing.vertical_acceleration_g` |
+| `mu` | friction factor of the surface pair | `friction.*` (EN 12195-1 Annex B) |
+| `f_mu` | factor on `mu` | `securing.friction_safety_factor` |
+| `fs` | safety factor of friction lashing (1.25 forward, 1.1 otherwise) | `lashing.fs_*` |
+| `k` | tension transfer factor (2) | `lashing.tension_transfer_k` |
+| `STF` | standard tension force of a strap (2500 N assumed) | `lashing.strap_stf_n` |
+| `alpha` | vertical angle of the strap legs, at most 60 degrees | `lashing.max_vertical_angle_deg` |
+
+- **Sliding**, per interface (the floor, and each unit resting on another) and direction, for
+  the high mass above it: `n = (c - mu x c_z) x m x g x fs / (k x mu x sin(alpha) x STF)`. It is
+  computed with `mu` (reading A) and with `f_mu x mu` (reading B); the larger counts, since the
+  sources do not say whether `f_mu` applies to friction lashing.
+- **Sideways tipping** of the stack: `n = 2 x (c_t x h - c_z x b) x m x g x fs / (k x STF x
+  sin(alpha) x w)`, each unit at the worst end of its mass band (high where it overturns, low
+  where it stabilises, nothing for a stabilising unit that also rests outside the stack).
+  Forward and rearward tipping get no credit from straps: AR-04 stays an error.
+- **Blocking.** A direction counts nothing at an interface where the unit above it is held
+  against a rigid wall that holds the whole load against it (AR-02, capacity known and
+  sufficient at the lashing coefficient); the same holds for sideways tipping.
+- **The stack's count** is the largest, at least `min_top_over_lashings` (1) when some direction
+  is free: one strap works in every direction. A strap over several stacks side by side counts
+  for one of them only; the warning asks to add the counts.
+- **Angle.** The flatter of the two legs from the floor at each side wall to the top edge of the
+  unit on the floor, at most the cap.
+- **Friction.** The pair of underside and floor; an unknown underside or floor takes the lowest
+  value of the table and the warning says so. A unit on other units takes the lowest value for
+  its underside on any floor. A declared floor coefficient counts only where it is lower.
+- **Vans** of 3.5 t or less (or ISO 27956): EN 12195-1 may not apply, said in the warning;
+  sideways counted with at least `lashing.light_vehicle_sideways_g` (0.8, an assumption pending
+  VDI 2700 sheet 16), also when judging whether a side wall holds.
+- **Message.** The governing direction and interface with its inputs (`mu`, assumed or not,
+  `f_mu`, mass, `c`, `fs`), the angle, and the condition of `k` = 2: both legs tensioned
+  (tension indicator, edge protectors).
+- **Impractical.** More than one strap per 50 cm of the stack's length adds "block it or lash it
+  directly".
+
+`tlo_validator.lashing` holds the formulas, with direct lashing
+(`direct_lashing_capacity_n`), which plans do not use yet. `tlo_engine.lashing` is the
+engine's own implementation; a property test compares the two. The engine does not use the
+counts to place units yet (plan step P2.86).
+
 ## Shared geometric definitions
 
 The engine and the validator implement the rules independently (ADR-0004), so the words the
