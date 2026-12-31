@@ -75,13 +75,13 @@ def test_the_fill_fixture_is_what_the_api_answers_and_moves_nothing(stored: Plan
 @pytest.mark.req("CF-06", "RE-02")
 def test_the_figures_of_a_plan(stored: PlanOut) -> None:
     figures = stored.figures
-    assert (figures.units_loaded, figures.units_total) == (50, 50)
+    assert (figures.units_loaded, figures.units_total) == (42, 42)
     # 3 x 480 + 16 x 11 + 2 x 620 + 3 x 180 + 10 x 9 + 4 x 260 + 12 x 22 kg.
-    assert figures.mass_kg == pytest.approx(4790)
+    assert figures.mass_kg == pytest.approx(4702)
     assert figures.payload_kg == 10000
-    assert figures.volume_share == pytest.approx(0.369, abs=5e-4)
-    # The load shares between the axles: 8 t empty vehicle and 4790 kg of goods.
-    assert sum(a.load_kg for a in figures.axles) == pytest.approx(8000 + 4790)
+    assert figures.volume_share == pytest.approx(0.353, abs=5e-4)
+    # The load shares between the axles: 8 t empty vehicle and 4702 kg of goods.
+    assert sum(a.load_kg for a in figures.axles) == pytest.approx(8000 + 4702)
     assert [(a.label, a.limit_kg) for a in figures.axles] == [("front", 7100), ("rear", 11500)]
 
 
@@ -92,7 +92,7 @@ def test_unloaded_units_count_in_the_total(stored: PlanOut) -> None:
         update={"placements": tuple(p for p in stored.plan.placements if p.unit_id != last)}
     )
     shorter = plan_figures(Checked(plan, PlanStatus.INCOMPLETE, ()))
-    assert shorter.units_loaded == 49
+    assert shorter.units_loaded == 41
     # Without the rule set the limits are unknown: no axle figure rather than an unchecked one.
     assert shorter.axles == []
     assert volume_share(plan) < stored.figures.volume_share
@@ -104,8 +104,8 @@ def test_pieces_with_missing_data_count_in_the_total_everywhere(stored: PlanOut)
                                         "quantity": 4, "priority": "mandatory",
                                         "reason": "missing_data"})  # fmt: skip
     plan = stored.plan.model_copy(update={"excluded_lines": (line,)})
-    assert plan_figures(Checked(plan, PlanStatus.INCOMPLETE, ())).units_total == 54
-    assert ("Units loaded", "50 / 54") in _summary(plan, TEXTS[Language.EN])
+    assert plan_figures(Checked(plan, PlanStatus.INCOMPLETE, ())).units_total == 46
+    assert ("Units loaded", "42 / 46") in _summary(plan, TEXTS[Language.EN])
 
 
 @pytest.mark.req("CF-06")
@@ -185,12 +185,12 @@ def test_variant_figures_sum_over_the_vehicles(stored: PlanOut) -> None:
     one = variant_figures([stored], [])
     two = variant_figures([stored, stored], [])
     assert (one.vehicles_used, two.vehicles_used) == (1, 2)
-    assert two.units_loaded == 2 * one.units_loaded == 100
+    assert two.units_loaded == 2 * one.units_loaded == 84
     assert two.mass_kg == pytest.approx(2 * one.mass_kg)
     assert two.volume_share == pytest.approx(one.volume_share)
     assert two.floor_share == pytest.approx(one.floor_share)
     assert two.handling_runs == 2 * one.handling_runs
-    assert one.remaining_weight_kg == pytest.approx(10000 - 4790)
+    assert one.remaining_weight_kg == pytest.approx(10000 - 4702)
     assert one.axle_highest_share is not None
     assert 0 < one.axle_highest_share <= 1
     assert one.remaining_volume_cm3 == stored.indicators.remaining_volume_cm3  # type: ignore[union-attr]
@@ -202,7 +202,7 @@ def test_variant_figures_sum_over_the_vehicles(stored: PlanOut) -> None:
         LeftOverOut(line_id="B", designation="Box", priority=Priority.OPTIONAL, pieces=2),
     ]
     with_left = variant_figures([stored], left)
-    assert (with_left.units_total, with_left.mandatory_left) == (55, 3)
+    assert (with_left.units_total, with_left.mandatory_left) == (47, 3)
 
 
 @pytest.mark.req("RE-01", "TE-02", "CA-05")
@@ -213,5 +213,5 @@ def test_a_variant_subtracts_a_bulkhead_that_takes_payload(stored: PlanOut) -> N
         "bulkheads": [bulkhead], "payload_used_kg": stored.figures.mass_kg + 90})  # fmt: skip
     massive = stored.model_copy(update={"figures": figures})
     one = variant_figures([massive], [])
-    assert one.mass_kg == pytest.approx(4790)  # the goods only
-    assert one.remaining_weight_kg == pytest.approx(10000 - 4790 - 90)
+    assert one.mass_kg == pytest.approx(4702)  # the goods only
+    assert one.remaining_weight_kg == pytest.approx(10000 - 4702 - 90)

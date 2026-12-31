@@ -77,7 +77,7 @@ ROUND = {
             # Bottles: fragile, which the "fragile only" filter of the control view shows.
             _line("KE-110", "Drinks, Euro pallet", (120, 80, 125), 480, 3, stop="S1",
                   kind="pallet", category="food", upright=True, fragility="medium"),
-            _line("KE-130", "Paper goods, carton", (60, 40, 40), 11, 16, stop="S1",
+            _line("KE-130", "Paper goods, carton", (60, 40, 40), 11, 8, stop="S1",
                   packaging="double_wall_carton"),
             _line("OF-210", "Tiles, Euro pallet", (120, 80, 90), 620, 2, stop="S2",
                   kind="pallet", upright=True),
@@ -105,7 +105,7 @@ MOVE = {
             _line("CHAIR", "Armchair", (80, 80, 75), 22, 2, category="furniture"),
             _line("DESK", "Desk, taken apart", (140, 70, 20), 28, 1, category="furniture"),
             _line("MATT", "Mattress", (200, 90, 20), 18, 1, category="furniture"),
-            _line("BOX", "Moving box", (60, 35, 35), 14, 13, packaging="double_wall_carton"),
+            _line("BOX", "Moving box", (60, 35, 35), 14, 10, packaging="double_wall_carton"),
         ],
     },
 }  # fmt: skip

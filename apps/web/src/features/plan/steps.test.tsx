@@ -181,7 +181,7 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     expect(scene().entering).toBe(true);
     const card = screen.getByRole("region", { name: /./ });
     expect(within(card).getByRole("heading", { name: "Machine base, crate" })).toBeDefined();
-    expect(within(card).getAllByText(/Step 1 of 50/).length).toBeGreaterThan(0);
+    expect(within(card).getAllByText(/Step 1 of 42/).length).toBeGreaterThan(0);
     expect(
       within(card).getByText("Against the front wall, against the left wall, on the floor"),
     ).toBeDefined();

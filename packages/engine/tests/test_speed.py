@@ -331,3 +331,102 @@ def test_the_load_path_graph_equals_a_pairwise_scan_in_any_loading_order(
     if kept:
         with pytest.raises(ValueError, match="already on board"):
             hold.place(kept[0])
+
+
+def _checked_physical(self: hold_module.Hold, c: Placed, info: Any) -> Any:
+    """The remembered answer, asserted equal to a fresh one on every call."""
+    remembered = ORIGINAL_PHYSICAL(self, c, info)
+    assert remembered == self._physical_now(c, info), (c.unit_id, c.low, c.rotation)
+    return remembered
+
+
+ORIGINAL_PHYSICAL = hold_module.Hold._physical
+
+
+@pytest.mark.req("OP-01")
+@pytest.mark.req("AR-04")
+def test_every_remembered_refusal_equals_a_fresh_answer_on_stacked_loads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The memo only saves time (ADR-0050): every answer, not only the final plan, is the same.
+    monkeypatch.setattr(hold_module.Hold, "_physical", _checked_physical)
+    for lines, vehicle, stops, tractor in STACKED:
+        plan = build(lines, vehicle, stops, 7, tractor)
+        assert errors(plan) == []
+        # The improvement search takes units out and restores saved states.
+        plan_json(lines, vehicle, stops, tractor, Builder.BEST, iterations=6)
+
+
+@pytest.mark.req("OP-01")
+@pytest.mark.req("AR-04")
+@settings(max_examples=40, deadline=None, derandomize=True, database=None,
+          suppress_health_check=[HealthCheck.too_slow])  # fmt: skip
+@given(instance=instances(), seed=st.integers(0, 2**31))
+def test_every_remembered_refusal_equals_a_fresh_answer_on_random_loads(
+    instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None], seed: int
+) -> None:
+    lines, vehicle, stops, tractor = instance
+    original = hold_module.Hold._physical
+    hold_module.Hold._physical = _checked_physical  # type: ignore[method-assign]
+    try:
+        build(lines, vehicle, stops, seed, tractor)
+    finally:
+        hold_module.Hold._physical = original  # type: ignore[method-assign]
+
+
+def _contacts_by_scan(units: list[Placed], u: Placed, k: int) -> set[str]:
+    axis, ahead = (0, k == 1) if k < 2 else (1, k == 3)
+    across = 1 - axis
+    found = set()
+    for o in units:
+        if o is u:
+            continue
+        gap = o.low[axis] - u.high[axis] if ahead else u.low[axis] - o.high[axis]
+        if abs(gap) > TOLERANCE_CM / 2:
+            continue
+        overlap_across = min(u.high[across], o.high[across]) - max(u.low[across], o.low[across])
+        overlap_up = min(u.high[2], o.high[2]) - max(u.low[2], o.low[2])
+        if overlap_across > TOLERANCE_CM and overlap_up > TOLERANCE_CM:
+            found.add(o.unit_id)
+    return found
+
+
+@pytest.mark.req("AR-04")
+@settings(max_examples=100, deadline=None)
+@given(raw=grid_boxes, order=st.randoms(use_true_random=False), cut=st.integers(0, 30))
+def test_contacts_and_held_units_equal_a_fresh_search_in_any_loading_order(
+    raw: list[tuple[int, int, int, float, float]], order: Any, cut: int
+) -> None:
+    from tlo_engine.axles import AxleModel
+    from tlo_engine.hold import Hold
+
+    vehicle = Vehicle.model_validate(TRUCK)  # EN 12642 XL: front and sides hold, rear not
+    hold = Hold(vehicle, None, RULES, COMPAT, ADR, AxleModel(vehicle, None, RULES), {},
+                openings=OpeningsInUse.every())  # fmt: skip
+    units = [Placed(f"U{i}", ARTICLE, Rotation.PL_PW_PH,
+                    (gx * 40.0, gy * 40.0, gz * 40.0), (length, width, 40.0), None, i + 1)
+             for i, (gx, gy, gz, length, width) in enumerate(raw)]  # fmt: skip
+    order.shuffle(units)
+
+    def check(on_board: list[Placed]) -> None:
+        for k in range(4):
+            contacts = {u.unit_id: _contacts_by_scan(on_board, u, k) for u in on_board}
+            for u in on_board:
+                assert {o.unit_id for o in hold._contacts(u, k)} == contacts[u.unit_id]
+            held: set[str] = set()
+            grown = True
+            while grown:  # least fixpoint: at a rigid wall, or touching a held unit
+                grown = False
+                for u in on_board:
+                    if u.unit_id not in held and hold._rigid_wall(k) and (
+                            hold._at_wall(u, k) or contacts[u.unit_id] & held):  # fmt: skip
+                        held.add(u.unit_id)
+                        grown = True
+            assert hold._held_sets[k] == held
+
+    for i, unit in enumerate(units):
+        hold.place(unit)
+        check(units[: i + 1])
+    kept = list(hold.placed[:cut])
+    hold.restore(kept)
+    check(kept)

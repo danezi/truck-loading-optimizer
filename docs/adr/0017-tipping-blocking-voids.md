@@ -72,8 +72,8 @@ plan", because it keeps the hard constraint hard and never counts unproven secur
 - Bad, because tall narrow units (a 60 x 60 x 180 cm fridge, b/h = 0.33) only pass in enclosed
   slots until lashing is modelled (AR-05, P2.08); a "secured by lashing" mode then needs its own
   decision.
-- Bad, because a column of units is checked unit by unit, not as one block, and certified wall
-  strengths assume a spread load. Both are known limits.
+- Bad, because certified wall strengths assume a spread load: a known limit. (A column of units
+  was first checked unit by unit only; see the amendment below.)
 
 ### Confirmation
 
@@ -87,3 +87,11 @@ brute-force void sweep, monotonic coefficients, and the notice on every report. 
 
 Specification §5.3, §6.2 (AR-01 to AR-04, AR-07, RP-04); EN 12195-1, EN 12642, ISO 1496-1,
 VDI 2700, IMO/ILO/UNECE CTU Code (secondary sources, risk R1). ADR-0004, ADR-0008.
+
+Amended 2026-12-31: a column of units is now checked as one block. Every unit is also checked
+with everything resting on it (its stack): it stands when `sum(m_i x (b_i - c x h_i)) >= 0`,
+each mass at the worst end of its band for that direction (ADR-0011). Blocking counts only
+where a unit of the stack is held over a face reaching the stack's centre of gravity. The
+validator applies this with its blocking rules; the engine credits only rigid walls and units
+already on board, with a smaller contact tolerance. This closes the known limit above; it only
+makes the rule stricter.

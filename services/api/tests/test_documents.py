@@ -64,6 +64,20 @@ def reference(estimated: bool = False) -> Checked:
     return planned(data)
 
 
+@cache
+def stacked() -> Checked:
+    """The reference scenario in a body 240 cm wide: rows of cartons and crates fill the width.
+
+    Then every row is held by the side walls and the units are stacked (AR-04: a stack stands
+    only where it is held, ADR-0017 amendment); in 245 cm a 5 cm gap is left at one wall.
+    """
+    data = reference_data()
+    data["vehicle"]["interior"]["width_cm"] = 240
+    for opening in data["vehicle"].get("openings", []):
+        opening["width_cm"] = min(opening["width_cm"], 240)
+    return planned(data)
+
+
 def _scenario(data: dict[str, Any]) -> golden.Scenario:
     """A scenario from its JSON data (``golden.load_scenario`` reads only unchanged files)."""
     from tlo_domain.load_list import LoadList
@@ -141,7 +155,7 @@ def test_every_placed_unit_is_listed_in_loading_order_with_position_and_orientat
 
 @pytest.mark.req("SI-03")
 def test_a_unit_on_top_names_the_steps_it_rests_on() -> None:
-    doc = plan_document(reference())
+    doc = plan_document(stacked())
     boxes = {b.rank: b for b in doc.boxes}
     on_top = [s for s in doc.steps if s.position[2] > 0]
     assert on_top
@@ -526,14 +540,14 @@ def test_a_load_outside_the_admissible_area_is_flagged(language: Language) -> No
     # The same load on a vehicle with a smaller payload: its centre of gravity lies outside.
     checked = reference()
     vehicle = checked.plan.vehicle
-    weights = vehicle.weights.model_copy(update={"payload_kg": 2000.0})
+    weights = vehicle.weights.model_copy(update={"payload_kg": 1000.0})
     plan = checked.plan.model_copy(
         update={"vehicle": vehicle.model_copy(update={"weights": weights})})  # fmt: skip
     doc = plan_document(dataclasses.replace(checked, plan=plan), language)
     state = doc.distribution.states[0]
-    assert state.mass_kg > 2000.0
+    assert state.mass_kg > 1000.0
     assert not state.inside
-    assert state.admissible.endswith(" - 2000 kg")
+    assert state.admissible.endswith(" - 1000 kg")
     text = "\n".join(pdf_text(render_pdf(doc)))
     assert TEXTS[language]["state.outside"] in text
     assert "1 !" in text  # the mark in the diagram, not only its colour
@@ -740,7 +754,7 @@ def test_each_step_carries_the_validator_load_against_capacity() -> None:
     from tlo_api.planning import reference as reference_tables
     from tlo_validator.loads import load_capacities
 
-    checked = reference()
+    checked = stacked()
     shown = loading_instructions(checked)
     assert shown is not None
     assert checked.rules is not None

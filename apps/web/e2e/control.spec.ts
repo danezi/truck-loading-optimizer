@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openPlan, pictureReady, serve } from "./server.ts";
 
-// The reference round (tools/web/plan_fixture.py): 50 units, 15 of them for stop 2, three
+// The reference round (tools/web/plan_fixture.py): 42 units, 15 of them for stop 2, three
 // pallets of drinks declared fragile.
 async function controlList(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -18,7 +18,7 @@ test("[CF-01] [CF-02] selecting in the list marks the unit in 3D, and the revers
   page,
 }) => {
   const list = await controlList(page);
-  await expect(list.getByRole("button")).toHaveCount(50);
+  await expect(list.getByRole("button")).toHaveCount(42);
   const picture = page.getByRole("img", { name: /^3D view of/ });
 
   await list.getByRole("button", { name: /^Step 5,/ }).click();
@@ -53,8 +53,8 @@ test("[CF-03] filters by stop and fragile goods only", async ({ page }) => {
 
   await page.getByRole("combobox", { name: "Stop" }).selectOption("2");
   await expect(list.getByRole("button")).toHaveCount(15);
-  await expect(page.getByText("15 of 50 units", { exact: true })).toBeVisible();
-  await expect(picture).toHaveAttribute("aria-label", /15 of 50 units match the filters/);
+  await expect(page.getByText("15 of 42 units", { exact: true })).toBeVisible();
+  await expect(picture).toHaveAttribute("aria-label", /15 of 42 units match the filters/);
 
   await page.getByRole("combobox", { name: "Stop" }).selectOption("all");
   await page.getByRole("switch", { name: "Fragile goods only" }).click();
@@ -64,6 +64,6 @@ test("[CF-03] filters by stop and fragile goods only", async ({ page }) => {
   }
 
   await page.getByRole("button", { name: "Clear filters" }).first().click();
-  await expect(list.getByRole("button")).toHaveCount(50);
+  await expect(list.getByRole("button")).toHaveCount(42);
   await expect(picture).not.toHaveAttribute("aria-label", /match the filters/);
 });

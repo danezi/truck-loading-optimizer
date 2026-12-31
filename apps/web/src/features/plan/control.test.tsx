@@ -143,7 +143,7 @@ describe("[CF-02, CF-03] what the picture marks", () => {
 
   it("outlines every unit of a selected line", () => {
     const marks = marksOf(ROWS, { line: "KE-130", unit: null }, NO_FILTER);
-    expect(marks.chosen.size).toBe(16);
+    expect(marks.chosen.size).toBe(8);
     expect(marks.support.size).toBe(0);
   });
 
@@ -272,12 +272,12 @@ describe("[CF-01, CF-02, CF-03, CF-06] the control view", () => {
   it("filters by stop and fragile goods in the list and in the picture", async () => {
     await open();
     fireEvent.change(screen.getByRole("combobox", { name: "Stop" }), { target: { value: "2" } });
-    expect(screen.getByText("15 of 50 units")).toBeDefined();
+    expect(screen.getByText("15 of 42 units")).toBeDefined();
     expect(within(unitList()).getAllByRole("button")).toHaveLength(15);
-    expect(scene().dimmed?.size).toBe(35);
-    expect(screen.getByText("Filtered: 15 of 50 units")).toBeDefined();
+    expect(scene().dimmed?.size).toBe(27);
+    expect(screen.getByText("Filtered: 15 of 42 units")).toBeDefined();
     expect(picture().getAttribute("aria-label")).toContain(
-      "15 of 50 units match the filters; the others are faded.",
+      "15 of 42 units match the filters; the others are faded.",
     );
     fireEvent.change(screen.getByRole("combobox", { name: "Stop" }), { target: { value: "all" } });
     fireEvent.click(screen.getByRole("switch", { name: "Fragile goods only" }));
@@ -286,12 +286,12 @@ describe("[CF-01, CF-02, CF-03, CF-06] the control view", () => {
     expect(screen.getByText("No unit matches these filters.")).toBeDefined();
     expect(screen.getAllByRole("button", { name: "Clear filters" }).length).toBeGreaterThan(1);
     // The note over the picture ends every filter.
-    const note = screen.getByText("Filtered: 0 of 50 units").parentElement;
+    const note = screen.getByText("Filtered: 0 of 42 units").parentElement;
     if (note === null) {
       throw new Error("no note");
     }
     fireEvent.click(within(note).getByRole("button", { name: "Clear filters" }));
-    expect(within(unitList()).getAllByRole("button")).toHaveLength(50);
+    expect(within(unitList()).getAllByRole("button")).toHaveLength(42);
     expect(scene().dimmed).toBeNull();
   });
 
@@ -307,8 +307,8 @@ describe("[CF-01, CF-02, CF-03, CF-06] the control view", () => {
     }
     const volume = (cm3: number) => formatVolume(cm3, "metric", "en", "down");
     expect(within(section).getByText(volume(found.remaining_volume_cm3))).toBeDefined();
-    expect(within(section).getByText("62.3% of the cargo space")).toBeDefined();
-    expect(within(section).getByText("5,210 kg")).toBeDefined();
+    expect(within(section).getByText("63.9% of the cargo space")).toBeDefined();
+    expect(within(section).getByText("5,298 kg")).toBeDefined();
     expect(within(section).getByText(/^Total payload left\./)).toBeDefined();
     expect(within(section).getAllByText(volume(found.too_small_volume_cm3))).toHaveLength(2);
     expect(within(section).getByText("Out of reach")).toBeDefined();
