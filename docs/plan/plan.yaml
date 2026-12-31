@@ -2734,12 +2734,19 @@ steps:
     phase: 2
     title: EU deployment with encryption
     description: >-
-      Reference deployment with the chosen provider: TLS 1.2+ and encryption at rest.
+      Reference deployment with the provider of ADR-0076 (recommended: Scaleway, Paris), once the
+      owner has opened the account: TLS 1.2+ and encryption at rest, and the conditions of
+      ADR-0076 (network isolation, account and cluster security, secrets and state, images, logs,
+      spending guard, exit).
     deliverables:
-      - Infrastructure as code
+      - Infrastructure as code (OpenTofu, Kubernetes manifests)
       - TLS and encryption settings
+      - Checklist of the ADR-0076 conditions with evidence
     acceptance_criteria:
       - TLS and encryption at rest verified by automated checks
+      - Network policies, the private database endpoint, the Pod Security Standard and the log
+        attribute allow-list verified by automated checks
+      - Every condition of ADR-0076 met or recorded as an open risk with the owner's decision
     requirement_ids: [SE-01]
     depends_on: [P2.16]
     status: todo
@@ -2750,8 +2757,9 @@ steps:
     phase: 2
     title: Availability, scaling, backup and recovery
     description: >-
-      Uptime monitoring with an SLO report, a failover test, horizontal scaling under a load test,
-      and a backup and restore drill.
+      Uptime monitoring from outside the provider with an SLO report, a failover test, horizontal
+      scaling under a load test, and a backup and restore drill, including the backup copy in a
+      second EU region (ADR-0076).
     deliverables:
       - Monitoring and SLO report
       - Load test
