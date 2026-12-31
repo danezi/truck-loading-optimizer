@@ -196,6 +196,12 @@ declared values (ISO 4217 code such as `EUR`, MA-08) and optional `loading_openi
 - **Fork reach from the side (ST-03, ADR-0068):** optional `fork_side_reach_cm`
   (`0 < value <= 400`): how far from a side wall the forklift at loading sets a unit down.
   Undeclared, 120 cm is assumed and the plan carries a `reach_assumed` warning.
+- **Top-over lashing mode (AR-05, ADR-0079):** optional `securing` (`SecuringOptions`):
+  `top_over_lashing` (default off) lets a stack that would tip sideways be held by top-over
+  straps listed in the plan; the user turns it on only after confirming suitable straps, edge
+  protectors, tension indicators and a trained person. Optional `strap_stf_n` and `strap_lc_n`
+  describe the user's straps (N); they count only where lower than the rule set, and the STF
+  may not exceed the LC.
 - **Line (LI-01):** identifier, article, quantity (1 to 10 000), stop, free group such as a
   customer or a room (LI-04), priority (`mandatory`, `desired`, `optional`; SA-06; default
   `mandatory`), position wishes (on the floor, on top, near the doors, left or right side;
@@ -247,13 +253,20 @@ identically (QL-03).
 | `UnplacedUnit` | unit and typed reason (`no_space`, `payload`, `axle_load`, `no_allowed_rotation`, `delivery_order`, `incompatible_goods`, …) with an optional detail (CA-06) |
 | `Violation` | typed code, severity (`error`, `warning`), message, units concerned, measured value and limit with their unit of measure |
 | `Provenance` | engine version, rule set and version, seed, objective and parameters sorted by name (OP-05, QL-03) |
+| `Strap` | a top-over strap of the lashing mode: left and right anchor (indexes into the vehicle's lashing points), `x_cm` (the mean of their x), the floor unit whose stack it counts for (`credited_to`) and the loading step after which it goes on (`after_rank`) (AR-05, ADR-0079) |
 
 `load_on_top` (P1.12) reports a mass on top above a declared or defaulted stacking limit
 (MA-05, DM-03); `crush` reports a carton above its admissible load (EM-01, EM-03 to EM-05).
 `tipping` (an error) reports a unit that can tip and is not blocked (AR-04); the warnings
 `blocking_capacity` (a wall that cannot hold the load pressing on it, AR-02) and `void` (a void
 or a row of voids that needs a securing measure, AR-03, RP-04) ask for securing, which is
-decision support (P1.15, ADR-0017).
+decision support (P1.15, ADR-0017). `lashing` gives an indicative strap count per stack
+(ADR-0078). In the lashing mode, `lashing_required` (a warning in `REQUIRED_ACTION_CODES`, never
+hidden) says that a stack holds only with its listed straps, and `strap_placement` (an error) a
+strap pressing on a unit that takes nothing on top or on a lying cylinder, or a listed strap
+that cannot be used as listed (van, weak anchor, several stops, loaded after it, no room to the
+roof). A plan with straps has
+`valid_only_with_straps` true (derived, serialised, checked when read back) (ADR-0079).
 
 Every plan carries `notice`, the fixed text `DECISION_SUPPORT_NOTICE`: a trained person must
 check and approve the plan and its securing before loading; it is not a certification (AR-07,
@@ -266,7 +279,9 @@ stored, so the two cannot disagree.
 
 The model checks the bookkeeping only: every expanded unit is placed or unplaced exactly once;
 loading ranks run from 1 without gaps; supports name placed units; violations name existing
-units; a tractor goes only with a semi-trailer. A violation of a hard constraint (§6.2) is
+units; a tractor goes only with a semi-trailer; straps only in the lashing mode, on existing
+lashing points used once, the left anchor on the left half of the width and the right one on
+the right half, sorted by position. A violation of a hard constraint (§6.2) is
 always an error, and every unplaced mandatory unit has an error-level `mandatory_not_loaded`
 violation, so `has_errors` is false only for a plan that claims no breach. `supported_by` and
 `received_load_n` are the engine's claims: the validator derives supports and loads from the
@@ -331,7 +346,7 @@ combination) and sections of sourced values:
 | `securing` | friction factor fμ, anti-slip mat friction, vertical acceleration cz |
 | `ergonomics` | reference mass for manual handling and the highest hand height per mass band (up to 5, 5–10, 10–15, 15–25 kg); heavier bands never higher, so an override lowering one band must lower the heavier ones too (ST-04, ADR-0060) |
 | `airflow` | air gaps a reefer keeps when it declares none: `ceiling_cm`, `front_cm`, `rear_cm`; a larger gap is stricter (TE-03, ADR-0063) |
-| `lashing` | friction-lashing safety factors `fs` per direction and `k` (higher `fs` stricter, lower `k` stricter), strap STF and LC (N, lower is stricter), the strap leg angle cap (degrees, lower is stricter), the minimum straps per free stack and the van sideways coefficient (in g; higher is stricter) (AR-05, ADR-0078) |
+| `lashing` | friction-lashing safety factors `fs` per direction and `k` (higher `fs` stricter, lower `k` stricter), strap STF and LC (N, lower is stricter), the strap leg angle cap (degrees, lower is stricter), the minimum straps per free stack and the van sideways coefficient (in g; higher is stricter) (AR-05, ADR-0078); for the lashing mode the anchor offset (cm, lower is stricter), the edge margin, the strap pretension for the clamp force, the straps per long block, the length that needs two straps (lower is stricter), the smallest leg angle and the roof clearance (ADR-0079) |
 | `friction` | friction factor per underside (planed wood, plastic pallet, steel crate) and floor (plywood, grooved aluminium, steel sheet); lower is stricter (AR-05, ADR-0078) |
 
 Every value carries its source and a `verified` flag. All shipped values come from secondary

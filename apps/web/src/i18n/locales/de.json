@@ -514,7 +514,9 @@
     "dismantled_parts": "Ein Gegenstand darf nicht zerlegt fahren",
     "openings_assumed": "Genutzte Öffnungen angenommen oder ignoriert",
     "reach_assumed": "Hand- oder Gabelreichweite angenommen",
-    "lashing": "Richtwert für Niederzurrgurte (von einer geschulten Person zu prüfen)"
+    "lashing": "Richtwert für Niederzurrgurte (von einer geschulten Person zu prüfen)",
+    "lashing_required": "Nur mit den aufgeführten Gurten gültig (von einer geschulten Person anzulegen und zu prüfen)",
+    "strap_placement": "Ein aufgeführter Gurt ist so nicht verwendbar"
   },
   "reason": {
     "no_space": "Kein Platz mehr",

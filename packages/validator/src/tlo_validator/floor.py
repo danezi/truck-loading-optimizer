@@ -8,7 +8,8 @@ The validator's own check of the cargo floor, from the geometry of the plan alon
   ``Floor.max_load_kg_per_m2`` it is a ``floor_load`` error. A kg/m² rating is a uniformly
   distributed load, so the pressure under each unit is the measure; it also bounds the average
   over any window of the floor, so no averaging is done (averaging only dilutes a concentrated
-  load). No dynamic factor: the rating is for the payload in transport.
+  load). No dynamic factor: the rating is for the payload in transport. In the lashing mode the
+  clamp force of the listed straps adds to the column (ADR-0079 rule 14).
 - **Contact area.** The footprint for boxes, bags, long goods, crates, containers and IBCs; the
   pallet base for pallets (not the overhanging load; the usual reading of a kg/m² rating, the
   EPAL bottom deck itself touches about 43 % of the base, secondary source); the disc
@@ -35,15 +36,18 @@ load is under-loaded.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from typing import Final
 
 from tlo_domain.article import CylinderShape, IbcShape, MachineShape, PalletShape, RollCageShape
 from tlo_domain.plan import LoadPlan, Severity, Violation, ViolationCode
+from tlo_domain.rules import RuleSet
 
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import extents
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2, propagate_loads
 from tlo_validator.stacking import _Unit
+from tlo_validator.strapping import clamp_loads_n, strap_paths, strap_values
 
 __all__ = ["FORKLIFT_LOAD_FACTOR", "FORKLIFT_RATED_CAPACITY_KG", "FORKLIFT_UNLADEN_FRONT_AXLE_KG",
            "check_floor"]  # fmt: skip
@@ -79,10 +83,10 @@ def _warning(code: ViolationCode, message: str, unit_ids: tuple[str, ...], **val
     return Violation.model_validate({**data, **values})
 
 
-def _pressures(plan: LoadPlan, units: list[_Unit]
+def _pressures(plan: LoadPlan, units: list[_Unit], clamp_n: Mapping[str, float]
                ) -> list[tuple[_Unit, float, float, float, bool]]:  # fmt: skip
     """Per floor unit: column mass (kg), contact area (m²), pressure (kg/m²), lower bound."""
-    on_top_n = propagate_loads(plan).on_top_n
+    on_top_n = propagate_loads(plan, clamp_n).on_top_n
     found = []
     for unit in units:
         column_kg = unit.article.mass_band_kg[1] + on_top_n[unit.label] / STANDARD_GRAVITY_M_S2
@@ -91,9 +95,10 @@ def _pressures(plan: LoadPlan, units: list[_Unit]
     return found
 
 
-def _pressure(plan: LoadPlan, units: list[_Unit], limit: float) -> list[Violation]:
+def _pressure(plan: LoadPlan, units: list[_Unit], limit: float,
+              clamp_n: Mapping[str, float]) -> list[Violation]:  # fmt: skip
     found = []
-    for unit, column_kg, area_m2, pressure, concentrated in _pressures(plan, units):
+    for unit, column_kg, area_m2, pressure, concentrated in _pressures(plan, units, clamp_n):
         if pressure > limit * (1 + _RELATIVE_TOLERANCE):
             found.append(Violation.model_validate({
                 "code": ViolationCode.FLOOR_LOAD, "severity": Severity.ERROR,
@@ -110,9 +115,9 @@ def _pressure(plan: LoadPlan, units: list[_Unit], limit: float) -> list[Violatio
     return found
 
 
-def _not_checked(plan: LoadPlan, units: list[_Unit]) -> Violation:
+def _not_checked(plan: LoadPlan, units: list[_Unit], clamp_n: Mapping[str, float]) -> Violation:
     # The units come sorted by label and max keeps the first of equal pressures.
-    unit, _, _, pressure, _ = max(_pressures(plan, units), key=lambda row: row[3])
+    unit, _, _, pressure, _ = max(_pressures(plan, units, clamp_n), key=lambda row: row[3])
     return _warning(ViolationCode.FLOOR_NOT_CHECKED,
                     f"permissible floor load unknown: floor pressure not checked; the highest is "
                     f"{pressure:.0f} kg/m² under {unit.label}, compare it with the body plate "
@@ -153,12 +158,13 @@ def _forklift(units: list[_Unit], limit: float | None) -> list[Violation]:
 
 
 @with_compartments
-def check_floor(plan: LoadPlan) -> tuple[Violation, ...]:
+def check_floor(plan: LoadPlan, rules: RuleSet | None = None) -> tuple[Violation, ...]:
     """Floor pressure and forklift floor load of a plan (ST-02, FL-05, ADR-0059).
 
     Args:
         plan: The plan to check; loads come from its geometry, the ratings from
             ``plan.vehicle.floor``.
+        rules: The rule set; needed only for a plan with straps (their clamp force).
 
     Returns:
         ``floor_load`` errors and ``estimated_data`` warnings by label (or one
@@ -168,6 +174,10 @@ def check_floor(plan: LoadPlan) -> tuple[Violation, ...]:
     Example:
         A 1000 kg EUR pallet (0.96 m²) on a floor rated 1000 kg/m² gives a ``floor_load``
         error of about 1042 kg/m²; at 960 kg it passes.
+
+    Raises:
+        ValueError: If the plan lists straps and ``rules`` is ``None``: their clamp force
+            loads the floor and cannot be left out silently (ADR-0079).
     """
     labels = {p.unit_id: p for p in plan.placements}
     units = sorted((_Unit(box, labels[box.label], plan.unit(box.label).article)
@@ -177,9 +187,23 @@ def check_floor(plan: LoadPlan) -> tuple[Violation, ...]:
         return ()
     rating = plan.vehicle.floor
     found: list[Violation] = []
+    clamp_n: dict[str, float] = {}
+    if plan.straps:
+        if rules is None:
+            raise ValueError("a plan with straps needs the rule set: their clamp force loads "
+                             "the floor (ADR-0079)")  # fmt: skip
+        values = strap_values(plan, rules)
+        if isinstance(values, str):
+            found.append(Violation.model_validate({
+                "code": ViolationCode.FLOOR_LOAD, "severity": Severity.ERROR,
+                "message": f"the floor load under the straps cannot be checked: the rule set "
+                           f"lacks {values} (ST-02, DM-03)",
+                "unit_ids": tuple(u.label for u in on_floor)}))  # fmt: skip
+        else:
+            clamp_n = clamp_loads_n(strap_paths(plan, values), values)
     if rating.max_load_kg_per_m2 is None:
-        found.append(_not_checked(plan, on_floor))
+        found.append(_not_checked(plan, on_floor, clamp_n))
     else:
-        found.extend(_pressure(plan, on_floor, rating.max_load_kg_per_m2))
+        found.extend(_pressure(plan, on_floor, rating.max_load_kg_per_m2, clamp_n))
     found.extend(_forklift(units, rating.max_forklift_axle_load_kg))
     return tuple(found)

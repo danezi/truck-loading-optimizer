@@ -58,6 +58,7 @@ from enum import StrEnum
 from typing import Final
 
 from tlo_domain.article import CylinderAxis, CylinderShape, UndersideMaterial
+from tlo_domain.data_quality import conservative_stacking
 from tlo_domain.plan import DECISION_SUPPORT_NOTICE, LoadPlan, Severity, Violation, ViolationCode
 from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import BodyCertification, BodyType, FloorMaterial, Vehicle
@@ -67,6 +68,15 @@ from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 from tlo_validator.lashing import friction_lashing_count, tipping_lashing_count
 from tlo_validator.stacking import Rect, _below_map, _intersection, _Unit
+from tlo_validator.strapping import (
+    BlockCase,
+    BlockMember,
+    Credit,
+    StrapPath,
+    block_credit,
+    strap_paths,
+    strap_values,
+)
 
 __all__ = [
     "STANDARD_GRAVITY_M_S2",
@@ -504,12 +514,19 @@ def _stable(arm: float, c: float, height: float) -> bool:
     return (arm >= c * height * (1 - _RATIO_SLACK) and arm > 0) or height <= 0
 
 
-def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> list[Violation]:
-    coefficients = _tipping_coefficients(rules)
-    if coefficients is None:
-        return [_violation(ViolationCode.TIPPING,
-                           "tipping cannot be checked: the rule set needs forward_g, rearward_g "
-                           "and sideways_tipping_g (AR-01, DM-03)")]  # fmt: skip
+@dataclass(frozen=True)
+class _Tip:
+    """A ``tipping`` error with the block it concerns: ``item`` alone or its stack."""
+
+    violation: Violation
+    item: _Placed
+    direction: Direction
+    support: Rect
+    alone: bool
+
+
+def _check_tipping(placed: list[_Placed], chains: _Chains,
+                   coefficients: dict[Direction, float]) -> list[_Tip]:  # fmt: skip
     below_of = _below_map([p.unit for p in placed])
     stacks = _stacks(placed, below_of)
     shared = _shared(stacks, below_of, placed)
@@ -539,17 +556,17 @@ def _check_tipping(placed: list[_Placed], chains: _Chains, rules: RuleSet) -> li
             slab = chains.slab_at(item, direction)
             if slab is not None:
                 how += f" (not against bulkhead {slab}: it holds nothing)"
-            found.append(_violation(
+            found.append(_Tip(_violation(
                 ViolationCode.TIPPING,
                 f"{unit.label} can tip {direction.value}: b/h = {ratio:.2f} below c = {c:g}"
                 f"{cog}; {how} (AR-04, AR-05)", (unit.label,),
                 measured=ratio, limit=c, unit_of_measure="ratio",
-            ))  # fmt: skip
+            ), item, direction, support, alone=True))  # fmt: skip
     return found
 
 
 def _check_stack(item: _Placed, carried: list[_Placed], shared: set[str], support: Rect,
-                 direction: Direction, c: float, chains: _Chains) -> list[Violation]:  # fmt: skip
+                 direction: Direction, c: float, chains: _Chains) -> list[_Tip]:  # fmt: skip
     """The ``tipping`` error of the stack on a unit that is held alone, if any (AR-04)."""
     if not carried:
         return []
@@ -566,12 +583,12 @@ def _check_stack(item: _Placed, carried: list[_Placed], shared: set[str], suppor
     slab = chains.slab_at(item, direction)
     if slab is not None:
         how += f" (not against bulkhead {slab}: it holds nothing)"
-    return [_violation(
+    return [_Tip(_violation(
         ViolationCode.TIPPING,
         f"the stack on {item.label} ({len(labels)} units) can tip {direction.value}: "
         f"b/h = {ratio:.2f} below c = {c:g}; {how} (AR-04, AR-05)", labels,
         measured=ratio, limit=c, unit_of_measure="ratio",
-    )]  # fmt: skip
+    ), item, direction, support, alone=False)]  # fmt: skip
 
 
 def _stack_blocked(item: _Placed, carried: list[_Placed], direction: Direction,
@@ -919,11 +936,17 @@ def _lashing_values(plan: LoadPlan, rules: RuleSet) -> _LashingValues | str:
         fs={Direction.FORWARD: v["lashing.fs_forward"],
             Direction.REARWARD: v["lashing.fs_rearward"],
             Direction.LEFT: v["lashing.fs_sideways"], Direction.RIGHT: v["lashing.fs_sideways"]},
-        k=v["lashing.tension_transfer_k"], stf_n=v["lashing.strap_stf_n"],
+        k=v["lashing.tension_transfer_k"], stf_n=_strap_stf_n(plan, v["lashing.strap_stf_n"]),
         angle_cap_deg=v["lashing.max_vertical_angle_deg"],
         minimum=math.ceil(v["lashing.min_top_over_lashings"]), table=table,
         anti_slip=_value(sec.anti_slip_mat_min_friction), van=van,
     )  # fmt: skip
+
+
+def _strap_stf_n(plan: LoadPlan, rule_n: float) -> float:
+    """The STF of the count: the user's straps where weaker than the rule set (ADR-0079)."""
+    declared = plan.load_list.securing.strap_stf_n if plan.load_list.securing else None
+    return min(rule_n, declared) if declared is not None else rule_n
 
 
 def _mu(values: _LashingValues, unit: _Unit, at_floor: bool, floor: FloorMaterial | None,
@@ -1006,18 +1029,304 @@ def _tipping_masses(item: _Placed, carried: list[_Placed], shared: set[str], sup
     return weighted
 
 
+def _refused(tip: _Tip, reason: str) -> Violation:
+    """The tipping error with the reason the listed straps do not hold it (ADR-0079)."""
+    note = f" Top-over lashing (lashing mode) does not hold it: {reason}."
+    message = tip.violation.message
+    room = 1000 - len(message)
+    return tip.violation.model_copy(update={"message": message + note[:room]})
+
+
+def _members(block: list[_Placed]) -> list[BlockMember]:
+    found = []
+    for p in block:
+        article = p.unit.article
+        lying = isinstance(article.shape, CylinderShape) and not p.unit.axis_vertical()
+        found.append(BlockMember(p.label, p.box, article, lying,
+                                 not conservative_stacking(article).nothing_on_top))  # fmt: skip
+    return found
+
+
+def _block_cases(tip: _Tip, carried: list[_Placed], shared: set[str],
+                 values: _LashingValues) -> list[BlockCase]:  # fmt: skip
+    """The mass cases a strap must hold: the unit alone and its stack, at their worst masses."""
+    cases = []
+    if tip.alone:
+        cases.append(BlockCase(tip.item.unit.article.mass_band_kg[1], tip.item.centre))
+    weighted = _tipping_masses(tip.item, carried, shared, tip.support, tip.direction, values)
+    centre = _centre(weighted)
+    if centre is not None:
+        cases.append(BlockCase(math.fsum(m for m, _ in weighted), centre))
+    return cases
+
+
+def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chains: _Chains,
+                   loads: dict[Direction, _WallLoad], rules: RuleSet
+                   ) -> tuple[list[Violation], frozenset[str]]:  # fmt: skip
+    """Sideways tipping errors the listed straps hold, as ``lashing_required`` (ADR-0079).
+
+    Requirements: AR-04, AR-05, AR-07.
+
+    In the lashing mode each sideways ``tipping`` error is credited when the straps credited to
+    the stack on its floor unit hold its block (:func:`tlo_validator.strapping.block_credit`)
+    and, for the whole stack, there are at least its ADR-0078 count of straps without a problem,
+    with the legs at the flattest credited angle, and at most one per 50 cm of its length. A
+    stack whose sideways errors are all held gets one ``lashing_required`` warning; any other
+    error stays, with the reason when the mode is on. Forward and rearward tipping are never
+    credited.
+
+    Returns:
+        The tipping errors left and the ``lashing_required`` warnings, and the floor units of
+        the credited stacks.
+    """
+    plain = [t.violation for t in tips]
+    sideways = [t for t in tips if t.direction in (Direction.LEFT, Direction.RIGHT)]
+    if not plan.load_list.lashing_mode() or not sideways:
+        return plain, frozenset()
+    values = _lashing_values(plan, rules)
+    straps = strap_values(plan, rules)
+    if isinstance(values, str) or isinstance(straps, str):
+        lack = values if isinstance(values, str) else straps
+        return [_refused(t, f"the rule set lacks {lack}") if t in sideways else t.violation
+                for t in tips], frozenset()  # fmt: skip
+    paths = strap_paths(plan, straps)
+    below_of = _below_map([p.unit for p in placed])
+    stacks = _stacks(placed, below_of)
+    shared = _shared(stacks, below_of, placed)
+    roots: dict[str, list[str]] = {p.label: [] for p in placed}
+    for p in placed:
+        if p.unit.on_floor:
+            for member in (p, *stacks[p.label]):
+                roots[member.label].append(p.label)
+    by_label = {p.label: p for p in placed}
+    found: list[Violation] = [t.violation for t in tips if t not in sideways]
+    held: dict[str, list[tuple[_Tip, Credit]]] = {}
+    spoiled: set[str] = set()  # floor units with a sideways error the straps do not hold
+    for tip in sideways:
+        under = roots[tip.item.label]
+        carried = stacks[tip.item.label]
+        if not under:
+            found.append(_refused(tip, "it has no load path to the floor"))
+            continue
+        if len(under) > 1 or any(roots[p.label] != under for p in carried):
+            # A deliberate simplification: a block bridging to another floor stack is held by
+            # friction only (ADR-0079 section 7).
+            found.append(_refused(tip, "it or a unit on it rests on several stacks on the floor"))
+            spoiled.update(under)
+            continue
+        result = block_credit(
+            paths, straps, _members([tip.item, *carried]), tip.support,
+            _AXIS[tip.direction][1] > 0, under[0],
+            _block_cases(tip, carried, shared[tip.item.label], values),
+            (values.c_tip, values.c_z, values.fs[tip.direction], values.k))  # fmt: skip
+        if isinstance(result, str):
+            found.append(_refused(tip, result))
+            spoiled.add(under[0])
+        else:
+            held.setdefault(under[0], []).append((tip, result))
+    credited = []
+    for root, holds in sorted(held.items()):
+        item = by_label[root]
+        # Only straps shown to bear on a credited block of the stack count for it.
+        numbers = sorted({p.number for _, c in holds for p in c.paths})
+        own = [p for p in paths if p.number in numbers]
+        alpha = min(c.alpha_deg for _, c in holds)
+        push = max(c.push for _, c in holds)
+        count = _stack_count(item, stacks, shared[root], alpha, values, chains, loads, plan,
+                             push)  # fmt: skip
+        required = max(count.straps, *(c.needed for _, c in holds))
+        limit = max(1, math.floor((item.box.high[0] - item.box.low[0]) / _STRAP_SPACING_CM))
+        thin = _least_covered(item, stacks, own)
+        reason = None
+        if root in spoiled:
+            reason = f"another block of the stack on {root} is not held"
+        elif count.impossible:
+            reason = f"the stack on {root} cannot be held by friction lashing ({count.impossible})"
+        elif len(own) < required:
+            reason = (f"the stack on {root} needs {required} straps ({count.reason}), "
+                      f"{len(own)} listed straps bear on it")  # fmt: skip
+        elif thin is not None and thin[1] < required:
+            reason = (f"{thin[0]} of the stack on {root} lies under {thin[1]} of the listed "
+                      f"straps, {required} needed")  # fmt: skip
+        elif len(own) > limit:
+            reason = (f"{len(own)} straps over {item.box.high[0] - item.box.low[0]:.0f} cm of the "
+                      f"stack on {root}: more than one per {_STRAP_SPACING_CM:g} cm is "
+                      "impractical")  # fmt: skip
+        if reason is not None:
+            found += [_refused(tip, reason) for tip, _ in holds]
+            continue
+        credited.append(root)
+        found.append(_required(root, stacks[root], own, holds, required, alpha, count.assumed))
+    return found, frozenset(credited)
+
+
+def _least_covered(item: _Placed, stacks: dict[str, list[_Placed]],
+                   own: list[StrapPath]) -> tuple[str, int] | None:  # fmt: skip
+    """The unit of the stack under the fewest listed straps, and their number (ADR-0079).
+
+    A strap presses on a unit when its swept range lies within the unit's length and it touches
+    the unit or a unit resting on it: only those straps hold that unit's interfaces.
+    """
+    worst: tuple[str, int] | None = None
+    for member in (item, *stacks[item.label]):
+        column = {member.label, *(p.label for p in stacks[member.label])}
+        low, high = member.box.low[0] - TOLERANCE_CM, member.box.high[0] + TOLERANCE_CM
+        n = sum(1 for p in own if p.x_low >= low and p.x_high <= high
+                and not column.isdisjoint(p.touched))  # fmt: skip
+        if worst is None or n < worst[1]:
+            worst = (member.label, n)
+    return worst
+
+
+def _required(root: str, carried: list[_Placed], own: list[StrapPath],
+              holds: list[tuple[_Tip, Credit]], required: int, alpha: float,
+              assumed: bool) -> Violation:  # fmt: skip
+    """The ``lashing_required`` warning of a stack held by its listed straps (ADR-0079).
+
+    The disclaimer and the counts come first; the strap list comes last and is shortened to
+    fit the 1000-character message, so the disclaimer is never cut.
+    """
+    labels = (root, *(p.label for p in carried))
+    sides = sorted({tip.direction.value for tip, _ in holds})
+    cartons = any(c.cartons for _, c in holds)
+    head = (
+        f"Valid only with {len(own)} listed top-over straps ({required} required): the plan "
+        f"is valid only with these straps, to be applied and checked by a trained person; "
+        f"values not verified against EN 12195-1; not a certification (AR-04, AR-05, AR-07). "
+        f"They hold the stack on {root} ({len(labels)} unit{'s' if len(labels) > 1 else ''}) "
+        f"against tipping {' and '.join(sides)}, legs at {alpha:.0f} degrees or more."
+        + (" Friction factor assumed." if assumed else "")
+        + (" Cartons: edge protectors on every edge, re-tension after the first kilometres "
+           "and after each stop." if cartons else "")
+    )  # fmt: skip
+    room = 1000 - len(head) - len(" Straps: .")
+    parts: list[str] = []
+    for i, p in enumerate(own):
+        part = (f"{p.number} at x {p.strap.x_cm:.0f} cm on points {p.strap.left_anchor} and "
+                f"{p.strap.right_anchor} after step {p.strap.after_rank}")  # fmt: skip
+        more = f" and {len(own) - i} more"
+        if len("; ".join([*parts, part])) + len(f" and {len(own) - i - 1} more") > room:
+            parts.append(more.strip())
+            break
+        parts.append(part)
+    message = f"{head} Straps: {'; '.join(parts)}."
+    return _violation(ViolationCode.LASHING_REQUIRED, message[:1000], labels,
+                      severity=Severity.WARNING, measured=float(len(own)),
+                      limit=float(required), unit_of_measure="straps")  # fmt: skip
+
+
+@dataclass(frozen=True)
+class _Count:
+    """The indicative strap count of one floor stack (ADR-0078)."""
+
+    straps: int
+    reason: str
+    impossible: str
+    assumed: bool
+
+
+def _stack_count(item: _Placed, stacks: dict[str, list[_Placed]], shared: set[str],
+                 alpha: float, values: _LashingValues, chains: _Chains,
+                 loads: dict[Direction, _WallLoad], plan: LoadPlan,
+                 push: float = 0.0) -> _Count:  # fmt: skip
+    """The straps the stack on ``item`` needs with legs at ``alpha`` degrees (ADR-0078).
+
+    Every interface (the floor and each unit resting on another) and every direction gets the
+    count of :func:`tlo_validator.lashing.friction_lashing_count` for the high mass above it;
+    sideways the stack's tipping adds :func:`tlo_validator.lashing.tipping_lashing_count`. A
+    direction counts nothing where the unit is held against a rigid wall whose capacity covers
+    the load (AR-02). The largest count, at least ``min_top_over_lashings`` when some direction
+    is free: one strap works in every direction.
+
+    ``push`` is the sideways push of a strap with uneven legs, as a fraction of its tension
+    (ADR-0079 rule 5a): sideways it lowers the strap's holding force, so the legs count at a
+    flatter equivalent angle. It is 0 outside the lashing mode.
+    """
+    floor, declared = plan.vehicle.floor.material, plan.vehicle.floor.friction_coefficient
+    carried = stacks[item.label]
+    best: tuple[float, str] = (0.0, "")
+    free = assumed = False
+    impossible = ""
+    for member in (item, *carried):
+        above = stacks[member.label]
+        mass = member.unit.article.mass_band_kg[1] + math.fsum(
+            p.unit.article.mass_band_kg[1] for p in above
+        )
+        on_floor = member is item
+        mu, guess = _mu(values, member.unit, on_floor, floor,
+                        declared if on_floor else None)  # fmt: skip
+        assumed = assumed or guess
+        where = "on the floor" if member is item else f"under {member.label}"
+        for direction in Direction:
+            if _wall_holds(chains.held(member, direction), loads.get(direction),
+                           values.c[direction], friction=True):  # fmt: skip
+                continue  # blocked against a wall that holds the load (AR-02)
+            free = True
+            c, fs = values.c[direction], values.fs[direction]
+            sideways = direction in (Direction.LEFT, Direction.RIGHT)
+            angle = (_pushed(alpha, push / (values.k * values.f_mu * mu)) if sideways and mu > 0
+                     else alpha)  # fmt: skip
+            count = (None if angle is None else friction_lashing_count(
+                mass, c, mu, values.f_mu, values.c_z, fs, values.k, angle,
+                values.stf_n))  # fmt: skip
+            if count is None:
+                impossible = "no friction or no downward strap force"
+            elif count > best[0]:
+                best = (count, f"sliding {direction.value} {where} (mu {mu:.2f}"
+                               f"{' assumed' if guess else ''}, f_mu {values.f_mu:g}, "
+                               f"{mass:.0f} kg, c {c:g}, fs {fs:g})")  # fmt: skip
+    support = item.unit.bearing_base()
+    for direction in (Direction.LEFT, Direction.RIGHT):
+        blocked = (_stack_blocked(item, carried, direction, chains) if carried
+                   else chains.blocks_tipping(item, direction))  # fmt: skip
+        if _wall_holds(blocked, loads.get(direction), values.c_tip, friction=False):
+            continue  # blocked by a wall that holds the load (AR-02, ADR-0078 point 4)
+        weighted = _tipping_masses(item, carried, shared, support, direction, values)
+        centre = _centre(weighted)
+        if centre is None:
+            continue  # every unit counts as weightless: nothing can tip
+        free = True
+        total = math.fsum(m for m, _ in weighted)
+        width = support[3] - support[2]
+        rise = max(p.box.high[2] for p in (item, *carried)) - item.box.low[2]
+        angle = _pushed(alpha, push * rise / width) if width > 0 else alpha
+        count = None if angle is None else tipping_lashing_count(
+            total, values.c_tip, values.c_z, _arm(direction, support, centre),
+            centre[2] - item.box.low[2], width, values.fs[direction],
+            values.k, angle, values.stf_n)  # fmt: skip
+        if count is None:
+            impossible = impossible or "a support too narrow to lash against tipping"
+        elif count > best[0]:
+            best = (count, f"tipping {direction.value} ({total:.0f} kg, c {values.c_tip:g}, "
+                           f"fs {values.fs[direction]:g})")  # fmt: skip
+    straps = int(best[0])
+    if free:
+        straps = max(straps, values.minimum)
+    reason = best[1] or "the minimum for a stack that is not blocked"
+    return _Count(straps, reason, impossible, assumed)
+
+
+def _pushed(alpha_deg: float, loss: float) -> float | None:
+    """The leg angle whose sine is ``sin(alpha) - loss``, or ``None`` when nothing is left.
+
+    ADR-0079 rule 5a: the sideways push of uneven legs, as a fraction of the strap's own
+    holding term. ``loss`` 0 returns ``alpha_deg`` unchanged.
+    """
+    if loss <= 0:
+        return alpha_deg
+    left = math.sin(math.radians(alpha_deg)) - loss
+    return math.degrees(math.asin(min(1.0, left))) if left > 1e-9 else None
+
+
 def _check_lashing(plan: LoadPlan, placed: list[_Placed], chains: _Chains,
-                   loads: dict[Direction, _WallLoad],
-                   rules: RuleSet) -> list[Violation]:  # fmt: skip
+                   loads: dict[Direction, _WallLoad], rules: RuleSet,
+                   credited: frozenset[str] = frozenset()) -> list[Violation]:  # fmt: skip
     """The indicative number of top-over straps per floor stack (AR-05, AR-07, ADR-0078).
 
-    For each unit on the floor and everything resting on it (its stack), every interface (the
-    floor and each unit resting on another) and every direction gets the count of
-    :func:`tlo_validator.lashing.friction_lashing_count` for the high mass above it; sideways
-    the stack's tipping adds :func:`tlo_validator.lashing.tipping_lashing_count`. A direction
-    counts nothing at an interface where the unit above it is held against a rigid wall whose
-    capacity covers the load (AR-02). The stack gets the largest count, at least
-    ``min_top_over_lashings`` when some direction is free: one strap works in every direction.
+    One ``lashing`` warning per stack on a floor unit that needs straps (:func:`_stack_count`),
+    with the legs from the floor at the side walls to the top of the floor unit. A stack whose
+    tipping the listed straps hold (``credited``) gets a ``lashing_required`` warning instead
+    (ADR-0079).
     """
     values = _lashing_values(plan, rules)
     if isinstance(values, str):
@@ -1029,94 +1338,31 @@ def _check_lashing(plan: LoadPlan, placed: list[_Placed], chains: _Chains,
     stacks = _stacks(placed, below_of)
     shared = _shared(stacks, below_of, placed)
     width = plan.vehicle.interior.as_tuple()[1]
-    floor, declared = plan.vehicle.floor.material, plan.vehicle.floor.friction_coefficient
     found = []
     for item in placed:
-        if not item.unit.on_floor:
+        if not item.unit.on_floor or item.label in credited:
             continue
         carried = stacks[item.label]
         alpha = _angle_deg(item, width, values.angle_cap_deg)
-        best: tuple[float, str] = (0.0, "")
-        free = assumed = False
-        impossible = ""
-        for member in (item, *carried):
-            above = stacks[member.label]
-            mass = member.unit.article.mass_band_kg[1] + math.fsum(
-                p.unit.article.mass_band_kg[1] for p in above
-            )
-            on_floor = member is item
-            mu, guess = _mu(values, member.unit, on_floor, floor,
-                            declared if on_floor else None)  # fmt: skip
-            assumed = assumed or guess
-            where = "on the floor" if member is item else f"under {member.label}"
-            for direction in Direction:
-                if _wall_holds(
-                    chains.held(member, direction),
-                    loads.get(direction),
-                    values.c[direction],
-                    friction=True,
-                ):
-                    continue  # blocked against a wall that holds the load (AR-02)
-                free = True
-                c, fs = values.c[direction], values.fs[direction]
-                count = friction_lashing_count(
-                    mass, c, mu, values.f_mu, values.c_z, fs, values.k, alpha,
-                    values.stf_n)  # fmt: skip
-                if count is None:
-                    impossible = "no friction or no downward strap force"
-                elif count > best[0]:
-                    best = (
-                        count,
-                        f"sliding {direction.value} {where} (mu {mu:.2f}"
-                        f"{' assumed' if guess else ''}, f_mu {values.f_mu:g}, "
-                        f"{mass:.0f} kg, c {c:g}, fs {fs:g})",
-                    )
-        support = item.unit.bearing_base()
-        for direction in (Direction.LEFT, Direction.RIGHT):
-            blocked = (_stack_blocked(item, carried, direction, chains) if carried
-                       else chains.blocks_tipping(item, direction))  # fmt: skip
-            if _wall_holds(blocked, loads.get(direction), values.c_tip, friction=False):
-                continue  # blocked by a wall that holds the load (AR-02, ADR-0078 point 4)
-            weighted = _tipping_masses(item, carried, shared[item.label], support, direction,
-                                       values)  # fmt: skip
-            centre = _centre(weighted)
-            if centre is None:
-                continue  # every unit counts as weightless: nothing can tip
-            free = True
-            total = math.fsum(m for m, _ in weighted)
-            count = tipping_lashing_count(
-                total, values.c_tip, values.c_z, _arm(direction, support, centre),
-                centre[2] - item.box.low[2], support[3] - support[2], values.fs[direction],
-                values.k, alpha, values.stf_n)  # fmt: skip
-            if count is None:
-                impossible = impossible or "a support too narrow to lash against tipping"
-            elif count > best[0]:
-                best = (
-                    count,
-                    f"tipping {direction.value} ({total:.0f} kg, c "
-                    f"{values.c_tip:g}, fs {values.fs[direction]:g})",
-                )
+        count = _stack_count(item, stacks, shared[item.label], alpha, values, chains, loads, plan)
         labels = (item.label, *(p.label for p in carried))
         scope = (" Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to "
                  "verify against VDI 2700 sheet 16); sideways counted at "
                  f"{values.c[Direction.LEFT]:g} g." if values.van else "")  # fmt: skip
         guessed = (" Friction factor assumed (lowest value of the table): declare the "
-                   "underside and the floor material." if assumed else "")  # fmt: skip
-        if impossible:
+                   "underside and the floor material." if count.assumed else "")  # fmt: skip
+        if count.impossible:
             found.append(_violation(
                 ViolationCode.LASHING,
                 f"the stack on {item.label} ({len(labels)} units) cannot be held by friction "
-                f"lashing ({impossible}): block it or lash it "
+                f"lashing ({count.impossible}): block it or lash it "
                 f"directly; to be checked by a trained person, not a certification "
                 f"(EN 12195-1, AR-05, AR-07)."
                 f"{scope}{guessed}", labels, severity=Severity.WARNING))  # fmt: skip
             continue
-        straps = int(best[0])
-        if free:
-            straps = max(straps, values.minimum)
+        straps = count.straps
         if straps == 0:
             continue
-        reason = best[1] or "the minimum for a stack that is not blocked"
         spacing = max(1, math.floor((item.box.high[0] - item.box.low[0]) / _STRAP_SPACING_CM))
         impractical = (f" {straps} straps over {item.box.high[0] - item.box.low[0]:.0f} cm: "
                        "friction lashing is impractical, block it or lash it directly."
@@ -1125,7 +1371,7 @@ def _check_lashing(plan: LoadPlan, placed: list[_Placed], chains: _Chains,
             ViolationCode.LASHING,
             f"indicative: {straps} top-over strap{'s' if straps > 1 else ''} over the stack on "
             f"{item.label} ({len(labels)} unit{'s' if len(labels) > 1 else ''}), governed by "
-            f"{reason}; straps of STF {values.stf_n / 10:.0f} daN or more, legs at "
+            f"{count.reason}; straps of STF {values.stf_n / 10:.0f} daN or more, legs at "
             f"{alpha:.0f} degrees, both legs tensioned (k {values.k:g}: tension indicator and "
             f"edge protectors). A strap over several stacks side by side counts for one of "
             f"them only: add their counts. To be checked by a trained person, not a "
@@ -1372,10 +1618,19 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
     violations: list[Violation] = []
     hints: list[Hint] = []
     if placed:
-        violations += _check_tipping(placed, chains, rules)
         loads = _wall_loads(plan, placed, chains, rules)
+        coefficients = _tipping_coefficients(rules)
+        credited: frozenset[str] = frozenset()
+        if coefficients is None:
+            violations.append(_violation(
+                ViolationCode.TIPPING, "tipping cannot be checked: the rule set needs "
+                "forward_g, rearward_g and sideways_tipping_g (AR-01, DM-03)"))  # fmt: skip
+        else:
+            tips = _check_tipping(placed, chains, coefficients)
+            found, credited = _credit_straps(plan, placed, tips, chains, loads, rules)
+            violations += found
         violations += _check_walls(plan, loads, rules)
-        violations += _check_lashing(plan, placed, chains, loads, rules)
+        violations += _check_lashing(plan, placed, chains, loads, rules, credited)
         violations += _check_bulkhead_faces(plan, placed, chains, rules)
         voids, hints = _check_voids(plan, placed, rules)
         violations += voids

@@ -1765,24 +1765,62 @@ steps:
 
   - id: P2.86
     phase: 2
+    title: Top-over lashing mode in the domain and the validator
+    description: >-
+      Since the stack tipping fix (ADR-0017 amendment of 2026-12-31) a stack that would tip
+      sideways stays unplaced unless walls or units on board hold it, though top-over straps
+      would hold it. ADR-0079 decides an opt-in "secured by lashing" mode: the load list turns
+      it on, the plan lists each strap with its anchors, and the validator credits sideways
+      tipping only when its own checks of the 15 rules of ADR-0079 hold (strap path, angle,
+      counts, anchors, clamp force on the units below, one stop per strap, no vans). The engine
+      does not credit straps yet (P2.87); with the mode off nothing changes.
+    deliverables:
+      - ADR-0079; domain mode, strap records, new codes and rule-set values
+      - Validator credit with the clamp force in the crushing, load-on-top and floor-pressure checks
+    acceptance_criteria:
+      - The tests listed in ADR-0079 Confirmation for the validator pass
+      - Within the practical limit, removing a listed strap never turns a sideways tipping error into a credit (property test)
+      - With the mode off, validation results are unchanged on every golden scenario
+    requirement_ids: [AR-04, AR-05, AR-07]
+    depends_on: [P2.29]
+    status: done
+    completed_on: 2026-12-31
+    pr: 113
+
+  - id: P2.87
+    phase: 2
     title: Lashing credit for stacks in the engine
     description: >-
-      Since the stack tipping fix (ADR-0017 amendment of 2026-12-31) the engine accepts a stack
-      that would tip only where rigid walls and units already on board hold it. Stacks on
-      curtainsiders, open bodies and rows with a gap at a wall stay unplaced, though top-over
-      straps would hold them (the 1 000-unit benchmark fell from 600 to fewer placed units). With
-      the strap count of P2.29, a "secured by lashing" mode that a decision (ADR) must allow first;
-      the lower units under a bridging unit checked as one block (today a bridging unit counts
-      in full on each). The validator stays the judge. The benchmark times cover a lighter load
-      until then; its report names the placed count next to the time.
+      The engine credits top-over straps with the mode on, under the rules of ADR-0079 in its
+      own code and stricter where cheap, assigns anchors deterministically and writes the strap
+      records. The validator stays the judge.
     deliverables:
-      - Engine lashing credit for stacks, ADR on the lashing mode, golden metrics accepted again
+      - Engine lashing credit, mode-on golden scenarios, benchmark for both modes
     acceptance_criteria:
-      - Every plan still passes the validator without errors (1 000 random instances)
-      - The benchmark places at least as many units as before the fix wherever the validator
-        accepts the strapped stacks
+      - With the mode on, every engine plan passes the validator without errors (1 000 random instances)
+      - With the mode off, plans are byte-identical to before
+      - The mode-on placed count of the benchmark is a baseline that must not regress; the shortfall
+        against the count before the stack tipping fix is reported by reason
     requirement_ids: [AR-04, AR-05]
-    depends_on: [P2.29]
+    depends_on: [P2.86]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.88
+    phase: 2
+    title: Strap steps in the screens and the PDF
+    description: >-
+      The mode toggle with its confirmation, strap steps after their loading step in the guidance,
+      the 3D view and the PDF, the "valid only with these straps" statement and the handling
+      guidance of ADR-0079 section 5, in fr, de and en.
+    deliverables:
+      - Mode toggle, strap steps in the dock mode, the 3D scene and the PDF
+    acceptance_criteria:
+      - Lashing-required findings are never hidden or filtered
+      - Visual snapshots and accessibility checks pass in light and dark
+    requirement_ids: [AR-05, AR-07]
+    depends_on: [P2.87]
     status: todo
     completed_on: null
     pr: null

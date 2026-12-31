@@ -144,7 +144,7 @@ def validator_findings(plan: LoadPlan, rules: RuleSet) -> list[tuple[Severity, s
         *check_geometry(plan),
         *check_stacking(plan, rules, COMPATIBILITY),
         *check_loads(plan, rules, COMPATIBILITY),
-        *check_floor(plan),
+        *check_floor(plan, rules),
         *check_ergonomics(plan, rules),
         *check_airflow(plan, rules),
         *check_axles(plan, rules),

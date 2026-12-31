@@ -514,7 +514,9 @@
     "dismantled_parts": "An item must not travel taken apart",
     "openings_assumed": "Openings in use assumed or ignored",
     "reach_assumed": "Hand reach or fork reach assumed",
-    "lashing": "Indicative top-over straps (to be checked by a trained person)"
+    "lashing": "Indicative top-over straps (to be checked by a trained person)",
+    "lashing_required": "Valid only with the listed straps (to be applied and checked by a trained person)",
+    "strap_placement": "A listed strap cannot be used as placed"
   },
   "reason": {
     "no_space": "No space left",

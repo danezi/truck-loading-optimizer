@@ -89,6 +89,11 @@ export interface ListDraft {
    * declared, 120 cm assumed (ST-05, ADR-0068).
    */
   forkSideReachCm?: number | null;
+  /**
+   * The top-over lashing mode and the user's declared straps, kept as stored; `null` or absent:
+   * off (AR-05, ADR-0079). The editor does not show it yet (plan step P2.88).
+   */
+  securing?: LoadList["securing"];
 }
 
 /** A list without lines. */
@@ -132,6 +137,7 @@ export function draftOf(list: LoadList): ListDraft {
     currency: list.currency ?? null,
     loadingOpenings: list.loading_openings ?? null,
     forkSideReachCm: list.fork_side_reach_cm ?? null,
+    securing: list.securing ?? null,
   };
 }
 
@@ -431,6 +437,7 @@ export function loadListOf(
         currency: draft.currency ?? null,
         loading_openings: draft.loadingOpenings ? [...draft.loadingOpenings] : null,
         fork_side_reach_cm: draft.forkSideReachCm ?? null,
+        securing: draft.securing ?? null,
       };
 }
 

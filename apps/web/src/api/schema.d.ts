@@ -2997,6 +2997,7 @@ export interface components {
      *     that can be opened at loading (ST-05, ADR-0067); ``None`` means the rear only.
      *     ``fork_side_reach_cm`` is how far from the inner face of a side wall the forklift at loading
      *     can set a unit down, fork length plus any push (ST-03, ADR-0068); ``None`` assumes 120 cm.
+     *     ``securing`` holds the top-over lashing mode (ADR-0079); ``None`` means off.
      *
      *     Example:
      *         >>> from tlo_domain.article import BoxShape
@@ -3020,6 +3021,7 @@ export interface components {
       loading_openings?: components["schemas"]["OpeningSide"][] | null;
       /** Name */
       name: string;
+      securing?: components["schemas"]["SecuringOptions"] | null;
       /**
        * Stops
        * @default []
@@ -3045,8 +3047,11 @@ export interface components {
      *     every compartment of positive length; supports name placed units; violations name known
      *     units and lines; every unplaced mandatory unit and every excluded mandatory line has an
      *     error-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an
-     *     ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer. Whether a
-     *     placement is legal is decided by the engine and, independently, by the validator.
+     *     ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only
+     *     with the lashing mode, sorted, on existing anchors used once, left anchor on the left half
+     *     and right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a
+     *     placed unit after a valid rank (ADR-0079). Whether a placement is legal is decided by the
+     *     engine and, independently, by the validator.
      */
     LoadPlan: {
       /**
@@ -3078,12 +3083,22 @@ export interface components {
        */
       placements: components["schemas"]["Placement"][];
       provenance: components["schemas"]["Provenance"];
+      /**
+       * Straps
+       * @default []
+       */
+      straps: components["schemas"]["Strap"][];
       tractor?: components["schemas"]["Tractor"] | null;
       /**
        * Unplaced
        * @default []
        */
       unplaced: components["schemas"]["UnplacedUnit"][];
+      /**
+       * Valid Only With Straps
+       * @description True if the plan holds only with its listed straps (ADR-0079 section 1).
+       */
+      readonly valid_only_with_straps: boolean;
       vehicle: components["schemas"]["Vehicle"];
       /**
        * Violations
@@ -4174,6 +4189,28 @@ export interface components {
       secret_version: number;
     };
     /**
+     * SecuringOptions
+     * @description How the user secures the load (AR-05, ADR-0079 section 1).
+     *
+     *     ``top_over_lashing`` turns on the "secured by lashing" mode: a stack that would tip sideways
+     *     may be held by top-over straps listed in the plan. The user turns it on only after
+     *     confirming that straps of the stated values, edge protectors and tension indicators are on
+     *     hand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the
+     *     user's straps (N); they count only where lower than the rule set (more straps), never for
+     *     the anchors or the clamp force on the load.
+     */
+    SecuringOptions: {
+      /** Strap Lc N */
+      strap_lc_n?: number | null;
+      /** Strap Stf N */
+      strap_stf_n?: number | null;
+      /**
+       * Top Over Lashing
+       * @default false
+       */
+      top_over_lashing: boolean;
+    };
+    /**
      * Severity
      * @description ``error``: the plan must not be used as is. ``warning``: it may be, with care.
      * @enum {string}
@@ -4543,6 +4580,27 @@ export interface components {
        */
       id: string;
       load_list: components["schemas"]["LoadList"];
+    };
+    /**
+     * Strap
+     * @description A top-over strap of the lashing mode (AR-05, ADR-0079 section 1).
+     *
+     *     The two anchors, indexes into ``vehicle.equipment.lashing_points``, define the strap;
+     *     ``x_cm`` is the mean of their x. The strap counts for the stack on ``credited_to`` only
+     *     and is applied after the unit of loading rank ``after_rank`` is placed. Whether it holds is
+     *     decided by the validator (ADR-0004).
+     */
+    Strap: {
+      /** After Rank */
+      after_rank: number;
+      /** Credited To */
+      credited_to: string;
+      /** Left Anchor */
+      left_anchor: number;
+      /** Right Anchor */
+      right_anchor: number;
+      /** X Cm */
+      x_cm: number;
     };
     /**
      * SubscriptionCreated
@@ -5301,7 +5359,9 @@ export interface components {
       | "dismantled_parts"
       | "openings_assumed"
       | "reach_assumed"
-      | "lashing";
+      | "lashing"
+      | "lashing_required"
+      | "strap_placement";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.
