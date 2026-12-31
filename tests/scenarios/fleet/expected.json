@@ -25,7 +25,7 @@
     "error_codes": [],
     "mandatory_unassigned": 0,
     "placed": 30,
-    "splits": 2,
+    "splits": 1,
     "total_cost": null,
     "unassigned": 0,
     "vehicle_ids": [
@@ -51,16 +51,13 @@
     "mandatory_unassigned": 0,
     "placed": 70,
     "splits": 0,
-    "total_cost": 370.0,
+    "total_cost": 250.0,
     "unassigned": 0,
     "vehicle_ids": [
-      "truck-7t5#1",
-      "van#1"
+      "truck-7t5#1"
     ],
-    "vehicles": 2,
+    "vehicles": 1,
     "violation_codes": [
-      "blocking_capacity",
-      "centre_of_gravity",
       "floor_not_checked",
       "openings_assumed",
       "void"

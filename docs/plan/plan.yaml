@@ -1765,23 +1765,22 @@ steps:
 
   - id: P2.86
     phase: 2
-    title: Blocking and lashing credit for stacks in the engine
+    title: Lashing credit for stacks in the engine
     description: >-
       Since the stack tipping fix (ADR-0017 amendment of 2026-12-31) the engine accepts a stack
-      only when it stands free in every direction, without credit for blocking, which leaves many
-      stackable units unplaced (the 1 000-unit benchmark fell from 600 to 136 placed units). The
-      engine credits, with its own code, a chain of touching units to a rigid wall that reaches the
-      stack's centre of gravity, checks the lower units under a bridging unit as one block (today
-      a bridging unit counts in full on each), and, with the strap count of P2.29, a top-over
-      lashing mode that a decision (ADR) must allow first. The validator stays the judge. The
-      benchmark times now cover a lighter load (fewer units placed); its report names the placed
-      count next to the time.
+      that would tip only where rigid walls and units already on board hold it. Stacks on
+      curtainsiders, open bodies and rows with a gap at a wall stay unplaced, though top-over
+      straps would hold them (the 1 000-unit benchmark fell from 600 to fewer placed units). With
+      the strap count of P2.29, a "secured by lashing" mode that a decision (ADR) must allow first;
+      the lower units under a bridging unit checked as one block (today a bridging unit counts
+      in full on each). The validator stays the judge. The benchmark times cover a lighter load
+      until then; its report names the placed count next to the time.
     deliverables:
-      - Engine blocking credit for stacks, ADR on the lashing mode, golden metrics accepted again
+      - Engine lashing credit for stacks, ADR on the lashing mode, golden metrics accepted again
     acceptance_criteria:
       - Every plan still passes the validator without errors (1 000 random instances)
       - The benchmark places at least as many units as before the fix wherever the validator
-        accepts the stacks
+        accepts the strapped stacks
     requirement_ids: [AR-04, AR-05]
     depends_on: [P2.29]
     status: todo

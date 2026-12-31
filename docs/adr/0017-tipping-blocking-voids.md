@@ -92,5 +92,6 @@ Amended 2026-12-31: a column of units is now checked as one block. Every unit is
 with everything resting on it (its stack): it stands when `sum(m_i x (b_i - c x h_i)) >= 0`,
 each mass at the worst end of its band for that direction (ADR-0011). Blocking counts only
 where a unit of the stack is held over a face reaching the stack's centre of gravity. The
-validator applies this with blocking credit, the engine without. This closes the known limit
-above; it only makes the rule stricter.
+validator applies this with its blocking rules; the engine credits only rigid walls and units
+already on board, with a smaller contact tolerance. This closes the known limit above; it only
+makes the rule stricter.

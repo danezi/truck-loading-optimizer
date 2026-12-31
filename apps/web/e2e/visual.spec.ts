@@ -83,7 +83,7 @@ for (const theme of ["light", "dark"] as const) {
       }
       await expect(page.getByRole("slider", { name: "Loading step" })).toHaveAttribute(
         "aria-valuetext",
-        "Step 22 of 50",
+        "Step 22 of 42",
       );
       await expect.soft(page).toHaveScreenshot(`plan-step-desktop-${theme}.png`);
     });

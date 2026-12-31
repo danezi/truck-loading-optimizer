@@ -52,7 +52,7 @@ const display = () => {
 describe("[SI-01] 3D view of a plan", () => {
   it("says that it is being prepared, then shows the picture with a description", async () => {
     await open();
-    const picture = screen.getByRole("img", { name: /^3D view of .* with 50 units/ });
+    const picture = screen.getByRole("img", { name: /^3D view of .* with 42 units/ });
     expect(picture.dataset.ready).toBe("false");
     expect(screen.getByText("Preparing the 3D view…")).toBeDefined();
     act(() => {
@@ -129,7 +129,7 @@ describe("[SI-01] 3D view of a plan", () => {
     renderApp({ path: PLAN_PAGE, fetch: server({ [PLAN_PATH]: () => json(PLAN) }) });
     expect(await screen.findByText(/^The 3D view has stopped/)).toBeDefined();
     expect(screen.getByRole("img", { name: /^Side view of/ })).toBeDefined();
-    expect(screen.getByText("36.9%")).toBeDefined();
+    expect(screen.getByText("35.3%")).toBeDefined();
   });
 
   it("marks the view on screen until the user turns the picture", async () => {

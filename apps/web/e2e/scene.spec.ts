@@ -65,10 +65,10 @@ test("[SI-02] [SI-03] Space plays and pauses, the arrow keys step, each step say
   await openPlan(page);
   await pictureReady(page);
   const timeline = page.getByRole("slider", { name: "Loading step" });
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 50 units");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 42 units");
 
   await page.keyboard.press("ArrowRight");
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 1 of 50");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 1 of 42");
   const card = page.getByRole("region", { name: "Machine base, crate" });
   for (const part of ["Position", "Orientation", "Rests on", "Securing"]) {
     await expect(card.getByText(part, { exact: true })).toBeVisible();
@@ -77,16 +77,16 @@ test("[SI-02] [SI-03] Space plays and pauses, the arrow keys step, each step say
   await expect(card.getByText(/not a certification of load securing/)).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 3 of 50");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 3 of 42");
   await page.keyboard.press("ArrowLeft");
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 2 of 50");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Step 2 of 42");
 
   // Space plays: the steps move on by themselves until Space again.
   await page.keyboard.press("Space");
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   // On a slow runner playback can pass step 3 before the check reads it: any later step shows
   // that it moved on.
-  await expect(timeline).not.toHaveAttribute("aria-valuetext", "Step 2 of 50", {
+  await expect(timeline).not.toHaveAttribute("aria-valuetext", "Step 2 of 42", {
     timeout: 10_000,
   });
   await page.keyboard.press("Space");
@@ -104,7 +104,7 @@ test("[SI-02] [SI-03] Space plays and pauses, the arrow keys step, each step say
   await page.keyboard.press("Escape");
   await expect(timeline).toHaveAttribute("aria-valuetext", paused ?? "");
   await page.getByRole("button", { name: "Show the whole load" }).click();
-  await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 50 units");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "Whole load, 42 units");
 });
 
 test("[SI-04] [SI-05] axle loads follow the steps and each colour mode has a legend", async ({

@@ -39,7 +39,15 @@ from tlo_domain.load_list import ExpandedUnit, OpeningSide
 from tlo_domain.plan import LoadPlan, UnplacedReason
 from tlo_domain.rotation import Rotation
 from tlo_domain.rules import RuleSet, SourcedValue
-from tlo_domain.vehicle import Tractor, Vehicle, Wall, Zone, ZoneKind
+from tlo_domain.vehicle import (
+    BodyCertification,
+    BodyType,
+    Tractor,
+    Vehicle,
+    Wall,
+    Zone,
+    ZoneKind,
+)
 
 from tlo_engine.airflow import clearances, with_airflow
 from tlo_engine.axles import AxleModel
@@ -69,6 +77,10 @@ __all__ = ["G", "Hold", "hold_for_plan"]
 
 #: Standard gravity (m/s², 3rd CGPM 1901), kg to N.
 G: Final = 9.80665
+
+#: Largest gap (cm) at which the engine counts a wall or a unit as blocking a stack: half the
+#: validator's tolerance, so that every contact the engine credits is one for the validator.
+_BLOCK_GAP_CM: Final = TOLERANCE_CM / 2
 
 #: The engine keeps this relative margin inside the tipping criterion (rounding only).
 _TIP_MARGIN: Final = 1e-6
@@ -126,22 +138,23 @@ class _Links:
 
 
 def _stack_tips(lower: Placed, carried: list[Placed], shared: set[str], rect: Rect,
-                coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
-    """True if a unit and the units resting on it can tip as one block about ``rect`` (AR-04).
+                coefficients: tuple[float, float, float]) -> list[int]:  # fmt: skip
+    """The directions in which a unit and the units on it tip as one block (AR-04).
 
-    The block stands in a direction when ``sum(m_i x (b_i - c x h_i)) >= 0``. Linear in each
-    mass, so the worst case takes a unit's high mass where its own margin is negative, its low
-    mass where it is positive, and nothing for a unit on top that also rests elsewhere
-    (ADR-0011). The margin keeps the engine strictly inside the validator's criterion.
+    Directions: 0 forward (-x), 1 rearward (+x), 2 left (-y), 3 right (+y). The block stands in
+    a direction when ``sum(m_i x (b_i - c x h_i)) >= 0``. Linear in each mass, so the worst
+    case takes a unit's high mass where its own margin is negative, its low mass where it is
+    positive, and nothing for a unit on top that also rests elsewhere (ADR-0011). The margin
+    keeps the engine strictly inside the validator's criterion.
     """
     forward, rearward, side = coefficients
     x0, x1, y0, y1 = rect
     bottom = lower.low[2]
-    members = [lower, *carried]
     points = []
-    for p in members:
+    for p in (lower, *carried):
         gx, gy, gz = p.centre_of_gravity()
         points.append((p, (gx - x0, x1 - gx, gy - y0, y1 - gy), gz - bottom))
+    tipping = []
     for k, c in enumerate((forward, rearward, side, side)):
         total = 0.0
         for p, arms, h in points:
@@ -151,8 +164,24 @@ def _stack_tips(lower: Placed, carried: list[Placed], shared: set[str], rect: Re
             elif p.unit_id not in shared:
                 total += p.mass_low_kg * margin
         if total < 0:
-            return True
-    return False
+            tipping.append(k)
+    return tipping
+
+
+def _highest_centre(lower: Placed, carried: list[Placed]) -> tuple[float, float, float]:
+    """The stack's centre of gravity with the units on top heavy and the one below light."""
+    weighted = [(lower.mass_low_kg, lower.centre_of_gravity())]
+    weighted += [(p.mass_high_kg, p.centre_of_gravity()) for p in carried]
+    total = fsum(m for m, _ in weighted)
+    gx, gy, gz = (fsum(m * g[i] for m, g in weighted) / total for i in range(3))
+    return (gx, gy, gz)
+
+
+#: Bodies whose walls block a stack in the engine (stricter than the validator: no curtains,
+#: no declared strengths, no headboard gap).
+_RIGID_BODIES: Final = frozenset({BodyType.BOX, BodyType.REEFER, BodyType.CONTAINER})
+_FRONT_CERTIFIED: Final = frozenset({BodyCertification.EN12642_L, BodyCertification.EN12642_XL,
+                                     BodyCertification.ISO_1496})  # fmt: skip
 
 
 class _Graph:
@@ -266,6 +295,7 @@ class Hold:
         self.compatibility, self.adr, self.axles = compatibility, adr, axles
         self._placed: list[Placed] = []
         self._index = SlabIndex()
+        self._held_cache: dict[int, set[str]] = {}
         # The load paths between the units on board, kept up to date by place() and restore()
         # instead of searched again for every candidate (OP-01, OP-02, ADR-0050).
         self._graph = _Graph()
@@ -454,6 +484,7 @@ class Hold:
             self._placed.append(placed)
         self._insert_at = None
         self._index.add(placed)
+        self._held_cache.clear()
         self._rearmost_low_x = max(self._rearmost_low_x, placed.low[0])
         self._candidate = None
 
@@ -465,6 +496,7 @@ class Hold:
         units = list(placed)  # A copy: the argument may be this hold's own list.
         self._placed.clear()
         self._index.clear()
+        self._held_cache.clear()
         self._graph = _Graph()
         self._candidate = None
         self._insert_at = None
@@ -804,10 +836,119 @@ class Hold:
         # Every unit under the candidate now carries a higher stack (AR-04): each must stay
         # stable with everything resting on it, about its own support, without blocking.
         for lower, carried, shared in self._stacks_under(c):
-            lower_rect = self._support_on_board(lower)
-            if lower_rect is None or _stack_tips(lower, carried, shared, lower_rect, coefficients):
+            if not self._stack_stands(lower, carried, shared, coefficients):
                 return UnplacedReason.TIPPING
         return None
+
+    def _stack_stands(self, lower: Placed, carried: list[Placed], shared: set[str],
+                      coefficients: tuple[float, float, float]) -> bool:  # fmt: skip
+        """True if a unit and the units on it stand, or are held where they would tip."""
+        rect = self._support_on_board(lower)
+        if rect is None:
+            return False
+        tipping = _stack_tips(lower, carried, shared, rect, coefficients)
+        if not tipping:
+            return True
+        centre = _highest_centre(lower, carried)
+        return all(self._stack_held(lower, carried, k, centre) for k in tipping)
+
+    def stacks_stand(self) -> bool:
+        """True if every stack on board stands or is held (after a unit was taken out)."""
+        forward, rearward, side = self.coefficients
+        if forward is None or rearward is None or side is None:
+            return False
+        for lower in self.placed:
+            found: dict[str, Placed] = {}
+            frontier = [lower]
+            while frontier:
+                for other in self._graph.up[frontier.pop().unit_id]:
+                    if other.unit_id not in found:
+                        found[other.unit_id] = other
+                        frontier.append(other)
+            if not found:
+                continue
+            members = {lower.unit_id, *found}
+            shared = {uid for uid in found
+                      if any(q.unit_id not in members for q in self._graph.down[uid])}  # fmt: skip
+            carried = sorted(found.values(), key=lambda p: p.unit_id)
+            if not self._stack_stands(lower, carried, shared, (forward, rearward, side)):
+                return False
+        return True
+
+    # --- blocking of stacks (AR-04, ADR-0017 amendment) -------------------------------------
+
+    def _rigid_wall(self, k: int) -> bool:
+        """True if the wall in direction ``k`` blocks a stack (never with movable bulkheads)."""
+        vehicle = self.vehicle
+        if vehicle.multi_temperature is not None:
+            return False
+        if vehicle.body_type in _RIGID_BODIES:
+            return True
+        certification = vehicle.equipment.body_certification
+        if k == 0:
+            return certification in _FRONT_CERTIFIED
+        return k >= 2 and certification is BodyCertification.EN12642_XL
+
+    def _at_wall(self, p: Placed, k: int) -> bool:
+        length, width, _ = self._limits
+        gap = (p.low[0], length - p.high[0], p.low[1], width - p.high[1])[k]
+        return gap <= _BLOCK_GAP_CM and self._rigid_wall(k)
+
+    def _contacts(self, p: Placed, k: int) -> list[Placed]:
+        """Units on board touching ``p`` on its face towards ``k``, overlapping across and up."""
+        axis, ahead = (0, k == 1) if k < 2 else (1, k == 3)
+        across = 1 - axis
+        face = p.high[axis] if ahead else p.low[axis]
+        found = []
+        for o in self._index.near(p.low[0] - _BLOCK_GAP_CM, p.high[0] + _BLOCK_GAP_CM):
+            if o.unit_id == p.unit_id:
+                continue
+            gap = (o.low[axis] - face) if ahead else (face - o.high[axis])
+            if not -_BLOCK_GAP_CM <= gap <= _BLOCK_GAP_CM:
+                continue
+            if (min(p.high[across], o.high[across]) - max(p.low[across], o.low[across])
+                    <= TOLERANCE_CM or min(p.high[2], o.high[2]) - max(p.low[2], o.low[2])
+                    <= TOLERANCE_CM):  # fmt: skip
+                continue
+            found.append(o)
+        return found
+
+    def _held(self, k: int) -> set[str]:
+        """The units on board held in direction ``k`` by a chain of contacts to a rigid wall."""
+        cached = self._held_cache.get(k)
+        if cached is not None:
+            return cached
+        held: set[str] = set()
+        if self._rigid_wall(k):
+            axis, ahead = (0, k == 1) if k < 2 else (1, k == 3)
+            # From the wall back: every contact lies nearer the wall, so it is decided first.
+            ordered = sorted(self.placed, key=lambda p: (-p.high[axis] if ahead else p.low[axis],
+                                                         p.rank))  # fmt: skip
+            for p in ordered:
+                if self._at_wall(p, k) or any(o.unit_id in held for o in self._contacts(p, k)):
+                    held.add(p.unit_id)
+        self._held_cache[k] = held
+        return held
+
+    def _stack_held(self, lower: Placed, carried: list[Placed], k: int,
+                    centre: tuple[float, float, float]) -> bool:  # fmt: skip
+        """True if a unit of the stack is held in ``k`` over a face reaching ``centre``."""
+        across = 1 if k < 2 else 0
+        reach = centre[2] - _BLOCK_GAP_CM  # half the validator's allowance (rounding only)
+
+        def covers(p: Placed) -> bool:
+            return p.low[across] <= centre[across] <= p.high[across]
+
+        held = self._held(k)
+        for member in (lower, *carried):
+            if not covers(member):
+                continue
+            if self._at_wall(member, k) and member.high[2] >= reach:
+                return True
+            if any(o.unit_id in held and covers(o) and min(o.high[2], member.high[2]) >= reach
+                   for o in self._contacts(member, k)):  # fmt: skip
+                return True
+        return False
 
     @staticmethod
     def _tips(centre: tuple[float, float, float], bottom: float, rect: Rect,
