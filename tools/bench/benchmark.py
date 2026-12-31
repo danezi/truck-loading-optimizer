@@ -6,7 +6,11 @@ Three cases, each built from a fixed recipe so that every run measures the same 
 - ``1000 units`` on a semi-trailer (OP-02, target under 60 s);
 - ``minor change``: the 300-unit plan recalculated for the list with one unit less (OP-03,
   target under 3 s): the incremental recalculation (:mod:`tlo_engine.recompute`, ADR-0030)
-  and the validator's re-check of the new plan, timed together as the user waits for both.
+  and the validator's re-check of the new plan, timed together as the user waits for both;
+- ``1000 units, lashing mode``: the same list with the top-over lashing mode on and outer-rail
+  lashing points every 20 cm (ADR-0079 section 8). Its placed count is a baseline that must not
+  fall (:data:`LASHING_BASELINE_PLACED`), and the units left out are reported by reason, as
+  the shortfall against the about 600 placed before the stack tipping fix.
 
 Every plan is re-checked by the validator, and its fill rate and unit counts are reported next
 to the time, so that a faster but worse engine shows. A validator error always fails.
@@ -62,6 +66,7 @@ class Case:
     target_s: float
     units: int
     minor_change: bool = False
+    lashing: bool = False
 
 
 #: The longest case last, so that a job stopped by its timeout still reports the others.
@@ -69,10 +74,21 @@ CASES: tuple[Case, ...] = (
     Case("300 units", "OP-01", 10.0, 300),
     Case("minor change", "OP-03", 3.0, 300, minor_change=True),
     Case("1000 units", "OP-02", 60.0, 1000),
+    Case("1000 units, lashing mode", "AR-05", 60.0, 1000, lashing=True),
 )
 
+#: Placed units of the lashing-mode case when it was introduced (P2.87): a regression fails.
+LASHING_BASELINE_PLACED = 272
 
-def load_list(units: int, name: str = "benchmark") -> LoadList:
+#: Placed units of the 1000-unit case before the stack tipping fix (PR #111), for the report.
+PLACED_BEFORE_TIPPING_FIX = 600
+
+#: Outer-rail lashing points of the lashing-mode case: spacing (cm) and capacity (N, EN 12640).
+RAIL_STEP_CM = 20
+RAIL_CAPACITY_N = 20_000.0
+
+
+def load_list(units: int, name: str = "benchmark", lashing: bool = False) -> LoadList:
     """A load list of ``units`` crates, spread as evenly as possible over :data:`MIX`."""
     lines: list[dict[str, Any]] = []
     for i, ((length, width, height), mass) in enumerate(MIX):
@@ -93,7 +109,25 @@ def load_list(units: int, name: str = "benchmark") -> LoadList:
                 "stacking": {"max_levels": 4, "max_load_on_top_kg": 250},
             },
         })  # fmt: skip
-    return LoadList.model_validate({"name": name, "lines": lines})
+    securing = {"top_over_lashing": True} if lashing else None
+    return LoadList.model_validate({"name": name, "lines": lines, "securing": securing})
+
+
+def railed(scenario: golden.Scenario) -> golden.Scenario:
+    """The scenario's vehicle with outer-rail lashing points on both sides (ADR-0079)."""
+    data = scenario.vehicle.model_dump(mode="json")
+    length, width = data["interior"]["length_cm"], data["interior"]["width_cm"]
+    points = [{"position": {"x_cm": float(x), "y_cm": y, "z_cm": 0.0},
+               "capacity_n": RAIL_CAPACITY_N}
+              for x in range(RAIL_STEP_CM // 2, int(length), RAIL_STEP_CM)
+              for y in (-5.0, width + 5.0)]  # fmt: skip
+    data["equipment"] = {**data["equipment"], "lashing_points": points}
+    vehicle = type(scenario.vehicle).model_validate(data)
+    return golden.Scenario(
+        name=scenario.name, description=scenario.description, seed=scenario.seed,
+        parameters=scenario.parameters, rules=scenario.rules, vehicle=vehicle,
+        tractor=scenario.tractor, load_list=scenario.load_list,
+    )  # fmt: skip
 
 
 #: Plans of the full cases, reused as the starting point of a minor change of the same size.
@@ -109,7 +143,9 @@ def measure(case: Case, clock: Callable[[], float] = time.perf_counter) -> dict[
     """
     base = golden.load_scenario(golden.SCENARIO_DIR / f"{VEHICLE_SCENARIO}.json")
     units = case.units - 1 if case.minor_change else case.units
-    scenario = _with_list(base, load_list(units))
+    scenario = _with_list(base, load_list(units, lashing=case.lashing))
+    if case.lashing:
+        scenario = railed(scenario)
     if case.minor_change:
         first = _PLANS.get(case.units) or golden.run(_with_list(base, load_list(case.units)))
         start = clock()
@@ -128,7 +164,16 @@ def measure(case: Case, clock: Callable[[], float] = time.perf_counter) -> dict[
         "seconds": round(seconds, 2), "target_s": case.target_s,
         "met": seconds < case.target_s, "placed": result["placed"],
         "fill_rate": result["fill_rate"], "validator_errors": result["error_codes"],
+        "straps": len(plan.straps), "left_out": _left_out(plan),
     }  # fmt: skip
+
+
+def _left_out(plan: LoadPlan) -> dict[str, int]:
+    """The units left out, counted by reason (explainability, §2.4)."""
+    counts: dict[str, int] = {}
+    for unit in plan.unplaced:
+        counts[unit.reason.value] = counts.get(unit.reason.value, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _with_list(scenario: golden.Scenario, lines: LoadList) -> golden.Scenario:
@@ -141,8 +186,8 @@ def _with_list(scenario: golden.Scenario, lines: LoadList) -> golden.Scenario:
 
 HEADER = (
     "| Case | Requirement | Units | Time (s) | Target (s) | Met | Placed | Fill rate |"
-    " Validator errors |\n"
-    "|---|---|---:|---:|---:|---|---:|---:|---|\n"
+    " Validator errors | Straps | Left out by reason |\n"
+    "|---|---|---:|---:|---:|---|---:|---:|---|---:|---|\n"
 )
 
 
@@ -152,7 +197,9 @@ def row(result: dict[str, Any]) -> str:
     return (
         f"| {r['case']} | {r['requirement']} | {r['units']} | {r['seconds']:.2f} | "
         f"{r['target_s']:g} | {'yes' if r['met'] else 'no'} | {r['placed']} | "
-        f"{r['fill_rate']:.2%} | {', '.join(r['validator_errors']) or 'none'} |\n"
+        f"{r['fill_rate']:.2%} | {', '.join(r['validator_errors']) or 'none'} | "
+        f"{r.get('straps', 0)} | "
+        f"{', '.join(f'{k} {v}' for k, v in r.get('left_out', {}).items()) or 'none'} |\n"
     )
 
 
@@ -192,7 +239,15 @@ def main(argv: Sequence[str] | None = None, cases: Sequence[Case] = CASES) -> in
         emit(row(results[-1]))
         if args.json:
             args.json.write_bytes((json.dumps(results, indent=2) + "\n").encode("utf-8"))
+    for r in results:
+        if r["case"].endswith("lashing mode"):
+            emit(f"\nLashing mode: {r['placed']} placed (baseline {LASHING_BASELINE_PLACED}), "
+                 f"{PLACED_BEFORE_TIPPING_FIX - r['placed']} short of the "
+                 f"{PLACED_BEFORE_TIPPING_FIX} placed before the stack tipping fix.\n")  # fmt: skip
     if any(r["validator_errors"] for r in results):
+        return 1
+    if any(r["case"].endswith("lashing mode") and r["placed"] < LASHING_BASELINE_PLACED
+           for r in results):  # fmt: skip
         return 1
     missed = [r for r in results if not r["met"]]
     if args.strict and missed:

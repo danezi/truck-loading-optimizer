@@ -1,4 +1,19 @@
 {
+  "curtainsider-lashing": {
+    "error_codes": [],
+    "fill_rate": 0.1912,
+    "loaded_kg": 3400.0,
+    "mandatory_unplaced": 0,
+    "placed": 10,
+    "straps": 0,
+    "unplaced": 0,
+    "violation_codes": [
+      "floor_not_checked",
+      "lashing",
+      "openings_assumed",
+      "void"
+    ]
+  },
   "curtainsider-side": {
     "error_codes": [],
     "fill_rate": 0.4175,

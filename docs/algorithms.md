@@ -968,6 +968,64 @@ Guidelines (2014) and the CTU Code, every value is flagged unverified (ADR-0075)
 engine's own implementation; a property test compares the two. The engine does not use the
 counts to place units yet (plan step P2.86).
 
+## Engine: top-over lashing credit (P2.87, ADR-0079)
+
+With the lashing mode on (`LoadList.securing.top_over_lashing`, a vehicle over 3.5 t that is no
+ISO 27956 body, every rule-set value present and declared lashing points of at least the strap
+LC on both halves of the width), the engine may stand a column that would tip **sideways** and
+lists the straps that hold it. Its own code (`tlo_engine.strapping`), stricter than the
+validator's where that is cheap; the validator judges every plan again.
+
+- **Relaxed hold.** The hold lets a candidate stand when the only directions it, or a stack it
+  joins, tips in unheld are left and right, and the candidate tops a column: from the floor,
+  each unit rests on exactly one unit and carries at most the next one, every unit box-like
+  (box, pallet, IBC, machine; no roll cage, whose castors give the clamp no friction), in
+  packaging that does not give way, taking load on top and not kept accessible. Forward and
+  rearward tipping are never relaxed. A stack with a block let stand must stay a column: a
+  unit that would rest on it beside that block is refused.
+- **Strap assignment, once a run is built.** Every floor stack that tips unheld in any
+  direction is looked at. One that branches, or tips forward or rearward, is refused at once
+  (never left without straps). For every column that tips only sideways, the
+  engine pairs declared lashing points (left and right half, capacity at least the strap LC,
+  at most half `strap_anchor_offset_cm` apart along x, in ascending x then y, never twice in a
+  plan) whose swept range lies within every unit of the column. A pair is usable when no
+  crossed unit lies outside the anchors, belongs to another stop or comes within
+  `strap_min_top_clearance_cm` of the roof, no movable bulkhead is in range, no touched unit is
+  a cylinder or takes nothing on top, and both top corners of the column's top unit lie on the
+  path with both legs at least `min_top_over_angle_deg`.
+- **Count.** With the flattest leg and the largest uneven-leg push of all usable pairs: the
+  friction lashing count at every interface in every direction (no wall credit, the friction
+  factor of the pair, the lowest of its row or column when unknown), the tipping count of every
+  block for both sides (each unit at its worse mass, alone and with the units on it, the push
+  taken off), the minimum, and for a column longer than `two_strap_block_length_cm` at least
+  `min_straps_per_unblocked_block` straps straddling every centre of gravity. At most one strap
+  per 50 cm of the floor unit. The straps are spread over the usable pairs, first and last
+  included; each is applied after the last loading step of a unit in its swept range.
+- **Clamp force.** Every touched unit and every unit under it counts the full clamp force of
+  each strap (`2 x max(strap_pretension_max_n, rule STF)`) against its mass limit and carton
+  strength with the dynamic factor and against the floor rating without it.
+- **Rounds.** A column no strap set holds is not held that way in the next round: its units
+  join the hold's banned set and the plan is built again (like the LI-05 rounds). After four
+  lashing rounds, or when no new unit is banned, the plan is built with the rule of the mode
+  off: it lists no strap (the provenance adds `lashing_fallback = mode_off`; objects left out
+  in an earlier round stay out, as the LI-05 rounds reuse the first round's search work). The
+  provenance records `lashing_rounds`. Each unit that ends up unplaced after a refusal says
+  why in its detail ("top-over lashing refused: …", e.g. the clamp force overloading a named
+  unit, uneven legs, the practical limit or no usable pair).
+- **Later changes.** A recomputation follows the same rounds. Adding a unit to a stored plan
+  never enters the swept range of a listed strap (the hold treats it as a forbidden zone), never
+  rests on a unit reaching into that range or on any unit under it, and none of those units is
+  taken out: the straps keep holding and pressing what they did. They are kept as listed; only
+  `after_rank` follows its unit to its new loading rank. Moving units on a strapped plan is
+  therefore mostly refused (conservative).
+- **Result.** With the mode off, nothing changes. On the benchmark (1000 crates whose load
+  limit cannot take a clamp force and which tip mostly forward) the mode credits no strap and
+  places as many units as without it; the placed count is a baseline the benchmark checks.
+  The engine puts units against the walls, where the uneven-leg rule refuses straps; crates
+  with a declared load limit below the clamp force (about 1 t per strap with the dynamic
+  factor) are refused too. The credit therefore rarely applies today; centred placement and
+  row blocks are follow-ups that need their own ADRs.
+
 ## Validator: top-over lashing credit (P2.86, ADR-0079)
 
 In the lashing mode (`LoadList.securing.top_over_lashing`), a stack that would tip **sideways**

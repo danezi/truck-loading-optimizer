@@ -262,9 +262,20 @@ or not a credit needs it: every listed strap is an instruction the user carries 
    - a relative margin before rounding counts up;
    - half tolerances on contacts, offsets and margins.
 
-   For each candidate, the engine recomputes the hull, the counts, the anchor assignment, the
-   clamp forces and the stop rule for the stacks the candidate touches. It refuses the
-   candidate if any of them fails.
+   **As implemented (P2.87, amendment of 2026-12-31).** Rather than recomputing the straps
+   for every candidate, the hold lets a column of strappable units stand when it tips only
+   sideways, and the engine assigns the straps once a run is built. A column no strap set holds
+   bans its units from that rule, and the plan is built again; after four such rounds, or when
+   no new unit is banned, the plan is built with the mode-off rule. The same rounds apply to a
+   recomputation; adding a unit to a stored plan never enters the swept range of a listed
+   strap. Every plan therefore either lists straps the engine's own, stricter checks accept, or
+   is built with the mode-off rule. A floor stack that tips unheld but is no single column,
+   or tips forward or rearward, is refused like a failed column, and the hold refuses a unit
+   that would make a stack with a block let stand branch. Adding a unit keeps the listed
+   straps as they are (only `after_rank` follows its unit) and never loads or takes out a unit
+   a strap holds or presses. Refusal reasons are carried into the detail of the units left
+   out. The engine excludes roll cages (stricter than rule 8). Per-candidate recomputation was
+   rejected as too costly for the memo of refused spots.
    - **Anchors.** They are assigned deterministically: points in ascending x, then y.
    - **Output.** The engine writes the `Strap` records.
    - **Unplaced units.** With the mode off, a unit refused because it tips sideways keeps the
@@ -442,6 +453,8 @@ domain-expert agent reviewed this design and reviews the implementation.
   or unverified (R1).
 - Specification §5.3, §6.2 (AR-04, AR-05, AR-07), FL-06, MA-05.
 - Plan steps: P2.86 (this step), P2.87 and P2.88 (the split), P2.30 (securing equipment).
+- Amended on 2026-12-31 during P2.87: the engine's rounds instead of per-candidate
+  recomputation (section 3, point 2).
 - Amended on 2026-12-31 during P2.86, after the domain review of the implementation: rule 5a
   (uneven legs), rule 4 over every unit of the block, rule 6 by the block's length, every mass
   case and every unit of the stack, unusable listed straps as errors, the clamp with the

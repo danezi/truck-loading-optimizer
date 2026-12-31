@@ -74,6 +74,7 @@ from tlo_engine.hold import Hold
 from tlo_engine.openings import OpeningsInUse, in_use, openings_notices, reach_notices
 from tlo_engine.reach import PUSH_REACH_CM
 from tlo_engine.search import Candidate, Score, SearchSpace, search
+from tlo_engine.strapping import assign_straps, explained, lashing_possible
 from tlo_engine.walls import WallLayout, choose_layout
 
 __all__ = [
@@ -715,6 +716,9 @@ class _Setup:
     openings: OpeningsInUse
     #: Front face x of each movable bulkhead (TE-02, ADR-0062); empty without them.
     bulkheads: tuple[float, ...] = ()
+    #: The lashing mode's relaxed tipping rule and the units it may not hold (ADR-0079);
+    #: ``None`` keeps the rule of the mode off.
+    strap_credit: frozenset[str] | None = None
 
 
 def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
@@ -722,7 +726,7 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     units, vehicle, parameters = setup.units, setup.vehicle, setup.parameters
     hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
                 {}, openings=setup.openings, bulkheads=setup.bulkheads,
-                sequencing=True)  # fmt: skip
+                sequencing=True, strap_credit=setup.strap_credit)  # fmt: skip
     # The hold's vehicle carries the compartments: each one adds its corner (ADR-0062).
     points = _Points(hold.vehicle, hold.usable_low, setup.openings.loading, hold.usable_high[1])
     by_id = {u.id: u for u in units}
@@ -933,6 +937,21 @@ def _choose_layout(
     return best[2], best[3], runs
 
 
+#: Lashing rounds before the plan is built with the rule of the mode off (ADR-0079).
+_LASHING_ROUNDS: Final = 4
+
+
+def _hold_of(setup: _Setup, built: _Built, by_id: dict[str, ExpandedUnit]) -> Hold:
+    """A hold with the run's units on board in loading order, for the strap assignment."""
+    hold = Hold(setup.vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr,
+                setup.axles, {}, openings=setup.openings, bulkheads=setup.bulkheads,
+                check_positions=False)  # fmt: skip
+    for rank, placed in enumerate(built.placed, start=1):
+        hold.info(by_id[placed.unit_id])
+        hold.place(replace(placed, rank=rank))
+    return hold
+
+
 def build_plan(
     load_list: LoadList,
     vehicle: Vehicle,
@@ -1003,6 +1022,7 @@ def build_plan(
     by_id = {u.id: u for u in units}
     placements: list[dict[str, object]] = []
     unplaced: list[UnplacedUnit] = []
+    plan_straps: tuple[dict[str, object], ...] = ()
     used: dict[Priority, Builder] = {}
     extra: list[Parameter] = []
     blocked: str | None = None
@@ -1046,12 +1066,22 @@ def build_plan(
         left_out: dict[str, UnplacedUnit] = {}
         round_parameters, round_layouts, round_clock = parameters, layouts or [()], clock
         rounds = 0
+        # ADR-0079: in the lashing mode a column that tips only sideways may stand, and the
+        # straps are assigned once a run is built. The units of a column no strap set holds may
+        # not be held that way in the next round; after the last lashing round the plan is
+        # built with the rule of the mode off, so the rounds end.
+        banned: frozenset[str] | None = (
+            frozenset() if lashing_possible(load_list, vehicle, rules) else None
+        )
+        lashing_rounds = 0
+        refusals: dict[str, str] = {}
         while True:
             rounds += 1
             active = tuple(u for u in units if u.id not in left_out)
             setup, built, ran_layouts = _choose_layout(
                 _Setup(active, vehicle, tractor, rules, compatibility, adr, axles, seed,
-                       scoring, round_parameters, OpeningsInUse.of(load_list)),
+                       scoring, round_parameters, OpeningsInUse.of(load_list),
+                       strap_credit=banned),
                 round_layouts, round_clock, started)  # fmt: skip
             if round_parameters.searches:
                 built, searched = _improve(setup, built, round_clock, started)
@@ -1060,7 +1090,16 @@ def build_plan(
             if rounds == 1:
                 built_layouts = ran_layouts
             incomplete = _incomplete_objects(active, built.placements, built.unplaced)
-            if not incomplete:
+            straps = None
+            if not incomplete and banned is not None:
+                lashing_rounds += 1
+                straps = assign_straps(load_list, vehicle, _hold_of(setup, built, by_id), rules)
+                if straps.failed:
+                    refusals.update(straps.reasons)
+                    wider = banned | straps.members
+                    # No new unit to leave out of the credit, or no round left: mode-off rule.
+                    banned = wider if lashing_rounds < _LASHING_ROUNDS and wider != banned else None
+            if not incomplete and (straps is None or not straps.failed):
                 break
             left_out.update(incomplete)
             if rounds == 1:
@@ -1070,11 +1109,16 @@ def build_plan(
                     iterations=ran.get("iterations_run", parameters.iterations),
                     time_budget_s=None)  # fmt: skip
                 round_layouts, round_clock = [setup.bulkheads], None
-        if rounds > 1:
+        if rounds > 1 and (lashing_rounds == 0 or left_out):
             extra = [*extra, Parameter(name="dismantle_rounds", value=str(rounds))]
+        if lashing_rounds:
+            extra = [*extra, Parameter(name="lashing_rounds", value=str(lashing_rounds))]
+            if banned is None:  # built with the rule of the mode off (ADR-0079)
+                extra = [*extra, Parameter(name="lashing_fallback", value="mode_off")]
+            plan_straps = straps.straps if straps is not None else ()
         positions = setup.bulkheads
         placements, used = built.placements, built.used
-        unplaced = [*built.unplaced, *left_out.values()]
+        unplaced = [explained(u, refusals) for u in [*built.unplaced, *left_out.values()]]
     order = {u.id: i for i, u in enumerate(units)}
     violations = list(estimated_data_violations(units))
     violations += dismantling_notices(needed, (str(p["unit_id"]) for p in placements))
@@ -1108,6 +1152,7 @@ def build_plan(
         "placements": placements, "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "bulkhead_positions_cm": positions, "violations": violations,
         "dismantled_lines": tuple(sorted(needed)), "provenance": provenance,
+        "straps": plan_straps,
     })  # fmt: skip
 
 

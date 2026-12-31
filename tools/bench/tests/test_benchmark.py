@@ -32,7 +32,27 @@ def ticking(step: float = 0.5) -> Callable[[], float]:
 def test_the_cases_are_300_and_1000_units_and_a_minor_change_with_their_targets() -> None:
     cases = {c.requirement: (c.units, c.target_s, c.minor_change) for c in bench.CASES}
     assert cases == {"OP-01": (300, 10.0, False), "OP-02": (1000, 60.0, False),
-                     "OP-03": (300, 3.0, True)}  # fmt: skip
+                     "OP-03": (300, 3.0, True), "AR-05": (1000, 60.0, False)}  # fmt: skip
+    assert [c.lashing for c in bench.CASES] == [False, False, False, True]
+
+
+@pytest.mark.req("AR-05")
+def test_the_lashing_case_reports_straps_and_the_units_left_out_by_reason(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # ADR-0079 section 8: a mode-on case with rails, no validator error, a placed baseline and
+    # the shortfall by reason.
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    case = bench.Case("12 units, lashing mode", "AR-05", 60.0, 12, lashing=True)
+    result = bench.measure(case, clock=ticking(1.0))
+    assert result["validator_errors"] == []
+    assert result["placed"] + sum(result["left_out"].values()) == 12
+    assert bench.load_list(12, lashing=True).lashing_mode()
+    monkeypatch.setattr(bench, "LASHING_BASELINE_PLACED", 13)
+    assert bench.main([], cases=(case,)) == 1  # below the baseline
+    assert "short of the 600 placed before the stack tipping fix" in capsys.readouterr().out
+    monkeypatch.setattr(bench, "LASHING_BASELINE_PLACED", 0)
+    assert bench.main([], cases=(case,)) == 0
 
 
 def test_the_load_list_spreads_the_units_over_the_mix() -> None:
