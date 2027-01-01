@@ -2,7 +2,7 @@
 
 Acceptance criterion: the attribution stays ``{"commit": "", "pr": ""}``. The tests also check
 that the safety deny rules are kept, that both hooks are registered with existing scripts, and
-that the three skills exist in the expected format.
+that the project skills exist in the expected format.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS: dict[str, Any] = json.loads((ROOT / ".claude" / "settings.json").read_text("utf-8"))
-SKILLS = ("next-step", "update-plan", "phase-gate")
+SKILLS = ("next-step", "update-plan", "phase-gate", "autopilot")
 
 
 def test_attribution_stays_empty() -> None:
@@ -83,3 +83,12 @@ def test_skills_mention_bypasses_only_as_prohibitions() -> None:
             position = text.find(word)
             if position != -1:
                 assert 0 <= allowed_from < position, f"{name}: {word} outside the Never section"
+
+
+def test_autopilot_keeps_its_hard_stops() -> None:
+    """The orchestrator may never lose its stops in a later edit (CLAUDE.md 6.1)."""
+    text = (ROOT / ".claude" / "skills" / "autopilot" / "SKILL.md").read_text(encoding="utf-8")
+    stops = text.split("## Hard stops", 1)[1].split("\n## ", 1)[0].lower()
+    for word in ("phase gate", "release", "paid", "credentials", "deleting data", "history"):
+        assert word in stops, word
+    assert "only while that instruction is in force" in text
