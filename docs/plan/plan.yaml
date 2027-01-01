@@ -1910,7 +1910,7 @@ steps:
       - The PDF strap list states the tolerance and that it is an unverified project assumption
     requirement_ids: [AR-04, AR-05, AR-07, LO-06]
     depends_on: [P2.91]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
