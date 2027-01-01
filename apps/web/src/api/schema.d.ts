@@ -2709,6 +2709,8 @@ export interface components {
      *         max_gap_cm: The void allowed without a measure (cm), when known.
      *         bulkheads: The movable bulkheads front to back and when to set each; empty for a
      *             vehicle without them.
+     *         straps: The plan's top-over straps and after which step to apply each (ADR-0079);
+     *             empty with the lashing mode off.
      */
     InstructionsOut: {
       /**
@@ -2720,6 +2722,11 @@ export interface components {
       max_gap_cm: number | null;
       /** Steps */
       steps: components["schemas"]["StepOut"][];
+      /**
+       * Straps
+       * @default []
+       */
+      straps: components["schemas"]["StrapStepOut"][];
       /** Voids Checked */
       voids_checked: boolean;
     };
@@ -3527,6 +3534,16 @@ export interface components {
       name: string;
       /** Value */
       value: string;
+    };
+    /**
+     * PathPointOut
+     * @description A corner of a strap's path across the width (cm): ``y`` from the left wall, ``z`` up.
+     */
+    PathPointOut: {
+      /** Y Cm */
+      y_cm: number;
+      /** Z Cm */
+      z_cm: number;
     };
     /**
      * PhysicalState
@@ -4599,6 +4616,44 @@ export interface components {
       left_anchor: number;
       /** Right Anchor */
       right_anchor: number;
+      /** X Cm */
+      x_cm: number;
+    };
+    /**
+     * StrapStepOut
+     * @description When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).
+     *
+     *     Attributes:
+     *         number: The strap's number, 1 first, in the plan's order.
+     *         after_step: The loading step after which it is applied.
+     *         credited_to: The floor unit whose stack it holds.
+     *         x_cm: Its position along the length (cm from the headboard).
+     *         left: The left lashing point (cm, vehicle frame).
+     *         right: The right lashing point (cm, vehicle frame).
+     *         path: The strap's corners across the width, left anchor to right anchor, as the
+     *             validator reads the path (the upper hull of the anchors and the tops
+     *             of the units it crosses). Only the anchors when the path cannot be read, with the
+     *             reason in ``problem``.
+     *         problem: Why the validator gives the strap no credit, or ``None``.
+     *         stf_n: The STF the count assumes (N): the lower of the rule set's and the user's
+     *             declared value. The loader tensions until the indicator on the far side shows it.
+     *             ``None`` when the path cannot be read.
+     */
+    StrapStepOut: {
+      /** After Step */
+      after_step: number;
+      /** Credited To */
+      credited_to: string;
+      left: components["schemas"]["Point3"];
+      /** Number */
+      number: number;
+      /** Path */
+      path: components["schemas"]["PathPointOut"][];
+      /** Problem */
+      problem: string | null;
+      right: components["schemas"]["Point3"];
+      /** Stf N */
+      stf_n?: number | null;
       /** X Cm */
       x_cm: number;
     };

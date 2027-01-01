@@ -12,6 +12,7 @@ import { bodyOf, goodsForm } from "./goods";
 import { labelGrid, SCENE_TOKENS, stopToken, type Palette } from "./palette";
 import { FRAMES_MEASURED, nextQuality } from "./quality";
 import { SceneContent, type SceneContentProps } from "./Studio";
+import { segments } from "./Straps";
 import {
   axlePositions,
   boundsOf,
@@ -417,6 +418,51 @@ describe("[SI-01] goods in the 3D scene", () => {
     expect(goodsForm(drum, "+L+W+H")).toEqual({ look: "metal", axis: 2, palletCm: 0 });
     expect(goodsForm(drum, "+H+W+L").axis).toBe(0);
     expect(goodsForm(drum, "+L+H+W").axis).toBe(1);
+  });
+});
+
+describe("[AR-05] straps in the 3D scene", () => {
+  const strap = {
+    number: 1,
+    afterStep: 2,
+    creditedTo: "A/1",
+    xCm: 120,
+    left: [120, -5, 0] as const,
+    right: [120, 253, 0] as const,
+    path: [
+      [-5, 0],
+      [60, 200],
+      [120, 200],
+      [253, 0],
+    ] as [number, number][],
+    problem: null,
+    stfN: 2500,
+  };
+  const drawn = (renderer: Renderer) =>
+    renderer.scene.findAll(
+      (node) => node.props.name === "straps" || node.instance.name === "straps",
+    );
+
+  it("draws a strap along its path from the step it is applied after", async () => {
+    const early = await create(
+      <SceneContent {...props(PLAN, null, { stepIndex: 0, straps: [strap] })} />,
+    );
+    expect(drawn(early)).toHaveLength(0);
+    const renderer = await create(
+      <SceneContent {...props(PLAN, null, { stepIndex: 1, straps: [strap] })} />,
+    );
+    expect(drawn(renderer)).toHaveLength(1);
+    // Three segments: anchor to corner, across the top, corner to anchor.
+    const points = segments([strap]);
+    expect(points).toHaveLength(3 * 6);
+    expect(points.slice(0, 3)).toEqual([120, -5, 0]);
+    expect(points.slice(3, 6)).toEqual([120, 60, 200.8]);
+    // A strap whose path the check could not read is not drawn.
+    expect(segments([{ ...strap, problem: "no rule set to read the strap path with" }])).toEqual(
+      [],
+    );
+    const whole = await create(<SceneContent {...props(PLAN, null, { straps: [strap] })} />);
+    expect(drawn(whole)).toHaveLength(1);
   });
 });
 

@@ -54,6 +54,14 @@ make check
 | `make docker-build` | Build the API container image |
 | `make release-dry` / `release-prepare` / `release` | Release steps, see [Releases](#releases) |
 
+## Web build settings
+
+The web app reads two variables at build time: `VITE_API_URL` (the API's base address, `/api`
+when unset) and `VITE_LASHING_MODE`. Only `VITE_LASHING_MODE=pilot` offers the lashing mode
+(ADR-0079 section 4) in a production build; development builds and tests always offer it. A release
+build leaves it unset until the EN 12195-1 values are compared with the standard: a load list that
+already has the mode on still shows it, and it can only be turned off.
+
 ## API settings
 
 The API reads `TLO_*` environment variables at start-up and refuses unknown or invalid ones

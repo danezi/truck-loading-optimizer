@@ -5,6 +5,7 @@ import { usePreferences } from "../../../app/context";
 import { useMediaQuery } from "../../../app/media";
 import { standingAt, type SetBulkhead } from "../bulkheads";
 import type { Volume } from "../fill";
+import type { StrapStep } from "../straps";
 import type { PlacedBox, Vector } from "../model";
 import type { Highlight } from "./LoadModel";
 import { lightFor, readPalette, type SceneToken } from "./palette";
@@ -58,6 +59,8 @@ export interface PlanSceneProps {
   bulkheads?: readonly SetBulkhead[];
   /** Number of loading steps, for the bulkheads set after the last one; 0 when unknown. */
   steps?: number;
+  /** The plan's top-over straps; each is drawn from the step it is applied after (ADR-0079). */
+  straps?: readonly StrapStep[];
 }
 
 /**

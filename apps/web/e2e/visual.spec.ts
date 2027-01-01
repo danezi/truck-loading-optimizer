@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-import { DATA, open, openPlan, pictureReady, PLAN, REEFER, RENTAL, serve } from "./server.ts";
+import {
+  DATA,
+  open,
+  openPlan,
+  pictureReady,
+  PLAN,
+  REEFER,
+  RENTAL,
+  serve,
+  STRAPPED,
+} from "./server.ts";
 
 // Fonts are drawn differently on each system: the pictures are made and compared on Linux, where
 // CI runs (docs/testing.md says how to update them). Soft expectations compare every picture of
@@ -152,6 +162,18 @@ for (const theme of ["light", "dark"] as const) {
       await pictureReady(page);
       await expect(page.getByRole("note", { name: "Bulkhead to set" })).toBeVisible();
       await expect.soft(page).toHaveScreenshot(`dock-bulkhead-${theme}.png`);
+    });
+
+    // A top-over strap (AR-05, P2.88): the step after which it goes on, with the strap drawn.
+    test("dock mode, strap step", async ({ page }) => {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await serve(page, { plan: STRAPPED });
+      await open(page, `/plans/${PLAN.id}/dock?step=2`);
+      await pictureReady(page);
+      await expect(
+        page.getByRole("note", { name: "Once this unit is in: apply straps" }),
+      ).toBeVisible();
+      await expect.soft(page).toHaveScreenshot(`dock-strap-${theme}.png`);
     });
 
     // The rental flow on a phone (LO-02, LO-06): the answer, and one plain loading step.

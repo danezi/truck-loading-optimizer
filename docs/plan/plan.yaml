@@ -1809,18 +1809,40 @@ steps:
 
   - id: P2.88
     phase: 2
-    title: Strap steps in the screens and the PDF
+    title: Strap steps in the screens
     description: >-
-      The mode toggle with its confirmation, strap steps after their loading step in the guidance,
-      the 3D view and the PDF, the "valid only with these straps" statement and the handling
-      guidance of ADR-0079 section 5, in fr, de and en.
+      The mode toggle with its confirmation (hidden in release builds), strap steps after their
+      loading step in the guidance and the 3D view, the "valid only with these straps" statement
+      and the handling guidance of ADR-0079 section 5, in fr, de and en. The PDF follows in P2.90.
     deliverables:
-      - Mode toggle, strap steps in the dock mode, the 3D scene and the PDF
+      - Mode toggle, strap steps in the step card and the dock mode, straps in the 3D scene
     acceptance_criteria:
       - Lashing-required findings are never hidden or filtered
       - Visual snapshots and accessibility checks pass in light and dark
     requirement_ids: [AR-05, AR-07]
     depends_on: [P2.87]
+    status: done
+    completed_on: 2027-01-01
+    pr: 115
+
+  - id: P2.90
+    phase: 2
+    title: Strap list and guidance in the PDF
+    description: >-
+      The loading instruction PDF lists the plan's straps after their loading step, states
+      "valid only with the listed straps" and gives the handling guidance of ADR-0079 section 5,
+      in fr, de and en (P2.88 already states the line instead of the stale "not computed yet"
+      sentence). It also adds the server gate of ADR-0079 section 4: the API refuses the lashing
+      mode unless the deployment turns it on.
+    deliverables:
+      - PDF strap steps, statement and guidance; golden PDF texts
+      - Server setting TLO_LASHING_MODE (off by default) that refuses a load list with the mode on
+    acceptance_criteria:
+      - Lashing-required findings are never hidden or filtered in the PDF
+      - The PDF golden tests pass in fr, de and en
+      - With TLO_LASHING_MODE off, the API refuses to store or compute a load list with the mode on
+    requirement_ids: [AR-05, AR-07, DO-03]
+    depends_on: [P2.88]
     status: todo
     completed_on: null
     pr: null

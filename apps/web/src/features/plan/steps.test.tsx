@@ -11,6 +11,7 @@ import {
   REEFER,
   REFUSED,
   server,
+  STRAPPED,
 } from "../../test/plans";
 import { renderApp } from "../../test/render";
 import { planView } from "./model";
@@ -221,6 +222,77 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
       /^Set bulkhead B1\. Front face 560 cm from the front wall, before this step\. Step 13 of 34, /,
     );
     expect(scene().stepIndex).toBe(12);
+  });
+
+  it("[AR-05] [AR-07] says to apply the listed straps after their step and how", async () => {
+    await open(STRAPPED);
+    expect(scene().straps).toEqual([
+      {
+        number: 1,
+        afterStep: 2,
+        creditedTo: "X/1",
+        xCm: 120,
+        left: [120, -5, 0],
+        right: [120, 253, 0],
+        path: [
+          [-5, 0],
+          [60, 200],
+          [120, 200],
+          [253, 0],
+        ],
+        problem: null,
+        stfN: 2500,
+      },
+    ]);
+    expect(screen.getByText("Valid only with the listed straps")).toBeDefined();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const card = () => screen.getByRole("region", { name: /./ });
+    expect(
+      within(card()).queryByRole("note", { name: "Once this unit is in: apply straps" }),
+    ).toBeNull();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(card()).getByRole("note", { name: "Once this unit is in: apply straps" });
+    expect(within(note).getByText("Apply strap 1")).toBeDefined();
+    expect(within(note).getByText(/120 cm from the front wall/)).toBeDefined();
+    expect(within(note).getByText(/at least 250 daN/)).toBeDefined();
+    // The check's own warning is on the card of the unit the strap holds.
+    expect(
+      within(card()).getByText(/Valid only with the listed straps \(to be applied/),
+    ).toBeDefined();
+    for (const words of [
+      "Ratchet on one side only",
+      "Edge protectors on every edge",
+      "tension indicator on the far side",
+      "Keep the door opening clear",
+      "After the first kilometres",
+    ]) {
+      expect(within(note).getByText(new RegExp(words))).toBeDefined();
+    }
+    expect(within(card()).getByText(/accepts this plan only with the listed straps/)).toBeDefined();
+    // Said to screen readers after the unit's place: it is done once the unit is in.
+    expect(card().textContent).toMatch(
+      /Step 2 of \d+, .*Once this unit is in: apply straps: Apply strap 1\. Across the load/,
+    );
+  });
+
+  it("[AR-05] says when the check gives a listed strap no credit", async () => {
+    await open(
+      planWith((answer) => {
+        Object.assign(answer, structuredClone(STRAPPED));
+        const strap = answer.instructions?.straps[0];
+        if (strap !== undefined) {
+          strap.problem = "its right anchor is too weak";
+        }
+      }),
+    );
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = screen.getByRole("note", { name: "Once this unit is in: apply straps" });
+    expect(
+      within(note).getByText(
+        "The check gives this strap no credit: its right anchor is too weak. Do not rely on this strap: have the plan computed again and checked.",
+      ),
+    ).toBeDefined();
   });
 
   it("plays with Space, frames each step and stops following when the user turns the view", async () => {

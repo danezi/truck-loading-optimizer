@@ -103,6 +103,9 @@
   --scene-cog: oklch(0.3 0.02 255);
   /* Free spaces in the cargo space (CF-04): a glow that is not a stop, a type or the accent. */
   --scene-space: oklch(0.62 0.12 195);
+  /* A listed top-over strap (ADR-0079): a yellow-lime no stop, type or material uses, drawn over
+     a dark casing in --scene-shadow so that it reads on any goods. */
+  --scene-strap: oklch(0.86 0.18 105);
 
   /* Type sizes are Tailwind's scale (text-xs 12 px ... text-3xl 30 px); spacing is its 4 px grid. */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -206,6 +209,8 @@
   --scene-cog: oklch(0.95 0.01 255);
   /* Free spaces in the cargo space (CF-04): a glow that is not a stop, a type or the accent. */
   --scene-space: oklch(0.78 0.11 195);
+  /* The strap (ADR-0079), over the same dark casing. */
+  --scene-strap: oklch(0.88 0.17 105);
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px oklch(0 0 0 / 0.5);
   /* Shadows hardly show on dark ground: a thin edge lifts the panel. */

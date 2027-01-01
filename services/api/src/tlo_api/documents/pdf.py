@@ -333,7 +333,11 @@ def render_pdf(doc: PlanDocument) -> bytes:
     story += _list(doc.flags, t["flags.none"], s["body"])
     story.append(p(t["securing"], s["h2"]))
     story += _list(doc.securing, t["securing.none"], s["body"])
-    story.append(p(t["securing.straps"], s["small"]))
+    # A plan that holds only with its straps says so in body text (ADR-0079 section 1).
+    if doc.valid_only_with_straps:
+        story.append(p(t["securing.strapsListed"], s["body"]))
+    else:
+        story.append(p(t["securing.straps"], s["small"]))
     story.append(p(t["findings"], s["h2"]))
     story += _list(doc.findings, t["findings.none"], s["body"])
 

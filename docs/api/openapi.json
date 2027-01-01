@@ -3176,7 +3176,7 @@
         "type": "object"
       },
       "InstructionsOut": {
-        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.\n    bulkheads: The movable bulkheads front to back and when to set each; empty for a\n        vehicle without them.",
+        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.\n    bulkheads: The movable bulkheads front to back and when to set each; empty for a\n        vehicle without them.\n    straps: The plan's top-over straps and after which step to apply each (ADR-0079);\n        empty with the lashing mode off.",
         "properties": {
           "bulkheads": {
             "default": [],
@@ -3202,6 +3202,14 @@
               "$ref": "#/components/schemas/StepOut"
             },
             "title": "Steps",
+            "type": "array"
+          },
+          "straps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StrapStepOut"
+            },
+            "title": "Straps",
             "type": "array"
           },
           "voids_checked": {
@@ -4868,6 +4876,25 @@
           "value"
         ],
         "title": "Parameter",
+        "type": "object"
+      },
+      "PathPointOut": {
+        "description": "A corner of a strap's path across the width (cm): ``y`` from the left wall, ``z`` up.",
+        "properties": {
+          "y_cm": {
+            "title": "Y Cm",
+            "type": "number"
+          },
+          "z_cm": {
+            "title": "Z Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "y_cm",
+          "z_cm"
+        ],
+        "title": "PathPointOut",
         "type": "object"
       },
       "PhysicalState": {
@@ -7117,6 +7144,74 @@
           "after_rank"
         ],
         "title": "Strap",
+        "type": "object"
+      },
+      "StrapStepOut": {
+        "description": "When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).\n\nAttributes:\n    number: The strap's number, 1 first, in the plan's order.\n    after_step: The loading step after which it is applied.\n    credited_to: The floor unit whose stack it holds.\n    x_cm: Its position along the length (cm from the headboard).\n    left: The left lashing point (cm, vehicle frame).\n    right: The right lashing point (cm, vehicle frame).\n    path: The strap's corners across the width, left anchor to right anchor, as the\n        validator reads the path (the upper hull of the anchors and the tops\n        of the units it crosses). Only the anchors when the path cannot be read, with the\n        reason in ``problem``.\n    problem: Why the validator gives the strap no credit, or ``None``.\n    stf_n: The STF the count assumes (N): the lower of the rule set's and the user's\n        declared value. The loader tensions until the indicator on the far side shows it.\n        ``None`` when the path cannot be read.",
+        "properties": {
+          "after_step": {
+            "title": "After Step",
+            "type": "integer"
+          },
+          "credited_to": {
+            "title": "Credited To",
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Point3"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/PathPointOut"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "right": {
+            "$ref": "#/components/schemas/Point3"
+          },
+          "stf_n": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stf N"
+          },
+          "x_cm": {
+            "title": "X Cm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "number",
+          "after_step",
+          "credited_to",
+          "x_cm",
+          "left",
+          "right",
+          "path",
+          "problem"
+        ],
+        "title": "StrapStepOut",
         "type": "object"
       },
       "SubscriptionCreated": {

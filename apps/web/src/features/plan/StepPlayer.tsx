@@ -1,4 +1,14 @@
-import { BetweenVerticalStart, Focus, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import {
+  BetweenVerticalStart,
+  CircleX,
+  Focus,
+  Link2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  X,
+} from "lucide-react";
 import { useEffect, useId, useMemo, type Dispatch } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -16,6 +26,9 @@ import { placeText, WALLS, type LoadingStep, type Simulation } from "./steps";
 
 /** Finding codes shown under "Handling" rather than "Securing" (ST-04, ADR-0060). */
 const HANDLING_CODES: ReadonlySet<string> = new Set(["ergonomic_height", "ergonomics_not_checked"]);
+
+/** How a strap is applied, in this order (ADR-0079 section 5): keys under `steps.strapGuide`. */
+const STRAP_GUIDE = ["ratchet", "edges", "tension", "doors", "retension"] as const;
 
 /** Props of {@link PlaybackBar}. */
 export interface PlaybackBarProps {
@@ -327,6 +340,28 @@ export function StepCard({
       detail: t("steps.bulkheadAfter", { distance: length(bulkhead.xCm) }),
     })),
   ];
+  // Top-over straps to apply once this unit is in (ADR-0079 section 5): after the unit's place.
+  const strapActions = step.straps.map((strap) => ({
+    title: t("steps.strapHere", { number: strap.number }),
+    detail: t("steps.strapAt", {
+      distance: length(strap.xCm),
+      left: length(strap.left[0]),
+      right: length(strap.right[0]),
+    }),
+    stf:
+      strap.stfN === null
+        ? null
+        : t("steps.strapStf", {
+            stf: new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(
+              strap.stfN / 10,
+            ),
+          }),
+    problem:
+      strap.problem === null
+        ? null
+        : `${t("steps.strapProblem", { problem: strap.problem.replace(/\.$/, "") })}. ${t("steps.strapProblemAction")}`,
+  }));
+  const strapTone = TONES[strapActions.some((a) => a.problem !== null) ? "danger" : "warning"];
   return (
     <section
       aria-labelledby={titleId}
@@ -347,6 +382,10 @@ export function StepCard({
             [
               ...bulkheadActions.map(({ title, detail }) => `${title}. ${detail}`),
               `${heading}, ${step.name}: ${position}.`,
+              ...(strapActions.length > 0 ? [`${t("steps.strap")}:`] : []),
+              ...strapActions.map(({ title, detail, stf, problem }) =>
+                [title, detail, stf, problem].filter((part) => part !== null).join(". "),
+              ),
             ].join(" ")}
       </p>
       <header className="mb-3 flex items-start gap-2">
@@ -394,6 +433,62 @@ export function StepCard({
                 <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+      {strapActions.length > 0 && (
+        <div
+          role="note"
+          aria-label={t("steps.strap")}
+          className={cn(
+            "mb-3 flex items-start rounded-md border border-l-4 bg-surface",
+            size === "dock" ? "gap-3 px-4 py-3" : "gap-2 px-3 py-2",
+            strapTone.border,
+          )}
+        >
+          <Link2
+            aria-hidden="true"
+            className={cn("mt-0.5 shrink-0", strapTone.text, size === "dock" ? "size-8" : "size-4")}
+          />
+          {/* A condition of the plan, once the unit is in: warning tone (danger when the check
+              gives a strap no credit), shown before the details so that it is seen at the bay
+              without scrolling (ER-01), then how to apply every strap (ADR-0079 section 5). */}
+          <div className="grid gap-2">
+            <p className={size === "dock" ? "text-2xl font-bold" : "font-semibold"}>
+              {t("steps.strap")}
+            </p>
+            {strapActions.map(({ title, detail, stf, problem }) => (
+              <div key={title} className="tabular-nums">
+                <p className={size === "dock" ? "text-xl font-semibold" : "font-medium"}>{title}</p>
+                <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
+                {stf !== null && (
+                  <p className={size === "dock" ? "text-lg font-semibold" : "font-medium"}>{stf}</p>
+                )}
+                {problem !== null && (
+                  <p
+                    className={cn(
+                      TONES.danger.text,
+                      size === "dock" ? "text-lg font-semibold" : "font-medium",
+                    )}
+                  >
+                    <CircleX
+                      aria-hidden="true"
+                      className={cn(
+                        "mr-1 inline align-[-2px]",
+                        size === "dock" ? "size-5" : "size-4",
+                      )}
+                    />
+                    <span className="sr-only">{t("steps.severity.error")}: </span>
+                    {problem}
+                  </p>
+                )}
+              </div>
+            ))}
+            <ul className={cn("grid list-disc gap-1 pl-5", look.small)}>
+              {STRAP_GUIDE.map((key) => (
+                <li key={key}>{t(`steps.strapGuide.${key}`)}</li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
@@ -471,7 +566,9 @@ export function StepCard({
               {`: ${finding.message}`}
             </li>
           ))}
-          <li>{t("steps.straps")}</li>
+          <li className={simulation.validOnlyWithStraps ? "font-semibold" : undefined}>
+            {t(simulation.validOnlyWithStraps ? "steps.strapsListed" : "steps.straps")}
+          </li>
           <li>{t("steps.completed")}</li>
         </ul>
       </div>

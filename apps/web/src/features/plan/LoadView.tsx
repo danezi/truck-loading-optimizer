@@ -9,6 +9,7 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { cn } from "../../lib/utils";
 import { formatLength } from "../../lib/units";
 import { bulkheadsOf } from "./bulkheads";
+import { strapsOf } from "./straps";
 import { ColourLegend } from "./ColourLegend";
 import { colouring, type ColourMode } from "./colour-modes";
 import type { Marks } from "./control";
@@ -209,6 +210,7 @@ function Scene(props: SceneProps) {
   const wide = useMediaQuery(WORKSPACE_QUERY);
   const { vehicle, tractor } = view.answer.plan;
   const bulkheads = useMemo(() => bulkheadsOf(view.answer), [view.answer]);
+  const straps = useMemo(() => strapsOf(view.answer), [view.answer]);
   const [walls, setWalls] = useState<WallMode>("open");
   const [sectionCm, setSectionCm] = useState<number | null>(null);
   const [sliceFromCm, setSliceFromCm] = useState<number | null>(null);
@@ -315,6 +317,7 @@ function Scene(props: SceneProps) {
               stopLabels={colourMode === "packaging" || colourMode === "stop"}
               dimmed={marks.dimmed}
               bulkheads={bulkheads}
+              straps={straps}
               steps={view.boxes.length}
               {...{ highlight, onSelect, walls, sectionCm, sliceFromCm, move, onLost, volumes }}
             />

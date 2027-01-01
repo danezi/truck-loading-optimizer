@@ -54,6 +54,7 @@ import {
 import { PickDialog, type Chosen, type PickDialogProps } from "./PickDialog";
 import { checkQuery, LISTS_KEY, useList, useListCheck } from "./queries";
 import { OpeningsEditor } from "./OpeningsEditor";
+import { SecuringEditor } from "./SecuringEditor";
 import { StopsEditor } from "./StopsEditor";
 import { useCommonGoods } from "./useCommonGoods";
 import { useStopName } from "./useStopName";
@@ -476,6 +477,13 @@ function ListEditor({ id, initial, findings }: ListEditorProps) {
             }}
           />
         )}
+        <SecuringEditor
+          draft={draft}
+          editable={editable}
+          onChange={(next) => {
+            change(next, null);
+          }}
+        />
       </div>
 
       {opened?.what === "line" && (

@@ -29,6 +29,56 @@ export const PLAN = read("plan") as {
  */
 export const REEFER = { ...(read("reefer") as Record<string, unknown>), id: PLAN.id };
 
+/**
+ * The reference plan held by one top-over strap after step 2 (ADR-0079, P2.88), as the API gives
+ * it in the lashing mode; served at the reference plan's address with `serve({ plan })`.
+ */
+export const STRAPPED: Record<string, unknown> = strapped();
+
+function strapped(): Record<string, unknown> {
+  const answer = structuredClone(read("plan")) as {
+    plan: Record<string, unknown>;
+    validation: Record<string, unknown>[];
+    instructions: { steps: { rank: number; findings: number[] }[]; straps: unknown[] };
+  };
+  answer.plan.valid_only_with_straps = true;
+  answer.plan.straps = [
+    { left_anchor: 0, right_anchor: 1, x_cm: 45, credited_to: "FR-310/2", after_rank: 2 },
+  ];
+  answer.instructions.straps = [
+    {
+      number: 1,
+      after_step: 2,
+      credited_to: "FR-310/2",
+      x_cm: 45,
+      left: { x_cm: 45, y_cm: -5, z_cm: 0 },
+      right: { x_cm: 45, y_cm: 250, z_cm: 0 },
+      path: [
+        { y_cm: -5, z_cm: 0 },
+        { y_cm: 0, z_cm: 100 },
+        { y_cm: 240, z_cm: 100 },
+        { y_cm: 250, z_cm: 0 },
+      ],
+      problem: null,
+      stf_n: 2500,
+    },
+  ];
+  answer.validation.push({
+    code: "lashing_required",
+    severity: "warning",
+    message: "FR-310/2: held against sideways tipping only by strap 1",
+    measured: null,
+    limit: null,
+    unit_of_measure: null,
+    unit_ids: ["FR-310/2"],
+    line_ids: [],
+  });
+  answer.instructions.steps
+    .find((step) => step.rank === 2)
+    ?.findings.push(answer.validation.length - 1);
+  return answer;
+}
+
 /** Free spaces, places and the plan with one more piece, written by tools/web/plan_fixture.py. */
 export const FILL = read("fill") as {
   free_spaces: unknown;

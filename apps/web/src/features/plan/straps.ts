@@ -1,0 +1,61 @@
+/**
+ * The top-over straps of a plan and after which step the loader applies each (AR-05, ADR-0079).
+ *
+ * The plan lists the straps; the server's instructions give each one's path as the validator
+ * reads it. This module only passes them on to the step card and the picture: whether a strap
+ * holds is decided by the validator, never here (CLAUDE.md 2.2).
+ */
+import type { PlanAnswer, Vector } from "./model";
+
+/** A listed top-over strap. */
+export interface StrapStep {
+  /** Its number, 1 first, in the plan's order. */
+  number: number;
+  /** The loading step after which it is applied. */
+  afterStep: number;
+  /** The floor unit whose stack it holds. */
+  creditedTo: string;
+  /** Its place along the length (cm from the headboard). */
+  xCm: number;
+  /** The left and right lashing points (cm, vehicle frame). */
+  left: Vector;
+  right: Vector;
+  /** Its corners across the width, left anchor to right anchor, as `[y, z]` in cm. */
+  path: [number, number][];
+  /** Why the validator gives it no credit, or `null`. */
+  problem: string | null;
+  /** The STF the count assumes (N): the far-side indicator must show it; `null` if unknown. */
+  stfN: number | null;
+}
+
+/**
+ * The straps of a plan, in the plan's order.
+ *
+ * @param answer - The plan as the API answers it.
+ * @returns One per listed strap; empty with the lashing mode off or for a refused plan (which
+ *   has no instructions and is never a loading instruction).
+ */
+export function strapsOf(answer: PlanAnswer): StrapStep[] {
+  return (answer.instructions?.straps ?? []).map((strap) => ({
+    number: strap.number,
+    afterStep: strap.after_step,
+    creditedTo: strap.credited_to,
+    xCm: strap.x_cm,
+    left: [strap.left.x_cm, strap.left.y_cm, strap.left.z_cm],
+    right: [strap.right.x_cm, strap.right.y_cm, strap.right.z_cm],
+    path: strap.path.map((corner) => [corner.y_cm, corner.z_cm]),
+    problem: strap.problem ?? null,
+    stfN: strap.stf_n ?? null,
+  }));
+}
+
+/**
+ * The straps in place at a playback step: each from the step it is applied after.
+ *
+ * @param straps - The plan's straps.
+ * @param stepIndex - Index of the playback step (0 for step 1), or `null` for the whole load.
+ * @returns Those applied by then.
+ */
+export function strapsAt(straps: readonly StrapStep[], stepIndex: number | null): StrapStep[] {
+  return stepIndex === null ? [...straps] : straps.filter((s) => s.afterStep <= stepIndex + 1);
+}

@@ -223,6 +223,54 @@ describe("[LO-06] plain loading steps for a rented van", () => {
     expect(plainHint(hint("chocks", 0, "right"), t, length)).toBe("rental.step.wedge");
   });
 
+  it("[AR-05] says to put on each listed strap, and that the load is safe only with it", async () => {
+    const answer = structuredClone(RENTAL.plan);
+    const first = answer.instructions?.steps[0];
+    if (!answer.instructions || first === undefined) {
+      throw new Error("the fixture needs steps");
+    }
+    Object.assign(answer.plan, { valid_only_with_straps: true });
+    answer.instructions.straps = [
+      {
+        number: 1,
+        after_step: 1,
+        credited_to: first.unit_id,
+        x_cm: 80,
+        left: { x_cm: 80, y_cm: -5, z_cm: 0 },
+        right: { x_cm: 80, y_cm: 205, z_cm: 0 },
+        path: [
+          { y_cm: -5, z_cm: 0 },
+          { y_cm: 0, z_cm: 100 },
+          { y_cm: 200, z_cm: 100 },
+          { y_cm: 205, z_cm: 0 },
+        ],
+        problem: null,
+        stf_n: 2500,
+      },
+    ];
+    answer.validation.push({
+      code: "lashing_required",
+      severity: "warning",
+      message: "held against sideways tipping only by strap 1",
+      measured: null,
+      limit: null,
+      unit_of_measure: null,
+      unit_ids: [first.unit_id],
+      line_ids: [],
+    });
+    first.findings.push(answer.validation.length - 1);
+    renderApp({
+      path: `/rent/plans/${answer.id}`,
+      fetch: rentalServer([], RENTAL.rental, answer),
+    });
+    expect(
+      await screen.findByText(/This plan is only safe with the straps it lists/),
+    ).toBeDefined();
+    expect(screen.getByText(/Now put strap 1 over the top of the stack/)).toBeDefined();
+    expect(screen.getByText(/only safe with the strap the plan puts over it/)).toBeDefined();
+    expect(readable()).not.toMatch(JARGON);
+  });
+
   it("uses no word of the trade in any language", () => {
     for (const locale of [en, de, fr]) {
       const words = [

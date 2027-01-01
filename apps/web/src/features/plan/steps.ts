@@ -10,6 +10,7 @@ import type { TFunction } from "i18next";
 import type { components } from "../../api/schema";
 import { bulkheadsOf, type SetBulkhead } from "./bulkheads";
 import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
+import { strapsOf, type StrapStep } from "./straps";
 
 type Violation = components["schemas"]["Violation"];
 type StepHint = components["schemas"]["StepHintOut"];
@@ -112,6 +113,8 @@ export interface LoadingStep {
   capacity: Capacity | null;
   /** Movable bulkheads to set before this unit goes in: it is the first behind them (TE-02). */
   bulkheads: SetBulkhead[];
+  /** Top-over straps to apply once this unit is in (ADR-0079 section 5). */
+  straps: StrapStep[];
 }
 
 /** The steps of a plan and what holds for all of them. */
@@ -126,6 +129,8 @@ export interface Simulation {
   planNotes: Violation[];
   /** Movable bulkheads with nothing behind them: set after the last step (TE-02). */
   bulkheadsAfter: SetBulkhead[];
+  /** Whether the plan is valid only with its listed straps (ADR-0079 section 1). */
+  validOnlyWithStraps: boolean;
 }
 
 /**
@@ -183,6 +188,7 @@ export function simulationOf(view: PlanView): Simulation | null {
   const rotations = new Map(answer.plan.placements.map((p) => [p.unit_id, p.rotation]));
   const estimated = new Set(instructions.steps.filter((s) => s.estimated).map((s) => s.rank));
   const bulkheads = bulkheadsOf(answer);
+  const straps = strapsOf(answer);
   const steps = instructions.steps.map((step): LoadingStep => {
     const box = byId.get(step.unit_id);
     const line = lines.get(lineIdOf(step.unit_id));
@@ -260,6 +266,7 @@ export function simulationOf(view: PlanView): Simulation | null {
               dynamicFactor: step.capacity.dynamic_factor ?? null,
             },
       bulkheads: bulkheads.filter((bulkhead) => bulkhead.beforeStep === step.rank),
+      straps: straps.filter((strap) => strap.afterStep === step.rank),
     };
   });
   const seen = new Set<string>();
@@ -277,6 +284,7 @@ export function simulationOf(view: PlanView): Simulation | null {
     maxGapCm: instructions.max_gap_cm ?? null,
     planNotes,
     bulkheadsAfter: bulkheads.filter((bulkhead) => bulkhead.beforeStep === null),
+    validOnlyWithStraps: answer.plan.valid_only_with_straps,
   };
 }
 

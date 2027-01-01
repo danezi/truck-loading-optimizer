@@ -65,6 +65,7 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
     voids_checked: true,
     max_gap_cm: 15,
     bulkheads: [],
+    straps: [],
     steps: answer.plan.placements.map((p) => ({
       rank: p.loading_rank,
       unit_id: p.unit_id,

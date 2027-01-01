@@ -185,6 +185,9 @@ class PlanDocument:
         boxes: Placed boxes for the views (cm).
         notice: The decision-support notice (AR-07).
         distribution: The load distribution plan (DO-02).
+        valid_only_with_straps: The plan holds only with its listed straps (ADR-0079): the
+            document says so instead of the general strap sentence (the strap list follows in
+            P2.90).
     """
 
     language: Language
@@ -203,6 +206,7 @@ class PlanDocument:
     boxes: tuple[Box2, ...]
     notice: str
     distribution: Distribution
+    valid_only_with_straps: bool = False
 
 
 def number(value: float) -> str:
@@ -290,6 +294,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         findings=findings,
         boxes=tuple(Box2(rank[u], low, high, u in estimated) for u, (low, high) in boxes.items()),
         notice=texts["notice"], distribution=_distribution(checked, texts),
+        valid_only_with_straps=plan.valid_only_with_straps,
     )  # fmt: skip
 
 

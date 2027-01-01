@@ -6899,7 +6899,8 @@
       ],
       "voids_checked": true,
       "max_gap_cm": 10.0,
-      "bulkheads": []
+      "bulkheads": [],
+      "straps": []
     },
     "indicators": {
       "body_volume_cm3": 36456000.0,

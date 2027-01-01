@@ -243,6 +243,12 @@ function PlanScreen({ planId }: { planId: string }) {
           {view.answer.status === "refused" && (
             <RefusedAlert view={view} again={mayPlan ? again : null} />
           )}
+          {/* Never hidden: the plan holds only with its straps (ADR-0079 section 1). */}
+          {view.answer.status !== "refused" && view.answer.plan.valid_only_with_straps && (
+            <Alert tone="warning" title={t("plan.strapsTitle")}>
+              {t("plan.strapsBody", { count: view.answer.plan.straps.length })}
+            </Alert>
+          )}
           {addedFrom !== null && (
             <Alert
               tone="success"

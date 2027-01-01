@@ -68,6 +68,11 @@ _EN: Final = {
     "flags.none": "None: all sizes and weights were given.",
     "securing": "Securing hints",
     "securing.none": "No void above the allowed gap was found.",
+    "securing.strapsListed": (
+        "Valid only with the listed straps. The warnings name each stack and its "
+        "straps; the screens show where and after which step to apply each. A trained person "
+        "must apply and check them; the strap values are not yet verified against EN 12195-1."
+    ),
     "securing.straps": (
         "The number of lashing straps is not computed yet: dimension the lashing according "
         "to EN 12195-1."
@@ -219,6 +224,12 @@ _DE: Final = {
     "flags.none": "Keine: alle Maße und Gewichte waren angegeben.",
     "securing": "Hinweise zur Ladungssicherung",
     "securing.none": "Keine Lücke über dem zulässigen Spalt gefunden.",
+    "securing.strapsListed": (
+        "Nur mit den aufgeführten Gurten gültig. Die Warnungen nennen jeden Stapel und "
+        "seine Gurte; die Bildschirme zeigen, wo und nach welchem Schritt jeder angelegt wird. "
+        "Eine geschulte Person muss sie anlegen und prüfen; die Gurtwerte sind noch nicht gegen "
+        "EN 12195-1 geprüft."
+    ),
     "securing.straps": (
         "Die Anzahl der Zurrgurte wird noch nicht berechnet: die Zurrung nach EN 12195-1 bemessen."
     ),
@@ -371,6 +382,12 @@ _FR: Final = {
     "flags.none": "Aucune : toutes les dimensions et masses étaient données.",
     "securing": "Conseils d'arrimage",
     "securing.none": "Aucun vide au-delà du jeu admis n'a été trouvé.",
+    "securing.strapsListed": (
+        "Valable uniquement avec les sangles listées. Les avertissements nomment chaque "
+        "pile et ses sangles ; les écrans montrent où et après quelle étape poser chacune. Une "
+        "personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas "
+        "encore vérifiées par rapport à la norme EN 12195-1."
+    ),
     "securing.straps": (
         "Le nombre de sangles n'est pas encore calculé : dimensionner l'arrimage selon la "
         "norme EN 12195-1."

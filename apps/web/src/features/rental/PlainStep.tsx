@@ -40,6 +40,7 @@ const PLAIN_FINDINGS = [
   "tipping",
   "dangerous_goods",
   "adr_review_required",
+  "lashing_required",
 ] as const;
 
 /**
@@ -74,7 +75,11 @@ export function PlainStep({ simulation, step, className }: PlainStepProps) {
     t("rental.step.below", { name: simulation.steps[rank - 1]?.name ?? "", rank }),
   );
   const todo = todos(step, simulation, t, length);
-  const notes = [...new Set(simulation.planNotes.map((note) => plainFinding(note, t)))];
+  const notes = [
+    // The plan holds only with its listed straps (ADR-0079): said for the whole load too.
+    ...(simulation.validOnlyWithStraps ? [t("rental.step.strapsListed")] : []),
+    ...new Set(simulation.planNotes.map((note) => plainFinding(note, t))),
+  ];
   const titleId = useId();
   const heading = t("rental.step.of", { rank: step.rank, count: simulation.steps.length });
   return (
@@ -159,6 +164,10 @@ function todos(
   const warnings = [
     ...(handling.unNumber === null ? [] : [t("rental.step.dangerous")]),
     ...step.findings.map((finding) => plainFinding(finding, t)),
+    // A strap the plan lists after this step: the plan is valid only with it (ADR-0079).
+    ...step.straps.map((strap) =>
+      t("rental.step.topStrap", { number: strap.number, distance: length(strap.xCm) }),
+    ),
     ...(handling.fragility === "high"
       ? [t("rental.step.fragile")]
       : handling.fragility === "medium"

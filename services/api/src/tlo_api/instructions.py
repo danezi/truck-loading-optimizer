@@ -20,19 +20,21 @@ from pydantic import BaseModel
 from tlo_domain.article import DataSource
 from tlo_domain.geometry import Point3
 from tlo_domain.plan import LoadPlan, ViolationCode
+from tlo_domain.rules import RuleSet
 from tlo_validator.axles import loading_progress
 from tlo_validator.cargo import Way, ways_in
 from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2, LoadCapacity, load_capacities
 from tlo_validator.securing import Direction, Hint, HintKind
+from tlo_validator.strapping import StrapValues, strap_paths, strap_values
 
 from tlo_api.figures import AxleFigure, plan_figures
 from tlo_api.planning import Checked, PlanStatus, reference
 
-__all__ = ["CapacityOut", "Corners", "InstructionsOut", "StepAxleOut", "StepHintOut",
-           "StepLoadOut", "StepOut", "Wall", "estimated_units", "hint_key",
-           "loading_instructions", "neighbour_ranks", "step_loads", "support_ranks",
-           "touched_walls"]  # fmt: skip
+__all__ = ["CapacityOut", "Corners", "InstructionsOut", "PathPointOut", "StepAxleOut",
+           "StepHintOut", "StepLoadOut", "StepOut", "StrapStepOut", "Wall", "estimated_units",
+           "hint_key", "loading_instructions", "neighbour_ranks", "step_loads", "strap_steps",
+           "support_ranks", "touched_walls"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -184,6 +186,44 @@ class BulkheadStepOut(BaseModel):
     before_step: int | None
 
 
+class PathPointOut(BaseModel):
+    """A corner of a strap's path across the width (cm): ``y`` from the left wall, ``z`` up."""
+
+    y_cm: float
+    z_cm: float
+
+
+class StrapStepOut(BaseModel):
+    """When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).
+
+    Attributes:
+        number: The strap's number, 1 first, in the plan's order.
+        after_step: The loading step after which it is applied.
+        credited_to: The floor unit whose stack it holds.
+        x_cm: Its position along the length (cm from the headboard).
+        left: The left lashing point (cm, vehicle frame).
+        right: The right lashing point (cm, vehicle frame).
+        path: The strap's corners across the width, left anchor to right anchor, as the
+            validator reads the path (the upper hull of the anchors and the tops
+            of the units it crosses). Only the anchors when the path cannot be read, with the
+            reason in ``problem``.
+        problem: Why the validator gives the strap no credit, or ``None``.
+        stf_n: The STF the count assumes (N): the lower of the rule set's and the user's
+            declared value. The loader tensions until the indicator on the far side shows it.
+            ``None`` when the path cannot be read.
+    """
+
+    number: int
+    after_step: int
+    credited_to: str
+    x_cm: float
+    left: Point3
+    right: Point3
+    path: list[PathPointOut]
+    problem: str | None
+    stf_n: float | None = None
+
+
 class InstructionsOut(BaseModel):
     """The steps of a plan and what the void check could judge.
 
@@ -194,12 +234,56 @@ class InstructionsOut(BaseModel):
         max_gap_cm: The void allowed without a measure (cm), when known.
         bulkheads: The movable bulkheads front to back and when to set each; empty for a
             vehicle without them.
+        straps: The plan's top-over straps and after which step to apply each (ADR-0079);
+            empty with the lashing mode off.
     """
 
     steps: list[StepOut]
     voids_checked: bool
     max_gap_cm: float | None
     bulkheads: list[BulkheadStepOut] = []
+    straps: list[StrapStepOut] = []
+
+
+def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
+    """The plan's straps with their paths, as the validator reads them (ADR-0079 section 5).
+
+    Args:
+        plan: The checked plan.
+        rules: Its rule set; without it, or without the strap values, a path is only its
+            anchors.
+
+    Returns:
+        One entry per listed strap, in the plan's order; empty with the mode off.
+
+    Requirements: AR-05, AR-07 (ADR-0079 section 5).
+    """
+    if not plan.straps:
+        return []
+    values = strap_values(plan, rules) if rules is not None else None
+    if isinstance(values, StrapValues):
+        return [StrapStepOut(number=p.number, after_step=p.strap.after_rank,
+                             credited_to=p.strap.credited_to, x_cm=p.strap.x_cm,
+                             left=p.left, right=p.right,
+                             path=[PathPointOut(y_cm=y, z_cm=z) for y, z in p.hull],
+                             problem=p.problem, stf_n=values.stf_n)
+                for p in strap_paths(plan, values)]  # fmt: skip
+    # Without the values the path is unknown: only the anchors, and the reason (DM-03).
+    reason = values if isinstance(values, str) else None
+    problem = (f"the rule set lacks {reason}" if reason is not None
+               else "no rule set to read the strap path with")  # fmt: skip
+    points = plan.vehicle.equipment.lashing_points
+    found = []
+    for number, strap in enumerate(plan.straps, start=1):
+        left = points[strap.left_anchor].position
+        right = points[strap.right_anchor].position
+        found.append(StrapStepOut(
+            number=number, after_step=strap.after_rank, credited_to=strap.credited_to,
+            x_cm=strap.x_cm, left=left, right=right,
+            path=[PathPointOut(y_cm=left.y_cm, z_cm=left.z_cm),
+                  PathPointOut(y_cm=right.y_cm, z_cm=right.z_cm)],
+            problem=problem))  # fmt: skip
+    return found
 
 
 def support_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[str, int]
@@ -392,7 +476,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     checked_voids = rules is not None and limit is not None and not unchecked
     return InstructionsOut(steps=steps, voids_checked=checked_voids,
                            max_gap_cm=limit.value if limit is not None else None,
-                           bulkheads=bulkhead_steps(plan, boxes, rank))  # fmt: skip
+                           bulkheads=bulkhead_steps(plan, boxes, rank),
+                           straps=strap_steps(plan, rules))  # fmt: skip
 
 
 def bulkhead_steps(plan: LoadPlan, boxes: Mapping[str, Corners], rank: Mapping[str, int]
