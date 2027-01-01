@@ -1929,7 +1929,7 @@ steps:
       - The validator flags a plan whose strap count assumes friction without the recommended anti-slip mats
     requirement_ids: [AR-06]
     depends_on: [P2.29]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
