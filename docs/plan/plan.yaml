@@ -1843,9 +1843,9 @@ steps:
       - With TLO_LASHING_MODE off, the API refuses to store or compute a load list with the mode on
     requirement_ids: [AR-05, AR-07, DO-03]
     depends_on: [P2.88]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2027-01-01
+    pr: 117
 
   - id: P2.89
     phase: 2
