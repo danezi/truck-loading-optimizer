@@ -76,6 +76,7 @@ from tlo_validator.strapping import (
     block_credit,
     strap_paths,
     strap_values,
+    tolerance_note,
 )
 
 __all__ = [
@@ -1136,7 +1137,7 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
                              push)  # fmt: skip
         required = max(count.straps, *(c.needed for _, c in holds))
         limit = max(1, math.floor((item.box.high[0] - item.box.low[0]) / _STRAP_SPACING_CM))
-        thin = _least_covered(item, stacks, own)
+        thin = _least_covered(item, stacks, own, straps.placement_tolerance_cm)
         reason = None
         if root in spoiled:
             reason = f"another block of the stack on {root} is not held"
@@ -1144,10 +1145,12 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
             reason = f"the stack on {root} cannot be held by friction lashing ({count.impossible})"
         elif len(own) < required:
             reason = (f"the stack on {root} needs {required} straps ({count.reason}), "
-                      f"{len(own)} listed straps bear on it")  # fmt: skip
+                      f"{len(own)} listed straps bear on it"
+                      f"{tolerance_note(straps.placement_tolerance_cm)}")  # fmt: skip
         elif thin is not None and thin[1] < required:
             reason = (f"{thin[0]} of the stack on {root} lies under {thin[1]} of the listed "
-                      f"straps, {required} needed")  # fmt: skip
+                      f"straps, {required} needed"
+                      f"{tolerance_note(straps.placement_tolerance_cm)}")  # fmt: skip
         elif len(own) > limit:
             reason = (f"{len(own)} straps over {item.box.high[0] - item.box.low[0]:.0f} cm of the "
                       f"stack on {root}: more than one per {_STRAP_SPACING_CM:g} cm is "
@@ -1156,21 +1159,24 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
             found += [_refused(tip, reason) for tip, _ in holds]
             continue
         credited.append(root)
-        found.append(_required(root, stacks[root], own, holds, required, alpha, count.assumed))
+        found.append(_required(root, stacks[root], own, holds, required, alpha, count.assumed,
+                               straps.placement_tolerance_cm))  # fmt: skip
     return found, frozenset(credited)
 
 
-def _least_covered(item: _Placed, stacks: dict[str, list[_Placed]],
-                   own: list[StrapPath]) -> tuple[str, int] | None:  # fmt: skip
+def _least_covered(item: _Placed, stacks: dict[str, list[_Placed]], own: list[StrapPath],
+                   tolerance_cm: float) -> tuple[str, int] | None:  # fmt: skip
     """The unit of the stack under the fewest listed straps, and their number (ADR-0079).
 
-    A strap presses on a unit when its swept range lies within the unit's length and it touches
-    the unit or a unit resting on it: only those straps hold that unit's interfaces.
+    A strap presses on a unit when its swept range lies within the unit's length, ``t`` inside
+    it for the placement tolerance (ADR-0081), and it touches the unit or a unit resting on it:
+    only those straps hold that unit's interfaces.
     """
     worst: tuple[str, int] | None = None
     for member in (item, *stacks[item.label]):
         column = {member.label, *(p.label for p in stacks[member.label])}
-        low, high = member.box.low[0] - TOLERANCE_CM, member.box.high[0] + TOLERANCE_CM
+        low = member.box.low[0] - TOLERANCE_CM + tolerance_cm
+        high = member.box.high[0] + TOLERANCE_CM - tolerance_cm
         n = sum(1 for p in own if p.x_low >= low and p.x_high <= high
                 and not column.isdisjoint(p.touched))  # fmt: skip
         if worst is None or n < worst[1]:
@@ -1180,7 +1186,7 @@ def _least_covered(item: _Placed, stacks: dict[str, list[_Placed]],
 
 def _required(root: str, carried: list[_Placed], own: list[StrapPath],
               holds: list[tuple[_Tip, Credit]], required: int, alpha: float,
-              assumed: bool) -> Violation:  # fmt: skip
+              assumed: bool, tolerance_cm: float) -> Violation:  # fmt: skip
     """The ``lashing_required`` warning of a stack held by its listed straps (ADR-0079).
 
     The disclaimer and the counts come first; the strap list comes last and is shortened to
@@ -1195,6 +1201,11 @@ def _required(root: str, carried: list[_Placed], own: list[StrapPath],
         f"values not verified against EN 12195-1; not a certification (AR-04, AR-05, AR-07). "
         f"They hold the stack on {root} ({len(labels)} unit{'s' if len(labels) > 1 else ''}) "
         f"against tipping {' and '.join(sides)}, legs at {alpha:.0f} degrees or more."
+        # ADR-0081: states what the check allowed for without granting it to the crew; the
+        # step card shows the tolerance only from plan step P2.92.
+        + (f" The check allows for the floor unit standing up to {tolerance_cm:g} cm off its "
+           "position; place every unit exactly where shown (placement tolerance, project "
+           "assumption, verify)." if tolerance_cm > 0 else "")
         + (" Friction factor assumed." if assumed else "")
         + (" Cartons: edge protectors on every edge, re-tension after the first kilometres "
            "and after each stop." if cartons else "")

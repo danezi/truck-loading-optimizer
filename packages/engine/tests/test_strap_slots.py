@@ -41,6 +41,11 @@ from test_straps import Y, strapped, unit
 MODE = {"top_over_lashing": True}
 UPRIGHT = Rotation("+L+W+H")
 SIZE = (240.0, 80.0, 200.0)
+_TOLERANCE = RULES.lashing.placement_tolerance_cm
+assert _TOLERANCE is not None
+#: How a slot reason the placement tolerance tightens ends (ADR-0081).
+TOLERANCE_NOTE = (f" (checked with the unit up to {_TOLERANCE.value:g} cm off its planned "
+                  "position, placement tolerance)")  # fmt: skip
 
 
 def crate(mass: float = 300, limit: float | None = 6000, width: float = 80,
@@ -162,16 +167,25 @@ def test_the_slot_is_centred_on_the_anchor_pair_not_on_the_vehicle_centreline() 
 
 
 @pytest.mark.req("AR-04")
-def test_a_slot_needs_legs_of_at_least_the_minimum_angle() -> None:
-    angle = RULES.lashing.min_top_over_angle_deg
+@pytest.mark.req("AR-05")
+def test_a_slot_needs_legs_of_at_least_the_minimum_angle_within_the_tolerance() -> None:
+    # ADR-0081: the slot unit (84 cm from each anchor) may stand t off; a leg is flattest with
+    # the unit t away from its anchor, so the boundary lies at a run of 84 + t, not 84.
+    angle, tolerance = RULES.lashing.min_top_over_angle_deg, RULES.lashing.placement_tolerance_cm
     assert angle is not None
-    for degrees, offered in ((angle.value - 0.1, False), (angle.value + 0.1, True)):
-        z = 200 - 84 * math.tan(math.radians(degrees))
+    assert tolerance is not None
+    t = tolerance.value
+    for run, degrees, offered in (
+        (84 + t, angle.value - 0.1, False),
+        (84 + t, angle.value + 0.1, True),
+        (84, angle.value + 0.1, False),
+    ):  # exact only: refused
+        z = 200 - run * math.tan(math.radians(degrees))
         setup = Setup([{"article": crate()}], truck(left=(0.0, z), right=(248.0, z)))
         tries, why = setup.tries("L0/1")
         assert bool(tries) is offered
         if not offered:
-            assert why == f"its legs would be flatter than {angle.value:g} degrees"
+            assert why == f"its legs would be flatter than {angle.value:g} degrees{TOLERANCE_NOTE}"
 
 
 @pytest.mark.req("AR-04")
@@ -237,7 +251,7 @@ def test_a_unit_already_in_the_space_refuses_the_slot() -> None:
     setup.place("L1/1", (0.0, 0.0, 0.0), (100.0, 80.0, 120.0))
     tries, why = setup.tries("L0/1")
     assert tries == []
-    assert why == "the space above the leg lines is taken"
+    assert why == f"the space above the leg lines is taken{TOLERANCE_NOTE}"
 
 
 @pytest.mark.req("AR-04")
@@ -322,11 +336,12 @@ def test_moving_a_column_off_the_anchors_midpoint_never_lowers_its_strap_count(
     ("data", "why"),
     [
         (truck(xs=(300.0, 720.0)),
-         "no pair of lashing points of at least the strap LC within its length"),
+         f"no pair of lashing points of at least the strap LC within its length{TOLERANCE_NOTE}"),
         (truck(left=(90.0, 0.0), right=(160.0, 0.0)),
          "its lashing points are closer together across than it is wide"),
-        (truck(xs=(0.0, 100.0)), "no anchor pair on each side of its centre of gravity"),
-        (truck(step=200), "fewer than 2 anchor pairs fit within its length"),
+        (truck(xs=(0.0, 100.0)),
+         f"no anchor pair on each side of its centre of gravity{TOLERANCE_NOTE}"),
+        (truck(step=200), f"fewer than 2 anchor pairs fit within its length{TOLERANCE_NOTE}"),
         (truck(height=203), "too little room between its top and the roof for a strap"),
     ],
 )  # fmt: skip
@@ -368,18 +383,80 @@ def test_a_unit_of_another_stop_may_not_go_on_a_slot_column() -> None:
 
 
 @pytest.mark.req("AR-05")
-def test_a_low_neighbour_beside_a_slot_takes_no_clamp_force() -> None:
+def test_low_neighbours_never_stand_within_the_tolerance_beside_a_slot() -> None:
     lines = [{"article": crate()}, {"article": low_box(40, 40), "quantity": 2}]
     plan = build(lines, truck(), securing=MODE)
     assert errors(plan) == []
     assert plan.straps
     crate_at = next(p for p in plan.placements if p.unit_id == "L0/1").position
-    beside = [p.position for p in plan.placements if p.unit_id != "L0/1"]
-    # Both boxes stand beside the slot, within the crate's length, under a leg line.
-    assert all(b.x_cm < crate_at.x_cm + 240 and b.x_cm + 100 > crate_at.x_cm for b in beside)
-    assert all(b.y_cm + 40 <= crate_at.y_cm or b.y_cm >= crate_at.y_cm + 80 for b in beside)
+    t = _TOLERANCE.value
+    for p in plan.placements:
+        if (p.unit_id == "L0/1" or p.position.x_cm >= crate_at.x_cm + 240
+                or p.position.x_cm + 100 <= crate_at.x_cm):  # fmt: skip
+            continue
+        # Beside the crate a box keeps more than the placement tolerance clear (ADR-0081).
+        assert p.position.y_cm + 40 < crate_at.y_cm - t or p.position.y_cm > crate_at.y_cm + 80 + t
     clamp, _ = strap_clamps(plan, RULES, COMPAT)
-    assert set(clamp) == {"L0/1"}  # the boxes beside it stay under the leg lines
+    assert set(clamp) == {"L0/1"}
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+def test_a_neighbour_within_the_tolerance_is_refused_in_both_orders() -> None:
+    # The slot unit first: a box 3 cm beside it is refused, one 10 cm beside it is accepted.
+    setup = Setup([{"article": crate()}, {"article": low_box(40, 40)}], truck())
+    (first, *_), _ = setup.tries("L0/1")
+    assert first.point == (0.0, 84.0, 0.0)
+    setup.place("L0/1", first.point, SIZE, first.slot)
+    low = setup.unit("L1/1")
+    assert setup.hold.reason(low, UPRIGHT, (0.0, 41.0, 0.0)) is UnplacedReason.ZONE
+    assert setup.hold.reason(low, UPRIGHT, (0.0, 34.0, 0.0)) is None
+    # The box first, 3 cm from where the slot would be: the slot is refused.
+    setup = Setup([{"article": crate()}, {"article": low_box(40, 40)}], truck())
+    setup.place("L1/1", (0.0, 41.0, 0.0), (100.0, 40.0, 40.0))
+    tries, why = setup.tries("L0/1")
+    assert tries == []
+    assert why == f"the space above the leg lines is taken{TOLERANCE_NOTE}"
+
+
+def _slot(shift: float) -> StrapSlot:
+    """The reference slot: the crate at y 84..164 under anchors at y 0 and 248, floor level."""
+    return StrapSlot(
+        x0=0.0,
+        x1=240.0,
+        y0=84.0,
+        y1=164.0,
+        top_z=200.0,
+        stop=None,
+        left_y=0.0,
+        left_z=0.0,
+        right_y=248.0,
+        right_z=0.0,
+        clamp_kg=0.0,
+        shift_cm=shift,
+    )
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+@pytest.mark.parametrize(
+    ("y0", "y1", "height", "blocked"),
+    [
+        (44.0, 84.0, 40.0, True),  # flush beside it: the crate placed t left meets it
+        (41.0, 81.0, 40.0, True),  # 3 cm beside it, less than t
+        (34.0, 74.0, 40.0, False),  # 10 cm beside it, far under the leg line
+        # Under the leg line with the crate in place (95.2 cm over its corner at y 40), above
+        # it with the crate t further right (89.9 cm there).
+        (40.0, 44.0, 92.0, True),
+    ],
+)  # fmt: skip
+def test_a_neighbour_must_clear_the_slot_at_every_shift(y0: float, y1: float, height: float,
+                                                         blocked: bool) -> None:  # fmt: skip
+    t = _TOLERANCE.value
+    assert _slot(t).blocks((0.0, y0, 0.0), (100.0, y1, height), None) is blocked
+    if (y0, height) in ((44.0, 40.0), (41.0, 40.0), (40.0, 92.0)):
+        # Without the tolerance (P2.89) the same box was allowed: the tolerance refuses it.
+        assert _slot(0.0).blocks((0.0, y0, 0.0), (100.0, y1, height), None) is False
 
 
 @pytest.mark.req("AR-04")

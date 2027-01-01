@@ -27,6 +27,11 @@ again and never reads the engine's count. The engine is stricter where that is c
 - **Clamp.** Each strap presses ``2 x max(strap_pretension_max_n, rule STF)`` on every unit
   it touches; every unit below counts it in full (:meth:`Hold.clamp_fits`).
 - **Applied after** the last loading step of a unit in its swept range.
+- **Placement tolerance (ADR-0081).** A crew places a column only to a few centimetres. Every
+  check above holds with the column moved rigidly by ``-t``, ``0`` and ``+t`` across
+  (``placement_tolerance_cm``): the flattest leg, the largest push and every unit touched at
+  any of them count. Along the length, the swept range lies ``t`` inside every unit and the
+  straps straddle each centre of gravity by more than ``t``.
 
 The result is decision support to be checked by a trained person (AR-07).
 """
@@ -34,7 +39,7 @@ The result is decision support to be checked by a trained person (AR-07).
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from math import asin, atan2, ceil, cos, degrees, fsum, radians, sin
 from typing import Final
@@ -111,6 +116,8 @@ class StrapSettings:
         anti_slip: Friction factor of an anti-slip mat.
         floor: The vehicle's floor material.
         declared_mu: The vehicle's declared floor friction factor.
+        tolerance_cm: Placement tolerance of a strapped column across and along (cm,
+            ADR-0081).
     """
 
     offset_cm: float
@@ -134,6 +141,7 @@ class StrapSettings:
     anti_slip: float | None
     floor: FloorMaterial | None
     declared_mu: float | None
+    tolerance_cm: float
 
     def mu(self, underside: UndersideMaterial | None, at_floor: bool) -> float:
         """The friction factor under a unit: its pair, else the lowest of its row or column.
@@ -183,6 +191,7 @@ def strap_settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> Str
         # Read like the validator, though vans get no credit here: a rule set without it is
         # incomplete for the mode.
         lash.light_vehicle_sideways_g,
+        lash.placement_tolerance_cm,
     ]  # fmt: skip
     values = [_value(f) for f in raw]
     table: dict[tuple[str, str], float] = {}
@@ -197,7 +206,7 @@ def strap_settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> Str
     v = [float(x) for x in values if x is not None]
     (offset, margin, pretension, min_straps, two_strap, min_angle, cap, clearance, lc, stf, k,
      f_mu, forward, rearward, side, side_tip, c_z, fs_f, fs_r, fs_s, minimum,
-     _light) = v  # fmt: skip
+     _light, tolerance) = v  # fmt: skip
     securing = load_list.securing
     if securing is not None and securing.strap_lc_n is not None and securing.strap_lc_n < lc:
         return None
@@ -213,7 +222,7 @@ def strap_settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> Str
         k=k, f_mu=f_mu, c=(forward, rearward, side, side), c_tip=max(side, side_tip), c_z=c_z,
         fs=(fs_f, fs_r, fs_s, fs_s), minimum=ceil(minimum), table=table,
         anti_slip=_value(sec.anti_slip_mat_min_friction), floor=vehicle.floor.material,
-        declared_mu=vehicle.floor.friction_coefficient,
+        declared_mu=vehicle.floor.friction_coefficient, tolerance_cm=tolerance,
     )  # fmt: skip
 
 
@@ -263,7 +272,11 @@ class StrapAssignment:
 
 @dataclass(frozen=True)
 class _Path:
-    """One candidate strap: anchors, swept range, crossed and touched units, hull."""
+    """One candidate strap: anchors, swept range, crossed and touched units, hull.
+
+    ``moved`` are the units of the column shifted by ``shift`` across (ADR-0081); the hull and
+    the touched units are those of that shifted position.
+    """
 
     left: int
     right: int
@@ -273,6 +286,24 @@ class _Path:
     crossed: tuple[Placed, ...]
     touched: tuple[Placed, ...]
     hull: tuple[tuple[float, float], ...]
+    moved: frozenset[str]
+    shift: float
+
+    def ys(self, p: Placed) -> tuple[float, float]:
+        """The unit's left and right faces at this path's shift (cm)."""
+        s = self.shift if p.unit_id in self.moved else 0.0
+        return p.low[1] + s, p.high[1] + s
+
+
+def _shifts(settings: StrapSettings) -> tuple[float, ...]:
+    """The shifts across a strapped column is checked at: the centre and both ends (ADR-0081).
+
+    The leg angles, the push and the touched units are monotone in the shift while the column
+    stays within the anchors, so the ends of ``[-t, +t]`` carry the worst case; the centre is
+    kept as a guard.
+    """
+    t = settings.tolerance_cm
+    return (0.0,) if t <= 0 else (-t, 0.0, t)
 
 
 def _hull(points: list[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
@@ -310,27 +341,32 @@ def _leg_deg(hull: tuple[tuple[float, float], ...], y: float, z: float, side: in
 
 
 def _path(vehicle: Vehicle, placed: Sequence[Placed], left: int, right: int,
-          settings: StrapSettings) -> _Path:  # fmt: skip
+          settings: StrapSettings, moved: frozenset[str] = frozenset(),
+          shift: float = 0.0) -> _Path:  # fmt: skip
+    """The strap between two anchors with the ``moved`` units shifted by ``shift`` across."""
     points = vehicle.equipment.lashing_points
     a, b = points[left].position, points[right].position
     x_low = min(a.x_cm, b.x_cm) - settings.margin_cm
     x_high = max(a.x_cm, b.x_cm) + settings.margin_cm
     crossed = tuple(p for p in placed if p.high[0] > x_low + TOLERANCE_CM
                     and p.low[0] < x_high - TOLERANCE_CM)  # fmt: skip
-    corners = [(p.low[1], p.high[2]) for p in crossed] + [(p.high[1], p.high[2]) for p in crossed]
+    path = _Path(left, right, (a.x_cm + b.x_cm) / 2, x_low, x_high, crossed, (), (), moved,
+                 shift)  # fmt: skip
+    faces = [(path.ys(p), p.high[2]) for p in crossed]
+    corners = [(y0, z) for (y0, _), z in faces] + [(y1, z) for (_, y1), z in faces]
     hull = _hull([(a.y_cm, a.z_cm), (b.y_cm, b.z_cm), *corners])
     # Lenient: every unit the validator may count as touched takes the clamp here too.
-    touched = tuple(p for p in crossed
-                    if p.high[2] >= _height(hull, p.low[1]) - 2 * TOLERANCE_CM
-                    or p.high[2] >= _height(hull, p.high[1]) - 2 * TOLERANCE_CM)  # fmt: skip
-    return _Path(left, right, (a.x_cm + b.x_cm) / 2, x_low, x_high, crossed, touched, hull)
+    touched = tuple(p for p, ((y0, y1), z) in zip(crossed, faces, strict=True)
+                    if z >= _height(hull, y0) - 2 * TOLERANCE_CM
+                    or z >= _height(hull, y1) - 2 * TOLERANCE_CM)  # fmt: skip
+    return replace(path, touched=touched, hull=hull)
 
 
 def _usable(vehicle: Vehicle, hold: Hold, path: _Path, settings: StrapSettings) -> bool:
     """The strap problems of ADR-0079 rules 9 to 12 and 14, read strictly."""
     points = vehicle.equipment.lashing_points
     a, b = points[path.left].position, points[path.right].position
-    if any(p.low[1] < a.y_cm or p.high[1] > b.y_cm for p in path.crossed):
+    if any(path.ys(p)[0] < a.y_cm or path.ys(p)[1] > b.y_cm for p in path.crossed):
         return False
     if len({p.stop for p in path.crossed}) > 1:
         return False
@@ -348,7 +384,7 @@ def _usable(vehicle: Vehicle, hold: Hold, path: _Path, settings: StrapSettings) 
 
 def _legs(path: _Path, top: Placed) -> tuple[float, float] | None:
     """Both legs at the top unit's corners, or ``None`` when the strap does not bear on it."""
-    z, (y0, y1) = top.high[2], (top.low[1], top.high[1])
+    z, (y0, y1) = top.high[2], path.ys(top)
     if (
         z < _height(path.hull, y0) - TOLERANCE_CM / 2
         or z < _height(path.hull, y1) - TOLERANCE_CM / 2
@@ -431,14 +467,38 @@ def _spread(paths: list[_Path], n: int) -> list[_Path]:
 
 def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], column: list[Placed],
                    used: set[int], settings: StrapSettings) -> list[_Path] | str:  # fmt: skip
-    """The straps of one column, or why it cannot be held."""
+    """The straps of one column, or why it cannot be held.
+
+    A column the straps hold at its planned position but not within the placement tolerance is
+    refused with a reason naming the tolerance (ADR-0081).
+    """
+    result = _column_straps_at(vehicle, hold, placed, column, used, settings)
+    t = settings.tolerance_cm
+    if isinstance(result, str) and t > 0:
+        exact = _column_straps_at(vehicle, hold, placed, column, used,
+                                  replace(settings, tolerance_cm=0.0))  # fmt: skip
+        if not isinstance(exact, str):
+            return (f"its straps would hold it only if placed exactly; a placement error of up "
+                    f"to {t:g} cm across or along could make them fail ({result}; placement "
+                    "tolerance)")  # fmt: skip
+    return result
+
+
+def _column_straps_at(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed],
+                      column: list[Placed], used: set[int],
+                      settings: StrapSettings) -> list[_Path] | str:  # fmt: skip
+    """The straps of one column at every shift of the placement tolerance, or why not."""
     top = column[-1]
     if not all(hold.may_be_strapped(p) for p in column):
         return "a unit of it may not be strapped (shape, packaging or nothing on top)"
     if any(p.low[1] < top.low[1] or p.high[1] > top.high[1] for p in column):
         return "its top unit does not cover it across"
-    lo = max(p.low[0] for p in column) + settings.margin_cm + TOLERANCE_CM / 2
-    hi = min(p.high[0] for p in column) - settings.margin_cm - TOLERANCE_CM / 2
+    t = settings.tolerance_cm
+    # Along the length the column may stand t off too: the swept range stays t inside it.
+    lo = max(p.low[0] for p in column) + settings.margin_cm + TOLERANCE_CM / 2 + t
+    hi = min(p.high[0] for p in column) - settings.margin_cm - TOLERANCE_CM / 2 - t
+    moved = frozenset(p.unit_id for p in column)
+    shifts = _shifts(settings)
     half = vehicle.interior.width_cm / 2
     points = vehicle.equipment.lashing_points
     order = sorted(range(len(points)), key=lambda i: (points[i].position.x_cm,
@@ -449,6 +509,7 @@ def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], colum
     rights = [i for i in strong if points[i].position.y_cm > half]
     taken: set[int] = set()
     paths: list[_Path] = []
+    found: list[tuple[float, float]] = []
     for left in lefts:
         lx = points[left].position.x_cm
         near = [r for r in rights if r not in taken
@@ -456,18 +517,25 @@ def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], colum
         if not near:
             continue
         right = min(near, key=lambda r: (abs(points[r].position.x_cm - lx), order.index(r)))
-        path = _path(vehicle, placed, left, right, settings)
-        if not _usable(vehicle, hold, path, settings):
+        # ADR-0081: the strap must hold the column at every shift; the worst case counts.
+        variants = [_path(vehicle, placed, left, right, settings, moved, s) for s in shifts]
+        if not all(_usable(vehicle, hold, v, settings) for v in variants):
             continue
-        legs = _legs(path, top)
-        if legs is None or min(legs) < settings.min_angle_deg + ANGLE_MARGIN_DEG:
+        legs_at = [_legs(v, top) for v in variants]
+        every = [legs for legs in legs_at if legs is not None]
+        if len(every) < len(variants) or any(
+            min(legs) < settings.min_angle_deg + ANGLE_MARGIN_DEG for legs in every
+        ):
             continue
         taken.update((left, right))
-        paths.append(path)
+        touched = {p.unit_id for v in variants for p in v.touched}
+        centre = variants[shifts.index(0.0)]
+        paths.append(replace(centre, touched=tuple(p for p in centre.crossed
+                                                   if p.unit_id in touched)))  # fmt: skip
+        found += every
     if not paths:
         return "no pair of lashing points gives a usable strap over it"
-    # The flattest leg and the largest push of any candidate: whichever are chosen hold.
-    found = [legs for path in paths if (legs := _legs(path, top)) is not None]
+    # The flattest leg and the largest push of any candidate at any shift: whichever hold.
     flattest = min(min(legs) for legs in found)
     push = max(abs(cos(radians(a)) - cos(radians(b))) for a, b in found)
     counts = [_stack_count(column, flattest, push, settings)]
@@ -493,7 +561,7 @@ def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], colum
             block = column[index:]
             total = fsum(p.mass_high_kg for p in block)
             centres.append(fsum(p.mass_high_kg * p.centre_of_gravity()[0] for p in block) / total)
-        if not all(min(xs) < cx - TOLERANCE_CM and max(xs) > cx + TOLERANCE_CM
+        if not all(min(xs) < cx - TOLERANCE_CM - t and max(xs) > cx + TOLERANCE_CM + t
                    for cx in centres):  # fmt: skip
             return "its straps cannot straddle its centre of gravity"
     return chosen

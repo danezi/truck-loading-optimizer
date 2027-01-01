@@ -1184,6 +1184,9 @@ def build_plan(
         if lashing_rounds:
             extra = [*extra, Parameter(name="lashing_rounds", value=str(lashing_rounds)),
                      Parameter(name="lashing_slots", value=str(built.slot_count))]  # fmt: skip
+            if slot_settings is not None:  # informational, never read back (ADR-0081)
+                extra = [*extra, Parameter(name="lashing_placement_tolerance_cm",
+                                           value=f"{slot_settings.tolerance_cm:g}")]  # fmt: skip
             if banned is None:  # built with the rule of the mode off (ADR-0079)
                 extra = [*extra, Parameter(name="lashing_fallback", value="mode_off")]
             plan_straps = straps.straps if straps is not None else ()

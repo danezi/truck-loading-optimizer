@@ -1,4 +1,4 @@
-"""Tests of the top-over lashing mode in the validator (plan step P2.86, ADR-0079).
+"""Tests of the top-over lashing mode in the validator (P2.86, P2.91; ADR-0079, ADR-0081).
 
 Reference values (g = 9.80665 m/s², default rule sets: sideways tipping c 0.6, c_z 1, fs 1.25
 forward / 1.1 otherwise, k 2, STF 2500 N, f_mu 0.75, planed wood on plywood mu 0.30, leg cap
@@ -24,9 +24,11 @@ from pydantic import ValidationError
 from test_securing import FLATBED, RULES, box, unit
 from tlo_domain.compatibility import load_default_compatibility
 from tlo_domain.plan import LoadPlan, Severity, ViolationCode
+from tlo_domain.rules import SourcedValue
 from tlo_validator.floor import check_floor
 from tlo_validator.loads import check_loads, propagate_loads, strap_clamps
 from tlo_validator.securing import check_securing
+from tlo_validator.strapping import clamp_loads_n, strap_paths, strap_values
 
 COMPAT = load_default_compatibility()
 Y = 90.0  # the crate centred across the 240 cm width
@@ -211,7 +213,10 @@ def test_a_raised_anchor_gives_no_credit() -> None:
     for point in data["equipment"]["lashing_points"]:
         if point["position"]["y_cm"] < 0:
             point["position"] = {**point["position"], "y_cm": 0.0, "z_cm": 150.0}
-    assert "degrees, below 30" in refused(strapped([unit(CRATE, 250, Y)], vehicle_data=data))
+    reason = refused(strapped([unit(CRATE, 250, Y)], vehicle_data=data))
+    assert "degrees, below 30" in reason
+    # It fails where the crate stands: the reason does not blame the placement tolerance.
+    assert "placement tolerance" not in reason
 
 
 @pytest.mark.req("AR-05")
@@ -649,3 +654,173 @@ def test_a_row_under_one_strap_is_never_credited_as_one_block(credited: str) -> 
     assert set(clamp) == {"L0/1", "L1/1", "L2/1"}
     tipping = {uid for v in sideways(plan) for uid in v.unit_ids}
     assert tipping == {"L0/1", "L1/1", "L2/1"}
+
+
+# --- the placement tolerance (plan step P2.91, ADR-0081) ---------------------------------------
+
+
+def tolerance(t: float | None) -> Any:
+    """The rule set with ``lashing.placement_tolerance_cm`` at ``t`` cm, or without it."""
+    value = None if t is None else SourcedValue(value=t, source="test", verified=False)
+    return RULES.model_copy(update={
+        "lashing": RULES.lashing.model_copy(update={"placement_tolerance_cm": value})})  # fmt: skip
+
+
+def tipping_left(plan: LoadPlan, rules: Any) -> list[str]:
+    """The sideways tipping errors the validator reports with ``rules``."""
+    return [v.message for v in check_securing(plan, rules).violations
+            if v.code is ViolationCode.TIPPING
+            and (" can tip left" in v.message or " can tip right" in v.message)]  # fmt: skip
+
+
+@pytest.mark.req("AR-05")
+def test_the_default_rule_set_gives_a_5_cm_placement_tolerance_marked_unverified() -> None:
+    value = RULES.lashing.placement_tolerance_cm
+    assert value is not None
+    assert value.value == 5.0
+    assert value.verified is False
+    assert "ADR-0081" in value.source
+
+
+@pytest.mark.req("AR-05")
+def test_a_rule_set_without_the_placement_tolerance_credits_no_strap() -> None:
+    plan = strapped([unit(CRATE, 250, Y)])
+    assert sideways(plan) == []  # credited with the tolerance
+    found = tipping_left(plan, tolerance(None))
+    assert found
+    assert all("the rule set lacks lashing.placement_tolerance_cm" in m for m in found)
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+def test_the_reference_crate_stays_credited_with_the_tolerance_and_keeps_its_count() -> None:
+    plan = strapped([unit(CRATE, 250, Y)])
+    for t in (0.0, 5.0, 10.0):
+        assert tipping_left(plan, tolerance(t)) == []
+        required = [v for v in check_securing(plan, tolerance(t)).violations
+                    if v.code is ViolationCode.LASHING_REQUIRED]  # fmt: skip
+        assert [v.limit for v in required] == [3.0]
+    message = next(v.message for v in check_securing(plan, tolerance(5.0)).violations
+                   if v.code is ViolationCode.LASHING_REQUIRED)  # fmt: skip
+    assert (
+        "allows for the floor unit standing up to 5 cm off its position; place every unit "
+        "exactly where shown (placement tolerance, project assumption, verify)"
+    ) in message
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+def test_a_strap_near_the_end_of_the_block_does_not_count_within_the_tolerance() -> None:
+    # The crate spans x 251..451; the strap at x 260 sweeps from 255 (margin 5). It lies within
+    # the crate at its position, but not once the crate stands 5 cm further back. The straps at
+    # x 350 and 440 are left, and 350 lies within 5 cm of the centre of gravity (x 351).
+    plan = strapped([unit(CRATE, 251, Y)], xs=(260.0, 350.0, 440.0))
+    assert tipping_left(plan, tolerance(0.0)) == []
+    found = tipping_left(plan, tolerance(5.0))
+    assert found
+    assert all(
+        "each side of its centre of gravity, more than 5 cm from it (placement tolerance)" in m
+        for m in found
+    )
+
+
+@pytest.mark.req("AR-05")
+@pytest.mark.req("EM-03")
+def test_a_neighbour_the_strap_reaches_only_off_position_takes_the_clamp_force() -> None:
+    # The crate at y 90..150 under rails at y -5 and 245 (z 0). The left leg runs 136.8 cm over
+    # y 60 with the crate in place, 130.0 cm with the crate 5 cm further right: a 133 cm box at
+    # y 60..70 is touched only off position, and still takes the strap's clamp force.
+    low = box((200, 10, 133), 50, underside_material="wood",
+              packaging={"type": "wooden_crate"},
+              stacking={"max_levels": 3, "max_load_on_top_kg": 6000})  # fmt: skip
+    plan = strapped([unit(CRATE, 250, Y), unit(low, 250, 60)])
+    exact = strap_values(plan, tolerance(0.0))
+    off = strap_values(plan, tolerance(5.0))
+    assert not isinstance(exact, str)
+    assert not isinstance(off, str)
+    assert all("L1/1" not in p.touched for p in strap_paths(plan, exact))
+    assert all("L1/1" in p.touched for p in strap_paths(plan, off))
+    assert clamp_loads_n(strap_paths(plan, off), off)["L1/1"] == off.clamp_n * 3
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+def test_a_refusal_off_position_names_the_placement_tolerance() -> None:
+    # Off centre towards the right rail: the legs hold where the crate stands, but the right
+    # leg steepens and the left one flattens when it stands 5 cm further right.
+    for y in range(90, 150):
+        plan = strapped([unit(CRATE, 250, float(y))])
+        if tipping_left(plan, tolerance(0.0)) == [] and tipping_left(plan, tolerance(5.0)):
+            break
+    else:
+        pytest.fail("no position is credited exactly but refused within the tolerance")
+    assert all("placement tolerance)" in m for m in tipping_left(plan, tolerance(5.0)))
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+@settings(max_examples=60, deadline=None, derandomize=True, database=None)
+@given(y=st.floats(60.0, 150.0), t=st.floats(0.5, 12.0), smaller=st.floats(0.0, 1.0))
+def test_a_credit_at_a_tolerance_holds_at_every_smaller_one(y: float, t: float,
+                                                            smaller: float) -> None:  # fmt: skip
+    plan = strapped([unit(CRATE, 250, round(y, 1))])
+    if tipping_left(plan, tolerance(t)) == []:
+        assert tipping_left(plan, tolerance(t * smaller)) == []
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+def test_the_shifted_position_is_named_in_the_refusal() -> None:
+    # 30 cm right of centre: the count fails where the crate stands; with the tolerance the
+    # legs at 5 cm further right push it over before any count.
+    plan = strapped([unit(CRATE, 250, 120.0)])
+    found = tipping_left(plan, tolerance(5.0))
+    assert found
+    assert all("with L0/1 placed 5 cm further right (placement tolerance), strap " in m
+               and "has uneven legs" in m for m in found)  # fmt: skip
+
+
+@pytest.mark.req("AR-05")
+def test_a_unit_that_would_leave_its_lashing_points_off_position_is_not_credited() -> None:
+    # Rails at y 3 and 237, the crate at y 5..65: inside them where it stands, outside the
+    # left rail 5 cm further left.
+    data = vehicle()
+    for point in data["equipment"]["lashing_points"]:
+        y = point["position"]["y_cm"]
+        point["position"] = {**point["position"], "y_cm": 3.0 if y < 0 else 237.0}
+    plan = strapped([unit(CRATE, 250, 5.0)], vehicle_data=data)
+    found = tipping_left(plan, tolerance(5.0))
+    assert found
+    assert all("L0/1 would stand outside its lashing points if placed 5 cm further left "
+               "(placement tolerance)" in m for m in found)  # fmt: skip
+
+
+@pytest.mark.req("AR-05")
+@pytest.mark.req("MA-05")
+def test_a_strap_reaching_a_fragile_top_only_off_position_is_an_error_that_says_so() -> None:
+    # The 133 cm box of the clamp test, now taking nothing on top: the strap reaches it only
+    # with the crate 5 cm further right, and the error says so.
+    low = box((200, 10, 133), 50, underside_material="wood",
+              packaging={"type": "wooden_crate"}, stacking={"nothing_on_top": True})  # fmt: skip
+    plan = strapped([unit(CRATE, 250, Y), unit(low, 250, 60)])
+    _, exact = strap_clamps(plan, tolerance(0.0), COMPAT)
+    _, off = strap_clamps(plan, tolerance(5.0), COMPAT)
+    assert not [v for v in exact if v.code is ViolationCode.STRAP_PLACEMENT]
+    placement = [v for v in off if v.code is ViolationCode.STRAP_PLACEMENT]
+    assert placement
+    expected = (
+        "presses on L1/1, which takes nothing on top or is a lying cylinder, when L0/1 "
+        "stands up to 5 cm off its position (placement tolerance): move the strap"
+    )
+    assert all(expected in v.message for v in placement)
+
+
+@pytest.mark.req("AR-05")
+def test_the_placement_tolerance_is_bounded_to_30_cm() -> None:
+    fields = RULES.lashing.model_dump(mode="json")
+    model = type(RULES.lashing)
+    fields["placement_tolerance_cm"] = {"value": 30.0, "source": "test", "verified": False}
+    assert model.model_validate(fields).placement_tolerance_cm is not None
+    fields["placement_tolerance_cm"] = {"value": 30.5, "source": "test", "verified": False}
+    with pytest.raises(ValidationError):
+        model.model_validate(fields)

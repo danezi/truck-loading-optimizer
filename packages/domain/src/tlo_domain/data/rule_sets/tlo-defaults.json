@@ -359,6 +359,11 @@
       "value": 5.0,
       "source": "Project assumption: 5 cm between the load under a strap and the roof to pass the strap over it (ADR-0079, section 6)",
       "verified": false
+    },
+    "placement_tolerance_cm": {
+      "value": 5.0,
+      "source": "Project assumption: a crew places a unit within 5 cm of the position the step card gives as a measured distance from the wall; no number in EN 12195-1, VDI 2700, the European Best Practice Guidelines (2014) or the CTU Code (2014) (ADR-0081, R1); verify",
+      "verified": false
     }
   }
 }

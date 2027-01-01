@@ -282,10 +282,15 @@ def strap_clamps(plan: LoadPlan, rules: RuleSet, compatibility: CompatibilityDat
             limits = conservative_stacking(unit.article)
             handling = effective_handling(unit.article, compatibility).handling
             if limits.nothing_on_top or handling.nothing_on_top or _is_lying_cylinder(unit):
+                # ADR-0081: a unit the strap reaches only with its column off position.
+                off = ("" if label in path.touched_planned else
+                       f", when {path.strap.credited_to} stands up to "
+                       f"{values.placement_tolerance_cm:g} cm off its position (placement "
+                       "tolerance)")  # fmt: skip
                 found.append(_error(ViolationCode.STRAP_PLACEMENT,
                                     f"strap {path.number} presses on {label}, which takes nothing "
-                                    "on top or is a lying cylinder: move the strap or the unit "
-                                    "(AR-05, MA-05)", (label,)))  # fmt: skip
+                                    f"on top or is a lying cylinder{off}: move the strap or the "
+                                    "unit (AR-05, MA-05)", (label,)))  # fmt: skip
     return clamp_loads_n(paths, values), found
 
 

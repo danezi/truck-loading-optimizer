@@ -508,6 +508,10 @@ class LashingFactors(_Section):
     strap_min_top_clearance_cm: SourcedValue | None = _field(
         _H, "Room left between the load under a strap and the roof (cm)", high=100.0
     )
+    # Placement tolerance of a strapped column (ADR-0081): a project assumption.
+    placement_tolerance_cm: SourcedValue | None = _field(
+        _H, "Placement error across and along a strap set must still hold (cm)", high=30.0
+    )
 
 
 class FrictionFactors(_Section):
