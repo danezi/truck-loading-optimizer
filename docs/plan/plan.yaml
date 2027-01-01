@@ -1821,9 +1821,9 @@ steps:
       - Visual snapshots and accessibility checks pass in light and dark
     requirement_ids: [AR-05, AR-07]
     depends_on: [P2.87]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2027-01-01
+    pr: 115
 
   - id: P2.90
     phase: 2
