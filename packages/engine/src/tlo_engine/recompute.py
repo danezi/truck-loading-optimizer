@@ -188,6 +188,8 @@ def recompute(
                 lashing["lashing_fallback"] = "mode_off"
             break
         lashing["lashing_rounds"] = str(attempt_number)
+        if settings is not None:  # informational, never read back (ADR-0081)
+            lashing["lashing_placement_tolerance_cm"] = f"{settings.tolerance_cm:g}"
         assignment = assign_straps(load_list, vehicle, hold, rules)
         straps = assignment.straps
         if not assignment.failed:
@@ -297,7 +299,7 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
                                     unit_ids=tuple(missing)))  # fmt: skip
     parameters = {p.name: p.value for p in previous.provenance.parameters}
     parameters[RECOMPUTE_PARAMETER] = str(int(parameters.get(RECOMPUTE_PARAMETER, "0")) + 1)
-    for name in ("lashing_rounds", "lashing_fallback"):
+    for name in ("lashing_rounds", "lashing_fallback", "lashing_placement_tolerance_cm"):
         parameters.pop(name, None)
     parameters.update(lashing or {})
     # The versions are those that computed this plan (OP-05); seed, objective and the search

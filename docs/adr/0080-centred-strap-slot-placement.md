@@ -264,6 +264,8 @@ mode.
   wall credit. On a bare plywood floor (mu about 0.3 to 0.45) this count usually exceeds the
   practical limit of rule 7. This term, not the placement, is the next limit on reach.
   - The golden scenario therefore uses an anti-slip mat floor with mu >= 0.6.
+    Corrected in [ADR-0081](0081-strap-placement-tolerance.md) section 9: the engine's stack
+    count still reads about 0.2 on that floor, so the golden sits at the practical limit.
   - A later ADR may drop the term in a direction that blocking fully holds. It is not changed
     here.
 - **Stacked columns.** Columns of two or more units form only on a floor unit that itself
@@ -365,7 +367,9 @@ Implementation notes (P2.89):
   reference crate differ by about 2 degrees and the hold falls by about 10 %. The user guides
   tell the crew to place such a unit exactly where the plan shows it. Plan step P2.91 evaluates
   the legs and counts at the slot position plus and minus a placement tolerance (a secondary
-  value) and keeps the worst case, before the mode leaves the pilot.
+  value) and keeps the worst case, before the mode leaves the pilot: decided in
+  [ADR-0081](0081-strap-placement-tolerance.md), which also corrects section 8 on the anti-slip
+  floor.
 - **Confirmation, as implemented.** The off-centre property is tested on the engine's count
   (the validator's count is not exposed; the 1 000-instance gate shows the validator credits
   every listed strap set, so it never needs more straps than listed). The text "every slot

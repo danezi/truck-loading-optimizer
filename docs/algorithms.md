@@ -1024,7 +1024,8 @@ validator's where that is cheap; the validator judges every plan again.
   limit cannot take a clamp force and which tip mostly forward) the mode credits no strap and
   places as many units as without it; the placed count is a baseline the benchmark checks.
   With the strap slots of P2.89 it still places 272 units, with no strap and no slot (the
-  benchmark's columns also report the slots).
+  benchmark's columns also report the slots), and the placement tolerance of P2.91 leaves
+  these figures unchanged.
   Crates with a declared load limit below the clamp force (about 1 t per strap with the
   dynamic factor) are refused. Placement against the walls, where the uneven-leg rule refuses
   straps, is solved by the strap slots of P2.89 (next section).
@@ -1053,17 +1054,23 @@ where the strap can hold:
 - **Reserved space.** Over the slot unit's length, a unit beside it must have the same stop
   (rule 11), lie within the anchors (rule 9) and keep both top corners below the leg line on its
   side (from the slot unit's top corner to the anchor) by more than the touch band, so the strap
-  never touches it. A unit on the slot unit joins its column: it must keep every unit of the
-  column able to take the clamp force, else it is refused (`packaging_strength`).
+  never touches it. This holds with the slot unit at its position and moved by the placement
+  tolerance to either side (P2.91), so a neighbour keeps more than the tolerance clear across.
+  A unit on the slot unit joins its column: it must keep every unit of the column able to take
+  the clamp force, else it is refused (`packaging_strength`).
 - **Explained.** A unit that got no slot keeps the reason `tipping`; its detail adds
   "strap slot: …" with the furthest check it failed: it would also tip forward or rearward, no
   pair of lashing points of at least the strap LC, lashing points closer together than the unit
   is wide, fewer than N anchor pairs, no pair on each side of its centre of gravity, too little
-  room to the roof, legs flatter than the minimum, the clamp force, the space taken, or every
+  room to the roof, standing outside its lashing points if placed off position, legs flatter
+  than the minimum, the clamp force, the space taken, or every
   slot position refused by the other rules.
-- **Placement.** The slot is exact to 0.1 cm; the crew must place the unit exactly there (moved
-  towards a wall, its legs become uneven and its straps may no longer hold it). A placement
-  tolerance in the count is plan step P2.91.
+- **Placement.** The slot is exact to 0.1 cm, and the pre-checks allow for the placement
+  tolerance of P2.91 (next section): the anchors lie the tolerance further inside the unit's
+  length, the pairs straddle its centre of gravity by more than it, each leg holds with the unit
+  moved the tolerance away from its anchor, and the reasons of these checks say so. The user
+  guides still tell the crew to place the unit exactly where shown until the step card shows
+  the tolerance (plan step P2.92).
 - **Straps and checks.** The straps are still chosen by the strap assignment of P2.87, and the
   validator judges them unchanged. A recomputation keeps a strapped column in its slot (the
   slot is rebuilt from the straps the stored plan lists). Mode-on plans record the number of
@@ -1073,6 +1080,53 @@ where the strap can hold:
   rules out most bare plywood floors (an anti-slip floor lets straps hold); stacked columns
   rarely form; rows side by side are never strapped as one block (option B of ADR-0080,
   rejected: a straight strap presses only the outer corners of a row).
+
+## Engine and validator: placement tolerance of top-over straps (P2.91, ADR-0081)
+
+A crew places a unit only to a few centimetres. Off centre, the legs of its straps become
+uneven and the hold falls (ADR-0079 rule 5a). Both packages therefore credit a strap set only
+when it holds the strapped column at its planned position **and moved by the placement
+tolerance** `t` (`lashing.placement_tolerance_cm`, 5 cm, a project assumption with no number in
+EN 12195-1, VDI 2700, the European Best Practice Guidelines or the CTU Code, flagged unverified,
+R1). Each package does it in its own code (ADR-0004).
+
+- **What moves.** The credited column (the strap's floor unit and everything resting on it)
+  moves rigidly across by `-t`, `0` and `+t`. The anchors, the vehicle and every other unit stay
+  where they are. A shifted column that leaves the anchors gets no credit.
+- **Worst case.** The strap must bear on the top unit at every shift. The flattest leg and the
+  largest uneven-leg push over the shifts count, and every unit touched at any shift takes the
+  strap's clamp force (and must take load on top). The tipping lever and the rise do not change
+  under a rigid shift.
+- **Why three positions.** While the column stays within the anchors, the left leg only gets
+  flatter as the column moves right and the right leg only steeper, the push difference is
+  monotone, and the set of shifts at which a neighbour is touched is a half-line: the ends of
+  `[-t, +t]` carry the worst case. The centre is evaluated too, and a property test samples
+  `±t/2`.
+- **Along the length.** The swept range of each strap lies `t` inside every unit of the block,
+  and the straps straddle each centre of gravity by more than `t`.
+- **Reasons.** The engine refuses a column its straps hold only at the exact position with
+  "its straps would hold it only if placed exactly; a placement error of up to 5 cm across or
+  along could make them fail (…)"; a slot the tolerance rules out says "(checked with the unit
+  up to 5 cm off its planned position, placement tolerance)". The validator judges the planned
+  position first, then names the shifted position ("with L0/1 placed 5 cm further right
+  (placement tolerance), strap 3 has uneven legs …") or the count taken with it; a unit that
+  takes nothing on top and that a strap reaches only off position is an error that says so;
+  its `lashing_required` warning says the check allowed for the floor unit standing off
+  position and still asks to place every unit exactly where shown until P2.92.
+- **Missing value.** Without the value the engine's lashing mode is off and the validator
+  credits no strap, naming the value (DM-03).
+- **Provenance.** Mode-on plans record the value used in the parameter
+  `lashing_placement_tolerance_cm` (informational, never read back). With the mode off nothing
+  changes: plans are byte-identical (the SHA-256 fixture).
+- **Limits.** Neighbours are fixed: two strapped columns side by side may each stand off
+  towards the other, and a column moved along the length may reach another column's strap; a
+  unit placed off centre on the unit below it is not modelled, so the step card of P2.92 gives
+  the tolerance for the floor unit only.
+- **Correction to ADR-0080 section 8.** On an anti-slip floor the engine's friction factor for
+  the stack count is the lowest table value for the unit's underside over all floor classes
+  (about 0.2 for wood) before the minimum with the mat's 0.6, so the engine counts with about
+  0.2 where the validator counts with 0.6. That is why the golden `curtainsider-strap-slot`
+  lists 4 straps where the validator needs 2. It is safe; aligning it is left to a later step.
 
 ## Validator: top-over lashing credit (P2.86, ADR-0079)
 

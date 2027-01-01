@@ -16,6 +16,10 @@ the two lashing points of a strap, with nothing above the strap's leg lines besi
   at least ``min_top_over_angle_deg``, the clamp force of the minimum number of straps within
   what the unit takes on top (ADR-0079 rules 13 and 14), and the space above the leg lines
   free. The candidate then goes through :meth:`tlo_engine.hold.Hold.reason` like any other.
+- **Placement tolerance (ADR-0081).** The crew may place the unit ``t`` off its slot
+  (``placement_tolerance_cm``): the anchors lie ``t`` further inside its length, the pairs
+  straddle its centre of gravity by more than ``t``, the legs hold with the unit ``t`` to
+  either side, and a neighbour must stay clear of the slot at all three positions.
 
 The straps themselves are still chosen by :func:`tlo_engine.strapping.assign_straps`, and the
 validator judges them independently (ADR-0004). The result is decision support to be checked
@@ -73,6 +77,8 @@ class StrapSlot:
         right_y: Lateral position of the right anchor of the centring pair.
         right_z: Height of that anchor.
         clamp_kg: The clamp force of the minimum number of straps, as a mass (rule 14).
+        shift_cm: The placement tolerance across (ADR-0081): the space is reserved for the
+            slot unit moved by ``-shift_cm``, 0 and ``+shift_cm``.
     """
 
     x0: float
@@ -86,6 +92,7 @@ class StrapSlot:
     right_y: float
     right_z: float
     clamp_kg: float
+    shift_cm: float
 
     def blocks(self, low: tuple[float, float, float], high: tuple[float, float, float],
                stop: int | None) -> bool:  # fmt: skip
@@ -100,25 +107,35 @@ class StrapSlot:
 
         Returns:
             False outside the slot's x range. Over the slot unit's width (a unit on its
-            column), True only for another stop: the column rules of the hold apply. Beside the
-            slot, True unless the box has the slot's stop, lies within the anchors and both its
-            top corners lie below the leg line on its side by more than the touch band.
+            column, which moves with it), True only for another stop: the column rules of the
+            hold apply. Beside the slot, True unless the box has the slot's stop, lies within
+            the anchors and, with the slot unit at each shift of the placement tolerance, lies
+            beside it with both its top corners below the leg line on its side by more than the
+            touch band.
         """
-        (x0, y0, _), (x1, y1, z1) = low, high
+        (x0, y0, _), (x1, y1, _) = low, high
         if x1 <= self.x0 + TOLERANCE_CM or x0 >= self.x1 - TOLERANCE_CM:
             return False
         if y0 >= self.y0 - TOLERANCE_CM and y1 <= self.y1 + TOLERANCE_CM:
             return stop != self.stop  # on the column: its stop (rule 11), then the column rules
         if stop != self.stop or y0 < self.left_y or y1 > self.right_y:
             return True
-        if y1 <= self.y0 + TOLERANCE_CM:
-            run = self.y0 - self.left_y
+        shifts = (0.0,) if self.shift_cm <= 0 else (-self.shift_cm, 0.0, self.shift_cm)
+        return any(self._beside_blocks(low, high, s) for s in shifts)
+
+    def _beside_blocks(self, low: tuple[float, float, float],
+                       high: tuple[float, float, float], shift: float) -> bool:  # fmt: skip
+        """Whether a box beside the slot meets the slot unit or its legs moved by ``shift``."""
+        (_, y0, _), (_, y1, z1) = low, high
+        left_face, right_face = self.y0 + shift, self.y1 + shift
+        if y1 <= left_face + TOLERANCE_CM:
+            run = left_face - self.left_y
             if run <= 0:
                 return True
             rise = self.top_z - self.left_z
             lines = [self.left_z + rise * (y - self.left_y) / run for y in (y0, y1)]
-        elif y0 >= self.y1 - TOLERANCE_CM:
-            run = self.right_y - self.y1
+        elif y0 >= right_face - TOLERANCE_CM:
+            run = self.right_y - right_face
             if run <= 0:
                 return True
             rise = self.top_z - self.right_z
@@ -154,9 +171,10 @@ class _Stage(IntEnum):
     FEW_PAIRS = 3
     STRADDLE = 4
     ROOF = 5
-    LEGS = 6
-    CLAMP = 7
-    SPACE = 8
+    OUTSIDE = 6
+    LEGS = 7
+    CLAMP = 8
+    SPACE = 9
 
 
 class SlotPlanner:
@@ -231,7 +249,8 @@ class SlotPlanner:
                     continue
                 slot = StrapSlot(x0=x, x1=x + length, y0=y, y1=y + width, top_z=height,
                                  stop=unit.stop_sequence, left_y=left[0], left_z=left[1],
-                                 right_y=right[0], right_z=right[1], clamp_kg=clamp_kg)  # fmt: skip
+                                 right_y=right[0], right_z=right[1], clamp_kg=clamp_kg,
+                                 shift_cm=s.tolerance_cm)  # fmt: skip
                 if hold.slot_space_taken(slot):
                     furthest = max(furthest or (_Stage.SPACE, n_min), (_Stage.SPACE, n_min))
                     continue
@@ -243,7 +262,13 @@ class SlotPlanner:
             return tries, None
         if furthest is None:
             return [], ""
-        return [], _REASONS[furthest[0]].format(n=furthest[1], angle=s.min_angle_deg)
+        reason = _REASONS[furthest[0]].format(n=furthest[1], angle=s.min_angle_deg)
+        if furthest[0] in _TOLERANCE_STAGES and s.tolerance_cm > 0:
+            reason += (
+                f" (checked with the unit up to {s.tolerance_cm:g} cm off its planned position, "
+                "placement tolerance)"
+            )
+        return [], reason
 
     def _slot(self, unit: ExpandedUnit, rotation: Rotation, size: tuple[float, float, float],
               x: float, n_min: int, hold: Hold
@@ -251,8 +276,10 @@ class SlotPlanner:
         """The slot's y and its centring anchors ``(y, z)`` at front ``x``, or the stage failed."""
         s = self._settings
         length, width, height = size
-        lo = x + s.margin_cm + TOLERANCE_CM / 2
-        hi = x + length - s.margin_cm - TOLERANCE_CM / 2
+        t = s.tolerance_cm
+        # ADR-0081: the unit may stand t off along the length, so the anchors lie t inside it.
+        lo = x + s.margin_cm + TOLERANCE_CM / 2 + t
+        hi = x + length - s.margin_cm - TOLERANCE_CM / 2 - t
         strong = [p for p in self._strong if lo <= p[1] <= hi]
         lefts = [p for p in strong if p[2] < self._half]
         rights = [p for p in strong if p[2] > self._half]
@@ -283,7 +310,7 @@ class SlotPlanner:
                            unit.stop_sequence, len(hold.placed) + 1)  # fmt: skip
             gx = probe.centre_of_gravity()[0]
             xs = [(a[1] + b[1]) / 2 for a, b in pairs]
-            if not (min(xs) < gx - TOLERANCE_CM and max(xs) > gx + TOLERANCE_CM):
+            if not (min(xs) < gx - TOLERANCE_CM - t and max(xs) > gx + TOLERANCE_CM + t):
                 return _Stage.STRADDLE
         if height > self._roof_cm - s.clearance_cm - TOLERANCE_CM:
             return _Stage.ROOF  # too little room over it for a strap (ADR-0079 rule 10)
@@ -305,10 +332,12 @@ class SlotPlanner:
         low_y, high_y = hold.usable_low[1], hold.usable_high[1]
         y = min(max(y, low_y), high_y - width)
         left_run, right_run = y - left[2], right[2] - (y + width)
-        if left_run <= 0 or right_run <= 0:
-            return _Stage.LEGS
-        legs = (degrees(atan2(height - left[3], left_run)),
-                degrees(atan2(height - right[3], right_run)))  # fmt: skip
+        # ADR-0081: the unit must stay within the anchors when placed t towards one, and each
+        # leg is flattest with the unit t away from its anchor.
+        if left_run - t <= 0 or right_run - t <= 0:
+            return _Stage.OUTSIDE
+        legs = (degrees(atan2(height - left[3], left_run + t)),
+                degrees(atan2(height - right[3], right_run + t)))  # fmt: skip
         if min(legs) < s.min_angle_deg + ANGLE_MARGIN_DEG:
             return _Stage.LEGS
         return y, (left[2], left[3]), (right[2], right[3])
@@ -322,10 +351,16 @@ _REASONS: Final = {
     _Stage.FEW_PAIRS: "fewer than {n} anchor pairs fit within its length",
     _Stage.STRADDLE: "no anchor pair on each side of its centre of gravity",
     _Stage.ROOF: "too little room between its top and the roof for a strap",
+    _Stage.OUTSIDE: "it would stand outside its lashing points",
     _Stage.LEGS: "its legs would be flatter than {angle:g} degrees",
     _Stage.CLAMP: "its straps' clamp force exceeds what it takes on top",
     _Stage.SPACE: "the space above the leg lines is taken",
 }
+
+#: The stages the placement tolerance tightens: their reason names it (ADR-0081).
+_TOLERANCE_STAGES: Final = frozenset({
+    _Stage.NO_PAIR, _Stage.FEW_PAIRS, _Stage.STRADDLE, _Stage.OUTSIDE, _Stage.LEGS, _Stage.SPACE,
+})  # fmt: skip
 
 
 def listed_slots(plan: LoadPlan, settings: StrapSettings) -> dict[str, StrapSlot]:
@@ -360,5 +395,6 @@ def listed_slots(plan: LoadPlan, settings: StrapSettings) -> dict[str, StrapSlot
         found[uid] = StrapSlot(x0=unit.low[0], x1=unit.high[0], y0=unit.low[1], y1=unit.high[1],
                                top_z=unit.high[2], stop=unit.stop, left_y=left.y_cm,
                                left_z=left.z_cm, right_y=right.y_cm, right_z=right.z_cm,
-                               clamp_kg=len(straps) * settings.clamp_n / G)  # fmt: skip
+                               clamp_kg=len(straps) * settings.clamp_n / G,
+                               shift_cm=settings.tolerance_cm)  # fmt: skip
     return found

@@ -185,6 +185,7 @@ nav:
       - adr/0078-indicative-strap-count.md
       - adr/0079-top-over-lashing-credit.md
       - adr/0080-centred-strap-slot-placement.md
+      - adr/0081-strap-placement-tolerance.md
   - Design:
       - design/index.md
   - Development:

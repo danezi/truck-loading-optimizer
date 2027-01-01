@@ -1899,9 +1899,14 @@ steps:
       is a project assumption to verify. Until then the guides keep the stricter instruction to
       place the unit exactly where shown. Needed before the lashing mode leaves pilot builds.
     deliverables:
-      - Step card and PDF texts in fr, de and en, user guides, visual snapshots
+      - Step card and PDF texts in fr, de and en (including the lashing warning, still English in
+        the fr and de PDFs), user guides, visual snapshots
     acceptance_criteria:
-      - The step card of a strapped unit shows its wall distance and the tolerance in fr, de and en
+      - The step card of the floor unit of a strapped column shows its wall distance and the
+        tolerance in fr, de and en; an upper unit is told to sit flush on the unit below
+      - The tolerance is shown only for a column with no other strapped column within twice the
+        tolerance across and no other strap's swept range within the tolerance along (ADR-0081
+        section 7); otherwise the card says to place it exactly
       - The PDF strap list states the tolerance and that it is an unverified project assumption
     requirement_ids: [AR-04, AR-05, AR-07, LO-06]
     depends_on: [P2.91]

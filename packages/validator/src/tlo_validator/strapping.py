@@ -23,6 +23,12 @@ engine computed. Every value comes from the rule set (``lashing.*``, all unverif
   the tension while driving is not modelled.
 - **Block credit (rules 4 to 8).** :func:`block_credit` decides whether the straps credited
   to a floor stack hold one tipping block sideways.
+- **Placement tolerance (ADR-0081).** A crew places a unit only to ``placement_tolerance_cm``.
+  The path is computed with the strap's credited stack moved by ``-t``, ``0`` and ``+t``
+  across (anchors and other units fixed): the credit needs the strap to bear on the block at
+  every shift, counts the flattest leg and the largest push over them, and every unit touched
+  at any shift takes the clamp force. Along the length, the swept range lies ``t`` inside the
+  block and the straps straddle each centre of gravity by more than ``t``.
 
 The result is decision support to be checked by a trained person (AR-07).
 """
@@ -63,6 +69,7 @@ __all__ = [
     "clamp_loads_n",
     "strap_paths",
     "strap_values",
+    "tolerance_note",
 ]
 
 #: Vehicles up to this gross weight are vans: no credit until VDI 2700 sheet 16 is checked.
@@ -93,6 +100,7 @@ class StrapValues:
     lc_n: float
     stf_n: float
     declared_lc_n: float | None
+    placement_tolerance_cm: float
 
 
 def strap_values(plan: LoadPlan, rules: RuleSet) -> StrapValues | str:
@@ -122,6 +130,7 @@ def strap_values(plan: LoadPlan, rules: RuleSet) -> StrapValues | str:
         "lashing.strap_min_top_clearance_cm": lash.strap_min_top_clearance_cm,
         "lashing.strap_lc_n": lash.strap_lc_n,
         "lashing.strap_stf_n": lash.strap_stf_n,
+        "lashing.placement_tolerance_cm": lash.placement_tolerance_cm,
     }
     missing = [name for name, field in named.items() if field is None]
     if missing:
@@ -141,7 +150,59 @@ def strap_values(plan: LoadPlan, rules: RuleSet) -> StrapValues | str:
         lc_n=v["lashing.strap_lc_n"],
         stf_n=min(stf, declared) if declared is not None else stf,
         declared_lc_n=plan.load_list.securing.strap_lc_n if plan.load_list.securing else None,
+        placement_tolerance_cm=v["lashing.placement_tolerance_cm"],
     )
+
+
+def _height(hull: tuple[tuple[float, float], ...], y: float) -> float:
+    """The height of a path above ``y`` (cm), its end height outside the anchors."""
+    if y <= hull[0][0]:
+        return hull[0][1]
+    for (y0, z0), (y1, z1) in pairwise(hull):
+        if y <= y1:
+            return z0 if y1 - y0 <= 0 else z0 + (z1 - z0) * (y - y0) / (y1 - y0)
+    return hull[-1][1]
+
+
+def _leg(hull: tuple[tuple[float, float], ...], y: float, z: float, outward: int) -> float:
+    """The angle of a path leaving ``(y, z)`` to the left (-1) or the right (+1), degrees."""
+    if any(abs(p[0] - y) <= TOLERANCE_CM and p[1] < z - TOLERANCE_CM for p in hull):
+        return 90.0  # the leg drops straight down to an anchor at the edge
+    ahead = [p for p in hull if (p[0] - y) * outward > TOLERANCE_CM]
+    if not ahead:
+        return 0.0
+    far_y, far_z = ahead[0] if outward > 0 else ahead[-1]
+    return math.degrees(math.atan2(z - far_z, abs(far_y - y)))
+
+
+@dataclass(frozen=True)
+class Shifted:
+    """A strap's path with its credited stack moved across by ``shift`` cm (ADR-0081).
+
+    Requirements: AR-04, AR-05.
+
+    Attributes:
+        shift: The shift across (cm), negative to the left.
+        moved: The labels of the strap's credited stack, which move by ``shift``.
+        hull: The path's corners ``(y, z)`` at that position, from the left anchor (cm).
+    """
+
+    shift: float
+    moved: frozenset[str]
+    hull: tuple[tuple[float, float], ...]
+
+    def ys(self, label: str, box: Extent) -> tuple[float, float]:
+        """The box's left and right faces at this shift (cm)."""
+        s = self.shift if label in self.moved else 0.0
+        return box.low[1] + s, box.high[1] + s
+
+    def on_path(self, y: float, z: float) -> bool:
+        """True if the point ``(y, z)`` lies on this path, within the tolerance."""
+        return z >= _height(self.hull, y) - TOLERANCE_CM
+
+    def leg_deg(self, y: float, z: float, outward: int) -> float:
+        """The angle of this path leaving ``(y, z)`` outwards (degrees)."""
+        return _leg(self.hull, y, z, outward)
 
 
 @dataclass(frozen=True)
@@ -149,8 +210,12 @@ class StrapPath:
     """One listed strap as the validator reads it (ADR-0079 rules 2 to 4 and 9 to 12).
 
     ``number`` counts from 1 in the plan's order. ``hull`` lists the path's corners from the
-    left anchor to the right one, as ``(y, z)`` in cm. ``problem`` says why the strap gives no
-    credit at all, or is ``None``.
+    left anchor to the right one, as ``(y, z)`` in cm, at the planned position. ``problem``
+    says why the strap gives no credit at all, or is ``None``. ``shifted`` holds the path with
+    the credited stack moved by each shift of the placement tolerance, and ``touched`` every
+    unit touched at any of them (ADR-0081); ``touched_planned`` only those touched at the
+    planned position. ``shift_problem`` says why the strap gives no credit once the stack is
+    moved within the tolerance, or is ``None``.
     """
 
     number: int
@@ -163,16 +228,13 @@ class StrapPath:
     touched: tuple[str, ...]
     hull: tuple[tuple[float, float], ...]
     problem: str | None
+    shifted: tuple[Shifted, ...]
+    shift_problem: str | None
+    touched_planned: tuple[str, ...]
 
     def height_at(self, y: float) -> float:
         """The height of the path above ``y`` (cm), its end height outside the anchors."""
-        hull = self.hull
-        if y <= hull[0][0]:
-            return hull[0][1]
-        for (y0, z0), (y1, z1) in pairwise(hull):
-            if y <= y1:
-                return z0 if y1 - y0 <= 0 else z0 + (z1 - z0) * (y - y0) / (y1 - y0)
-        return hull[-1][1]
+        return _height(self.hull, y)
 
     def on_path(self, y: float, z: float) -> bool:
         """True if the point ``(y, z)`` lies on the path, within the tolerance."""
@@ -184,13 +246,7 @@ class StrapPath:
         Positive when the path goes down towards the anchor; 0 or less when the leg is flat or
         rises (the anchor is above the edge).
         """
-        if any(abs(p[0] - y) <= TOLERANCE_CM and p[1] < z - TOLERANCE_CM for p in self.hull):
-            return 90.0  # the leg drops straight down to an anchor at the edge
-        ahead = [p for p in self.hull if (p[0] - y) * outward > TOLERANCE_CM]
-        if not ahead:
-            return 0.0
-        far_y, far_z = ahead[0] if outward > 0 else ahead[-1]
-        return math.degrees(math.atan2(z - far_z, abs(far_y - y)))
+        return _leg(self.hull, y, z, outward)
 
 
 def _upper_hull(points: list[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
@@ -261,10 +317,37 @@ def _slabs(plan: LoadPlan) -> list[tuple[float, float]]:
     return [(x, x + b.thickness_cm) for b, x in zip(layout.bulkheads, positions, strict=False)]
 
 
+def _resting_on(boxes: Sequence[Extent], root: str) -> frozenset[str]:
+    """The labels of ``root`` and every box resting on it, directly or through others.
+
+    A box rests on another when its bottom meets the other's top and their footprints overlap
+    with a positive area: the validator's own reading of a stack, for the placement tolerance.
+    """
+    by_label = {e.label: e for e in boxes}
+    if root not in by_label:
+        return frozenset()
+    found, frontier = {root}, [by_label[root]]
+    while frontier:
+        lower = frontier.pop()
+        for e in boxes:
+            if (e.label not in found and abs(e.low[2] - lower.high[2]) <= TOLERANCE_CM
+                    and e.low[0] < lower.high[0] - TOLERANCE_CM
+                    and e.high[0] > lower.low[0] + TOLERANCE_CM
+                    and e.low[1] < lower.high[1] - TOLERANCE_CM
+                    and e.high[1] > lower.low[1] + TOLERANCE_CM):  # fmt: skip
+                found.add(e.label)
+                frontier.append(e)
+    return frozenset(found)
+
+
 def strap_paths(plan: LoadPlan, values: StrapValues) -> tuple[StrapPath, ...]:
     """Every listed strap with its path, crossed and touched units and problem (ADR-0079).
 
-    Requirements: AR-05 (ADR-0079 rules 2, 3, 9 to 12 and 15).
+    Requirements: AR-04, AR-05 (ADR-0079 rules 2, 3, 9 to 12 and 15; ADR-0081).
+
+    The path is also computed with the strap's credited stack moved across by each shift of
+    the placement tolerance (``-t``, ``0``, ``+t``); a unit touched at any of them counts as
+    touched, and a crossed unit that leaves the anchors at one of them spoils the credit.
 
     Args:
         plan: The plan; its straps refer to ``plan.vehicle.equipment.lashing_points``.
@@ -276,6 +359,8 @@ def strap_paths(plan: LoadPlan, values: StrapValues) -> tuple[StrapPath, ...]:
     boxes = extents(plan)
     points = plan.vehicle.equipment.lashing_points
     ranks = {p.unit_id: p.loading_rank for p in plan.placements}
+    t = values.placement_tolerance_cm
+    shifts = (0.0,) if t <= 0 else (-t, 0.0, t)
     found = []
     for number, strap in enumerate(plan.straps, start=1):
         left, right = points[strap.left_anchor].position, points[strap.right_anchor].position
@@ -283,18 +368,33 @@ def strap_paths(plan: LoadPlan, values: StrapValues) -> tuple[StrapPath, ...]:
         x_high = max(left.x_cm, right.x_cm) + values.margin_cm
         crossed = [e for e in boxes if e.high[0] > x_low + TOLERANCE_CM
                    and e.low[0] < x_high - TOLERANCE_CM]  # fmt: skip
-        corners = [(e.low[1], e.high[2]) for e in crossed] + [(e.high[1], e.high[2])
-                                                              for e in crossed]  # fmt: skip
-        hull = _upper_hull([(left.y_cm, left.z_cm), (right.y_cm, right.z_cm), *corners])
+        moved = _resting_on(boxes, strap.credited_to)
+        views: list[Shifted] = []
+        for s in shifts:
+            view = Shifted(s, moved, ())
+            faces = [(view.ys(e.label, e), e.high[2]) for e in crossed]
+            corners = [(y0, z) for (y0, _), z in faces] + [(y1, z) for (_, y1), z in faces]
+            views.append(Shifted(s, moved, _upper_hull(
+                [(left.y_cm, left.z_cm), (right.y_cm, right.z_cm), *corners])))  # fmt: skip
+        planned = views[shifts.index(0.0)]
         top = max((e.high[2] for e in crossed), default=0.0)
-        path = StrapPath(number, strap, left, right, x_low, x_high,
-                         tuple(e.label for e in crossed), (), hull, None)  # fmt: skip
-        touched = tuple(e.label for e in crossed
-                        if path.on_path(e.low[1], e.high[2])
-                        or path.on_path(e.high[1], e.high[2]))  # fmt: skip
+        touched = tuple(e.label for e in crossed if any(
+            v.on_path(v.ys(e.label, e)[0], e.high[2]) or v.on_path(v.ys(e.label, e)[1], e.high[2])
+            for v in views))  # fmt: skip
         problem = _problem(plan, values, strap, left, right, crossed, top, ranks)
-        found.append(StrapPath(number, strap, left, right, x_low, x_high, path.crossed,
-                               touched, hull, problem))  # fmt: skip
+        outside = next(((e.label, v.shift) for v in views for e in crossed
+                        if v.ys(e.label, e)[0] < left.y_cm - TOLERANCE_CM
+                        or v.ys(e.label, e)[1] > right.y_cm + TOLERANCE_CM), None)  # fmt: skip
+        shift_problem = (None if outside is None else
+                         f"{outside[0]} would stand outside its lashing points if placed "
+                         f"{abs(outside[1]):g} cm further {'left' if outside[1] < 0 else 'right'} "
+                         "(placement tolerance)")  # fmt: skip
+        planned_touched = tuple(e.label for e in crossed
+                                if planned.on_path(e.low[1], e.high[2])
+                                or planned.on_path(e.high[1], e.high[2]))  # fmt: skip
+        found.append(StrapPath(number, strap, left, right, x_low, x_high,
+                               tuple(e.label for e in crossed), touched, planned.hull, problem,
+                               tuple(views), shift_problem, planned_touched))  # fmt: skip
     return tuple(found)
 
 
@@ -370,12 +470,111 @@ class BlockMember:
     takes_load_on_top: bool
 
 
+def tolerance_note(t: float) -> str:
+    """The note ending a refusal the placement tolerance tightened (ADR-0081).
+
+    Requirements: AR-05 (explainability).
+
+    Args:
+        t: The placement tolerance (cm).
+
+    Returns:
+        The note, with a leading space, or ``""`` when ``t`` is 0.
+    """
+    return (
+        f" (counted with the units up to {t:g} cm off their position, placement tolerance)"
+        if t > 0
+        else ""
+    )
+
+
+def _judged(path: StrapPath, top: BlockMember, values: StrapValues, rise: float,
+            lever: float) -> tuple[float, float, float] | str:  # fmt: skip
+    """The capped leg, push and restoring term of a strap at its worst shift, or why not.
+
+    The strap must bear on the block's top unit with both legs at least the minimum angle and
+    a positive restoring term at every shift of the placement tolerance (ADR-0081); the
+    flattest leg and the largest push over the shifts count. The planned position is judged
+    fully first, so a strap that fails where the unit stands says so without the tolerance;
+    the shifted positions follow, bearing first, then the legs, then the push.
+    """
+    if not path.shifted:
+        return f"strap {path.number} has no path within the placement tolerance"
+    views = sorted(path.shifted, key=lambda v: (abs(v.shift), v.shift))
+    if any(v.shift and top.label not in v.moved for v in views):
+        # The stack of the strap and the block are read apart: never judge it unmoved.
+        return (f"strap {path.number}: {top.label} is not read as part of the stack it is "
+                "credited to, so it cannot be judged within the placement tolerance")  # fmt: skip
+    z = top.box.high[2]
+
+    def prefix(view: Shifted) -> str:
+        if not view.shift:
+            return ""
+        side = "left" if view.shift < 0 else "right"
+        return (f"with {top.label} placed {abs(view.shift):g} cm further {side} (placement "
+                "tolerance), ")  # fmt: skip
+
+    def bearing(view: Shifted) -> str | None:
+        y0, y1 = view.ys(top.label, top.box)
+        if view.on_path(y0, z) and view.on_path(y1, z):
+            return None
+        return (
+            f"{prefix(view)}strap {path.number} does not bear on {top.label}: a neighbour lifts it"
+        )
+
+    def legs(view: Shifted) -> tuple[float, float] | str:
+        y0, y1 = view.ys(top.label, top.box)
+        left, right = view.leg_deg(y0, z, -1), view.leg_deg(y1, z, +1)
+        alpha = min(left, right)
+        if alpha <= 0 or alpha < values.min_angle_deg - 1e-9:
+            return (f"{prefix(view)}strap {path.number} leaves {top.label} at "
+                    f"{max(alpha, 0.0):.0f} degrees, below {values.min_angle_deg:g}")  # fmt: skip
+        return left, right
+
+    # Rule 5a: with uneven legs the strap pushes the block sideways at its top, towards the
+    # flatter leg, by T x |cos a_left - cos a_right|. Its moment about the tipping edge is taken
+    # off the restoring one in either direction (conservative; secondary sources).
+    def pushed(view: Shifted, left: float, right: float) -> float | str:
+        one = abs(math.cos(math.radians(left)) - math.cos(math.radians(right)))
+        capped = min(left, right, values.max_angle_deg)
+        if math.sin(math.radians(capped)) - one * rise / lever <= 1e-9:
+            return (f"{prefix(view)}strap {path.number} has uneven legs ({left:.0f} and "
+                    f"{right:.0f} degrees): it pushes {top.label} over more than it holds "
+                    "it")  # fmt: skip
+        return one
+
+    groups = [[v for v in views if not v.shift], [v for v in views if v.shift]]
+    angles: list[tuple[Shifted, float, float]] = []
+    for group in groups:
+        for view in group:
+            if (missing := bearing(view)) is not None:
+                return missing
+        found = []
+        for view in group:
+            got = legs(view)
+            if isinstance(got, str):
+                return got
+            found.append((view, *got))
+        for view, left, right in found:
+            if isinstance(one := pushed(view, left, right), str):
+                return one
+        angles += found
+    capped = min(min(left, right, values.max_angle_deg) for _, left, right in angles)
+    push = max(abs(math.cos(math.radians(left)) - math.cos(math.radians(right)))
+               for _, left, right in angles)  # fmt: skip
+    restoring = math.sin(math.radians(capped)) - push * rise / lever
+    if restoring <= 1e-9:  # the flattest leg and the largest push of different shifts
+        return (f"strap {path.number} has uneven legs within the placement tolerance: it "
+                f"pushes {top.label} over more than it holds it")  # fmt: skip
+    return capped, push, restoring
+
+
 def block_credit(paths: Sequence[StrapPath], values: StrapValues, members: Sequence[BlockMember],
                  support: Rect, rightward: bool, floor_unit: str, cases: Sequence[BlockCase],
                  coefficients: tuple[float, float, float, float]) -> Credit | str:  # fmt: skip
     """Whether the straps credited to ``floor_unit`` hold a block against sideways tipping.
 
-    Requirements: AR-04, AR-05 (ADR-0079 rules 2 to 8).
+    Requirements: AR-04, AR-05 (ADR-0079 rules 2 to 8, ADR-0081).
 
     Args:
         paths: The plan's straps (:func:`strap_paths`).
@@ -408,8 +607,10 @@ def block_credit(paths: Sequence[StrapPath], values: StrapValues, members: Seque
         return f"no strap is listed for the stack on {floor_unit}"
     # Rule 4: the swept range lies within every unit of the block, so each strap presses the
     # whole block down (a unit bridging to another stack or overhanging along x is not held).
-    x_in = max(m.box.low[0] for m in members) - TOLERANCE_CM
-    x_out = min(m.box.high[0] for m in members) + TOLERANCE_CM
+    # ADR-0081: the block may stand t off along the length, so the range lies t inside it.
+    t = values.placement_tolerance_cm
+    x_in = max(m.box.low[0] for m in members) - TOLERANCE_CM + t
+    x_out = min(m.box.high[0] for m in members) + TOLERANCE_CM - t
     c_t, c_z, fs, k = coefficients
     width = support[3] - support[2]
     lever = min(width, support[3] - top.box.low[1] if rightward else top.box.high[1] - support[2])
@@ -418,34 +619,23 @@ def block_credit(paths: Sequence[StrapPath], values: StrapValues, members: Seque
     if lever <= TOLERANCE_CM:
         return "it has no width to lash against tipping"
     held: list[tuple[StrapPath, float, float, float]] = []
-    reason = f"no strap credited to {floor_unit} lies within the block along its length"
+    reason = f"no strap credited to {floor_unit} lies within the block along its length" + (
+        f", {t:g} cm inside its ends (placement tolerance)" if t > 0 else ""
+    )
     for path in own:
         if path.problem is not None:
             reason = f"strap {path.number}: {path.problem}"
             continue
         if path.x_low < x_in or path.x_high > x_out:
             continue
-        y0, y1, z = top.box.low[1], top.box.high[1], top.box.high[2]
-        if not (path.on_path(y0, z) and path.on_path(y1, z)):
-            reason = f"strap {path.number} does not bear on {top.label}: a neighbour lifts it"
+        if path.shift_problem is not None:
+            reason = f"strap {path.number}: {path.shift_problem}"
             continue
-        legs = (path.leg_deg(y0, z, -1), path.leg_deg(y1, z, +1))
-        alpha = min(legs)
-        if alpha <= 0 or alpha < values.min_angle_deg - 1e-9:
-            reason = (f"strap {path.number} leaves {top.label} at {max(alpha, 0.0):.0f} degrees, "
-                      f"below {values.min_angle_deg:g}")  # fmt: skip
+        judged = _judged(path, top, values, rise, lever)
+        if isinstance(judged, str):
+            reason = judged
             continue
-        capped = min(alpha, values.max_angle_deg)
-        # Rule 5a: with uneven legs the strap pushes the block sideways at its top, towards
-        # the flatter leg, by T x |cos a_left - cos a_right|. Its moment about the tipping edge
-        # is taken off the restoring one in either direction (conservative; secondary sources).
-        push = abs(math.cos(math.radians(legs[0])) - math.cos(math.radians(legs[1])))
-        restoring = math.sin(math.radians(capped)) - push * rise / lever
-        if restoring <= 1e-9:
-            reason = (f"strap {path.number} has uneven legs ({legs[0]:.0f} and {legs[1]:.0f} "
-                      f"degrees): it pushes {top.label} over more than it holds it")  # fmt: skip
-            continue
-        held.append((path, capped, push, restoring))
+        held.append((path, *judged))
     if not held:
         return reason
     if not cases:
@@ -465,11 +655,15 @@ def block_credit(paths: Sequence[StrapPath], values: StrapValues, members: Seque
         needed = max(needed, values.min_straps)
         xs = [p.strap.x_cm for p, _, _, _ in held]
         for case in cases:
-            if not (any(x < case.centre[0] for x in xs) and any(x > case.centre[0] for x in xs)):
+            # ADR-0081: the block may stand t off along the length.
+            if not (any(x < case.centre[0] - t for x in xs)
+                    and any(x > case.centre[0] + t for x in xs)):  # fmt: skip
                 return (f"a block longer than {values.two_strap_length_cm:g} cm needs a strap on "
-                        "each side of its centre of gravity")  # fmt: skip
+                        "each side of its centre of gravity"
+                        + (f", more than {t:g} cm from it (placement tolerance)" if t > 0
+                           else ""))  # fmt: skip
     if len(held) < needed:
-        return f"{needed} straps must cross it, {len(held)} do"
+        return f"{needed} straps must cross it, {len(held)} do{tolerance_note(t)}"
     cartons = any(m.article.packaging.type in _CARTONS for m in members)
     return Credit(tuple(p for p, _, _, _ in held), alpha_deg, needed, cartons,
                   max(push for _, _, push, _ in held))  # fmt: skip
