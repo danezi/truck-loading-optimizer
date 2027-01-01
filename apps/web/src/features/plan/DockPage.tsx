@@ -17,6 +17,7 @@ import { TONES } from "../../components/ui/tone";
 import { formatLength } from "../../lib/units";
 import { cn } from "../../lib/utils";
 import { bulkheadsOf, standingAt, type SetBulkhead } from "./bulkheads";
+import { strapsOf } from "./straps";
 import { FlatView } from "./FlatView";
 import { followMove, Guard, hasGraphics, loadPicture } from "./LoadView";
 import { keyAction, MOTION_MS, usePlayback, type PlaybackAction } from "./playback";
@@ -361,6 +362,7 @@ function DockPicture({
   const { vehicle, tractor } = view.answer.plan;
   const { length_cm, width_cm, height_cm } = vehicle.interior;
   const bulkheads = useMemo(() => bulkheadsOf(view.answer), [view.answer]);
+  const straps = useMemo(() => strapsOf(view.answer), [view.answer]);
   // The unit of the step and what it rests on are outlined, as in the workspace (CF-02).
   const highlight = useMemo(
     () => ({
@@ -428,6 +430,7 @@ function DockPicture({
               stopLabels
               volumes={null}
               bulkheads={bulkheads}
+              straps={straps}
               steps={view.boxes.length}
             />
           </Suspense>

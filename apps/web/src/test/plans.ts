@@ -27,6 +27,56 @@ export function planWith(change: (plan: PlanAnswer) => void): PlanAnswer {
   return copy;
 }
 
+// The reference plan as if its second unit's stack held only with one listed top-over strap
+// (ADR-0079): the strap and its path as the server gives them. Only what the screens read.
+export const STRAPPED = planWith((answer) => {
+  const second = answer.plan.placements.find((p) => p.loading_rank === 2);
+  // A derived, read-only field of the plan: set as the server sets it.
+  Object.assign(answer.plan, { valid_only_with_straps: true });
+  answer.plan.straps = [
+    {
+      left_anchor: 0,
+      right_anchor: 1,
+      x_cm: 120,
+      credited_to: second?.unit_id ?? "X/1",
+      after_rank: 2,
+    },
+  ];
+  if (answer.instructions) {
+    answer.instructions.straps = [
+      {
+        number: 1,
+        after_step: 2,
+        credited_to: "X/1",
+        x_cm: 120,
+        left: { x_cm: 120, y_cm: -5, z_cm: 0 },
+        right: { x_cm: 120, y_cm: 253, z_cm: 0 },
+        path: [
+          { y_cm: -5, z_cm: 0 },
+          { y_cm: 60, z_cm: 200 },
+          { y_cm: 120, z_cm: 200 },
+          { y_cm: 253, z_cm: 0 },
+        ],
+        problem: null,
+        stf_n: 2500,
+      },
+    ];
+    // The check's warning for the held stack, named on the step of the unit it credits.
+    answer.validation.push({
+      code: "lashing_required",
+      severity: "warning",
+      message: "X/1: held against sideways tipping only by strap 1",
+      measured: null,
+      limit: null,
+      unit_of_measure: null,
+      unit_ids: ["X/1"],
+      line_ids: [],
+    });
+    const step = answer.instructions.steps.find((s) => s.rank === 2);
+    step?.findings.push(answer.validation.length - 1);
+  }
+});
+
 // Overloaded rear axle: the validator refuses it.
 export const REFUSED = planWith((answer) => {
   answer.status = "refused";

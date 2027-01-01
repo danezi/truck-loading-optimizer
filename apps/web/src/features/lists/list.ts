@@ -91,7 +91,7 @@ export interface ListDraft {
   forkSideReachCm?: number | null;
   /**
    * The top-over lashing mode and the user's declared straps, kept as stored; `null` or absent:
-   * off (AR-05, ADR-0079). The editor does not show it yet (plan step P2.88).
+   * off (AR-05, ADR-0079). Shown by `SecuringEditor`.
    */
   securing?: LoadList["securing"];
 }

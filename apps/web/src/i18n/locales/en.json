@@ -303,7 +303,9 @@
       "refused": "Not computed again: the vehicle is archived, or its list or vehicle can no longer be used. Compute a new plan from the load list.",
       "offline": "Not computed again: no connection to the server. Try again.",
       "failed": "Not computed again: the server could not answer. Try again."
-    }
+    },
+    "strapsTitle": "Valid only with the listed straps",
+    "strapsBody": "The check accepts this plan only with its listed top-over straps ({{count}}). The step-by-step guide says after which step to apply each. A trained person must apply and check them; the strap values are not yet verified against EN 12195-1."
   },
   "figures": {
     "space": "Space used",
@@ -1155,7 +1157,7 @@
     "laterHintsMany": "Voids next to it are filled at steps {{list}}.",
     "noVoid": "No void larger than {{gap}} was found next to this unit in the completed load. This does not mean the unit is secured.",
     "voidsUnchecked": "Voids were not checked: the rule set does not give the allowed gap.",
-    "straps": "The number of lashing straps is not computed yet: dimension the lashing according to EN 12195-1.",
+    "straps": "Lashing straps: the warnings give an indicative count; dimension the lashing according to EN 12195-1 and have it checked by a trained person.",
     "completed": "Warnings and hints refer to the completed load.",
     "estimated": "Size or weight is estimated: measure or weigh it before loading.",
     "thisSideUp": "This side up",
@@ -1170,7 +1172,21 @@
     "bulkheadAfter": "Front face {{distance}} from the front wall, after the last step.",
     "notice": "Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing.",
     "followShort": "Follow camera",
-    "size": "{{size}} · {{mass}}"
+    "size": "{{size}} · {{mass}}",
+    "strapsListed": "The check accepts this plan only with the listed straps: apply each at its step and have them checked by a trained person.",
+    "strap": "Once this unit is in: apply straps",
+    "strapHere": "Apply strap {{number}}",
+    "strapAt": "Across the load, {{distance}} from the front wall, over the top of the stack: from the left lashing point at {{left}} to the right one at {{right}} from the front wall. If it cannot go exactly there, the plan is not valid.",
+    "strapProblem": "The check gives this strap no credit: {{problem}}",
+    "strapGuide": {
+      "ratchet": "Ratchet on one side only; change the side from strap to strap.",
+      "edges": "Edge protectors on every edge the strap crosses.",
+      "tension": "Tension by hand on the ratchet lever, never with an extension bar, until the tension indicator on the far side shows at least the value given for the strap. If it does not, do not drive: have the plan checked.",
+      "doors": "Keep the door opening clear: no strap may block the way out of a unit unloaded at an earlier stop.",
+      "retension": "After the first kilometres and after each stop: check the straps and tension them again."
+    },
+    "strapStf": "Tension: the far-side indicator shows at least {{stf}} daN.",
+    "strapProblemAction": "Do not rely on this strap: have the plan computed again and checked."
   },
   "colours": {
     "mode": "Colours",
@@ -1399,7 +1415,9 @@
         "right": "on its right"
       },
       "fragile": "Fragile: carry it carefully and do not let it bump into anything.",
-      "veryHeavy": "Very heavy: use a hand truck and at least two people."
+      "veryHeavy": "Very heavy: use a hand truck and at least two people.",
+      "strapsListed": "This plan is only safe with the straps it lists over the stacks. Have a trained person put them on and check them.",
+      "topStrap": "Now put strap {{number}} over the top of the stack, across the load about {{distance}} from the front wall, hooked to the rings on both sides, with edge protectors. Without it, do not drive."
     },
     "tipsTitle": "Before you drive off",
     "tips": {
@@ -1433,6 +1451,7 @@
       "tipping": "It could tip over: put it against something solid or strap it.",
       "dangerous_goods": "Something dangerous is in the load: ask the rental company before you transport it.",
       "adr_review_required": "Something dangerous is in the load: ask the rental company before you transport it.",
+      "lashing_required": "It is only safe with the strap the plan puts over it.",
       "other": "Our check found something here: have somebody who knows how to secure a load look at it."
     },
     "notice": "These are tips, not a guarantee. As the driver, you are responsible for a safe load: check it yourself before you drive off.",
@@ -1728,5 +1747,25 @@
     "certificateExpired": "Expired",
     "turningOff": "Sign-in with this provider stops when you save",
     "lockout": "People who sign in only through this provider, possibly including you, can no longer sign in. People with a TLO user name and password still can."
+  },
+  "securing": {
+    "title": "Load securing",
+    "hint": "How the load is held in place. Leave this off unless a trained person applies top-over straps.",
+    "mode": "Allow top-over straps",
+    "modeHint": "The check may then accept a stack that would tip sideways only with straps the plan lists; the plan is then valid only with them. It needs lashing points of at least the rule set's LC on both sides, and never applies to vans of 3.5 t or less. Pilot builds only: the strap values are not yet verified against EN 12195-1.",
+    "notOffered": "This build does not offer the mode. The list has it on; you can turn it off.",
+    "stf": "Declared STF (standard tension force) of your straps",
+    "lc": "Declared LC (lashing capacity) of your straps",
+    "ruleSet": "Rule set value",
+    "daN": "{{value}} daN",
+    "confirmTitle": "Allow top-over straps?",
+    "confirmDescription": "The plan may then leave stacks standing that the check accepts only with the straps it lists. Confirm each point.",
+    "confirmStraps": "Straps whose label shows at least the STF and LC the plan states are on hand, one for every listed strap, with ratchets of STF up to 500 daN.",
+    "confirmProtection": "Edge protectors and tension indicators are on hand.",
+    "confirmTrained": "A trained person applies and checks the straps.",
+    "confirm": "Allow",
+    "stfHint": "As printed on the label. Counts only if lower than the rule set's value: the plan then lists more straps. Higher values change nothing.",
+    "lcHint": "As printed on the label. Below the rule set's value, top-over straps cannot be credited at all; narrow straps (25 mm) do not suit this mode. Higher values change nothing.",
+    "confirmHint": "Tick all three points to turn the mode on."
   }
 }

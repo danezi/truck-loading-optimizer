@@ -7,6 +7,7 @@ import { NeutralToneMapping, Object3D, Plane, Vector3, VSMShadowMap } from "thre
 
 import type { Volume } from "../fill";
 import type { PlacedBox, Vector } from "../model";
+import { strapsAt, type StrapStep } from "../straps";
 import { FIELD_OF_VIEW, placeFor, type SceneView } from "./camera";
 import { CentreOfGravity } from "./CentreOfGravity";
 import { LoadModel, type Highlight } from "./LoadModel";
@@ -14,12 +15,16 @@ import type { Light, Palette, SceneToken } from "./palette";
 import { FRAMES_MEASURED, nextQuality, type Quality } from "./quality";
 import { poolTexture, spotTexture } from "./textures";
 import { useDisposable } from "./useDisposable";
+import { Straps } from "./Straps";
 import { Volumes } from "./Volumes";
 import { VehicleModel, type WallMode } from "./VehicleModel";
 import { boundsOf, type VehicleParts } from "./vehicle-parts";
 
 const TO_FRONT = new Vector3(-1, 0, 0);
 const TO_DOORS = new Vector3(1, 0, 0);
+
+/** No straps: one array, so that the memo below keeps its value. */
+const NO_STRAPS: readonly StrapStep[] = [];
 
 /** Something the toolbar asks the camera to do. */
 export type CameraMove =
@@ -63,6 +68,8 @@ export interface SceneContentProps {
   stopLabels?: boolean;
   /** Free spaces and places for one more item, or `null` (CF-04, RP-01). */
   volumes?: readonly Volume[] | null;
+  /** The plan's top-over straps; each is drawn from the step it is applied after (ADR-0079). */
+  straps?: readonly StrapStep[];
 }
 
 /**
@@ -76,7 +83,7 @@ export function SceneContent(props: SceneContentProps) {
   const { drawing, boxes, onSelect, walls, sectionCm, palette } = props;
   const { stepIndex = null, entering = false, motionMs = 0, sliceFromCm = null } = props;
   const { centre = null, tints = null, stopLabels = true, highlight = null, dimmed = null } = props;
-  const { volumes = null } = props;
+  const { volumes = null, straps = NO_STRAPS } = props;
   // The same planes for all sections: moving them changes no material, so nothing is compiled
   // again. The x axis is the same in both frames.
   const [end] = useState(() => new Plane(TO_FRONT, 0));
@@ -91,6 +98,7 @@ export function SceneContent(props: SceneContentProps) {
     const planes = [...(ending ? [end] : []), ...(starting ? [start] : [])];
     return planes.length === 0 ? null : planes;
   }, [end, start, ending, starting]);
+  const applied = useMemo(() => strapsAt(straps, stepIndex), [straps, stepIndex]);
   const shown = useMemo(
     () => (stepIndex === null ? boxes : boxes.slice(0, stepIndex + 1)),
     [boxes, stepIndex],
@@ -116,6 +124,7 @@ export function SceneContent(props: SceneContentProps) {
       {volumes !== null && volumes.length > 0 && (
         <Volumes volumes={volumes} palette={palette} cut={cut} />
       )}
+      {applied.length > 0 && <Straps straps={applied} palette={palette} cut={cut} />}
     </group>
   );
 }

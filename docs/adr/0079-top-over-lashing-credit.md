@@ -296,6 +296,11 @@ This is acceptable only because of the following conditions:
   compared with the standard** (ADR-0075 point 6). Until then it is available in development
   and pilot builds only, behind the same flag. P2.88 enforces this with a build flag that
   hides the mode toggle in release builds.
+- *Amendment of 2027-01-01 (P2.88):* the build flag gates the screens only; the API still
+  accepts a load list with the mode on from any client. That is acceptable for pilot
+  deployments, where every user is known. **Before any release, the API must refuse the mode
+  outside pilot deployments** with a server setting (`TLO_LASHING_MODE`, off by default); this is
+  an acceptance criterion of P2.90, and the release stop of `CLAUDE.md` §6.1 checks it.
 
 ### 5. Guidance text for the strap step (UI and PDF)
 
@@ -306,6 +311,16 @@ This is acceptable only because of the following conditions:
 - tension to the stated value, and read the tension indicator on the far side;
 - no strap across the door area of a unit that is still to be unloaded;
 - re-tension after the first kilometres and after each stop.
+
+*Amendment of 2027-01-01 (P2.88), after the domain review of the screens:* the card says
+"Once this unit is in: apply straps", before the unit's details, and names for each strap its
+distance from the front wall and its two lashing points ("if it cannot go exactly there, the plan
+is not valid"). The tension line gives the value itself: the indicator on the **far** side must
+show at least the effective STF of the rule set (or the lower declared one), reached by hand
+force on the ratchet lever, never with an extension bar; if it does not, the vehicle does not
+leave. "Door area" became "keep the door opening clear for units unloaded at an earlier stop".
+A strap the check gives no credit is shown as a danger with "do not rely on this strap". The rental
+steps (LO-06) say the same in everyday words.
 
 ### 6. New rule-set values
 
@@ -452,9 +467,12 @@ domain-expert agent reviewed this design and reviews the implementation.
   CTU Code (2014), Annex 7; EN 12640 (lashing points). All three are secondary to EN 12195-1:2010
   or unverified (R1).
 - Specification §5.3, §6.2 (AR-04, AR-05, AR-07), FL-06, MA-05.
-- Plan steps: P2.86 (this step), P2.87 and P2.88 (the split), P2.30 (securing equipment).
+- Plan steps: P2.86 (this step), P2.87, P2.88 and P2.90 (the split), P2.89 (placement that lets
+  straps hold), P2.30 (securing equipment).
 - Amended on 2026-12-31 during P2.87: the engine's rounds instead of per-candidate
   recomputation (section 3, point 2).
+- Implemented on 2027-01-01 in P2.88: the build flag is `VITE_LASHING_MODE=pilot` (development
+  builds always offer the mode); the PDF part of P2.88 moved to P2.90.
 - Amended on 2026-12-31 during P2.86, after the domain review of the implementation: rule 5a
   (uneven legs), rule 4 over every unit of the block, rule 6 by the block's length, every mass
   case and every unit of the stack, unusable listed straps as errors, the clamp with the

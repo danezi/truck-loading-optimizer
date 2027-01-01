@@ -1831,12 +1831,16 @@ steps:
     description: >-
       The loading instruction PDF lists the plan's straps after their loading step, states
       "valid only with the listed straps" and gives the handling guidance of ADR-0079 section 5,
-      in fr, de and en; the stale "not computed yet" strap sentence is replaced.
+      in fr, de and en (P2.88 already states the line instead of the stale "not computed yet"
+      sentence). It also adds the server gate of ADR-0079 section 4: the API refuses the lashing
+      mode unless the deployment turns it on.
     deliverables:
       - PDF strap steps, statement and guidance; golden PDF texts
+      - Server setting TLO_LASHING_MODE (off by default) that refuses a load list with the mode on
     acceptance_criteria:
       - Lashing-required findings are never hidden or filtered in the PDF
       - The PDF golden tests pass in fr, de and en
+      - With TLO_LASHING_MODE off, the API refuses to store or compute a load list with the mode on
     requirement_ids: [AR-05, AR-07, DO-03]
     depends_on: [P2.88]
     status: todo

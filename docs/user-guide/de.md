@@ -259,6 +259,37 @@ ohne sie nutzt der Plan vorsichtige Standardwerte (22,5 cm unter der Decke, 10 c
 den Türen, keiner an gerippten Wänden) und weist darauf hin. Ware in einem Luftspalt macht den
 Plan ungültig. Da die Ladung die Stirnwand nicht berührt, braucht sie dort eine eigene Sicherung.
 
+## Mit Niederzurrgurten sichern (Pilot-Builds)
+
+Ohne diesen Modus lässt der Plan nie einen Stapel stehen, der seitlich kippen könnte. In
+Entwicklungs- und Pilot-Builds hat die Ladeliste eine Karte **Ladungssicherung** mit dem Schalter
+**Niederzurren zulassen**; Release-Builds blenden ihn aus, bis die Gurtwerte mit EN 12195-1
+abgeglichen sind. Beim Einschalten öffnet sich **Niederzurren zulassen?**. Erst wenn Sie drei
+Punkte bestätigt haben, wirkt **Zulassen**: Gurte, deren Etikett mindestens die vom Plan genannten
+STF und LC zeigt, sind vorhanden, einer für jeden aufgeführten Gurt; Kantenschutz und
+Vorspannkraftanzeiger sind vorhanden; eine geschulte Person legt die Gurte an und prüft sie. Sie
+können auch STF und LC von Ihrem Gurtetikett angeben. Sie zählen nur, wenn sie niedriger sind als
+die Werte des Regelwerks: Eine niedrigere STF lässt den Plan mehr Gurte aufführen, eine niedrigere
+LC lässt gar keinen Gurt zählen. Beim Ausschalten werden diese Werte verworfen.
+
+Der Modus braucht Zurrpunkte mit mindestens der LC des Regelwerks auf beiden Seiten und gilt nie für
+Transporter bis 3,5 t. Ist er eingeschaltet, darf die Prüfung einen einzelnen Stapel annehmen, der
+nur seitlich kippen würde, aber nur mit den Gurten, die der Plan aufführt; die Planseite sagt dann
+**Nur mit den aufgeführten Gurten gültig**. In den Schritten sagt die Karte der Einheit, die ein
+Gurt hält, „Sobald diese Einheit steht: Gurte anlegen", vor den Angaben zur Einheit. Jeder Gurt hat
+seine Stelle: quer zur Ladung, sein Abstand von der Stirnwand und die beiden Zurrpunkte, zwischen
+denen er läuft. Kann er nicht genau dort liegen, ist der Plan nicht gültig. Die Karte nennt auch die
+Vorspannkraft, die der Anzeiger auf der Gegenseite mindestens zeigen muss, und wie der Gurt angelegt
+wird: Ratsche nur auf einer Seite, die Seite von Gurt zu Gurt wechseln; Kantenschutz an jeder Kante,
+über die der Gurt läuft; mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung; die
+Türöffnung für Einheiten freihalten, die an einem früheren Halt entladen werden; nach den ersten
+Kilometern und nach jedem Halt prüfen und nachspannen. Gibt die Prüfung einem aufgeführten Gurt keine
+Anrechnung, sagt die Karte es rot: Verlassen Sie sich nicht darauf, lassen Sie den Plan neu
+berechnen. Die 3D-Ansicht zeichnet jeden Gurt ab seinem Schritt, und die einfachen Miet-Schritte
+sagen dasselbe in Alltagssprache. Heute findet der Plan selten einen Stapel, den er so gurten darf:
+Einheiten stehen an den Wänden, wo die Gurttrume ungleich sind. Eine geschulte Person muss jeden
+Gurt anlegen und prüfen; dies ist keine Zertifizierung der Ladungssicherung.
+
 ## An der Rampe mit dem Tablet laden
 
 **Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe

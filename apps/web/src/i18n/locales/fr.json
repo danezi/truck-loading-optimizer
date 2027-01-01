@@ -303,7 +303,9 @@
       "refused": "Plan non recalculé : le véhicule est archivé, ou sa liste ou son véhicule n'est plus utilisable. Calculez un nouveau plan depuis la liste de chargement.",
       "offline": "Plan non recalculé : pas de connexion au serveur. Réessayez.",
       "failed": "Plan non recalculé : le serveur n'a pas pu répondre. Réessayez."
-    }
+    },
+    "strapsTitle": "Valable uniquement avec les sangles listées",
+    "strapsBody": "La vérification n'accepte ce plan qu'avec ses sangles par-dessus listées ({{count}}). Le guide pas à pas indique après quelle étape poser chacune. Une personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1."
   },
   "figures": {
     "space": "Espace utilisé",
@@ -1155,7 +1157,7 @@
     "laterHintsMany": "Des vides à côté sont comblés aux étapes {{list}}.",
     "noVoid": "Aucun vide de plus de {{gap}} n'a été trouvé à côté de cette unité dans le chargement complet. Cela ne veut pas dire que l'unité est arrimée.",
     "voidsUnchecked": "Les vides n'ont pas été vérifiés : le jeu de règles ne donne pas l'écart admis.",
-    "straps": "Le nombre de sangles n'est pas encore calculé : dimensionner l'arrimage selon la norme EN 12195-1.",
+    "straps": "Sangles d'arrimage : les avertissements donnent un nombre indicatif ; dimensionner l'arrimage selon la norme EN 12195-1 et le faire vérifier par une personne formée.",
     "completed": "Les alertes et conseils portent sur le chargement complet.",
     "estimated": "Dimensions ou poids estimés : mesurez ou pesez avant le chargement.",
     "thisSideUp": "Ce côté en haut",
@@ -1170,7 +1172,21 @@
     "bulkheadAfter": "Face avant à {{distance}} de la paroi avant, après la dernière étape.",
     "notice": "Aide à la décision uniquement : une personne formée doit vérifier et approuver ce plan de chargement et l'arrimage avant le chargement. Ce n'est pas une certification de l'arrimage.",
     "followShort": "Caméra suit",
-    "size": "{{size}} · {{mass}}"
+    "size": "{{size}} · {{mass}}",
+    "strapsListed": "La vérification n'accepte ce plan qu'avec les sangles listées : poser chacune à son étape et les faire vérifier par une personne formée.",
+    "strap": "Une fois cette unité en place : poser les sangles",
+    "strapHere": "Poser la sangle {{number}}",
+    "strapAt": "En travers du chargement, à {{distance}} de la paroi avant, par-dessus la pile : du point d'arrimage gauche à {{left}} au point droit à {{right}} de la paroi avant. Si elle ne peut pas passer exactement là, le plan n'est pas valable.",
+    "strapProblem": "La vérification ne retient pas cette sangle : {{problem}}",
+    "strapGuide": {
+      "ratchet": "Cliquet d'un seul côté ; changer de côté d'une sangle à l'autre.",
+      "edges": "Cornières de protection sur chaque arête que la sangle franchit.",
+      "tension": "Tendre à la main sur le levier du cliquet, jamais avec une rallonge, jusqu'à ce que l'indicateur de tension du côté opposé affiche au moins la valeur indiquée pour la sangle. Sinon, ne pas partir : faire vérifier le plan.",
+      "doors": "Garder l'ouverture des portes libre : aucune sangle ne doit barrer la sortie d'une unité déchargée à un arrêt précédent.",
+      "retension": "Après les premiers kilomètres et après chaque arrêt : vérifier les sangles et les retendre."
+    },
+    "strapStf": "Tension : l'indicateur du côté opposé affiche au moins {{stf}} daN.",
+    "strapProblemAction": "Ne pas compter sur cette sangle : faire recalculer et vérifier le plan."
   },
   "colours": {
     "mode": "Couleurs",
@@ -1399,7 +1415,9 @@
         "right": "à sa droite"
       },
       "fragile": "Fragile : portez-le avec soin et ne le cognez nulle part.",
-      "veryHeavy": "Très lourd : prenez un diable et au moins deux personnes."
+      "veryHeavy": "Très lourd : prenez un diable et au moins deux personnes.",
+      "strapsListed": "Ce plan n’est sûr qu’avec les sangles qu’il indique par-dessus les piles. Faites-les poser et vérifier par une personne formée.",
+      "topStrap": "Passez maintenant la sangle {{number}} par-dessus la pile, en travers du chargement à environ {{distance}} de la paroi avant, accrochée aux anneaux des deux côtés, avec des protections d’angle. Sans elle, ne roulez pas."
     },
     "tipsTitle": "Avant de partir",
     "tips": {
@@ -1433,6 +1451,7 @@
       "tipping": "Il pourrait basculer : calez-le contre quelque chose de solide ou sanglez-le.",
       "dangerous_goods": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
       "adr_review_required": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
+      "lashing_required": "Il n’est sûr qu’avec la sangle que le plan passe par-dessus.",
       "other": "Notre contrôle a trouvé quelque chose ici : faites vérifier par quelqu’un qui sait arrimer un chargement."
     },
     "notice": "Ce sont des conseils, pas une garantie. En tant que conducteur, vous êtes responsable d’un chargement sûr : vérifiez-le vous-même avant de partir.",
@@ -1728,5 +1747,25 @@
     "certificateExpired": "Expiré",
     "turningOff": "La connexion avec ce fournisseur s’arrête à l’enregistrement",
     "lockout": "Les personnes qui se connectent uniquement par ce fournisseur, peut-être vous aussi, ne peuvent plus se connecter. Celles qui ont un nom d’utilisateur et un mot de passe TLO le peuvent toujours."
+  },
+  "securing": {
+    "title": "Arrimage",
+    "hint": "Comment le chargement est maintenu. Laisser désactivé sauf si une personne formée pose des sangles par-dessus.",
+    "mode": "Autoriser l'arrimage par-dessus",
+    "modeHint": "La vérification peut alors accepter une pile qui basculerait sur le côté uniquement avec les sangles listées dans le plan ; le plan n'est alors valable qu'avec elles. Il faut des points d'arrimage d'au moins la LC du jeu de règles des deux côtés ; jamais pour les utilitaires de 3,5 t ou moins. Versions pilotes uniquement : les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1.",
+    "notOffered": "Cette version ne propose pas ce mode. La liste l'a activé ; vous pouvez le désactiver.",
+    "stf": "STF (force de tension normale) déclarée de vos sangles",
+    "lc": "LC (capacité d'arrimage) déclarée de vos sangles",
+    "ruleSet": "Valeur du jeu de règles",
+    "daN": "{{value}} daN",
+    "confirmTitle": "Autoriser l'arrimage par-dessus ?",
+    "confirmDescription": "Le plan pourra alors laisser debout des piles que la vérification n'accepte qu'avec les sangles listées. Confirmez chaque point.",
+    "confirmStraps": "Des sangles dont l'étiquette indique au moins la STF et la LC données par le plan sont disponibles, une pour chaque sangle listée, avec des cliquets de STF jusqu'à 500 daN.",
+    "confirmProtection": "Des cornières de protection et des indicateurs de tension sont disponibles.",
+    "confirmTrained": "Une personne formée pose et vérifie les sangles.",
+    "confirm": "Autoriser",
+    "stfHint": "Telle qu'indiquée sur l'étiquette. Ne compte que si elle est inférieure à la valeur du jeu de règles : le plan liste alors plus de sangles. Une valeur plus élevée ne change rien.",
+    "lcHint": "Telle qu'indiquée sur l'étiquette. En dessous de la valeur du jeu de règles, aucune sangle par-dessus ne peut être retenue ; les sangles étroites (25 mm) ne conviennent pas à ce mode. Une valeur plus élevée ne change rien.",
+    "confirmHint": "Cochez les trois points pour activer le mode."
   }
 }

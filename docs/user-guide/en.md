@@ -240,6 +240,35 @@ air gaps (a reefer container counts too); without them the plan uses cautious de
 front and at the doors, none at ribbed walls) and says so. Goods in an air gap make the plan
 invalid. Because the load does not touch the front wall, it needs its own securing there.
 
+## Secure with top-over straps (pilot builds)
+
+Without this mode the plan never lets a stack stand that could tip sideways. In development and
+pilot builds the load list has a card **Load securing** with the switch **Allow top-over straps**;
+release builds hide it until the strap values are compared with EN 12195-1. Turning it on opens
+**Allow top-over straps?**, where you confirm three points before **Allow** works: straps whose
+label shows at least the STF and LC the plan states are on hand, one for every listed strap;
+edge protectors and tension indicators are on hand; and a trained person applies and checks the
+straps. You can also give the STF and LC printed on your straps. They count only where lower than
+the rule set's values: a lower STF makes the plan list more straps, a lower LC means no strap
+counts at all. Turning the mode off forgets these values.
+
+The mode needs lashing points of at least the rule set's LC on both sides and never applies to
+vans of 3.5 t or less. With it on, the check may accept a single stack that would tip only
+sideways, but only with the straps the plan lists; the plan page then says **Valid only with the
+listed straps**. In the steps, the card of the unit a strap holds says "Once this unit is in:
+apply straps", before the unit's details. Each strap has its place: across the load, its distance
+from the front wall, and the two lashing points it runs between. If it cannot go exactly there,
+the plan is not valid. The card also gives the tension the indicator on the far side must show at
+least, and how to apply it: the ratchet on one side only, changing sides from strap to strap; edge
+protectors on every edge the strap crosses; tension by hand on the ratchet lever, never with an
+extension bar; keep the door opening clear for units unloaded at an earlier stop; check and tension
+again after the first kilometres and after each stop. If the check gives a listed strap no credit,
+the card says so in red: do not rely on it, have the plan computed again. The 3D view draws each
+strap from its step on, and the simple rental steps say the same in everyday words. Today the plan
+seldom finds a stack it may strap this way: units stand against the walls, where the strap legs are
+uneven. A trained person must apply and check every strap; this is not a certification of load
+securing.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

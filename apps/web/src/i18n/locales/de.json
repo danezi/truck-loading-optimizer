@@ -303,7 +303,9 @@
       "refused": "Nicht neu berechnet: Das Fahrzeug ist archiviert oder Liste bzw. Fahrzeug sind nicht mehr verwendbar. Berechnen Sie einen neuen Plan aus der Ladeliste.",
       "offline": "Nicht neu berechnet: keine Verbindung zum Server. Versuchen Sie es erneut.",
       "failed": "Nicht neu berechnet: Der Server konnte nicht antworten. Versuchen Sie es erneut."
-    }
+    },
+    "strapsTitle": "Nur mit den aufgeführten Gurten gültig",
+    "strapsBody": "Die Prüfung akzeptiert diesen Plan nur mit seinen aufgeführten Niederzurrgurten ({{count}}). Die Schritt-für-Schritt-Anleitung sagt, nach welchem Schritt jeder angelegt wird. Eine geschulte Person muss sie anlegen und prüfen; die Gurtwerte sind noch nicht gegen EN 12195-1 geprüft."
   },
   "figures": {
     "space": "Laderaum genutzt",
@@ -1155,7 +1157,7 @@
     "laterHintsMany": "Lücken daneben werden bei den Schritten {{list}} gefüllt.",
     "noVoid": "In der fertigen Ladung wurde neben dieser Einheit keine Lücke über {{gap}} gefunden. Das heißt nicht, dass die Einheit gesichert ist.",
     "voidsUnchecked": "Lücken wurden nicht geprüft: Der Regelsatz nennt die zulässige Lücke nicht.",
-    "straps": "Die Anzahl der Zurrgurte wird noch nicht berechnet: die Zurrung nach EN 12195-1 bemessen.",
+    "straps": "Zurrgurte: die Warnungen nennen eine Richtzahl; die Zurrung nach EN 12195-1 bemessen und von einer geschulten Person prüfen lassen.",
     "completed": "Warnungen und Hinweise beziehen sich auf die fertige Ladung.",
     "estimated": "Maße oder Gewicht sind geschätzt: vor dem Beladen messen oder wiegen.",
     "thisSideUp": "Diese Seite oben",
@@ -1170,7 +1172,21 @@
     "bulkheadAfter": "Vorderkante {{distance}} ab der Stirnwand, nach dem letzten Schritt.",
     "notice": "Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung.",
     "followShort": "Kamera folgt",
-    "size": "{{size}} · {{mass}}"
+    "size": "{{size}} · {{mass}}",
+    "strapsListed": "Die Prüfung akzeptiert diesen Plan nur mit den aufgeführten Gurten: jeden bei seinem Schritt anlegen und von einer geschulten Person prüfen lassen.",
+    "strap": "Sobald diese Einheit steht: Gurte anlegen",
+    "strapHere": "Gurt {{number}} anlegen",
+    "strapAt": "Quer über die Ladung, {{distance}} ab der Stirnwand, über den Stapel: vom linken Zurrpunkt bei {{left}} zum rechten bei {{right}} ab der Stirnwand. Passt er nicht genau dorthin, gilt der Plan nicht.",
+    "strapProblem": "Die Prüfung rechnet diesen Gurt nicht an: {{problem}}",
+    "strapGuide": {
+      "ratchet": "Ratsche nur auf einer Seite; die Seite von Gurt zu Gurt wechseln.",
+      "edges": "Kantenschutz an jeder Kante, über die der Gurt läuft.",
+      "tension": "Mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung, bis der Vorspannkraftanzeiger auf der Gegenseite mindestens den angegebenen Wert zeigt. Sonst nicht losfahren: Plan prüfen lassen.",
+      "doors": "Türöffnung freihalten: kein Gurt darf den Weg einer Einheit versperren, die an einem früheren Halt entladen wird.",
+      "retension": "Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen."
+    },
+    "strapStf": "Spannen: der Vorspannkraftanzeiger auf der Gegenseite zeigt mindestens {{stf}} daN.",
+    "strapProblemAction": "Nicht auf diesen Gurt verlassen: den Plan neu berechnen und prüfen lassen."
   },
   "colours": {
     "mode": "Farben",
@@ -1399,7 +1415,9 @@
         "right": "rechts daneben"
       },
       "fragile": "Zerbrechlich: vorsichtig tragen und nirgends anstoßen.",
-      "veryHeavy": "Sehr schwer: Nehmen Sie eine Sackkarre und mindestens zwei Personen."
+      "veryHeavy": "Sehr schwer: Nehmen Sie eine Sackkarre und mindestens zwei Personen.",
+      "strapsListed": "Dieser Plan ist nur mit den aufgeführten Gurten über den Stapeln sicher. Lass sie von einer geschulten Person anlegen und prüfen.",
+      "topStrap": "Jetzt Gurt {{number}} über den Stapel legen, quer zur Ladung etwa {{distance}} von der vorderen Wand (zur Fahrerkabine), auf beiden Seiten in die Ösen eingehakt, mit Kantenschutz. Ohne ihn nicht losfahren."
     },
     "tipsTitle": "Bevor Sie losfahren",
     "tips": {
@@ -1433,6 +1451,7 @@
       "tipping": "Es könnte umkippen: an etwas Festes stellen oder festgurten.",
       "dangerous_goods": "In der Ladung ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
       "adr_review_required": "In der Ladung ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
+      "lashing_required": "Es ist nur mit dem Gurt sicher, den der Plan darüber legt.",
       "other": "Unsere Prüfung hat hier etwas gefunden: Lassen Sie jemanden draufschauen, der sich mit dem Sichern von Ladung auskennt."
     },
     "notice": "Dies sind Tipps, keine Garantie. Als Fahrerin oder Fahrer sind Sie für eine sichere Ladung verantwortlich: Prüfen Sie sie selbst, bevor Sie losfahren.",
@@ -1728,5 +1747,25 @@
     "certificateExpired": "Abgelaufen",
     "turningOff": "Die Anmeldung mit diesem Anbieter endet beim Speichern",
     "lockout": "Wer sich nur über diesen Anbieter anmeldet, möglicherweise auch Sie, kann sich nicht mehr anmelden. Wer einen TLO-Benutzernamen und ein Passwort hat, weiterhin."
+  },
+  "securing": {
+    "title": "Ladungssicherung",
+    "hint": "Wie die Ladung gehalten wird. Nur einschalten, wenn eine geschulte Person Niederzurrgurte anlegt.",
+    "mode": "Niederzurren zulassen",
+    "modeHint": "Die Prüfung darf dann einen Stapel, der seitlich kippen würde, nur mit den Gurten akzeptieren, die der Plan aufführt; der Plan gilt dann nur mit ihnen. Nötig sind Zurrpunkte mit mindestens der LC des Regelwerks auf beiden Seiten; nie für Transporter bis 3,5 t. Nur Pilot-Builds: die Gurtwerte sind noch nicht gegen EN 12195-1 geprüft.",
+    "notOffered": "Dieser Build bietet den Modus nicht an. Die Liste hat ihn eingeschaltet; Sie können ihn ausschalten.",
+    "stf": "Angegebene STF (normale Spannkraft) Ihrer Gurte",
+    "lc": "Angegebene LC (Zurrkraft) Ihrer Gurte",
+    "ruleSet": "Wert des Regelwerks",
+    "daN": "{{value}} daN",
+    "confirmTitle": "Niederzurren zulassen?",
+    "confirmDescription": "Der Plan darf dann Stapel stehen lassen, die die Prüfung nur mit den aufgeführten Gurten akzeptiert. Bestätigen Sie jeden Punkt.",
+    "confirmStraps": "Gurte mit mindestens der STF und LC laut Etikett, die der Plan angibt, sind vorhanden, einer für jeden aufgeführten Gurt, mit Ratschen bis STF 500 daN.",
+    "confirmProtection": "Kantenschutz und Vorspannkraftanzeiger sind vorhanden.",
+    "confirmTrained": "Eine geschulte Person legt die Gurte an und prüft sie.",
+    "confirm": "Zulassen",
+    "stfHint": "Wie auf dem Etikett angegeben. Zählt nur, wenn niedriger als der Wert des Regelwerks: der Plan führt dann mehr Gurte auf. Höhere Werte ändern nichts.",
+    "lcHint": "Wie auf dem Etikett angegeben. Unter dem Wert des Regelwerks können keine Niederzurrgurte angerechnet werden; schmale Gurte (25 mm) eignen sich nicht für diesen Modus. Höhere Werte ändern nichts.",
+    "confirmHint": "Alle drei Punkte ankreuzen, um den Modus einzuschalten."
   }
 }

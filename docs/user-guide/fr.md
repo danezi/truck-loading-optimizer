@@ -263,6 +263,39 @@ le plafond, 10 cm à l'avant et aux portes, aucun le long des parois nervurées)
 marchandise dans un espace d'air rend le plan invalide. Comme la charge ne touche pas la paroi
 avant, elle doit y être arrimée séparément.
 
+## Arrimer par sangles par-dessus (versions pilotes)
+
+Sans ce mode, le plan ne laisse jamais debout une pile qui pourrait basculer sur le côté. Dans les
+versions de développement et pilotes, la liste de chargement a une carte **Arrimage** avec
+l'interrupteur **Autoriser l'arrimage par-dessus** ; les versions publiées le masquent tant que
+les valeurs des sangles ne sont pas comparées à la norme EN 12195-1. L'activer ouvre **Autoriser
+l'arrimage par-dessus ?**, où **Autoriser** ne fonctionne qu'après trois confirmations : des
+sangles dont l'étiquette indique au moins la STF et la LC données par le plan sont disponibles, une
+pour chaque sangle listée ; des cornières et des indicateurs de tension sont disponibles ; une
+personne formée pose et vérifie les sangles. Vous pouvez aussi indiquer la STF et la LC de
+l'étiquette de vos sangles. Elles ne comptent que si elles sont inférieures aux valeurs du jeu de
+règles : une STF plus basse fait lister plus de sangles, une LC plus basse fait qu'aucune sangle ne
+compte. Désactiver le mode efface ces valeurs.
+
+Le mode exige des points d'arrimage d'au moins la LC du jeu de règles des deux côtés et ne
+s'applique jamais aux fourgons de 3,5 t ou moins. Activé, il permet au contrôle d'accepter une pile
+seule qui ne basculerait que sur le côté, mais seulement avec les sangles listées par le plan ; la
+page du plan indique alors **Valable uniquement avec les sangles listées**. Dans les étapes, la
+carte de l'unité qu'une sangle tient indique « Une fois cette unité en place : poser les sangles »,
+avant le détail de l'unité. Chaque sangle a sa place : en travers du chargement, sa distance à la
+paroi avant et les deux points d'arrimage entre lesquels elle passe. Si elle ne peut pas passer
+exactement là, le plan n'est pas valable. La carte donne aussi la tension que l'indicateur du côté
+opposé doit afficher au moins, et la façon de poser la sangle : cliquet d'un seul côté, en changeant
+de côté d'une sangle à l'autre ; cornières sur chaque arête franchie ; tendre à la main sur le
+levier du cliquet, jamais avec une rallonge ; garder l'ouverture des portes libre pour les unités
+déchargées à un arrêt précédent ; vérifier et retendre après les premiers kilomètres et après
+chaque arrêt. Si le contrôle ne compte pas une sangle listée, la carte le dit en rouge : ne vous y
+fiez pas, faites recalculer le plan. La vue 3D dessine chaque sangle à partir de son étape, et les
+étapes simples de location disent la même chose en mots de tous les jours. Aujourd'hui, le plan
+trouve rarement une pile qu'il peut sangler ainsi : les unités sont contre les parois, où les brins
+de la sangle sont inégaux. Une personne formée doit poser et vérifier chaque sangle ; ce n'est pas
+une certification de l'arrimage.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

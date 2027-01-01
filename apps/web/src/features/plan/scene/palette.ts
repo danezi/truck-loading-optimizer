@@ -32,6 +32,7 @@ export const SCENE_TOKENS = [
   "scene-focus",
   "scene-cog",
   "scene-space",
+  "scene-strap",
   "stop-1",
   "stop-2",
   "stop-3",
