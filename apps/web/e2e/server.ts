@@ -61,6 +61,10 @@ function strapped(): Record<string, unknown> {
       ],
       problem: null,
       stf_n: 2500,
+      stf_max_n: 5000,
+      lc_n: 20_000,
+      left_point: 0,
+      right_point: 1,
     },
   ];
   answer.validation.push({

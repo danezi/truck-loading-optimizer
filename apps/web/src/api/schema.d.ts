@@ -576,7 +576,8 @@ export interface paths {
      * @description Store a load list validated by the domain model, with its findings (LI-01, audited).
      *
      *     ``customer_id`` names the customer the list is for (ADR-0056). A person whose roles are
-     *     limited to some customers must name one of them.
+     *     limited to some customers must name one of them. A list in the top-over lashing mode is
+     *     refused where the deployment does not accept the mode (ADR-0079 section 4).
      */
     post: operations["create_list_v1_load_lists_post"];
     delete?: never;
@@ -664,6 +665,9 @@ export interface paths {
     /**
      * Replace a load list
      * @description Replace a load list (LI-06: it stays editable at any time; audited).
+     *
+     *     A list in the top-over lashing mode is refused where the deployment does not accept the
+     *     mode (ADR-0079 section 4); turning the mode off is always accepted.
      */
     put: operations["replace_list_v1_load_lists__list_id__put"];
     post?: never;
@@ -4638,13 +4642,28 @@ export interface components {
      *         stf_n: The STF the count assumes (N): the lower of the rule set's and the user's
      *             declared value. The loader tensions until the indicator on the far side shows it.
      *             ``None`` when the path cannot be read.
+     *         stf_max_n: The highest tension per leg the check allowed for (N): the clamp force of
+     *             ADR-0079 rule 13 over two legs, ``max(strap_pretension_max_n, STF)``. Beyond it the
+     *             goods below carry more than the crushing, load-on-top and floor checks proved.
+     *         lc_n: The LC the anchor check assumes (N, the rule set's value): the straps' label must
+     *             show at least this.
+     *         left_point: Index of the left lashing point in the vehicle's equipment, as the
+     *             validator's findings name it.
+     *         right_point: Index of the right lashing point.
      */
     StrapStepOut: {
       /** After Step */
       after_step: number;
       /** Credited To */
       credited_to: string;
+      /** Lc N */
+      lc_n?: number | null;
       left: components["schemas"]["Point3"];
+      /**
+       * Left Point
+       * @default 0
+       */
+      left_point: number;
       /** Number */
       number: number;
       /** Path */
@@ -4652,6 +4671,13 @@ export interface components {
       /** Problem */
       problem: string | null;
       right: components["schemas"]["Point3"];
+      /**
+       * Right Point
+       * @default 0
+       */
+      right_point: number;
+      /** Stf Max N */
+      stf_max_n?: number | null;
       /** Stf N */
       stf_n?: number | null;
       /** X Cm */

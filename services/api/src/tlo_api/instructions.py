@@ -211,6 +211,14 @@ class StrapStepOut(BaseModel):
         stf_n: The STF the count assumes (N): the lower of the rule set's and the user's
             declared value. The loader tensions until the indicator on the far side shows it.
             ``None`` when the path cannot be read.
+        stf_max_n: The highest tension per leg the check allowed for (N): the clamp force of
+            ADR-0079 rule 13 over two legs, ``max(strap_pretension_max_n, STF)``. Beyond it the
+            goods below carry more than the crushing, load-on-top and floor checks proved.
+        lc_n: The LC the anchor check assumes (N, the rule set's value): the straps' label must
+            show at least this.
+        left_point: Index of the left lashing point in the vehicle's equipment, as the
+            validator's findings name it.
+        right_point: Index of the right lashing point.
     """
 
     number: int
@@ -222,6 +230,10 @@ class StrapStepOut(BaseModel):
     path: list[PathPointOut]
     problem: str | None
     stf_n: float | None = None
+    stf_max_n: float | None = None
+    lc_n: float | None = None
+    left_point: int = 0
+    right_point: int = 0
 
 
 class InstructionsOut(BaseModel):
@@ -266,7 +278,10 @@ def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
                              credited_to=p.strap.credited_to, x_cm=p.strap.x_cm,
                              left=p.left, right=p.right,
                              path=[PathPointOut(y_cm=y, z_cm=z) for y, z in p.hull],
-                             problem=p.problem, stf_n=values.stf_n)
+                             problem=p.problem, stf_n=values.stf_n,
+                             stf_max_n=values.clamp_n / 2, lc_n=values.lc_n,
+                             left_point=p.strap.left_anchor,
+                             right_point=p.strap.right_anchor)
                 for p in strap_paths(plan, values)]  # fmt: skip
     # Without the values the path is unknown: only the anchors, and the reason (DM-03).
     reason = values if isinstance(values, str) else None
@@ -282,7 +297,8 @@ def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
             x_cm=strap.x_cm, left=left, right=right,
             path=[PathPointOut(y_cm=left.y_cm, z_cm=left.z_cm),
                   PathPointOut(y_cm=right.y_cm, z_cm=right.z_cm)],
-            problem=problem))  # fmt: skip
+            problem=problem, left_point=strap.left_anchor,
+            right_point=strap.right_anchor))  # fmt: skip
     return found
 
 

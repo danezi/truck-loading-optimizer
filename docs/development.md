@@ -62,6 +62,11 @@ when unset) and `VITE_LASHING_MODE`. Only `VITE_LASHING_MODE=pilot` offers the l
 build leaves it unset until the EN 12195-1 values are compared with the standard: a load list that
 already has the mode on still shows it, and it can only be turned off.
 
+The web flag only hides the switch; the API is the boundary. It accepts the mode only with
+`TLO_LASHING_MODE=pilot` (default `off`, P2.90): otherwise it refuses with 422 to store a load
+list that has the mode on, and to compute or change a plan from one. A pilot deployment sets
+both flags; local development sets `TLO_LASHING_MODE=pilot` to try the mode end to end.
+
 ## API settings
 
 The API reads `TLO_*` environment variables at start-up and refuses unknown or invalid ones
@@ -90,7 +95,8 @@ for plan computations `TLO_PLAN_WORKERS` (default 2), `TLO_PLAN_MAX_PENDING` (de
 below the timeout), `TLO_PLAN_SEARCH_BUDGET_S` (default 30) and `TLO_PLAN_SPLIT_LIMIT_S`
 (default 120, the longest time of a split over several vehicles); for AI `TLO_AI_ENABLED`
 (default false: forms only), `TLO_AI_TIMEOUT_S` (default 15, below the request timeout) and
-`TLO_AI_MAX_CONCURRENT` (default 4). Logs are JSON lines without bodies, query strings or client addresses.
+`TLO_AI_MAX_CONCURRENT` (default 4); for the top-over lashing mode `TLO_LASHING_MODE` (default
+`off`; `pilot` accepts it, see [Web build settings](#web-build-settings)). Logs are JSON lines without bodies, query strings or client addresses.
 
 ## Database
 

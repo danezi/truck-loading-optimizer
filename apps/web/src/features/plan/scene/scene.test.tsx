@@ -437,6 +437,7 @@ describe("[AR-05] straps in the 3D scene", () => {
     ] as [number, number][],
     problem: null,
     stfN: 2500,
+    stfMaxN: 5000,
   };
   const drawn = (renderer: Renderer) =>
     renderer.scene.findAll(

@@ -69,13 +69,56 @@ _EN: Final = {
     "securing": "Securing hints",
     "securing.none": "No void above the allowed gap was found.",
     "securing.strapsListed": (
-        "Valid only with the listed straps. The warnings name each stack and its "
-        "straps; the screens show where and after which step to apply each. A trained person "
-        "must apply and check them; the strap values are not yet verified against EN 12195-1."
+        "Valid only with the listed straps (see Top-over straps below); they do not replace the"
+        " other securing hints above. A trained person must apply and check them; the strap "
+        "values are not yet verified against EN 12195-1."
     ),
     "securing.straps": (
-        "The number of lashing straps is not computed yet: dimension the lashing according "
-        "to EN 12195-1."
+        "Lashing straps: where a warning gives an indicative count, it is a guide only. "
+        "Dimension the lashing according to EN 12195-1 and have it checked by a trained person."
+    ),
+    "straps": "Top-over straps",
+    "straps.legend": (
+        "Apply each strap after its step, across the load over the top of the stack, between "
+        "the two lashing points given. If a strap cannot go exactly there, the plan is not valid."
+    ),
+    "col.strap": "Strap",
+    "col.after": "After step",
+    "col.where": "Where (cm from the front wall)",
+    "col.tension": "Tension",
+    "col.strapCheck": "Check",
+    "strap.where": "across at {x}; left lashing point {lp} at {left}, right point {rp} at {right}",
+    "strap.opposite": (
+        "across at {x}, between lashing points {lp} (left) and {rp} (right) opposite each other"
+    ),
+    "strap.tension": "far-side indicator at least {stf} daN, at most {max} daN",
+    "strap.tensionExact": "far-side indicator {stf} daN",
+    "strap.unknown": (
+        "not stated: the rule set lacks the strap values. Do not drive: have the plan checked."
+    ),
+    "strap.problem": (
+        "no credit: {problem}. Do not rely on this strap: have the plan computed again and checked."
+    ),
+    "strap.step": "then apply strap {numbers}",
+    "strap.steps": "then apply straps {numbers}",
+    "strap.guide.kind": (
+        "Use only labelled straps (EN 12195-2) with an LC of at least {lc} daN and an STF of at"
+        " least {stf} daN; no damaged straps, no knots."
+    ),
+    "strap.guide.ratchet": "Ratchet on one side only; change the side from strap to strap.",
+    "strap.guide.edges": "Edge protectors on every edge the strap crosses.",
+    "strap.guide.tension": (
+        "Tension by hand on the ratchet lever, never with an extension bar, until the tension "
+        "indicator on the far side shows the range given. Over the higher value: release and "
+        "tension again. If the lower value cannot be reached, do not drive: have the plan "
+        "checked."
+    ),
+    "strap.guide.doors": (
+        "Keep the door opening clear: a strap must not block any unit that comes off before the"
+        " strapped ones."
+    ),
+    "strap.guide.retension": (
+        "After the first kilometres and after each stop: check the straps and tension them again."
     ),
     "hint": "{unit}: void of {size} cm towards the {towards}: use {measure}",
     "findings": "Validator warnings",
@@ -225,13 +268,60 @@ _DE: Final = {
     "securing": "Hinweise zur Ladungssicherung",
     "securing.none": "Keine Lücke über dem zulässigen Spalt gefunden.",
     "securing.strapsListed": (
-        "Nur mit den aufgeführten Gurten gültig. Die Warnungen nennen jeden Stapel und "
-        "seine Gurte; die Bildschirme zeigen, wo und nach welchem Schritt jeder angelegt wird. "
-        "Eine geschulte Person muss sie anlegen und prüfen; die Gurtwerte sind noch nicht gegen "
-        "EN 12195-1 geprüft."
+        "Nur mit den aufgeführten Gurten gültig (siehe Niederzurrgurte unten); sie ersetzen die"
+        " übrigen Sicherungshinweise oben nicht. Eine geschulte Person muss sie anlegen und "
+        "prüfen; die Gurtwerte sind noch nicht gegen EN 12195-1 geprüft."
     ),
     "securing.straps": (
-        "Die Anzahl der Zurrgurte wird noch nicht berechnet: die Zurrung nach EN 12195-1 bemessen."
+        "Zurrgurte: wo eine Warnung eine Richtzahl nennt, ist sie nur ein Anhalt. Die Zurrung "
+        "nach EN 12195-1 bemessen und von einer geschulten Person prüfen lassen."
+    ),
+    "straps": "Niederzurrgurte",
+    "straps.legend": (
+        "Jeden Gurt nach seinem Schritt anlegen, quer zur Ladung über den Stapel, zwischen den "
+        "beiden angegebenen Zurrpunkten. Kann ein Gurt nicht genau dort liegen, ist der Plan "
+        "nicht gültig."
+    ),
+    "col.strap": "Gurt",
+    "col.after": "Nach Schritt",
+    "col.where": "Lage (cm von der Stirnwand)",
+    "col.tension": "Vorspannung",
+    "col.strapCheck": "Prüfung",
+    "strap.where": (
+        "quer bei {x}; linker Zurrpunkt {lp} bei {left}, rechter Zurrpunkt {rp} bei {right}"
+    ),
+    "strap.opposite": (
+        "quer bei {x}, zwischen den gegenüberliegenden Zurrpunkten {lp} (links) und {rp} (rechts)"
+    ),
+    "strap.tension": "Anzeiger auf der Gegenseite mindestens {stf} daN, höchstens {max} daN",
+    "strap.tensionExact": "Anzeiger auf der Gegenseite {stf} daN",
+    "strap.unknown": (
+        "nicht angegeben: dem Regelwerk fehlen die Gurtwerte. Nicht losfahren: Plan prüfen lassen."
+    ),
+    "strap.problem": (
+        "keine Anrechnung: {problem}. Nicht auf diesen Gurt verlassen: Plan neu berechnen und "
+        "prüfen lassen."
+    ),
+    "strap.step": "danach Gurt {numbers} anlegen",
+    "strap.steps": "danach Gurte {numbers} anlegen",
+    "strap.guide.kind": (
+        "Nur gekennzeichnete Gurte (EN 12195-2) mit einer LC von mindestens {lc} daN und einer "
+        "STF von mindestens {stf} daN verwenden; keine beschädigten Gurte, keine Knoten."
+    ),
+    "strap.guide.ratchet": "Ratsche nur auf einer Seite; die Seite von Gurt zu Gurt wechseln.",
+    "strap.guide.edges": "Kantenschutz an jeder Kante, über die der Gurt läuft.",
+    "strap.guide.tension": (
+        "Mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung, bis der "
+        "Vorspannkraftanzeiger auf der Gegenseite den angegebenen Bereich zeigt. Über dem "
+        "oberen Wert: lösen und neu spannen. Wird der untere Wert nicht erreicht, nicht "
+        "losfahren: Plan prüfen lassen."
+    ),
+    "strap.guide.doors": (
+        "Türöffnung freihalten: kein Gurt darf eine Einheit versperren, die vor den gegurteten "
+        "entladen wird."
+    ),
+    "strap.guide.retension": (
+        "Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen."
     ),
     "hint": "{unit}: Lücke von {size} cm zur {towards}: {measure} verwenden",
     "findings": "Warnungen des Prüfers",
@@ -383,14 +473,62 @@ _FR: Final = {
     "securing": "Conseils d'arrimage",
     "securing.none": "Aucun vide au-delà du jeu admis n'a été trouvé.",
     "securing.strapsListed": (
-        "Valable uniquement avec les sangles listées. Les avertissements nomment chaque "
-        "pile et ses sangles ; les écrans montrent où et après quelle étape poser chacune. Une "
-        "personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas "
-        "encore vérifiées par rapport à la norme EN 12195-1."
+        "Valable uniquement avec les sangles listées (voir Sangles par-dessus ci-dessous) ; "
+        "elles ne remplacent pas les autres conseils d'arrimage ci-dessus. Une personne formée "
+        "doit les poser et les vérifier ; les valeurs des sangles ne sont pas encore vérifiées "
+        "par rapport à la norme EN 12195-1."
     ),
     "securing.straps": (
-        "Le nombre de sangles n'est pas encore calculé : dimensionner l'arrimage selon la "
-        "norme EN 12195-1."
+        "Sangles d'arrimage : lorsqu'un avertissement donne un nombre indicatif, ce n'est qu'un"
+        " repère. Dimensionner l'arrimage selon la norme EN 12195-1 et le faire vérifier par "
+        "une personne formée."
+    ),
+    "straps": "Sangles par-dessus",
+    "straps.legend": (
+        "Poser chaque sangle après son étape, en travers du chargement par-dessus la pile, entre "
+        "les deux points d'arrimage indiqués. Si une sangle ne peut pas passer exactement là, "
+        "le plan n'est pas valable."
+    ),
+    "col.strap": "Sangle",
+    "col.after": "Après l'étape",
+    "col.where": "Position (cm de la paroi avant)",
+    "col.tension": "Tension",
+    "col.strapCheck": "Contrôle",
+    "strap.where": "en travers à {x} ; point d'arrimage gauche {lp} à {left}, droit {rp} à {right}",
+    "strap.opposite": (
+        "en travers à {x}, entre les points d'arrimage face à face {lp} (gauche) et {rp} (droite)"
+    ),
+    "strap.tension": "indicateur du côté opposé au moins {stf} daN, au plus {max} daN",
+    "strap.tensionExact": "indicateur du côté opposé {stf} daN",
+    "strap.unknown": (
+        "non indiquée : le jeu de règles n'a pas les valeurs des sangles. Ne pas partir : faire"
+        " vérifier le plan."
+    ),
+    "strap.problem": (
+        "non comptée : {problem}. Ne pas compter sur cette sangle : faire recalculer et "
+        "vérifier le plan."
+    ),
+    "strap.step": "puis poser la sangle {numbers}",
+    "strap.steps": "puis poser les sangles {numbers}",
+    "strap.guide.kind": (
+        "N'utiliser que des sangles étiquetées (EN 12195-2) d'une LC d'au moins {lc} daN et "
+        "d'une STF d'au moins {stf} daN ; aucune sangle abîmée, aucun nœud."
+    ),
+    "strap.guide.ratchet": "Cliquet d'un seul côté ; changer de côté d'une sangle à l'autre.",
+    "strap.guide.edges": "Cornières de protection sur chaque arête que la sangle franchit.",
+    "strap.guide.tension": (
+        "Tendre à la main sur le levier du cliquet, jamais avec une rallonge, jusqu'à ce que "
+        "l'indicateur de tension du côté opposé affiche la plage indiquée. Au-delà de la valeur"
+        " haute : relâcher et retendre. Si la valeur basse n'est pas atteinte, ne pas partir : "
+        "faire vérifier le plan."
+    ),
+    "strap.guide.doors": (
+        "Garder l'ouverture des portes libre : aucune sangle ne doit bloquer une unité "
+        "déchargée avant les unités sanglées."
+    ),
+    "strap.guide.retension": (
+        "Après les premiers kilomètres et après chaque arrêt : vérifier les sangles et les "
+        "retendre."
     ),
     "hint": "{unit} : vide de {size} cm vers {towards} : utiliser {measure}",
     "findings": "Avertissements du contrôleur",

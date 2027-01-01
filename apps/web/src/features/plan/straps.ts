@@ -5,6 +5,8 @@
  * reads it. This module only passes them on to the step card and the picture: whether a strap
  * holds is decided by the validator, never here (CLAUDE.md 2.2).
  */
+import type { TFunction } from "i18next";
+
 import type { PlanAnswer, Vector } from "./model";
 
 /** A listed top-over strap. */
@@ -26,6 +28,11 @@ export interface StrapStep {
   problem: string | null;
   /** The STF the count assumes (N): the far-side indicator must show it; `null` if unknown. */
   stfN: number | null;
+  /**
+   * The most per leg the check allowed for (N): beyond it the goods below carry more than the
+   * crushing, load-on-top and floor checks proved (ADR-0079 rule 13); `null` if unknown.
+   */
+  stfMaxN: number | null;
 }
 
 /**
@@ -46,6 +53,7 @@ export function strapsOf(answer: PlanAnswer): StrapStep[] {
     path: strap.path.map((corner) => [corner.y_cm, corner.z_cm]),
     problem: strap.problem ?? null,
     stfN: strap.stf_n ?? null,
+    stfMaxN: strap.stf_max_n ?? null,
   }));
 }
 
@@ -58,4 +66,32 @@ export function strapsOf(answer: PlanAnswer): StrapStep[] {
  */
 export function strapsAt(straps: readonly StrapStep[], stepIndex: number | null): StrapStep[] {
   return stepIndex === null ? [...straps] : straps.filter((s) => s.afterStep <= stepIndex + 1);
+}
+
+/**
+ * The tension of a strap on the far-side indicator (ADR-0079 section 5): a range from the STF
+ * the count assumes to the most the clamp-force checks allowed for. The floor is rounded up and
+ * the ceiling down, so neither is stated beyond the real value; when they meet, the one exact
+ * value is given (to 0.1 daN), never an inverted range. Without a ceiling, the floor alone.
+ *
+ * @param strap - The strap.
+ * @param t - The translation function.
+ * @param language - The user's language, for the numbers.
+ * @returns The line, or `null` when the STF is unknown.
+ */
+export function tensionText(
+  strap: Pick<StrapStep, "stfN" | "stfMaxN">,
+  t: TFunction,
+  language: string,
+): string | null {
+  if (strap.stfN === null) return null;
+  const whole = new Intl.NumberFormat(language);
+  const low = Math.ceil(strap.stfN / 10);
+  if (strap.stfMaxN === null) return t("steps.strapStfMin", { stf: whole.format(low) });
+  const high = Math.floor(strap.stfMaxN / 10);
+  if (high <= low) {
+    const exact = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+    return t("steps.strapStfExact", { stf: exact.format(Math.floor(strap.stfMaxN) / 10) });
+  }
+  return t("steps.strapStf", { stf: whole.format(low), max: whole.format(high) });
 }

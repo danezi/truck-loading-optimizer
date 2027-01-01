@@ -1181,11 +1181,13 @@
     "strapGuide": {
       "ratchet": "Ratchet on one side only; change the side from strap to strap.",
       "edges": "Edge protectors on every edge the strap crosses.",
-      "tension": "Tension by hand on the ratchet lever, never with an extension bar, until the tension indicator on the far side shows at least the value given for the strap. If it does not, do not drive: have the plan checked.",
-      "doors": "Keep the door opening clear: no strap may block the way out of a unit unloaded at an earlier stop.",
+      "tension": "Tension by hand on the ratchet lever, never with an extension bar, until the tension indicator on the far side shows the range given for the strap. Over the higher value: release and tension again. If the lower value cannot be reached, do not drive: have the plan checked.",
+      "doors": "Keep the door opening clear: a strap must not block any unit that comes off before the strapped ones.",
       "retension": "After the first kilometres and after each stop: check the straps and tension them again."
     },
-    "strapStf": "Tension: the far-side indicator shows at least {{stf}} daN.",
+    "strapStf": "Tension: {{stf}}–{{max}} daN on the far-side indicator",
+    "strapStfExact": "Tension: {{stf}} daN on the far-side indicator",
+    "strapStfMin": "Tension: at least {{stf}} daN on the far-side indicator",
     "strapProblemAction": "Do not rely on this strap: have the plan computed again and checked."
   },
   "colours": {

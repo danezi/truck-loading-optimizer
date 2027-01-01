@@ -242,6 +242,7 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
         ],
         problem: null,
         stfN: 2500,
+        stfMaxN: 5000,
       },
     ]);
     expect(screen.getByText("Valid only with the listed straps")).toBeDefined();
@@ -254,7 +255,7 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     const note = within(card()).getByRole("note", { name: "Once this unit is in: apply straps" });
     expect(within(note).getByText("Apply strap 1")).toBeDefined();
     expect(within(note).getByText(/120 cm from the front wall/)).toBeDefined();
-    expect(within(note).getByText(/at least 250 daN/)).toBeDefined();
+    expect(within(note).getByText(/Tension: 250–500 daN on the far-side indicator/)).toBeDefined();
     // The check's own warning is on the card of the unit the strap holds.
     expect(
       within(card()).getByText(/Valid only with the listed straps \(to be applied/),

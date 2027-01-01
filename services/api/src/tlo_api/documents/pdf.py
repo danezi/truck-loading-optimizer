@@ -7,8 +7,8 @@ Lays out a :class:`~tlo_api.documents.content.PlanDocument` on A4 landscape page
 2b. the load distribution plan (DO-02): the admissible payload along the cargo space, the axles
    and the load's centre of gravity in full and after each stop, flagged when outside;
 3. the loading steps in order (position, orientation, support, securing and data notes);
-4. the units not loaded, the estimated or missing data, the securing hints and the
-   validator's warnings.
+4. the units not loaded, the estimated or missing data, the securing hints, the listed
+   top-over straps with how to apply them (ADR-0079 section 5) and the validator's warnings.
 
 Every page repeats the notice in its footer (AR-07). The output is byte-identical for the
 same document: reportlab's invariant mode removes the creation date and the random file
@@ -19,11 +19,11 @@ characters are shown as ``?``.
 from __future__ import annotations
 
 import io
-from math import floor, log10
+from math import ceil, floor, log10
 from typing import Any, Final, Literal
 from xml.sax.saxutils import escape
 
-from reportlab.graphics.shapes import Circle, Drawing, Line, Polygon, PolyLine, Rect, String
+from reportlab.graphics.shapes import Circle, Drawing, Group, Line, Polygon, PolyLine, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -40,7 +40,7 @@ from reportlab.platypus import (
 )
 from tlo_validator.distribution import conservative_steps
 
-from tlo_api.documents.content import Box2, Distribution, PlanDocument, number
+from tlo_api.documents.content import Box2, Distribution, PlanDocument, StrapLine, number
 from tlo_api.planning import PlanStatus
 
 __all__ = ["DocumentLayoutError", "render_pdf"]
@@ -98,6 +98,8 @@ def _styles() -> dict[str, ParagraphStyle]:
                                  leading=12),
         "warn": ParagraphStyle("warn", parent=body, fontName="Helvetica-Bold", fontSize=10,
                                leading=13, textColor=_WARN),
+        "warnCell": ParagraphStyle("warnCell", parent=body, fontName="Helvetica-Bold",
+                                   fontSize=7.5, leading=9, textColor=_WARN),
     }  # fmt: skip
 
 
@@ -125,7 +127,85 @@ def _view(doc: PlanDocument, boxes: list[Box2], axes: tuple[int, int], title: st
         if w >= _LABEL_MIN and h >= _LABEL_MIN:
             drawing.add(String(x + w / 2, y + h / 2 - 2.5, str(box.rank), fontName="Helvetica",
                                fontSize=6, fillColor=_INK, textAnchor="middle"))  # fmt: skip
+    if axes == (0, 1):  # the top view: each strap across the load, numbered at its left point
+        for strap in doc.straps:
+            drawing.add(_strap_line(strap, scale, other))
     return KeepTogether([Paragraph(_safe(title), style), drawing, Spacer(1, 4 * mm)])
+
+
+def _strap_line(strap: StrapLine, scale: float, width_cm: float) -> Group:
+    """A strap in the top view: its lashing points joined across the load, with its number.
+
+    The points are drawn where they are, clipped to the cargo space (a point on the wall's
+    outside is drawn on the wall).
+    """
+    group = Group()
+    left_y = min(max(strap.left_y_cm, 0.0), width_cm)
+    right_y = min(max(strap.right_y_cm, 0.0), width_cm)
+    line = Line(strap.left_x_cm * scale + 1, left_y * scale + 1, strap.right_x_cm * scale + 1,
+                right_y * scale + 1)  # fmt: skip
+    line.strokeColor, line.strokeWidth, line.strokeDashArray = _WARN, 1.2, [3, 2]
+    group.add(line)
+    group.add(String(strap.left_x_cm * scale + 3, left_y * scale + 3, f"#{strap.number}",
+                     fontName="Helvetica-Bold", fontSize=6, fillColor=_WARN))  # fmt: skip
+    return group
+
+
+def _straps(doc: PlanDocument, t: dict[str, str], s: dict[str, ParagraphStyle]) -> list[Any]:
+    """The listed straps: where, after which step, the tension, and how to apply them."""
+    cell, head = s["cell"], s["head"]
+
+    def p(text: str, style: ParagraphStyle = cell) -> Paragraph:
+        return Paragraph(_safe(text), style)
+
+    rows: list[list[Any]] = [[p(t[k], head) for k in (
+        "col.strap", "col.after", "col.where", "col.tension", "col.strapCheck")]]  # fmt: skip
+    for strap in doc.straps:
+        x, left, right = number(strap.x_cm), number(strap.left_x_cm), number(strap.right_x_cm)
+        points = {"lp": strap.left_point, "rp": strap.right_point}
+        where = (t["strap.opposite"].format(x=x, **points) if left == right
+                 else t["strap.where"].format(x=x, left=left, right=right, **points))  # fmt: skip
+        tension = _tension(strap, t)
+        check = ("-" if strap.problem is None
+                 else t["strap.problem"].format(problem=strap.problem.rstrip(".")))  # fmt: skip
+        rows.append([p(f"#{strap.number}"), p(str(strap.after_step)), p(where), p(tension),
+                     p(_cut(check), cell if strap.problem is None else s["warnCell"])])  # fmt: skip
+    widths = [14 * mm, 18 * mm, 100 * mm, 80 * mm]
+    guide = [t[f"strap.guide.{key}"] for key in ("ratchet", "edges", "tension", "doors",
+                                                  "retension")]  # fmt: skip
+    # Which straps, from the rule set: the plan assumes this LC and STF (ADR-0079 rule 9).
+    first = doc.straps[0]
+    if first.lc_dan is not None and first.stf_dan is not None:
+        guide.insert(0, t["strap.guide.kind"].format(lc=number(_up(first.lc_dan)),
+                                                     stf=number(_up(first.stf_dan))))  # fmt: skip
+    return [
+        p(t["straps"], s["h2"]),
+        p(t["straps.legend"], s["body"]),
+        Spacer(1, 2 * mm),
+        _table(rows, [*widths, _WIDTH - sum(widths)]),
+        Spacer(1, 2 * mm),
+        *[p(f"- {line}", s["body"]) for line in guide],
+    ]
+
+
+def _tension(strap: StrapLine, t: dict[str, str]) -> str:
+    """The range on the far-side indicator, or the one exact value when the two meet."""
+    if strap.stf_dan is None or strap.max_dan is None:
+        return t["strap.unknown"]
+    low, high = _up(strap.stf_dan), _down(strap.max_dan)
+    if high <= low:  # never an inverted range: the ceiling is the STF itself
+        return t["strap.tensionExact"].format(stf=number(high))
+    return t["strap.tension"].format(stf=number(low), max=number(high))
+
+
+def _up(value: float) -> float:
+    """A minimum to print: rounded up to 0.1, never stated below the real value."""
+    return ceil(value * 10 - 1e-9) / 10
+
+
+def _down(value: float) -> float:
+    """A maximum to print: rounded down to 0.1, never stated above the real value."""
+    return floor(value * 10 + 1e-9) / 10
 
 
 _Anchor = Literal["start", "middle", "end"]
@@ -336,8 +416,11 @@ def render_pdf(doc: PlanDocument) -> bytes:
     # A plan that holds only with its straps says so in body text (ADR-0079 section 1).
     if doc.valid_only_with_straps:
         story.append(p(t["securing.strapsListed"], s["body"]))
-    else:
+    # Said only where a warning gives an indicative count, in either mode (ADR-0078).
+    if doc.indicative_straps:
         story.append(p(t["securing.straps"], s["small"]))
+    if doc.straps:
+        story += _straps(doc, t, s)
     story.append(p(t["findings"], s["h2"]))
     story += _list(doc.findings, t["findings.none"], s["body"])
 

@@ -1181,11 +1181,13 @@
     "strapGuide": {
       "ratchet": "Ratsche nur auf einer Seite; die Seite von Gurt zu Gurt wechseln.",
       "edges": "Kantenschutz an jeder Kante, über die der Gurt läuft.",
-      "tension": "Mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung, bis der Vorspannkraftanzeiger auf der Gegenseite mindestens den angegebenen Wert zeigt. Sonst nicht losfahren: Plan prüfen lassen.",
-      "doors": "Türöffnung freihalten: kein Gurt darf den Weg einer Einheit versperren, die an einem früheren Halt entladen wird.",
+      "tension": "Mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung, bis der Vorspannkraftanzeiger auf der Gegenseite den Bereich des Gurts zeigt. Über dem oberen Wert: lösen und neu spannen. Wird der untere Wert nicht erreicht, nicht losfahren: Plan prüfen lassen.",
+      "doors": "Türöffnung freihalten: kein Gurt darf eine Einheit versperren, die vor den gegurteten entladen wird.",
       "retension": "Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen."
     },
-    "strapStf": "Spannen: der Vorspannkraftanzeiger auf der Gegenseite zeigt mindestens {{stf}} daN.",
+    "strapStf": "Spannen: {{stf}}–{{max}} daN am Anzeiger auf der Gegenseite",
+    "strapStfExact": "Spannen: {{stf}} daN am Anzeiger auf der Gegenseite",
+    "strapStfMin": "Spannen: mindestens {{stf}} daN am Anzeiger auf der Gegenseite",
     "strapProblemAction": "Nicht auf diesen Gurt verlassen: den Plan neu berechnen und prüfen lassen."
   },
   "colours": {

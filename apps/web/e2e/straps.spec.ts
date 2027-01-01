@@ -12,7 +12,7 @@ test.describe("top-over straps in the loading bay", () => {
     const note = page.getByRole("note", { name: "Once this unit is in: apply straps" });
     await expect(note).toBeVisible();
     await expect(note.getByText("Apply strap 1")).toBeVisible();
-    await expect(note.getByText(/at least 250 daN/)).toBeVisible();
+    await expect(note.getByText(/Tension: 250–500\s*daN on the far-side indicator/)).toBeVisible();
     await expectNoSeriousIssues(page, "the dock step with a strap");
   });
 });

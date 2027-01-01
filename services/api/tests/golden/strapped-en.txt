@@ -1,0 +1,91 @@
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 1
+Load plan: p
+Status: Checked by the independent validator
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing.
+Vehicle Flatbed
+Cargo space (L x W x H) 600 x 240 x 300 cm
+Units loaded 1 / 1
+Load mass 300 kg
+Payload 10000 kg
+Volume used 5.6 %
+Computed by TLO engine 0.1.0, seed 1
+Views
+Top view (front wall on the left, doors on the right, left side at the bottom)
+1
+#1 #2 #3
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 2
+Side view from the left (front wall on the left)
+1
+Load distribution plan (based on VDI 2700 Part 4)
+0
+2000
+4000
+6000
+8000
+10000
+12000
+-100 0 100 200 300 400 500 600
+f r
+1
+Load mass (kg)
+Distance of the load's centre of gravity from the front wall (cm)
+Admissible load mass by the position of the load's centre of gravity, from the vehicle data and the rule set. Shaded: admissible area, drawn in steps that never exceed the computed limit. Numbered dots: the load's centre of gravity, full and after
+each stop, with the highest declared masses; the check itself uses the full mass ranges. Triangles: axles, kingpin or coupling. Example messages treat the load as a single mass at that position.
+Step Load Mass Centre of gravity Admissible there Result
+1 full load 300 kg 350 cm 0 - 8888.9 kg inside the admissible area
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 3
+What limits the load
+Centre of gravity at Limit Example a little above the limit (validator)
+0 - 270 cm permissible axle, kingpin or fifth-wheel load centre of gravity at 0 cm: vehicle f carries up to 7152 kg, above its limit of 7100 kg (manufacturer)
+270 - 305 cm payload or permissible gross vehicle or combination
+weight
+the load weighs up to 10201 kg, above the payload of 10000 kg
+305 - 530 cm permissible axle, kingpin or fifth-wheel load centre of gravity at 305 cm: vehicle r carries up to 11660 kg, above its limit of 11500 kg (manufacturer)
+530 - 600 cm minimum axle load (steering or drive axle, coupling,
+lift-off)
+centre of gravity at 530 cm: the steering axles of the vehicle carry only 2828 kg, below 20% of the mass they refer to (2886 kg)
+Data used for the plan
+Support Position (cm) Empty load (kg) Rated load (kg) Minimum load
+f -100 4500 7100 -
+r 400 3500 11500 -
+Payload 10000 kg, gross vehicle weight 18000 kg, tare 8000 kg (registration). Operating masses are taken at their worst case. Rule sets: EU-96-53@2026.1, TLO-DEFAULTS@2026.1, EN-12195-1@2026.1,
+VDI-2700@2026.1, EN-12642@2026.1, ISO-1496@2026.1.
+Loading steps
+Position: corner nearest to the front wall, the left wall and the floor, in cm from each. Load the units in this order.
+Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
+1 L0/1 Box - 250 / 90 / 0 upright, length along the vehicle
+(+L+W+H)
+floor then apply straps #1, #2, #3; L0/1: void of 150 cm towards the
+rear wall: use direct lashing (no wall to brace against); L0/1:
+void of 90 cm towards the right wall: use direct lashing (no
+wall to brace against); L0/1: void of 250 cm towards the front
+wall: use direct lashing (no wall to brace against); L0/1: void of
+90 cm towards the left wall: use direct lashing (no wall to
+brace against)
+Estimated or missing data
+None: all sizes and weights were given.
+Securing hints
+- L0/1: void of 150 cm towards the rear wall: use direct lashing (no wall to brace against)
+- L0/1: void of 90 cm towards the right wall: use direct lashing (no wall to brace against)
+- L0/1: void of 250 cm towards the front wall: use direct lashing (no wall to brace against)
+- L0/1: void of 90 cm towards the left wall: use direct lashing (no wall to brace against)
+Valid only with the listed straps (see Top-over straps below); they do not replace the other securing hints above. A trained person must apply and check them; the strap values are not yet verified against EN 12195-1.
+Decision support only: a trained person must check and approve this load plan and its load securing before loading. It is not a certification of load securing. Page 4
+Top-over straps
+Apply each strap after its step, across the load over the top of the stack, between the two lashing points given. If a strap cannot go exactly there, the plan is not valid.
+Strap After step Where (cm from the front wall) Tension Check
+#1 1 across at 280, between lashing points 6 (left) and 7 (right) opposite each other far-side indicator at least 250 daN, at most 500 daN -
+#2 1 across at 350, between lashing points 20 (left) and 21 (right) opposite each other far-side indicator at least 250 daN, at most 500 daN -
+#3 1 across at 420, between lashing points 34 (left) and 35 (right) opposite each other far-side indicator at least 250 daN, at most 500 daN -
+- Use only labelled straps (EN 12195-2) with an LC of at least 2000 daN and an STF of at least 250 daN; no damaged straps, no knots.
+- Ratchet on one side only; change the side from strap to strap.
+- Edge protectors on every edge the strap crosses.
+- Tension by hand on the ratchet lever, never with an extension bar, until the tension indicator on the far side shows the range given. Over the higher value: release and tension again. If the lower value cannot be
+reached, do not drive: have the plan checked.
+- Keep the door opening clear: a strap must not block any unit that comes off before the strapped ones.
+- After the first kilometres and after each stop: check the straps and tension them again.
+Validator warnings
+- floor_not_checked: permissible floor load unknown: floor pressure not checked; the highest is 2799 kg/m² under L0/1, compare it with the body plate (ST-02, FL-05)
+- lashing_required: Valid only with 3 listed top-over straps (3 required): the plan is valid only with these straps, to be applied and checked by a trained person; values not verified against EN 12195-1; not a certification
+(AR-04, AR-05, AR-07). They hold the stack on L0/1 (1 unit) against tipping left and right, legs at 60 degrees or more. Straps: 1 at x 280 cm on points 6 and 7 after step 1; 2 at x 350 cm on points 20 and 21 after step
+1; 3 at x 420 cm on points 34 and 35 after step 1.

@@ -66,7 +66,7 @@ from tlo_validator import (
 )
 from tlo_validator.securing import Hint
 
-from tlo_api.errors import ApiError
+from tlo_api.errors import ApiError, FieldError
 
 __all__ = [
     "DEFAULT_RULE_SETS",
@@ -79,6 +79,7 @@ __all__ = [
     "Reference",
     "check",
     "reference",
+    "require_lashing_mode",
     "require_openings",
     "rules_for",
     "rules_of",
@@ -190,6 +191,30 @@ def require_openings(load_list: LoadList, vehicle: Vehicle) -> None:
                            f"no opening of the vehicle is open at stop {stop.id}: declare its "
                            f"openings (the vehicle has {has}; undeclared means the rear only, "
                            "ST-05)")  # fmt: skip
+
+
+def require_lashing_mode(load_list: LoadList, offered: bool) -> None:
+    """Refuse the top-over lashing mode where the deployment does not accept it (ADR-0079 §4).
+
+    The mode is accepted only by pilot deployments (``TLO_LASHING_MODE=pilot``) until its strap
+    values are compared with EN 12195-1. The web app hides the switch in release builds, but the
+    API is the boundary: a list in the mode is refused when stored, and a stored one when a plan
+    would be computed or changed with it (CLAUDE.md 2.5).
+
+    Args:
+        load_list: The list to store or plan.
+        offered: Whether this deployment accepts the mode (``app.state.lashing_mode``).
+
+    Raises:
+        ApiError: 422 when the list has the mode on and the deployment does not accept it.
+
+    Requirements: AR-05, AR-07 (ADR-0079 section 4).
+    """
+    if load_list.lashing_mode() and not offered:
+        message = ("this deployment does not accept the top-over lashing mode: turn "
+                   "securing.top_over_lashing off (ADR-0079)")  # fmt: skip
+        raise ApiError(422, "validation_error", message, details=[FieldError(
+            path="securing.top_over_lashing", message=message, type="lashing_mode")])  # fmt: skip
 
 
 def pinned_bulkheads(plan: LoadPlan) -> bool:
