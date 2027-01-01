@@ -252,7 +252,8 @@ Project subagents live in `.claude/agents/`. Use them proactively:
 
 Project skills/commands in `.claude/`: `next-step` (pick the next plan step and run the full
 workflow), `update-plan` (tick a step and regenerate the docx), `phase-gate` (prepare the gate report
-for the owner).
+for the owner), `autopilot` (run `next-step` for one step after another without waiting, until a
+hard stop: phase gate, release, paid service, credentials, irreversible action).
 
 ## 10. How to communicate with the owner
 
