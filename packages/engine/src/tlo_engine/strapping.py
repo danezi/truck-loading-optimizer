@@ -49,7 +49,14 @@ from tlo_engine.geometry import TOLERANCE_CM, Placed
 from tlo_engine.hold import G, Hold
 from tlo_engine.lashing import straps_against_sliding
 
-__all__ = ["StrapAssignment", "assign_straps", "lashing_possible"]
+__all__ = [
+    "ANGLE_MARGIN_DEG",
+    "StrapAssignment",
+    "StrapSettings",
+    "assign_straps",
+    "lashing_possible",
+    "strap_settings",
+]
 
 #: Vehicles up to this gross weight are vans: no credit (ADR-0079 rule 15).
 _VAN_KG: Final = 3500.0
@@ -70,7 +77,7 @@ _UNDERSIDES: Final = {UndersideMaterial.WOOD: "planed_wood", UndersideMaterial.P
                       UndersideMaterial.STEEL: "steel"}  # fmt: skip
 
 #: The engine's margins inside the validator's criteria (rounding only).
-_ANGLE_MARGIN_DEG: Final = 1e-6
+ANGLE_MARGIN_DEG: Final = 1e-6
 _COUNT_MARGIN: Final = 1e-6
 #: The longest detail an unplaced unit carries (``tlo_domain.plan.Text``).
 _DETAIL_MAX: Final = 1000
@@ -79,8 +86,32 @@ _SIDEWAYS: Final = frozenset({2, 3})
 
 
 @dataclass(frozen=True)
-class _Settings:
-    """The rule-set values the engine reads for the straps (cm, N, degrees)."""
+class StrapSettings:
+    """The rule-set values the engine reads for the straps (ADR-0079).
+
+    Attributes:
+        offset_cm: Largest offset of a strap's two anchors along the length (cm).
+        margin_cm: Margin of a strap's swept range beyond its anchors (cm).
+        clamp_n: Clamp force of one strap, ``2 x max(pretension, STF)`` (N).
+        min_straps: Straps of a block longer than ``two_strap_cm``.
+        two_strap_cm: Length above which a block needs two straps (cm).
+        min_angle_deg: Smallest leg angle a strap is credited with (degrees).
+        cap_deg: Largest leg angle counted (degrees).
+        clearance_cm: Room a strap needs between the load's top and the roof (cm).
+        lc_n: Lashing capacity a lashing point needs, from the rule set (N).
+        stf_n: Standard tension force counted, the declared one where lower (N).
+        k: Tension transfer factor.
+        f_mu: Friction safety factor.
+        c: Acceleration coefficients forward, rearward, left, right.
+        c_tip: Sideways coefficient for tipping.
+        c_z: Vertical coefficient.
+        fs: Safety factors forward, rearward, left, right.
+        minimum: Smallest number of straps of a column.
+        table: Friction factors by underside and floor class.
+        anti_slip: Friction factor of an anti-slip mat.
+        floor: The vehicle's floor material.
+        declared_mu: The vehicle's declared floor friction factor.
+    """
 
     offset_cm: float
     margin_cm: float
@@ -126,8 +157,20 @@ def _value(field: SourcedValue | None) -> float | None:
     return None if field is None else field.value
 
 
-def _settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> _Settings | None:
-    """The values, or ``None`` when one is missing or the mode cannot credit (van, weak LC)."""
+def strap_settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> StrapSettings | None:
+    """The rule-set values of the straps for one load list and vehicle (ADR-0079).
+
+    Requirements: AR-05.
+
+    Args:
+        load_list: The load list; its ``securing`` may declare a weaker strap.
+        vehicle: The vehicle.
+        rules: The rule set (``lashing.*``, accelerations, friction).
+
+    Returns:
+        The values, or ``None`` when one is missing or the mode cannot credit (a van, an ISO
+        27956 body, declared straps below the rule set's LC).
+    """
     lash, acc, sec = rules.lashing, rules.accelerations, rules.securing
     raw = [
         lash.strap_anchor_offset_cm, lash.strap_edge_margin_cm, lash.strap_pretension_max_n,
@@ -162,7 +205,7 @@ def _settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> _Setting
             or vehicle.equipment.body_certification is BodyCertification.ISO_27956):  # fmt: skip
         return None
     declared = securing.strap_stf_n if securing is not None else None
-    return _Settings(
+    return StrapSettings(
         offset_cm=offset, margin_cm=margin, clamp_n=2 * max(pretension, stf),
         min_straps=ceil(min_straps), two_strap_cm=two_strap, min_angle_deg=min_angle,
         cap_deg=cap, clearance_cm=clearance, lc_n=lc,
@@ -190,7 +233,7 @@ def lashing_possible(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> b
     """
     if not load_list.lashing_mode():
         return False
-    settings = _settings(load_list, vehicle, rules)
+    settings = strap_settings(load_list, vehicle, rules)
     if settings is None:
         return False
     half = vehicle.interior.width_cm / 2
@@ -267,7 +310,7 @@ def _leg_deg(hull: tuple[tuple[float, float], ...], y: float, z: float, side: in
 
 
 def _path(vehicle: Vehicle, placed: Sequence[Placed], left: int, right: int,
-          settings: _Settings) -> _Path:  # fmt: skip
+          settings: StrapSettings) -> _Path:  # fmt: skip
     points = vehicle.equipment.lashing_points
     a, b = points[left].position, points[right].position
     x_low = min(a.x_cm, b.x_cm) - settings.margin_cm
@@ -283,7 +326,7 @@ def _path(vehicle: Vehicle, placed: Sequence[Placed], left: int, right: int,
     return _Path(left, right, (a.x_cm + b.x_cm) / 2, x_low, x_high, crossed, touched, hull)
 
 
-def _usable(vehicle: Vehicle, hold: Hold, path: _Path, settings: _Settings) -> bool:
+def _usable(vehicle: Vehicle, hold: Hold, path: _Path, settings: StrapSettings) -> bool:
     """The strap problems of ADR-0079 rules 9 to 12 and 14, read strictly."""
     points = vehicle.equipment.lashing_points
     a, b = points[path.left].position, points[path.right].position
@@ -315,7 +358,7 @@ def _legs(path: _Path, top: Placed) -> tuple[float, float] | None:
 
 
 def _block_count(hold: Hold, column: Sequence[Placed], index: int, flattest: float,
-                 push: float, settings: _Settings) -> int | None:  # fmt: skip
+                 push: float, settings: StrapSettings) -> int | None:  # fmt: skip
     """Straps for the block from ``column[index]`` up, both sides, alone and as a block.
 
     ``flattest`` is the flattest leg (degrees) and ``push`` the largest uneven-leg push (a
@@ -328,7 +371,7 @@ def _block_count(hold: Hold, column: Sequence[Placed], index: int, flattest: flo
     y0, y1 = support[2], support[3]
     if any(p.low[1] < y0 or p.high[1] > y1 for p in block):
         return None  # overhangs its support across (rule 5)
-    alpha = min(flattest, settings.cap_deg) - _ANGLE_MARGIN_DEG
+    alpha = min(flattest, settings.cap_deg) - ANGLE_MARGIN_DEG
     rise = top.high[2] - bottom.low[2]
     worst = 0.0
     for rightward in (False, True):
@@ -354,9 +397,9 @@ def _block_count(hold: Hold, column: Sequence[Placed], index: int, flattest: flo
 
 
 def _stack_count(column: Sequence[Placed], flattest: float, push: float,
-                 settings: _Settings) -> int | None:  # fmt: skip
+                 settings: StrapSettings) -> int | None:  # fmt: skip
     """Friction lashing at every interface in every direction, no wall credit (ADR-0078)."""
-    alpha = min(flattest, settings.cap_deg) - _ANGLE_MARGIN_DEG
+    alpha = min(flattest, settings.cap_deg) - ANGLE_MARGIN_DEG
     straps = settings.minimum
     for index in range(len(column)):
         mass = fsum(p.mass_high_kg for p in column[index:])
@@ -387,7 +430,7 @@ def _spread(paths: list[_Path], n: int) -> list[_Path]:
 
 
 def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], column: list[Placed],
-                   used: set[int], settings: _Settings) -> list[_Path] | str:  # fmt: skip
+                   used: set[int], settings: StrapSettings) -> list[_Path] | str:  # fmt: skip
     """The straps of one column, or why it cannot be held."""
     top = column[-1]
     if not all(hold.may_be_strapped(p) for p in column):
@@ -417,7 +460,7 @@ def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], colum
         if not _usable(vehicle, hold, path, settings):
             continue
         legs = _legs(path, top)
-        if legs is None or min(legs) < settings.min_angle_deg + _ANGLE_MARGIN_DEG:
+        if legs is None or min(legs) < settings.min_angle_deg + ANGLE_MARGIN_DEG:
             continue
         taken.update((left, right))
         paths.append(path)
@@ -495,7 +538,7 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
             columns.append(column)
     if not stacks:
         return StrapAssignment((), {}, frozenset(), {})
-    settings = _settings(load_list, vehicle, rules) if load_list.lashing_mode() else None
+    settings = strap_settings(load_list, vehicle, rules) if load_list.lashing_mode() else None
     chosen: list[tuple[list[Placed], list[_Path]]] = []
     used: set[int] = set()
     for column in columns:
@@ -531,7 +574,7 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
 
 
 def _clamp_failures(hold: Hold, chosen: list[tuple[list[Placed], list[_Path]]],
-                    settings: _Settings) -> dict[str, str]:  # fmt: skip
+                    settings: StrapSettings) -> dict[str, str]:  # fmt: skip
     """The columns whose straps overload a unit with their clamp force (rule 14)."""
     by_id = {p.unit_id: p for p in hold.placed}
     extra: dict[str, float] = {}

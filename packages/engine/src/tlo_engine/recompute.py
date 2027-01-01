@@ -63,7 +63,8 @@ from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM
 from tlo_engine.geometry import Placed, placed_size
 from tlo_engine.hold import Hold
 from tlo_engine.openings import OpeningsInUse, openings_notices, reach_notices
-from tlo_engine.strapping import assign_straps, explained, lashing_possible
+from tlo_engine.slots import StrapSlot, listed_slots
+from tlo_engine.strapping import assign_straps, explained, lashing_possible, strap_settings
 
 __all__ = ["RECOMPUTE_PARAMETER", "recompute"]
 
@@ -148,12 +149,13 @@ def recompute(
         hold = Hold(previous.vehicle, previous.tractor, rules, compatibility, adr, axles, {},
                     openings=OpeningsInUse.of(load_list),
                     bulkheads=previous.bulkhead_positions_cm, strap_credit=credit)  # fmt: skip
-        kept = _keep(previous, by_id, hold, keep, check_axles=False)
+        kept_slots = slots if credit is not None else {}
+        kept = _keep(previous, by_id, hold, keep, check_axles=False, slots=kept_slots)
         # Payload and axle loads are checked once for the kept set; only if it fails is each
         # unit checked with them, which drops the first one that tips a limit.
         if hold.placed and axles.check(hold.placed) is not None:
             hold.restore([])
-            kept = _keep(previous, by_id, hold, keep, check_axles=True)
+            kept = _keep(previous, by_id, hold, keep, check_axles=True, slots=kept_slots)
         # The units placed below join the hold: the kept set is read after them.
         unplaced = _place([u for u in units if u.id not in kept], hold, compatibility,
                           min_usable_cm)  # fmt: skip
@@ -173,6 +175,9 @@ def recompute(
     credit: frozenset[str] | None = (
         frozenset() if lashing_possible(load_list, vehicle, rules) else None
     )
+    # The strapped columns of the previous plan keep their strap slots (ADR-0080).
+    settings = strap_settings(load_list, vehicle, rules) if credit is not None else None
+    slots = listed_slots(previous, settings) if settings is not None else {}
     lashing: dict[str, str] = {}
     refusals: dict[str, str] = {}
     for attempt_number in range(1, _LASHING_ATTEMPTS + 2):
@@ -225,8 +230,12 @@ def _place(waiting: list[ExpandedUnit], hold: Hold, compatibility: Compatibility
 
 
 def _keep(previous: LoadPlan, by_id: dict[str, ExpandedUnit], hold: Hold,
-          keep: Callable[[ExpandedUnit], bool], *, check_axles: bool) -> set[str]:  # fmt: skip
-    """Put the unchanged units back in their loading order, each checked again; their ids."""
+          keep: Callable[[ExpandedUnit], bool], *, check_axles: bool,
+          slots: Mapping[str, StrapSlot]) -> set[str]:  # fmt: skip
+    """Put the unchanged units back in their loading order, each checked again; their ids.
+
+    A unit of ``slots`` goes back into its strap slot (ADR-0080).
+    """
     kept: set[str] = set()
     for placement in previous.loading_sequence():
         unit = by_id.get(placement.unit_id)
@@ -235,10 +244,12 @@ def _keep(previous: LoadPlan, by_id: dict[str, ExpandedUnit], hold: Hold,
             continue
         hold.info(unit)
         point = placement.position.as_tuple()
-        if hold.reason(unit, placement.rotation, point, check_axles=check_axles) is None:
+        slot = slots.get(unit.id)
+        if hold.reason(unit, placement.rotation, point, check_axles=check_axles,
+                       slot=slot) is None:  # fmt: skip
             hold.place(Placed(unit.id, unit.article, placement.rotation, point,
                               placed_size(unit.article, placement.rotation), unit.stop_sequence,
-                              len(hold.placed) + 1))  # fmt: skip
+                              len(hold.placed) + 1), slot)  # fmt: skip
             kept.add(unit.id)
     return kept
 

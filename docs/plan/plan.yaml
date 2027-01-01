@@ -1867,6 +1867,28 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.91
+    phase: 2
+    title: Placement tolerance for strap slots
+    description: >-
+      A strap slot is exact to 0.1 cm, but a crew places a crate only to a few centimetres.
+      Placed off centre towards a wall, the strap legs become uneven and the hold falls (about
+      10 % for 5 cm with the reference crate). Decide in an ADR, with the domain expert, a
+      placement tolerance (a secondary value in the rule set) and evaluate the legs, the
+      uneven-leg push and the counts at the slot position plus and minus it, keeping the worst
+      case, in the engine and in the validator.
+    deliverables:
+      - ADR, rule-set value with its source, engine and validator change, tests
+    acceptance_criteria:
+      - A strap set credited at the slot position still holds the unit at the slot position
+        plus and minus the tolerance, in the engine and in the validator
+      - With the mode off, plans are byte-identical to before
+    requirement_ids: [AR-04, AR-05]
+    depends_on: [P2.89]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.30
     phase: 2
     title: Securing equipment recommendations

@@ -278,20 +278,25 @@ nur seitlich kippen würde, aber nur mit den Gurten, die der Plan aufführt; die
 **Nur mit den aufgeführten Gurten gültig**. In den Schritten sagt die Karte der Einheit, die ein
 Gurt hält, „Sobald diese Einheit steht: Gurte anlegen", vor den Angaben zur Einheit. Jeder Gurt hat
 seine Stelle: quer zur Ladung, sein Abstand von der Stirnwand und die beiden Zurrpunkte, zwischen
-denen er läuft. Kann er nicht genau dort liegen, ist der Plan nicht gültig. Die Karte nennt auch die
-Vorspannkraft, die der Anzeiger auf der Gegenseite mindestens zeigen muss, und wie der Gurt angelegt
-wird: Ratsche nur auf einer Seite, die Seite von Gurt zu Gurt wechseln; Kantenschutz an jeder Kante,
-über die der Gurt läuft; mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung; die
-Türöffnung für Einheiten freihalten, die an einem früheren Halt entladen werden; nach den ersten
-Kilometern und nach jedem Halt prüfen und nachspannen. Gibt die Prüfung einem aufgeführten Gurt keine
-Anrechnung, sagt die Karte es rot: Verlassen Sie sich nicht darauf, lassen Sie den Plan neu
+denen er läuft. Kann er nicht genau dort liegen, ist der Plan nicht gültig. Die Karte nennt auch den
+Bereich der Vorspannkraft, den der Anzeiger auf der Gegenseite zeigen muss, und wie der Gurt
+angelegt wird: Ratsche nur auf einer Seite, die Seite von Gurt zu Gurt wechseln; Kantenschutz an
+jeder Kante, über die der Gurt läuft; mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung;
+die Türöffnung für Einheiten freihalten, die an einem früheren Halt entladen werden; nach den ersten
+Kilometern und nach jedem Halt prüfen und nachspannen. Gibt die Prüfung einem aufgeführten Gurt
+keine Anrechnung, sagt die Karte es rot: Verlassen Sie sich nicht darauf, lassen Sie den Plan neu
 berechnen. Die 3D-Ansicht zeichnet jeden Gurt ab seinem Schritt, und die einfachen Miet-Schritte
 sagen dasselbe in Alltagssprache. Auch das PDF führt die Gurte auf: jeden mit Schritt, Lage,
-Vorspannung und Anlegehinweisen, und in der Draufsicht eingezeichnet. Der Server nimmt den Modus
-nur an, wo der Betreiber `TLO_LASHING_MODE=pilot` gesetzt hat; sonst lehnt er eine Liste mit
-eingeschaltetem Modus ab. Heute findet der Plan selten einen Stapel, den er so gurten darf:
-Einheiten stehen an den Wänden, wo die Gurttrume ungleich sind. Eine geschulte Person muss jeden
-Gurt anlegen und prüfen; dies ist keine Zertifizierung der Ladungssicherung.
+Vorspannung und Anlegehinweisen, und in der Draufsicht eingezeichnet. Der Server nimmt den Modus nur
+an, wo der Betreiber `TLO_LASHING_MODE=pilot` gesetzt hat; sonst lehnt er eine Liste mit
+eingeschaltetem Modus ab. Eine Einheit, die allein seitlich kippt und die nichts anderes hält,
+stellt der Plan mittig zwischen zwei Zurrpunkte, mit Platz daneben für die Gurttrume; eine Einheit
+daneben muss zum selben Halt gehören und unter dem Gurt bleiben. Stellen Sie eine solche Einheit
+genau dorthin, wo der Plan sie zeigt: zu einer Wand hin verschoben, halten ihre Gurte sie womöglich
+nicht mehr. Schwere Einheiten auf blankem Holzboden brauchen oft noch mehr Gurte, als passen; ein
+rutschhemmender Boden hilft, aber nur, wo Matten wirklich unter der ganzen Aufstandsfläche jeder
+Einheit liegen. Eine geschulte Person muss jeden Gurt anlegen und prüfen; dies ist keine
+Zertifizierung der Ladungssicherung.
 
 ## An der Rampe mit dem Tablet laden
 

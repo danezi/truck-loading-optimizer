@@ -29,6 +29,22 @@
       "void"
     ]
   },
+  "curtainsider-strap-slot": {
+    "error_codes": [],
+    "fill_rate": 0.231,
+    "loaded_kg": 2400.0,
+    "mandatory_unplaced": 0,
+    "placed": 8,
+    "straps": 8,
+    "unplaced": 0,
+    "violation_codes": [
+      "floor_not_checked",
+      "lashing",
+      "lashing_required",
+      "openings_assumed",
+      "void"
+    ]
+  },
   "mixed-adr": {
     "error_codes": [],
     "fill_rate": 0.2133,

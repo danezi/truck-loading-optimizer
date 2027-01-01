@@ -165,6 +165,9 @@ def measure(case: Case, clock: Callable[[], float] = time.perf_counter) -> dict[
         "met": seconds < case.target_s, "placed": result["placed"],
         "fill_rate": result["fill_rate"], "validator_errors": result["error_codes"],
         "straps": len(plan.straps), "left_out": _left_out(plan),
+        # Strap slots of the lashing mode (ADR-0080): 0 without the mode.
+        "slots": int({p.name: p.value for p in plan.provenance.parameters}
+                     .get("lashing_slots", "0")),
     }  # fmt: skip
 
 
@@ -186,8 +189,8 @@ def _with_list(scenario: golden.Scenario, lines: LoadList) -> golden.Scenario:
 
 HEADER = (
     "| Case | Requirement | Units | Time (s) | Target (s) | Met | Placed | Fill rate |"
-    " Validator errors | Straps | Left out by reason |\n"
-    "|---|---|---:|---:|---:|---|---:|---:|---|---:|---|\n"
+    " Validator errors | Straps | Slots | Left out by reason |\n"
+    "|---|---|---:|---:|---:|---|---:|---:|---|---:|---:|---|\n"
 )
 
 
@@ -198,7 +201,7 @@ def row(result: dict[str, Any]) -> str:
         f"| {r['case']} | {r['requirement']} | {r['units']} | {r['seconds']:.2f} | "
         f"{r['target_s']:g} | {'yes' if r['met'] else 'no'} | {r['placed']} | "
         f"{r['fill_rate']:.2%} | {', '.join(r['validator_errors']) or 'none'} | "
-        f"{r.get('straps', 0)} | "
+        f"{r.get('straps', 0)} | {r.get('slots', 0)} | "
         f"{', '.join(f'{k} {v}' for k, v in r.get('left_out', {}).items()) or 'none'} |\n"
     )
 

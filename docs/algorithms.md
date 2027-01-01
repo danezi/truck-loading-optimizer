@@ -982,7 +982,9 @@ validator's where that is cheap; the validator judges every plan again.
   (box, pallet, IBC, machine; no roll cage, whose castors give the clamp no friction), in
   packaging that does not give way, taking load on top and not kept accessible. Forward and
   rearward tipping are never relaxed. A stack with a block let stand must stay a column: a
-  unit that would rest on it beside that block is refused.
+  unit that would rest on it beside that block is refused. Since P2.89 the column's floor unit
+  must stand in a **strap slot** (next section); everywhere else the rule of the mode off
+  applies.
 - **Strap assignment, once a run is built.** Every floor stack that tips unheld in any
   direction is looked at. One that branches, or tips forward or rearward, is refused at once
   (never left without straps). For every column that tips only sideways, the
@@ -1021,10 +1023,56 @@ validator's where that is cheap; the validator judges every plan again.
 - **Result.** With the mode off, nothing changes. On the benchmark (1000 crates whose load
   limit cannot take a clamp force and which tip mostly forward) the mode credits no strap and
   places as many units as without it; the placed count is a baseline the benchmark checks.
-  The engine puts units against the walls, where the uneven-leg rule refuses straps; crates
-  with a declared load limit below the clamp force (about 1 t per strap with the dynamic
-  factor) are refused too. The credit therefore rarely applies today; centred placement and
-  row blocks are follow-ups that need their own ADRs.
+  With the strap slots of P2.89 it still places 272 units, with no strap and no slot (the
+  benchmark's columns also report the slots).
+  Crates with a declared load limit below the clamp force (about 1 t per strap with the
+  dynamic factor) are refused. Placement against the walls, where the uneven-leg rule refuses
+  straps, is solved by the strap slots of P2.89 (next section).
+
+## Engine: strap slots (P2.89, ADR-0080)
+
+The extreme points put units against the walls and against each other. There a top-over strap
+gets uneven legs (its push uses up the restoring moment, ADR-0079 rule 5a) or flat ones (a
+neighbour as high lifts the strap). A **strap slot** (`tlo_engine.slots`) is a floor position
+where the strap can hold:
+
+- **When.** Only in the lashing mode, for a strappable unit that every ordinary candidate
+  refused, at least once for tipping, and that tips **sideways only** standing alone in the
+  rotation tried. The slot candidates come after every ordinary candidate, so a unit a wall or a
+  neighbour already holds keeps its ordinary position, and fill rates change only locally.
+- **Where.** At the front x of each floor extreme point (at most 16 per rotation), centred in y
+  on the midpoint of the anchor pair nearest the unit's centre along its length (not on the
+  vehicle centreline), rounded to 0.1 cm towards the centreline. Example: body 248 cm, floor
+  anchors at y 0 and 248, crate 80 cm wide and 200 cm high: y = 84, both legs
+  atan(200 / 84) = 67.2 degrees.
+- **Pre-checks.** At least the minimum number of anchor pairs of at least the strap LC within
+  its length (two, one on each side of the centre of gravity, for a long unit); both legs at
+  least `min_top_over_angle_deg`; the clamp force of that many straps within what the unit takes
+  on top, with the dynamic factor (rules 13 and 14); and the space above the leg lines free.
+  The candidate then passes every rule of the hold like any other.
+- **Reserved space.** Over the slot unit's length, a unit beside it must have the same stop
+  (rule 11), lie within the anchors (rule 9) and keep both top corners below the leg line on its
+  side (from the slot unit's top corner to the anchor) by more than the touch band, so the strap
+  never touches it. A unit on the slot unit joins its column: it must keep every unit of the
+  column able to take the clamp force, else it is refused (`packaging_strength`).
+- **Explained.** A unit that got no slot keeps the reason `tipping`; its detail adds
+  "strap slot: …" with the furthest check it failed: it would also tip forward or rearward, no
+  pair of lashing points of at least the strap LC, lashing points closer together than the unit
+  is wide, fewer than N anchor pairs, no pair on each side of its centre of gravity, too little
+  room to the roof, legs flatter than the minimum, the clamp force, the space taken, or every
+  slot position refused by the other rules.
+- **Placement.** The slot is exact to 0.1 cm; the crew must place the unit exactly there (moved
+  towards a wall, its legs become uneven and its straps may no longer hold it). A placement
+  tolerance in the count is plan step P2.91.
+- **Straps and checks.** The straps are still chosen by the strap assignment of P2.87, and the
+  validator judges them unchanged. A recomputation keeps a strapped column in its slot (the
+  slot is rebuilt from the straps the stored plan lists). Mode-on plans record the number of
+  slot columns in the provenance parameter `lashing_slots`; with the mode off plans are
+  byte-identical to before (a fixture of SHA-256 digests guards this).
+- **Reach limits.** The friction lashing count at every interface in all four directions still
+  rules out most bare plywood floors (an anti-slip floor lets straps hold); stacked columns
+  rarely form; rows side by side are never strapped as one block (option B of ADR-0080,
+  rejected: a straight strap presses only the outer corners of a row).
 
 ## Validator: top-over lashing credit (P2.86, ADR-0079)
 

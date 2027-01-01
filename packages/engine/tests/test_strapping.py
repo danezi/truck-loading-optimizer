@@ -1,4 +1,4 @@
-"""Tests of the engine's lashing mode (plan step P2.87, ADR-0079).
+"""Tests of the engine's lashing mode (plan steps P2.87 and P2.89, ADR-0079 and ADR-0080).
 
 The validator judges every plan the engine builds (ADR-0004): with the mode on, a plan has no
 validator error, the straps it lists are credited, and with the mode off nothing changes.
@@ -268,20 +268,37 @@ def test_recompute_assigns_the_straps_again() -> None:
     assert errors(again) == []
 
 
+@pytest.mark.req("AR-04")
 @pytest.mark.req("AR-05")
-def test_a_refused_credit_is_explained_on_the_unplaced_unit() -> None:
-    # Tall crates the engine puts at the wall: their straps cannot hold them, so the next
-    # round leaves them out and says why (ADR-0079 section 8).
+def test_tall_crates_go_to_strap_slots_and_the_validator_credits_their_straps() -> None:
+    # P2.87 put them at the wall, where their straps could not hold them; ADR-0080 centres
+    # each one between the rails (a strap slot), and the validator credits every strap.
     data = railed(TRUCK)
     tall = {**STRONG, "shape": {"kind": "box", "size": {"length_cm": 240, "width_cm": 140,
                                                        "height_cm": 250}},
             "orientation": {"this_side_up": True, "allowed": ["LWH"]}}  # fmt: skip
     plan = build([{"article": tall, "quantity": 2}], data, securing=MODE)
     assert errors(plan) == []
+    assert plan.unplaced == ()
+    assert [p.position.y_cm for p in plan.placements] == [52.5, 52.5]  # (-5 + 250) / 2 - 70
+    assert {s.credited_to for s in plan.straps} == {"L0/1", "L0/2"}
+
+
+@pytest.mark.req("AR-05")
+def test_a_refused_credit_is_explained_on_the_unplaced_unit() -> None:
+    # Too heavy for the straps a crate's length allows: the slot's column is refused by the
+    # strap assignment, and the next round leaves the crates out saying why (ADR-0079 §8).
+    data = railed(TRUCK)
+    heavy = {**STRONG, "gross_mass_kg": 400,
+             "shape": {"kind": "box", "size": {"length_cm": 240, "width_cm": 80,
+                                               "height_cm": 200}},
+             "orientation": {"this_side_up": True, "allowed": ["LWH"]}}  # fmt: skip
+    plan = build([{"article": heavy, "quantity": 2}], data, securing=MODE)
+    assert errors(plan) == []
     assert plan.straps == ()
     details = [u.detail or "" for u in plan.unplaced]
     assert details
-    assert all("top-over lashing refused: " in d for d in details)
+    assert all("top-over lashing refused: it needs 5 straps" in d for d in details)
 
 
 # --- the gate: 1 000 random instances with the mode on (ADR-0079 Confirmation) ---------------
@@ -298,11 +315,15 @@ def test_a_thousand_random_instances_with_the_mode_on_pass_the_validator() -> No
     @settings(max_examples=GATE_INSTANCES, deadline=None, derandomize=True, database=None,
               suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])  # fmt: skip
     @given(instance=instances(), seed=st.integers(0, 2**31), step=st.sampled_from([10, 20, 40]),
-           capacity=st.sampled_from([15_000.0, 20_000.0, 40_000.0]))  # fmt: skip
+           capacity=st.sampled_from([15_000.0, 20_000.0, 40_000.0]),
+           anti_slip=st.booleans())  # fmt: skip
     def check(instance: tuple[list[dict[str, Any]], dict[str, Any], int, dict[str, Any] | None],
-              seed: int, step: int, capacity: float) -> None:  # fmt: skip
+              seed: int, step: int, capacity: float, anti_slip: bool) -> None:  # fmt: skip
         lines, data, stops, tractor = instance
-        plan = build(lines, railed(data, step, capacity), stops, seed, tractor, securing=MODE)
+        vehicle_data = railed(data, step, capacity)
+        if anti_slip:  # where the friction term lets straps hold (ADR-0080 section 8)
+            vehicle_data["floor"] = {**vehicle_data.get("floor", {}), "material": "anti_slip"}
+        plan = build(lines, vehicle_data, stops, seed, tractor, securing=MODE)
         assert errors(plan) == []
         built.append(len(plan.straps))
 

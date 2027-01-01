@@ -15,7 +15,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from math import fsum, hypot, inf, pi
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from tlo_domain.adr import AdrTables
 from tlo_domain.article import (
@@ -76,6 +76,9 @@ from tlo_engine.geometry import (
 from tlo_engine.openings import OpeningsInUse
 from tlo_engine.reach import Box, lane_width_cm, reach_allowance_cm, rear_way_free
 from tlo_engine.strength import admissible_n
+
+if TYPE_CHECKING:
+    from tlo_engine.slots import SlotPlanner, StrapSlot
 
 __all__ = ["G", "Hold", "hold_for_plan"]
 
@@ -412,6 +415,15 @@ class Hold:
         self._strap_zones = strap_zones
         self._strap_protected: frozenset[str] = frozenset()
         self._strappable_articles: dict[int, tuple[Article, bool]] = {}
+        #: The strap slot candidates of the lashing mode (ADR-0080), set by the builder.
+        self.slot_planner: SlotPlanner | None = None
+        # Every slot a unit was placed in, by unit id with its position and rotation: kept
+        # across restore(), so a saved state with the unit on board keeps its slot.
+        self._slots: dict[str, tuple[tuple[float, float, float], Rotation, StrapSlot]] = {}
+        # The slots of the units on board now, by unit id.
+        self._active_slots: dict[str, StrapSlot] = {}
+        # The slot of the candidate being checked (Hold.reason), None for an ordinary one.
+        self._pending_slot: StrapSlot | None = None
 
     # --- unit information -------------------------------------------------------------------
 
@@ -487,12 +499,24 @@ class Hold:
     # --- the checks -------------------------------------------------------------------------
 
     def reason(self, unit: ExpandedUnit, rotation: Rotation, low: tuple[float, float, float],
-               *, check_axles: bool = True) -> UnplacedReason | None:  # fmt: skip
+               *, check_axles: bool = True, slot: StrapSlot | None = None
+               ) -> UnplacedReason | None:  # fmt: skip
         """Why ``unit`` may not go to ``low`` in ``rotation``, or ``None`` if it may.
 
         ``check_axles=False`` leaves out payload and axle loads, for a caller that checks them
-        once for a whole set of units (:func:`tlo_engine.recompute.recompute`).
+        once for a whole set of units (:func:`tlo_engine.recompute.recompute`). ``slot`` marks
+        a strap slot candidate of the lashing mode (ADR-0080): the relaxed tipping rule of
+        ADR-0079 applies to it, and the space it reserves must be free.
         """
+        self._pending_slot = slot
+        try:
+            return self._reason(unit, rotation, low, check_axles)
+        finally:
+            self._pending_slot = None
+
+    def _reason(self, unit: ExpandedUnit, rotation: Rotation, low: tuple[float, float, float],
+                check_axles: bool) -> UnplacedReason | None:  # fmt: skip
+        """The answer of :meth:`reason`."""
         if self._closed:
             return UnplacedReason.ZONE
         article = unit.article
@@ -508,6 +532,9 @@ class Hold:
         if any(high[0] > x0 - TOLERANCE_CM and low[0] < x1 + TOLERANCE_CM
                for x0, x1 in self._strap_zones):  # fmt: skip
             return UnplacedReason.ZONE  # a listed strap passes there (ADR-0079)
+        if (self._active_slots or self._pending_slot is not None) and self._slot_conflict(
+                low, high, unit.stop_sequence):  # fmt: skip
+            return UnplacedReason.ZONE  # the space above a strap slot's leg lines (ADR-0080)
         candidate = Placed(unit.id, article, rotation, low, size, unit.stop_sequence,
                            len(self.placed) + 1)  # fmt: skip
         protected = self._strap_protected
@@ -524,6 +551,9 @@ class Hold:
         problem = self._physical(candidate, info)
         if problem is not None:
             return problem
+        if self._active_slots and candidate.low[2] > TOLERANCE_CM and not self._slot_clamp(
+                candidate):  # fmt: skip
+            return UnplacedReason.PACKAGING_STRENGTH  # the straps' clamp force (ADR-0080)
         checks = (
             self._way_in, self._delivery_order, self._dangerous_goods, self._accessible,
             self._separation,
@@ -562,13 +592,22 @@ class Hold:
         """The units on board in loading order; read-only, change it with place or restore."""
         return self._placed
 
-    def place(self, placed: Placed) -> None:
+    def place(self, placed: Placed, slot: StrapSlot | None = None) -> None:
         """Record a unit as loaded, with its links in the load path graph (ADR-0050).
+
+        ``slot`` records it as placed in a strap slot of the lashing mode (ADR-0080).
 
         Raises:
             ValueError: If a unit with the same id is already on board.
         """
         self._graph.link(placed, self._links(placed))
+        # A slot unit only when placed from a slot candidate (or restored into one, below):
+        # an ordinary placement at the same spot never had its reserved space checked.
+        if slot is not None:
+            self._slots[placed.unit_id] = (placed.low, placed.rotation, slot)
+            self._active_slots[placed.unit_id] = slot
+        else:
+            self._slots.pop(placed.unit_id, None)
         pending = self._insert_at
         if pending is not None and pending[:3] == (placed.unit_id, placed.low, placed.rotation):
             self._placed.insert(pending[3], placed)
@@ -587,6 +626,9 @@ class Hold:
         """Go back to a saved state: exactly these units on board, in this loading order.
 
         The index and the load path graph are rebuilt by placing the units again (ADR-0050).
+        A unit goes back into its strap slot (ADR-0080) when it stands at the position and in
+        the rotation it last had in its slot: slots are matched by pose, and the strap
+        assignment and the validator judge every column whatever the record says.
         """
         units = list(placed)  # A copy: the argument may be this hold's own list.
         self._placed.clear()
@@ -600,8 +642,17 @@ class Hold:
         self._candidate_contacts = (None, {})
         self._insert_at = None
         self._rearmost_low_x = -inf
+        self._active_slots = {}
+        known = dict(self._slots)
         for unit in units:
-            self.place(unit)
+            entry = known.get(unit.unit_id)
+            slot = None
+            if entry is not None and entry[:2] == (unit.low, unit.rotation):
+                slot = entry[2]
+            self.place(unit, slot)
+        # Slots of units not in this state stay known: a later restore may bring them back.
+        for uid, entry in known.items():
+            self._slots.setdefault(uid, entry)
 
     def _zones(self, c: Placed, info: _Info) -> UnplacedReason | None:
         for zone in self.vehicle.zones:
@@ -940,6 +991,10 @@ class Hold:
         one of these (:meth:`_memo_forget`). Only refusals are remembered, so a stale answer
         could only leave a unit out, never let one in.
         """
+        if self._pending_slot is not None:
+            # A strap slot candidate gets the relaxed rule: an ordinary refusal at the same
+            # spot does not hold for it, and its own answer is not remembered (ADR-0080).
+            return self._physical_now(c, info)
         key: _MemoKey = (id(c.article), info.may_rest_on_others, c.rotation, c.low)
         known = self._memo.get(key)
         if known is not None and known[0] is c.article:
@@ -1141,7 +1196,10 @@ class Hold:
             if ups or not self._strappable(lower):
                 return False
             upper, below = lower, list(self._graph.down[lower.unit_id])
-        return True
+        # Only a column standing in a strap slot (ADR-0080 section 3).
+        if upper is c:
+            return self._pending_slot is not None
+        return upper.unit_id in self._active_slots
 
     def column_of(self, floor_unit: Placed) -> list[Placed] | None:
         """The column standing on a floor unit, or ``None`` when its stack branches (ADR-0079).
@@ -1284,9 +1342,6 @@ class Hold:
         """
         if extra_kg <= 0:
             return True
-        info = self._info.get(lower.unit_id)
-        if info is None or info.nothing_on_top or self._f_dyn is None:
-            return False
         found: dict[str, Placed] = {}
         frontier = [lower]
         while frontier:
@@ -1294,7 +1349,30 @@ class Hold:
                 if other.unit_id not in found:
                     found[other.unit_id] = other
                     frontier.append(other)
-        load_kg = fsum(p.mass_high_kg for p in found.values()) + extra_kg
+        return self._takes(lower, fsum(p.mass_high_kg for p in found.values()) + extra_kg)
+
+    def clamp_fits_new(self, c: Placed, extra_kg: float) -> bool:
+        """Whether a unit not on board takes ``extra_kg`` on its top (ADR-0080 section 2.5).
+
+        The strap slot's clamp pre-check: nothing rests on the unit yet, so the clamp force is
+        all it carries. The same limits and margin as :meth:`clamp_fits`.
+
+        Requirements: AR-05, EM-03 (ADR-0079 rules 13 and 14).
+
+        Args:
+            c: A candidate whose information the hold has (:meth:`info`).
+            extra_kg: The clamp force pressing on its top, as a mass (kg).
+
+        Returns:
+            True if every limit holds with the margin.
+        """
+        return extra_kg <= 0 or self._takes(c, extra_kg)
+
+    def _takes(self, lower: Placed, load_kg: float) -> bool:
+        """Whether a unit takes ``load_kg`` on its top: floor, mass limit and carton strength."""
+        info = self._info.get(lower.unit_id)
+        if info is None or info.nothing_on_top or self._f_dyn is None:
+            return False
         rating = self.vehicle.floor.max_load_kg_per_m2
         if rating is not None and lower.low[2] <= TOLERANCE_CM:
             floor_kg = rating * (1 - _CAPACITY_MARGIN) * _contact_m2(lower)
@@ -1309,6 +1387,95 @@ class Hold:
             strength = info.strength_n
             if (not upright or strength is None
                     or load_kg * G * self._f_dyn > strength * (1 - _CAPACITY_MARGIN)):  # fmt: skip
+                return False
+        return True
+
+    def strappable(self, p: Placed) -> bool:
+        """Whether top-over straps may hold this unit in this run (ADR-0079 rule 8, ADR-0080).
+
+        Requirements: AR-05.
+
+        Args:
+            p: A unit whose information the hold has (:meth:`info`).
+
+        Returns:
+            False with the mode off and for a unit of a column that failed before.
+        """
+        return self._strappable(p)
+
+    def tips_alone(self, c: Placed) -> frozenset[int]:
+        """The directions in which a unit standing alone on the floor tips (AR-04).
+
+        The engine's own criterion with its margin, about the unit's bearing base.
+
+        Args:
+            c: A unit, anywhere (its footprint is its support).
+
+        Returns:
+            The directions (0 forward, 1 rearward, 2 left, 3 right); all four without the
+            accelerations or for a lying cylinder, which rolls.
+        """
+        forward, rearward, side = self.coefficients
+        if forward is None or rearward is None or side is None or c.rolling_axis() is not None:
+            return frozenset(range(4))
+        return _tip_directions(c.centre_of_gravity(), c.low[2], c.bearing_base(),
+                               (forward, rearward, side))  # fmt: skip
+
+    def strap_banned(self, unit_id: str) -> bool:
+        """Whether a failed column of an earlier lashing round left this unit out of the credit.
+
+        Requirements: AR-05 (ADR-0079 section 3).
+
+        Args:
+            unit_id: A unit's id.
+
+        Returns:
+            False with the mode off.
+        """
+        return self._strap_banned is not None and unit_id in self._strap_banned
+
+    @property
+    def slot_count(self) -> int:
+        """The number of units on board placed in a strap slot (ADR-0080)."""
+        return len(self._active_slots)
+
+    def slot_space_taken(self, slot: StrapSlot) -> bool:
+        """Whether a unit on board takes the space a new strap slot reserves (ADR-0080 §4).
+
+        Requirements: AR-04, AR-05.
+
+        Args:
+            slot: The slot of a candidate.
+
+        Returns:
+            True when a unit on board in its x range rises above a leg line, belongs to
+            another stop or lies beyond the anchors.
+        """
+        return any(slot.blocks(p.low, p.high, p.stop)
+                   for p in self._index.scan(slot.x0, slot.x1))  # fmt: skip
+
+    def _slot_conflict(self, low: tuple[float, float, float], high: tuple[float, float, float],
+                       stop: int | None) -> bool:  # fmt: skip
+        """Whether a candidate takes a slot's reserved space, or its own slot's is taken."""
+        if any(s.blocks(low, high, stop) for s in self._active_slots.values()):
+            return True
+        pending = self._pending_slot
+        return pending is not None and self.slot_space_taken(pending)
+
+    def _slot_clamp(self, c: Placed) -> bool:
+        """Whether a unit put on a slot column keeps every unit able to take the clamp force.
+
+        ADR-0080 section 2.5: the candidate takes the clamp force of the slot's minimum number
+        of straps, and every unit under it takes that force plus the candidate.
+        """
+        lowers = self._lowers(c)
+        for lower in lowers:
+            slot = self._active_slots.get(lower.unit_id)
+            if slot is None or lower.low[2] > TOLERANCE_CM:
+                continue
+            if not self.clamp_fits_new(c, slot.clamp_kg):
+                return False
+            if not all(self.clamp_fits(q, c.mass_high_kg + slot.clamp_kg) for q in lowers):
                 return False
         return True
 
@@ -1389,6 +1556,8 @@ class Hold:
             if len(down) != 1:
                 return False
             floor_unit = down[0]
+        if floor_unit.unit_id not in self._active_slots:
+            return False  # only a column standing in a strap slot (ADR-0080 section 3)
         column = self.column_of(floor_unit)
         return column is not None and all(self._strappable(p) for p in column)
 

@@ -457,6 +457,9 @@ domain-expert agent reviewed this design and reviews the implementation.
 
 ## More Information
 
+- Placement that lets the straps hold: strap slots,
+  [ADR-0080](0080-centred-strap-slot-placement.md) (P2.89). Since then a sideways-only column
+  may stand only in a slot.
 - [ADR-0004](0004-independent-validator.md) (independent validator),
   [ADR-0011](0011-shared-data-preparation.md) (mass bands),
   [ADR-0017](0017-tipping-blocking-voids.md) (tipping and blocking; amendment of 2026-12-31),
