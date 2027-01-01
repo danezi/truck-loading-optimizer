@@ -1,6 +1,7 @@
 import {
   BetweenVerticalStart,
   CircleX,
+  Crosshair,
   Focus,
   Link2,
   Pause,
@@ -22,7 +23,14 @@ import { Tooltip } from "../../components/ui/tooltip";
 import { cn } from "../../lib/utils";
 import { formatLength, formatMass, formatSize } from "../../lib/units";
 import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
-import { placeText, WALLS, type LoadingStep, type Simulation } from "./steps";
+import {
+  marginLength,
+  placeText,
+  strapPlaceText,
+  WALLS,
+  type LoadingStep,
+  type Simulation,
+} from "./steps";
 import { tensionText } from "./straps";
 
 /** Finding codes shown under "Handling" rather than "Securing" (ST-04, ADR-0060). */
@@ -356,6 +364,33 @@ export function StepCard({
         : `${t("steps.strapProblem", { problem: strap.problem.replace(/\.$/, "") })}. ${t("steps.strapProblemAction")}`,
   }));
   const strapTone = TONES[strapActions.some((a) => a.problem !== null) ? "danger" : "warning"];
+  const strapPlace =
+    step.strapPlacement === null
+      ? null
+      : strapPlaceText(step.strapPlacement, t, length, "steps", (cm) =>
+          marginLength(cm, units, language),
+        );
+  const margin = (step.strapPlacement?.toleranceCm ?? 0) > 0 && step.strapPlacement?.floor;
+  // A condition of the strap credit (ADR-0081), needed before the unit is set down: on the dock
+  // above the strap note so that it is seen without scrolling (ER-01), in the panel under the
+  // position and its measuring note. Its tone follows the strap note's.
+  const strapPlaceLine = strapPlace !== null && (
+    <div className={cn("tabular-nums", size === "dock" ? "mb-3" : "mt-1")}>
+      <p
+        className={cn(
+          "flex items-start",
+          size === "dock" ? "gap-2 text-xl font-semibold" : "gap-1 font-medium",
+        )}
+      >
+        <Crosshair
+          aria-hidden="true"
+          className={cn("mt-0.5 shrink-0", strapTone.text, size === "dock" ? "size-6" : "size-4")}
+        />
+        {strapPlace}
+      </p>
+      {margin && <p className={look.small}>{t("steps.strapPlace.assumption")}</p>}
+    </div>
+  );
   return (
     <section
       aria-labelledby={titleId}
@@ -376,6 +411,7 @@ export function StepCard({
             [
               ...bulkheadActions.map(({ title, detail }) => `${title}. ${detail}`),
               `${heading}, ${step.name}: ${position}.`,
+              ...(strapPlace === null ? [] : [`${strapPlace}.`]),
               ...(strapActions.length > 0 ? [`${t("steps.strap")}:`] : []),
               ...strapActions.map(({ title, detail, stf, problem }) =>
                 [title, detail, stf, problem].filter((part) => part !== null).join(". "),
@@ -430,6 +466,7 @@ export function StepCard({
           </div>
         </div>
       )}
+      {size === "dock" && strapPlaceLine}
       {strapActions.length > 0 && (
         <div
           role="note"
@@ -490,6 +527,7 @@ export function StepCard({
         <Entry term={t("steps.position")} termClass={look.term}>
           <span className={cn("block tabular-nums", look.position)}>{position}</span>
           <span className={cn("block", look.small)}>{t("steps.corner")}</span>
+          {size !== "dock" && strapPlaceLine}
         </Entry>
         <Entry term={t("steps.orientation")} termClass={look.term}>
           {t("steps.orientationText", {

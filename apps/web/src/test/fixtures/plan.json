@@ -1736,7 +1736,8 @@
           "load_kg": 24.75,
           "limit_kg": 200.0
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 2,
@@ -1781,7 +1782,8 @@
           "load_kg": 44.0,
           "limit_kg": 200.0
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 3,
@@ -1826,7 +1828,8 @@
           "load_kg": 19.25,
           "limit_kg": 200.0
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 4,
@@ -1871,7 +1874,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 5,
@@ -1916,7 +1920,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 6,
@@ -1961,7 +1966,8 @@
           "load_kg": 44.0,
           "limit_kg": 200.0
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 7,
@@ -2015,7 +2021,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["left"]
+        "ways_in": ["left"],
+        "strap_placement": null
       },
       {
         "rank": 8,
@@ -2069,7 +2076,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["left"]
+        "ways_in": ["left"],
+        "strap_placement": null
       },
       {
         "rank": 9,
@@ -2123,7 +2131,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 10,
@@ -2168,7 +2177,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 11,
@@ -2213,7 +2223,8 @@
           "load_kg": 0.0,
           "limit_kg": 23.53254062414877
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 12,
@@ -2258,7 +2269,8 @@
           "load_kg": 0.0,
           "limit_kg": 23.53254062414877
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 13,
@@ -2303,7 +2315,8 @@
           "load_kg": 0.0,
           "limit_kg": 23.53254062414877
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 14,
@@ -2348,7 +2361,8 @@
           "load_kg": 0.0,
           "limit_kg": 23.53254062414877
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 15,
@@ -2393,7 +2407,8 @@
           "load_kg": 0.0,
           "limit_kg": 23.53254062414877
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 16,
@@ -2438,7 +2453,8 @@
           "load_kg": 0.0,
           "limit_kg": 23.53254062414877
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 17,
@@ -2483,7 +2499,8 @@
           "load_kg": 0.0,
           "limit_kg": 476.9230769230769
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 18,
@@ -2528,7 +2545,8 @@
           "load_kg": 0.0,
           "limit_kg": 476.9230769230769
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 19,
@@ -2573,7 +2591,8 @@
           "load_kg": 18.0,
           "limit_kg": 138.46153846153845
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 20,
@@ -2643,7 +2662,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 21,
@@ -2697,7 +2717,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 22,
@@ -2742,7 +2763,8 @@
           "load_kg": 18.0,
           "limit_kg": 138.46153846153845
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 23,
@@ -2787,7 +2809,8 @@
           "load_kg": 18.0,
           "limit_kg": 138.46153846153845
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 24,
@@ -2832,7 +2855,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 25,
@@ -2877,7 +2901,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 26,
@@ -2931,7 +2956,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["left"]
+        "ways_in": ["left"],
+        "strap_placement": null
       },
       {
         "rank": 27,
@@ -2993,7 +3019,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 28,
@@ -3047,7 +3074,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 29,
@@ -3092,7 +3120,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 30,
@@ -3137,7 +3166,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 31,
@@ -3191,7 +3221,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 32,
@@ -3245,7 +3276,8 @@
           "load_kg": 0.0,
           "limit_kg": 369.2307692307692
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 33,
@@ -3290,7 +3322,8 @@
           "load_kg": 0.0,
           "limit_kg": 369.2307692307692
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 34,
@@ -3335,7 +3368,8 @@
           "load_kg": 0.0,
           "limit_kg": 369.2307692307692
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 35,
@@ -3380,7 +3414,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 36,
@@ -3425,7 +3460,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 37,
@@ -3479,7 +3515,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear", "left"]
+        "ways_in": ["rear", "left"],
+        "strap_placement": null
       },
       {
         "rank": 38,
@@ -3533,7 +3570,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 39,
@@ -3587,7 +3625,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 40,
@@ -3641,7 +3680,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 41,
@@ -3686,7 +3726,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       },
       {
         "rank": 42,
@@ -3731,7 +3772,8 @@
           "load_kg": 0.0,
           "limit_kg": 74.12552471262633
         },
-        "ways_in": ["rear"]
+        "ways_in": ["rear"],
+        "strap_placement": null
       }
     ],
     "voids_checked": true,

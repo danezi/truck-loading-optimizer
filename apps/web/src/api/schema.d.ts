@@ -4532,6 +4532,8 @@ export interface components {
      *         ways_in: The openings it can come in through at this step, free of the units loaded
      *             before it, as the validator finds them (ST-05, ADR-0061); every opening of the
      *             vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).
+     *         strap_placement: How precisely it must stand when it belongs to a column held by
+     *             top-over straps (ADR-0081, P2.92); ``None`` otherwise.
      */
     StepOut: {
       capacity: components["schemas"]["CapacityOut"] | null;
@@ -4550,6 +4552,7 @@ export interface components {
       on_floor: boolean;
       /** Rank */
       rank: number;
+      strap_placement?: components["schemas"]["StrapPlacementOut"] | null;
       /** Support */
       support: number[];
       /** Unit Id */
@@ -4622,6 +4625,52 @@ export interface components {
       right_anchor: number;
       /** X Cm */
       x_cm: number;
+    };
+    /**
+     * StrapPlacementOut
+     * @description How precisely a unit of a strapped column must stand (AR-04, AR-05, ADR-0081, P2.92).
+     *
+     *     The validator counted the top-over straps with the column's floor unit up to the
+     *     placement tolerance off its position, across and along, with every other unit and strap
+     *     fixed (ADR-0081). The crew gets that margin only where nothing held fixed can come near
+     *     (ADR-0081 section 10); otherwise the unit is placed exactly. A unit above the floor unit is
+     *     placed on the unit below as shown, measured from it: the check moved it only with the floor
+     *     unit.
+     *
+     *     Attributes:
+     *         column_step: The loading step of the column's floor unit (the unit the straps are
+     *             credited to).
+     *         floor: Whether this step is that floor unit.
+     *         below_steps: The steps this unit rests on directly (empty for the floor unit): an
+     *             upper unit is measured from them.
+     *         wall: The nearer side wall of the floor unit.
+     *         distance_cm: The floor unit's distance from that wall (cm).
+     *         tolerance_cm: The placement error the check allowed for (cm, across and along), or
+     *             ``None`` when the unit must stand exactly where shown.
+     *         exact_reason: Why the unit must stand exactly (see :data:`ExactReason`), or ``None``
+     *             when a tolerance is given.
+     */
+    StrapPlacementOut: {
+      /**
+       * Below Steps
+       * @default []
+       */
+      below_steps: number[];
+      /** Column Step */
+      column_step: number;
+      /** Distance Cm */
+      distance_cm: number;
+      /** Exact Reason */
+      exact_reason: ("across" | "along" | "near" | "unknown") | null;
+      /** Floor */
+      floor: boolean;
+      /** Tolerance Cm */
+      tolerance_cm: number | null;
+      /**
+       * Wall
+       * @enum {string}
+       */
+      wall: "left wall" | "right wall";
     };
     /**
      * StrapStepOut

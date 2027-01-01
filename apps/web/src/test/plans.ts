@@ -78,6 +78,18 @@ export const STRAPPED = planWith((answer) => {
     });
     const step = answer.instructions.steps.find((s) => s.rank === 2);
     step?.findings.push(answer.validation.length - 1);
+    // How precisely it must stand (ADR-0081, P2.92): alone in its place, so with the margin.
+    if (step !== undefined) {
+      step.strap_placement = {
+        column_step: 2,
+        floor: true,
+        below_steps: [],
+        wall: "left wall",
+        distance_cm: 84,
+        tolerance_cm: 5,
+        exact_reason: null,
+      };
+    }
   }
 });
 

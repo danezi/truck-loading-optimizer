@@ -59,8 +59,10 @@ Position : coin le plus proche de la paroi avant, de la paroi gauche et du planc
 Étape Unité Article Arrêt Position x / y / z Orientation Repose sur Arrimage et remarques
 1 L0/1 Box - 250 / 90 / 0 debout, longueur dans le sens du véhicule
 (+L+W+H)
-plancher puis poser les sangles #1, #2, #3; L0/1 : vide de 150 cm vers
-la paroi arrière : utiliser un arrimage direct (aucune paroi pour
+plancher puis poser les sangles #1, #2, #3; pile sanglée : son côté
+gauche à 90 cm de la paroi gauche à l'avant et à l'arrière, à ±5
+cm près en travers et en long; L0/1 : vide de 150 cm vers la
+paroi arrière : utiliser un arrimage direct (aucune paroi pour
 s'appuyer); L0/1 : vide de 90 cm vers la paroi droite : utiliser
 un arrimage direct (aucune paroi pour s'appuyer); L0/1 : vide
 de 250 cm vers la paroi avant : utiliser un arrimage direct
@@ -71,8 +73,8 @@ Données estimées ou manquantes
 Aucune : toutes les dimensions et masses étaient données.
 Conseils d'arrimage
 - L0/1 : vide de 150 cm vers la paroi arrière : utiliser un arrimage direct (aucune paroi pour s'appuyer)
-- L0/1 : vide de 90 cm vers la paroi droite : utiliser un arrimage direct (aucune paroi pour s'appuyer)
 Aide à la décision uniquement : une personne formée doit vérifier et approuver ce plan de chargement et l'arrimage avant le chargement. Ce n'est pas une certification de l'arrimage. Page 4
+- L0/1 : vide de 90 cm vers la paroi droite : utiliser un arrimage direct (aucune paroi pour s'appuyer)
 - L0/1 : vide de 250 cm vers la paroi avant : utiliser un arrimage direct (aucune paroi pour s'appuyer)
 - L0/1 : vide de 90 cm vers la paroi gauche : utiliser un arrimage direct (aucune paroi pour s'appuyer)
 Valable uniquement avec les sangles listées (voir Sangles par-dessus ci-dessous) ; elles ne remplacent pas les autres conseils d'arrimage ci-dessus. Une personne formée doit les poser et les vérifier ; les valeurs des
@@ -85,6 +87,9 @@ Position (cm de la paroi avant) Tension Contrôle
 #1 1 en travers à 280, entre les points d'arrimage face à face 6 (gauche) et 7 (droite) indicateur du côté opposé au moins 250 daN, au plus 500 daN -
 #2 1 en travers à 350, entre les points d'arrimage face à face 20 (gauche) et 21 (droite) indicateur du côté opposé au moins 250 daN, au plus 500 daN -
 #3 1 en travers à 420, entre les points d'arrimage face à face 34 (gauche) et 35 (droite) indicateur du côté opposé au moins 250 daN, au plus 500 daN -
+- Mise en place : le contrôle des sangles admet que l'unité au sol d'une pile sanglée se trouve jusqu'à 5 cm à côté de sa position, en travers et en long ; une étape ne donne cette marge que si aucune autre pile
+sanglée, sangle ou unité n'est proche, sinon placer l'unité exactement. Les unités au-dessus se posent dessus comme indiqué, en mesurant depuis elle. La marge est une hypothèse du projet, pas une valeur de l'EN
+12195-1, et n'est pas vérifiée.
 - N'utiliser que des sangles étiquetées (EN 12195-2) d'une LC d'au moins 2000 daN et d'une STF d'au moins 250 daN ; aucune sangle abîmée, aucun nœud.
 - Cliquet d'un seul côté ; changer de côté d'une sangle à l'autre.
 - Cornières de protection sur chaque arête que la sangle franchit.
@@ -94,6 +99,8 @@ n'est pas atteinte, ne pas partir : faire vérifier le plan.
 - Après les premiers kilomètres et après chaque arrêt : vérifier les sangles et les retendre.
 Avertissements du contrôleur
 - floor_not_checked: permissible floor load unknown: floor pressure not checked; the highest is 2799 kg/m² under L0/1, compare it with the body plate (ST-02, FL-05)
-- lashing_required: Valid only with 3 listed top-over straps (3 required): the plan is valid only with these straps, to be applied and checked by a trained person; values not verified against EN 12195-1; not a certification
-(AR-04, AR-05, AR-07). They hold the stack on L0/1 (1 unit) against tipping left and right, legs at 60 degrees or more. The check allows for the floor unit standing up to 5 cm off its position; place every unit exactly
-where shown (placement tolerance, project assumption, verify). Straps: 1 at x 280 cm on points 6 and 7 after step 1; 2 at x 350 cm on points 20 and 21 after step 1; 3 at x 420 cm on points 34 and 35 after step 1.
+- lashing_required : valable uniquement avec les 3 sangles par-dessus listées (3 requises) sur la pile de L0/1 ; voir Sangles par-dessus. Texte du contrôleur (en anglais) : Valid only with 3 listed top-over straps (3
+required): the plan is valid only with these straps, to be applied and checked by a trained person; values not verified against EN 12195-1; not a certification (AR-04, AR-05, AR-07). They hold the stack on L0/1 (1 unit)
+against tipping left and right, legs at 60 degrees or more. The check allows for the floor unit standing up to 5 cm off its position across and along, units above it placed on it as shown; place the units as the loading
+steps say, exactly where they give no tolerance (placement tolerance, project assumption, verify). Straps: 1 at x 280 cm on points 6 and 7 after step 1; 2 at x 350 cm on points 20 and 21 after step 1; 3 at x 420 cm on
+points 34 and 35 after step 1.

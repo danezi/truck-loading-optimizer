@@ -120,6 +120,38 @@ _EN: Final = {
     "strap.guide.retension": (
         "After the first kilometres and after each stop: check the straps and tension them again."
     ),
+    "strap.guide.tolerance": (
+        "Placement: the strap check allowed for the floor unit of a strapped stack standing up "
+        "to {tolerance} cm off its position, across and along; a step gives this margin only "
+        "where no other strapped stack, strap or unit is near, else place the unit exactly. "
+        "Units above it are placed on it as shown, measured from it. The margin is a project "
+        "assumption, not a value of EN 12195-1, and is not verified."
+    ),
+    "strap.guide.noTolerance": (
+        "Placement: no placement margin is known; place every strapped unit exactly where shown."
+    ),
+    "strap.place.within": (
+        "strapped stack: {side} {distance} cm from the {wall} at its front and rear end, within"
+        " ±{tolerance} cm across and along"
+    ),
+    "strap.place.exact": (
+        "strapped stack: exactly here, {side} {distance} cm from the {wall} at its front and "
+        "rear end, no margin across or along ({why})"
+    ),
+    "strap.place.flush": (
+        "strapped stack of step {step}: place it on step {below} exactly as shown, measured "
+        "from that unit, not from the walls"
+    ),
+    "strap.side.left wall": "its left side",
+    "strap.side.right wall": "its right side",
+    "strap.why.across": "another strapped stack stands close beside it",
+    "strap.why.along": "a strap of another stack lies close to it",
+    "strap.why.near": "a unit nearby stands close to it or to its straps",
+    "strap.why.unknown": "the rule set gives no placement margin",
+    "finding.lashingRequired": (
+        "lashing_required: valid only with the {count} listed top-over straps ({required} "
+        "required) on the stack of {root}; see Top-over straps. Validator text: {message}"
+    ),
     "hint": "{unit}: void of {size} cm towards the {towards}: use {measure}",
     "findings": "Validator warnings",
     "findings.none": "None.",
@@ -322,6 +354,40 @@ _DE: Final = {
     ),
     "strap.guide.retension": (
         "Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen."
+    ),
+    "strap.guide.tolerance": (
+        "Aufstellung: Die Gurtprüfung lässt zu, dass die Bodeneinheit eines gegurteten Stapels "
+        "bis zu {tolerance} cm quer und längs neben ihrer Lage steht; ein Schritt nennt diesen "
+        "Spielraum nur, wo kein anderer gegurteter Stapel, kein anderer Gurt und keine andere "
+        "Einheit nahe ist, sonst die Einheit genau aufstellen. Einheiten darüber wie gezeigt "
+        "daraufsetzen, von ihr aus gemessen. Der Spielraum ist eine Projektannahme, kein Wert "
+        "der EN 12195-1, und nicht geprüft."
+    ),
+    "strap.guide.noTolerance": (
+        "Aufstellung: Kein Spielraum bekannt; jede gegurtete Einheit genau wie gezeigt aufstellen."
+    ),
+    "strap.place.within": (
+        "gegurteter Stapel: {side} {distance} cm von der {wall}, vorne und hinten gemessen, auf"
+        " ±{tolerance} cm genau, quer und längs"
+    ),
+    "strap.place.exact": (
+        "gegurteter Stapel: genau hier, {side} {distance} cm von der {wall}, vorne und hinten "
+        "gemessen, ohne Spielraum quer und längs ({why})"
+    ),
+    "strap.place.flush": (
+        "gegurteter Stapel von Schritt {step}: genau wie gezeigt auf Schritt {below} setzen, "
+        "von dieser Einheit aus gemessen, nicht von den Wänden"
+    ),
+    "strap.side.left wall": "linke Seite",
+    "strap.side.right wall": "rechte Seite",
+    "strap.why.across": "ein anderer gegurteter Stapel steht dicht daneben",
+    "strap.why.along": "ein Gurt eines anderen Stapels liegt dicht daran",
+    "strap.why.near": "eine Einheit daneben steht dicht am Stapel oder an seinen Gurten",
+    "strap.why.unknown": "das Regelwerk gibt keinen Spielraum an",
+    "finding.lashingRequired": (
+        "lashing_required: nur mit den {count} aufgeführten Niederzurrgurten gültig ({required} "
+        "erforderlich) am Stapel auf {root}; siehe Niederzurrgurte. Text des Prüfers "
+        "(englisch): {message}"
     ),
     "hint": "{unit}: Lücke von {size} cm zur {towards}: {measure} verwenden",
     "findings": "Warnungen des Prüfers",
@@ -529,6 +595,41 @@ _FR: Final = {
     "strap.guide.retension": (
         "Après les premiers kilomètres et après chaque arrêt : vérifier les sangles et les "
         "retendre."
+    ),
+    "strap.guide.tolerance": (
+        "Mise en place : le contrôle des sangles admet que l'unité au sol d'une pile sanglée se"
+        " trouve jusqu'à {tolerance} cm à côté de sa position, en travers et en long ; une "
+        "étape ne donne cette marge que si aucune autre pile sanglée, sangle ou unité n'est "
+        "proche, sinon placer l'unité exactement. Les unités au-dessus se posent dessus comme "
+        "indiqué, en mesurant depuis elle. La marge est une hypothèse du projet, pas une valeur"
+        " de l'EN 12195-1, et n'est pas vérifiée."
+    ),
+    "strap.guide.noTolerance": (
+        "Mise en place : aucune marge n'est connue ; placer chaque unité sanglée exactement "
+        "comme indiqué."
+    ),
+    "strap.place.within": (
+        "pile sanglée : {side} à {distance} cm de {wall} à l'avant et à l'arrière, à "
+        "±{tolerance} cm près en travers et en long"
+    ),
+    "strap.place.exact": (
+        "pile sanglée : exactement ici, {side} à {distance} cm de {wall} à l'avant et à "
+        "l'arrière, sans marge en travers ni en long ({why})"
+    ),
+    "strap.place.flush": (
+        "pile sanglée de l'étape {step} : poser l'unité exactement comme indiqué sur l'étape "
+        "{below}, en mesurant depuis celle-ci, pas depuis les parois"
+    ),
+    "strap.side.left wall": "son côté gauche",
+    "strap.side.right wall": "son côté droit",
+    "strap.why.across": "une autre pile sanglée est juste à côté",
+    "strap.why.along": "une sangle d'une autre pile passe tout près",
+    "strap.why.near": "une unité voisine est tout près de la pile ou de ses sangles",
+    "strap.why.unknown": "le jeu de règles ne donne aucune marge",
+    "finding.lashingRequired": (
+        "lashing_required : valable uniquement avec les {count} sangles par-dessus listées "
+        "({required} requises) sur la pile de {root} ; voir Sangles par-dessus. Texte du "
+        "contrôleur (en anglais) : {message}"
     ),
     "hint": "{unit} : vide de {size} cm vers {towards} : utiliser {measure}",
     "findings": "Avertissements du contrôleur",

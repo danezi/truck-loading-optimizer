@@ -10,12 +10,36 @@ import type { TFunction } from "i18next";
 import type { components } from "../../api/schema";
 import { bulkheadsOf, type SetBulkhead } from "./bulkheads";
 import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
+import { CM_PER_INCH, formatLength, type UnitSystem } from "../../lib/units";
 import { strapsOf, type StrapStep } from "./straps";
 
 type Violation = components["schemas"]["Violation"];
 type StepHint = components["schemas"]["StepHintOut"];
 type Fragility = components["schemas"]["Fragility"];
 type StepAxle = components["schemas"]["StepAxleOut"];
+type StrapPlacementOut = components["schemas"]["StrapPlacementOut"];
+
+/**
+ * How precisely a unit of a strapped column must stand, as the server gives it (AR-05, ADR-0081,
+ * P2.92). The check allowed for the floor unit standing up to the tolerance off its position;
+ * the server gives that tolerance only where no other strapped column or strap comes near.
+ */
+export interface StrapPlacement {
+  /** The loading step of the column's floor unit. */
+  columnStep: number;
+  /** Whether this step is that floor unit; a unit above it is placed on the unit below as shown. */
+  floor: boolean;
+  /** The steps it rests on directly (empty for the floor unit): an upper unit is measured from them. */
+  belowSteps: number[];
+  /** The floor unit's nearer side wall. */
+  wall: StrapPlacementOut["wall"];
+  /** The floor unit's distance from that wall (cm). */
+  distanceCm: number;
+  /** The margin across and along (cm); `null` or 0 means exactly where shown. */
+  toleranceCm: number | null;
+  /** Why it must stand exactly, or `null`. */
+  exactReason: StrapPlacementOut["exact_reason"];
+}
 
 /** The load on board once a step's unit is in, as the server computed it (SI-05, ADR-0041). */
 export interface StepLoad {
@@ -115,6 +139,8 @@ export interface LoadingStep {
   bulkheads: SetBulkhead[];
   /** Top-over straps to apply once this unit is in (ADR-0079 section 5). */
   straps: StrapStep[];
+  /** How precisely it must stand in a strapped column (ADR-0081), or `null`. */
+  strapPlacement: StrapPlacement | null;
 }
 
 /** The steps of a plan and what holds for all of them. */
@@ -267,6 +293,18 @@ export function simulationOf(view: PlanView): Simulation | null {
             },
       bulkheads: bulkheads.filter((bulkhead) => bulkhead.beforeStep === step.rank),
       straps: straps.filter((strap) => strap.afterStep === step.rank),
+      strapPlacement:
+        step.strap_placement == null
+          ? null
+          : {
+              columnStep: step.strap_placement.column_step,
+              floor: step.strap_placement.floor,
+              belowSteps: step.strap_placement.below_steps,
+              wall: step.strap_placement.wall,
+              distanceCm: step.strap_placement.distance_cm,
+              toleranceCm: step.strap_placement.tolerance_cm ?? null,
+              exactReason: step.strap_placement.exact_reason ?? null,
+            },
     };
   });
   const seen = new Set<string>();
@@ -319,4 +357,67 @@ export function placeText(
     onFloor ? t(`${texts}.onFloor`) : t(`${texts}.above`, { distance: length(z) }),
   ].join(", ");
   return place.charAt(0).toLocaleUpperCase(language) + place.slice(1);
+}
+
+/**
+ * How precisely a unit of a strapped column must stand, in words (AR-05, LO-06, ADR-0081).
+ *
+ * The floor unit gets its distance from the nearer side wall and the margin the check allowed
+ * for, or "exactly" with the reason when the server gives none (another strapped column, strap or
+ * unit too close, or no tolerance in the rule set); a unit above it is placed on the unit it rests
+ * on as shown, measured from it, because the check moved it only with the floor unit.
+ *
+ * @param placement - The server's placement for the step.
+ * @param t - The translation function.
+ * @param length - Formats a length in cm for the user.
+ * @param texts - The planner's texts or the rental flow's plain ones (LO-06).
+ * @param margin - Formats the margin, rounded down so that it never grants more than the check
+ *   allowed (see {@link marginLength}).
+ * @returns For example "Strapped stack: its left side 90 cm from the left wall, within ±5 cm
+ *   across and along".
+ */
+export function strapPlaceText(
+  placement: StrapPlacement,
+  t: TFunction,
+  length: (cm: number) => string,
+  texts: "steps" | "rental.step" = "steps",
+  margin: (cm: number) => string = length,
+): string {
+  if (!placement.floor) {
+    return t(`${texts}.strapPlace.flush`, {
+      step: placement.columnStep,
+      below: (placement.belowSteps.length > 0 ? placement.belowSteps : [placement.columnStep]).join(
+        ", ",
+      ),
+    });
+  }
+  // The face measured is named: the position line measures from the left wall (ADR-0081).
+  const where = {
+    distance: length(placement.distanceCm),
+    wall: t(`steps.towards.${placement.wall}`),
+    side: t(`steps.strapPlace.side.${placement.wall}`),
+  };
+  const tolerance = placement.toleranceCm;
+  if (tolerance !== null && tolerance > 0) {
+    return t(`${texts}.strapPlace.within`, { ...where, tolerance: margin(tolerance) });
+  }
+  return t(`${texts}.strapPlace.exact`, {
+    ...where,
+    why: t(`${texts}.strapPlace.why.${placement.exactReason ?? "unknown"}`),
+  });
+}
+
+/**
+ * A placement margin for the user, rounded down to a tenth of the shown unit (ADR-0081): 5 cm is
+ * "5 cm" or "1.9 in", never "2 in" (5.08 cm), so the card never grants more than the check allowed.
+ *
+ * @param cm - The margin (cm).
+ * @param units - The user's unit system.
+ * @param language - The language, for the number format.
+ * @returns The formatted margin.
+ */
+export function marginLength(cm: number, units: UnitSystem, language: string): string {
+  const shown =
+    units === "metric" ? Math.floor(cm * 10) / 10 : Math.floor((cm / CM_PER_INCH) * 10) / 10;
+  return formatLength(units === "metric" ? shown : shown * CM_PER_INCH, units, language);
 }

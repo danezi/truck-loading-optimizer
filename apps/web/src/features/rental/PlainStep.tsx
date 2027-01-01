@@ -7,7 +7,13 @@ import type { components } from "../../api/schema";
 import { usePreferences } from "../../app/context";
 import { formatLength, formatMass } from "../../lib/units";
 import { cn } from "../../lib/utils";
-import { placeText, type LoadingStep, type Simulation } from "../plan/steps";
+import {
+  marginLength,
+  placeText,
+  strapPlaceText,
+  type LoadingStep,
+  type Simulation,
+} from "../plan/steps";
 
 type Violation = components["schemas"]["Violation"];
 type StepHint = components["schemas"]["StepHintOut"];
@@ -71,6 +77,17 @@ export function PlainStep({ simulation, step, className }: PlainStepProps) {
   const language = usePreferences((p) => p.language);
   const length = (cm: number) => formatLength(Math.round(cm), units, language);
   const position = placeText(step.box.origin, step.onFloor, t, length, language, "rental.place");
+  const strapPlace =
+    step.strapPlacement === null
+      ? null
+      : // To a millimetre here: whole centimetres would use up part of the margin.
+        strapPlaceText(
+          step.strapPlacement,
+          t,
+          (cm) => formatLength(Math.round(cm * 10) / 10, units, language),
+          "rental.step",
+          (cm) => marginLength(cm, units, language),
+        );
   const below = step.support.map((rank) =>
     t("rental.step.below", { name: simulation.steps[rank - 1]?.name ?? "", rank }),
   );
@@ -93,7 +110,10 @@ export function PlainStep({ simulation, step, className }: PlainStepProps) {
       )}
     >
       <p className="sr-only" aria-live="polite">
-        {`${heading}, ${step.name}: ${position}`}
+        {[
+          `${heading}, ${step.name}: ${position}`,
+          ...(strapPlace === null ? [] : [strapPlace]),
+        ].join(". ")}
       </p>
       <header>
         {/* The count is in the progress bar below: the card starts with the thing itself. */}
@@ -123,6 +143,10 @@ export function PlainStep({ simulation, step, className }: PlainStepProps) {
         <div>
           <dt className="text-base font-semibold">{t("rental.step.where")}</dt>
           <dd className="text-2xl font-bold tabular-nums">{position}</dd>
+          {/* How precisely it must stand for its straps to hold (ADR-0081), in plain words. */}
+          {strapPlace !== null && (
+            <dd className="mt-1 text-lg font-semibold tabular-nums">{strapPlace}</dd>
+          )}
         </div>
         <div>
           <dt className="text-base font-semibold">{t("rental.step.how")}</dt>

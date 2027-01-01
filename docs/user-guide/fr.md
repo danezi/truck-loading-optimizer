@@ -296,9 +296,16 @@ chacune avec son étape, sa position, la tension et les consignes, et dessinée 
 Le serveur n'accepte le mode que là où l'exploitant a réglé `TLO_LASHING_MODE=pilot` ; ailleurs, il
 refuse une liste où le mode est activé. Une unité qui bascule seule sur le côté et que rien d'autre
 ne retient est centrée entre deux points d'arrimage, avec de la place à côté pour les brins ; une
-unité voisine doit appartenir au même arrêt et rester sous la sangle. Placez une telle unité
-exactement là où le plan l'indique : décalée vers une paroi, ses sangles peuvent ne plus la retenir.
-Les unités lourdes sur un plancher en bois nu demandent souvent plus de sangles qu'il n'en tient ;
+unité voisine doit appartenir au même arrêt et rester sous la sangle. Sous sa position, la carte
+d'étape de l'unité du bas d'une pile sanglée dit avec quelle précision la placer : quel côté
+mesurer, sa distance à la paroi latérale la plus proche à l'avant et à l'arrière, et une marge, par
+exemple « son côté gauche à 90 cm de la paroi gauche à l'avant et à l'arrière, à ±5 cm près en
+travers et en long ». Le contrôle a compté les sangles avec l'unité décalée d'autant ; la marge est
+une hypothèse du projet, pas une valeur de l'EN 12195-1, et n'est pas vérifiée. Si une autre pile
+sanglée, une autre sangle ou une autre unité est tout près, la carte ne donne aucune marge et dit de
+placer l'unité exactement, avec la raison. Une unité posée sur une pile sanglée se pose exactement
+comme indiqué sur l'unité du dessous, en mesurant depuis elle, pas depuis les parois. Le PDF dit la même chose à chaque étape et dans sa
+liste des sangles. Les unités lourdes sur un plancher en bois nu demandent souvent plus de sangles qu'il n'en tient ;
 un plancher antidérapant aide, mais seulement là où des tapis se trouvent vraiment sous toute la
 surface d'appui de chaque unité. Une personne formée doit poser et vérifier chaque sangle ; ce n'est
 pas une certification de l'arrimage.

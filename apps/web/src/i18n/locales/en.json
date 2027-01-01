@@ -1188,7 +1188,23 @@
     "strapStf": "Tension: {{stf}}–{{max}} daN on the far-side indicator",
     "strapStfExact": "Tension: {{stf}} daN on the far-side indicator",
     "strapStfMin": "Tension: at least {{stf}} daN on the far-side indicator",
-    "strapProblemAction": "Do not rely on this strap: have the plan computed again and checked."
+    "strapProblemAction": "Do not rely on this strap: have the plan computed again and checked.",
+    "strapPlace": {
+      "within": "Strapped stack: {{side}} {{distance}} from {{wall}} at its front and rear end, within ±{{tolerance}} across and along",
+      "exact": "Strapped stack: exactly here, {{side}} {{distance}} from {{wall}} at its front and rear end, no margin across or along ({{why}})",
+      "flush": "Strapped stack of step {{step}}: place it on step {{below}} exactly as shown, measured from that unit, not from the walls",
+      "assumption": "Margin: project assumption, not verified",
+      "side": {
+        "left wall": "its left side",
+        "right wall": "its right side"
+      },
+      "why": {
+        "across": "another strapped stack stands close beside it",
+        "along": "a strap of another stack lies close to it",
+        "unknown": "the rule set gives no placement margin",
+        "near": "a unit nearby stands close to it or to its straps"
+      }
+    }
   },
   "colours": {
     "mode": "Colours",
@@ -1419,7 +1435,18 @@
       "fragile": "Fragile: carry it carefully and do not let it bump into anything.",
       "veryHeavy": "Very heavy: use a hand truck and at least two people.",
       "strapsListed": "This plan is only safe with the straps it lists over the stacks. Have a trained person put them on and check them.",
-      "topStrap": "Now put strap {{number}} over the top of the stack, across the load about {{distance}} from the front wall, hooked to the rings on both sides, with edge protectors. Without it, do not drive."
+      "topStrap": "Now put strap {{number}} over the top of the stack, across the load about {{distance}} from the front wall, hooked to the rings on both sides, with edge protectors. Without it, do not drive.",
+      "strapPlace": {
+        "within": "Leave a gap of {{distance}} to {{wall}} at both ends (give or take {{tolerance}}), and no more than {{tolerance}} forward or back: the straps hold it only there",
+        "exact": "Leave a gap of exactly {{distance}} to {{wall}} at both ends and put it exactly where shown along the length ({{why}}): the straps hold it only there",
+        "flush": "Put it on the thing of step {{below}} exactly as shown, measured from that thing, not from the walls: the straps hold them together",
+        "why": {
+          "across": "another strapped stack is right beside it",
+          "along": "another stack’s strap will pass close by",
+          "unknown": "no margin is given",
+          "near": "something else stands close by"
+        }
+      }
     },
     "tipsTitle": "Before you drive off",
     "tips": {
