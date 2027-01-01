@@ -633,3 +633,19 @@ def test_a_strap_placement_error_names_exactly_the_touched_fragile_units(
     placement = [v for v in check_loads(plan, RULES, COMPAT)
                  if v.code is ViolationCode.STRAP_PLACEMENT]  # fmt: skip
     assert [v.unit_ids for v in placement] == ([("L1/1",)] * len(xs) if fragile else [])
+
+
+@pytest.mark.req("AR-04")
+@pytest.mark.req("AR-05")
+@pytest.mark.parametrize("credited", ["L0/1", "L1/1", "L2/1"])
+def test_a_row_under_one_strap_is_never_credited_as_one_block(credited: str) -> None:
+    # Guard against row blocks (ADR-0080, option B rejected): three crates side by side
+    # under one strap path. A straight strap presses only the outer top corners, so the
+    # inner crate gets no hold, and an outer one has one flat leg. Each crate keeps its
+    # sideways tipping error, yet every one of them takes the clamp force.
+    row = [unit(CRATE, 250, y) for y in (30.0, 90.0, 150.0)]
+    plan = strapped(row, credited_to=credited)
+    clamp, _ = strap_clamps(plan, RULES, COMPAT)
+    assert set(clamp) == {"L0/1", "L1/1", "L2/1"}
+    tipping = {uid for v in sideways(plan) for uid in v.unit_ids}
+    assert tipping == {"L0/1", "L1/1", "L2/1"}

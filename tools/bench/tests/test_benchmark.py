@@ -47,6 +47,8 @@ def test_the_lashing_case_reports_straps_and_the_units_left_out_by_reason(
     result = bench.measure(case, clock=ticking(1.0))
     assert result["validator_errors"] == []
     assert result["placed"] + sum(result["left_out"].values()) == 12
+    assert isinstance(result["slots"], int)  # strap slots of ADR-0080, in their own column
+    assert "| Slots |" in bench.HEADER
     assert bench.load_list(12, lashing=True).lashing_mode()
     monkeypatch.setattr(bench, "LASHING_BASELINE_PLACED", 13)
     assert bench.main([], cases=(case,)) == 1  # below the baseline

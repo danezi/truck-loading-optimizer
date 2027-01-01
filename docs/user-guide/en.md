@@ -252,25 +252,28 @@ straps. You can also give the STF and LC printed on your straps. They count only
 the rule set's values: a lower STF makes the plan list more straps, a lower LC means no strap
 counts at all. Turning the mode off forgets these values.
 
-The mode needs lashing points of at least the rule set's LC on both sides and never applies to
-vans of 3.5 t or less. With it on, the check may accept a single stack that would tip only
-sideways, but only with the straps the plan lists; the plan page then says **Valid only with the
-listed straps**. In the steps, the card of the unit a strap holds says "Once this unit is in:
-apply straps", before the unit's details. Each strap has its place: across the load, its distance
-from the front wall, and the two lashing points it runs between. If it cannot go exactly there,
-the plan is not valid. The card also gives the tension the indicator on the far side must show at
-least, and how to apply it: the ratchet on one side only, changing sides from strap to strap; edge
-protectors on every edge the strap crosses; tension by hand on the ratchet lever, never with an
-extension bar; keep the door opening clear for units unloaded at an earlier stop; check and tension
-again after the first kilometres and after each stop. If the check gives a listed strap no credit,
-the card says so in red: do not rely on it, have the plan computed again. The 3D view draws each
-strap from its step on, and the simple rental steps say the same in everyday words. The PDF
-lists the straps too: each with its step, its place, the tension and the guidance, and drawn in
-the top view. The server accepts the mode only where the operator has set
-`TLO_LASHING_MODE=pilot`; elsewhere it refuses a list with the mode on. Today the plan
-seldom finds a stack it may strap this way: units stand against the walls, where the strap legs are
-uneven. A trained person must apply and check every strap; this is not a certification of load
-securing.
+The mode needs lashing points of at least the rule set's LC on both sides and never applies to vans
+of 3.5 t or less. With it on, the check may accept a single stack that would tip only sideways, but
+only with the straps the plan lists; the plan page then says **Valid only with the listed straps**.
+In the steps, the card of the unit a strap holds says "Once this unit is in: apply straps", before
+the unit's details. Each strap has its place: across the load, its distance from the front wall, and
+the two lashing points it runs between. If it cannot go exactly there, the plan is not valid. The
+card also gives the tension range the indicator on the far side must show, and how to apply it: the
+ratchet on one side only, changing sides from strap to strap; edge protectors on every edge the
+strap crosses; tension by hand on the ratchet lever, never with an extension bar; keep the door
+opening clear for units unloaded at an earlier stop; check and tension again after the first
+kilometres and after each stop. If the check gives a listed strap no credit, the card says so in
+red: do not rely on it, have the plan computed again. The 3D view draws each strap from its step on,
+and the simple rental steps say the same in everyday words. The PDF lists the straps too: each with
+its step, its place, the tension and the guidance, and drawn in the top view. The server accepts the
+mode only where the operator has set `TLO_LASHING_MODE=pilot`; elsewhere it refuses a list with the
+mode on. A unit that tips sideways on its own and that nothing else holds is placed centred between
+two lashing points, with room beside it for the strap legs; a unit beside it must belong to the same
+stop and stay below the strap. Place such a unit exactly where the plan shows it: moved towards a
+wall, its straps may no longer hold it. Heavy units on a bare wooden floor often still need more
+straps than fit; an anti-slip floor helps, but only where mats really lie under the whole footprint
+of every unit. A trained person must apply and check every strap; this is not a certification of
+load securing.
 
 ## Load at the dock with a tablet
 

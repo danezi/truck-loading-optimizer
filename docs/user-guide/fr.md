@@ -284,20 +284,24 @@ page du plan indique alors **Valable uniquement avec les sangles listées**. Dan
 carte de l'unité qu'une sangle tient indique « Une fois cette unité en place : poser les sangles »,
 avant le détail de l'unité. Chaque sangle a sa place : en travers du chargement, sa distance à la
 paroi avant et les deux points d'arrimage entre lesquels elle passe. Si elle ne peut pas passer
-exactement là, le plan n'est pas valable. La carte donne aussi la tension que l'indicateur du côté
-opposé doit afficher au moins, et la façon de poser la sangle : cliquet d'un seul côté, en changeant
+exactement là, le plan n'est pas valable. La carte donne aussi la plage de tension que l'indicateur
+du côté opposé doit afficher, et la façon de poser la sangle : cliquet d'un seul côté, en changeant
 de côté d'une sangle à l'autre ; cornières sur chaque arête franchie ; tendre à la main sur le
 levier du cliquet, jamais avec une rallonge ; garder l'ouverture des portes libre pour les unités
-déchargées à un arrêt précédent ; vérifier et retendre après les premiers kilomètres et après
-chaque arrêt. Si le contrôle ne compte pas une sangle listée, la carte le dit en rouge : ne vous y
-fiez pas, faites recalculer le plan. La vue 3D dessine chaque sangle à partir de son étape, et les
-étapes simples de location disent la même chose en mots de tous les jours. Le PDF liste aussi
-les sangles : chacune avec son étape, sa position, la tension et les consignes, et dessinée dans
-la vue de dessus. Le serveur n'accepte le mode que là où l'exploitant a réglé
-`TLO_LASHING_MODE=pilot` ; ailleurs, il refuse une liste où le mode est activé. Aujourd'hui, le plan
-trouve rarement une pile qu'il peut sangler ainsi : les unités sont contre les parois, où les brins
-de la sangle sont inégaux. Une personne formée doit poser et vérifier chaque sangle ; ce n'est pas
-une certification de l'arrimage.
+déchargées à un arrêt précédent ; vérifier et retendre après les premiers kilomètres et après chaque
+arrêt. Si le contrôle ne compte pas une sangle listée, la carte le dit en rouge : ne vous y fiez
+pas, faites recalculer le plan. La vue 3D dessine chaque sangle à partir de son étape, et les étapes
+simples de location disent la même chose en mots de tous les jours. Le PDF liste aussi les sangles :
+chacune avec son étape, sa position, la tension et les consignes, et dessinée dans la vue de dessus.
+Le serveur n'accepte le mode que là où l'exploitant a réglé `TLO_LASHING_MODE=pilot` ; ailleurs, il
+refuse une liste où le mode est activé. Une unité qui bascule seule sur le côté et que rien d'autre
+ne retient est centrée entre deux points d'arrimage, avec de la place à côté pour les brins ; une
+unité voisine doit appartenir au même arrêt et rester sous la sangle. Placez une telle unité
+exactement là où le plan l'indique : décalée vers une paroi, ses sangles peuvent ne plus la retenir.
+Les unités lourdes sur un plancher en bois nu demandent souvent plus de sangles qu'il n'en tient ;
+un plancher antidérapant aide, mais seulement là où des tapis se trouvent vraiment sous toute la
+surface d'appui de chaque unité. Une personne formée doit poser et vérifier chaque sangle ; ce n'est
+pas une certification de l'arrimage.
 
 ## Charger au quai avec une tablette
 

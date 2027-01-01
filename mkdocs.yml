@@ -184,6 +184,7 @@ nav:
       - adr/0077-penetration-test-provider.md
       - adr/0078-indicative-strap-count.md
       - adr/0079-top-over-lashing-credit.md
+      - adr/0080-centred-strap-slot-placement.md
   - Design:
       - design/index.md
   - Development:

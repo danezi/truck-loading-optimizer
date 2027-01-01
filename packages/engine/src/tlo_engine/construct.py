@@ -74,7 +74,14 @@ from tlo_engine.hold import Hold
 from tlo_engine.openings import OpeningsInUse, in_use, openings_notices, reach_notices
 from tlo_engine.reach import PUSH_REACH_CM
 from tlo_engine.search import Candidate, Score, SearchSpace, search
-from tlo_engine.strapping import assign_straps, explained, lashing_possible
+from tlo_engine.slots import SlotPlanner, StrapSlot
+from tlo_engine.strapping import (
+    StrapSettings,
+    assign_straps,
+    explained,
+    lashing_possible,
+    strap_settings,
+)
 from tlo_engine.walls import WallLayout, choose_layout
 
 __all__ = [
@@ -358,6 +365,22 @@ class _Points:
                        if not any(_inside_right(q, p) for p in placed)}  # fmt: skip
         self.right = kept_right
 
+    def add_slot(self, unit: Placed, placed: Sequence[Placed], low_y: float,
+                 high_y: float) -> None:  # fmt: skip
+        """Add the floor corners behind a unit placed in a strap slot (ADR-0080 section 4).
+
+        A slot stands away from the walls, so the usual corners leave the floor behind it at
+        the walls unreachable: the left wall corner (and the right one when right points are
+        on) at its rear face are added, unless a unit fills them.
+        """
+        x1 = unit.high[0]
+        left = (x1, low_y, 0.0)
+        if not any(_inside(left, p) for p in placed):
+            self.points.add(left)
+        right = (x1, high_y, 0.0)
+        if self.right_on and not any(_inside_right(right, p) for p in placed):
+            self.right.add(right)
+
     def state(self) -> _PointState:
         """The points, right points and back points, to go back to later."""
         return frozenset(self.points), frozenset(self.right), frozenset(self.back)
@@ -378,6 +401,10 @@ class _Points:
         found |= {(x - size[0], y, z) for x, y, z in self.back if x - size[0] >= -TOLERANCE_CM}
         return sorted(found)
 
+
+#: The longest detail with the strap slot note: ``tlo_domain.plan.Text`` holds 1000
+#: characters, the rest is left for the note of a later lashing round.
+_SLOT_DETAIL_MAX: Final = 700
 
 #: The points of :class:`_Points`, its right points and its back points.
 _PointState = tuple[frozenset[Point], frozenset[Point], frozenset[Point]]
@@ -474,12 +501,17 @@ def _options(unit: ExpandedUnit, hold: Hold, compatibility: CompatibilityData
 
 
 def _record(unit: ExpandedUnit, rotation: Rotation, point: Point, size: Size, hold: Hold,
-            points: _Points) -> dict[str, object]:  # fmt: skip
-    """Load a unit at a checked position and return its placement."""
+            points: _Points, slot: StrapSlot | None = None) -> dict[str, object]:  # fmt: skip
+    """Load a unit at a checked position and return its placement.
+
+    ``slot`` records it in a strap slot of the lashing mode (ADR-0080).
+    """
     placed = Placed(unit.id, unit.article, rotation, point, size, unit.stop_sequence,
                     len(hold.placed) + 1)  # fmt: skip
-    hold.place(placed)
+    hold.place(placed, slot)
     points.add(placed, hold.placed)
+    if slot is not None:
+        points.add_slot(placed, hold.placed, hold.usable_low[1], hold.usable_high[1])
     return {
         "unit_id": unit.id,
         "loading_rank": placed.rank,
@@ -508,6 +540,29 @@ def _place(unit: ExpandedUnit, hold: Hold, points: _Points, compatibility: Compa
             return _record(unit, rotation, point, size, hold, points)
         counts[problem] += 1
     reason, detail = _reason(counts)
+    planner = hold.slot_planner
+    if planner is not None and counts[UnplacedReason.TIPPING]:
+        # ADR-0080: a strappable unit every ordinary candidate refused, at least once for
+        # tipping, may go to a strap slot; the slots come after every ordinary candidate.
+        fronts = sorted({hold.usable_low[0]} | {p[0] for _, s in inside
+                                                for p in points.candidates(s)
+                                                if p[2] <= TOLERANCE_CM})  # fmt: skip
+        tries, why = planner.candidates(unit, inside, hold, fronts)
+        refused: Counter[UnplacedReason] = Counter()
+        for found in tries:
+            problem = hold.reason(unit, found.rotation, found.point, slot=found.slot)
+            if problem is None:
+                return _record(unit, found.rotation, found.point, found.size, hold, points,
+                               found.slot)  # fmt: skip
+            refused[problem] += 1
+        if tries:
+            why = "every slot position is refused by the other rules (" + ", ".join(
+                f"{r.value} {n}" for r, n in sorted(refused.items(),
+                                                    key=lambda kv: (-kv[1], kv[0].value))
+            ) + ")"  # fmt: skip
+        if why:
+            # Room is left for the note of a later lashing round (strapping.explained).
+            detail = f"{detail}; strap slot: {why}"[:_SLOT_DETAIL_MAX]
     if counts[UnplacedReason.FLOOR_LOAD] and all(
             hold.too_heavy_for_the_floor(unit, r) for r, _ in inside):  # fmt: skip
         # Too heavy for the floor in every rotation: other refusals (support, stacking) at
@@ -603,9 +658,15 @@ def _build_class(ordered: list[ExpandedUnit], priority: Priority, walls: bool, h
                 break
         if outcome is None:
             wish = preferred.get(unit.id)
-            if refused is not None and _same_checks(refused[0], unit) and refused[1] is wish:
-                # The checks read the article, the stop and the load on board, never the unit's
-                # id: an identical unit facing the same load gets the same answer, so it is not
+            if (
+                refused is not None
+                and _same_checks(refused[0], unit)
+                and refused[1] is wish
+                and hold.strap_banned(refused[0].id) == hold.strap_banned(unit.id)
+            ):
+                # The checks read the article, the stop and the load on board, and the unit's id
+                # only for the lashing rounds' ban (ADR-0079, compared above): an identical unit
+                # facing the same load gets the same answer, so it is not
                 # searched again (the refused units of a long list cost most of the time).
                 outcome = refused[2].model_copy(update={"unit_id": unit.id})
             else:
@@ -696,6 +757,8 @@ class _Built:
     used: dict[Priority, Builder]
     orders: tuple[tuple[str, ...], ...]
     placed: list[Placed]
+    #: Units placed in a strap slot (ADR-0080), for the ``lashing_slots`` parameter.
+    slot_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -719,6 +782,9 @@ class _Setup:
     #: The lashing mode's relaxed tipping rule and the units it may not hold (ADR-0079);
     #: ``None`` keeps the rule of the mode off.
     strap_credit: frozenset[str] | None = None
+    #: The strap values of the lashing mode, for its strap slots (ADR-0080); ``None`` with the
+    #: mode off.
+    slot_settings: StrapSettings | None = None
 
 
 def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
@@ -727,6 +793,8 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
     hold = Hold(vehicle, setup.tractor, setup.rules, setup.compatibility, setup.adr, setup.axles,
                 {}, openings=setup.openings, bulkheads=setup.bulkheads,
                 sequencing=True, strap_credit=setup.strap_credit)  # fmt: skip
+    if setup.strap_credit is not None and setup.slot_settings is not None:
+        hold.slot_planner = SlotPlanner(setup.slot_settings, vehicle)
     # The hold's vehicle carries the compartments: each one adds its corner (ADR-0062).
     points = _Points(hold.vehicle, hold.usable_low, setup.openings.loading, hold.usable_high[1])
     by_id = {u.id: u for u in units}
@@ -758,6 +826,7 @@ def _construct(setup: _Setup, candidate: Candidate | None) -> _Built:
         built.unplaced += outcome.unplaced
     built.orders = tuple(orders)
     built.placed = list(hold.placed)
+    built.slot_count = hold.slot_count
     # The loading rank is the position in the hold's loading order, which an insertion may
     # have changed (ST-03, ADR-0068).
     rank_of = {p.unit_id: i for i, p in enumerate(built.placed, start=1)}
@@ -1075,13 +1144,14 @@ def build_plan(
         )
         lashing_rounds = 0
         refusals: dict[str, str] = {}
+        slot_settings = strap_settings(load_list, vehicle, rules) if banned is not None else None
         while True:
             rounds += 1
             active = tuple(u for u in units if u.id not in left_out)
             setup, built, ran_layouts = _choose_layout(
                 _Setup(active, vehicle, tractor, rules, compatibility, adr, axles, seed,
                        scoring, round_parameters, OpeningsInUse.of(load_list),
-                       strap_credit=banned),
+                       strap_credit=banned, slot_settings=slot_settings),
                 round_layouts, round_clock, started)  # fmt: skip
             if round_parameters.searches:
                 built, searched = _improve(setup, built, round_clock, started)
@@ -1112,7 +1182,8 @@ def build_plan(
         if rounds > 1 and (lashing_rounds == 0 or left_out):
             extra = [*extra, Parameter(name="dismantle_rounds", value=str(rounds))]
         if lashing_rounds:
-            extra = [*extra, Parameter(name="lashing_rounds", value=str(lashing_rounds))]
+            extra = [*extra, Parameter(name="lashing_rounds", value=str(lashing_rounds)),
+                     Parameter(name="lashing_slots", value=str(built.slot_count))]  # fmt: skip
             if banned is None:  # built with the rule of the mode off (ADR-0079)
                 extra = [*extra, Parameter(name="lashing_fallback", value="mode_off")]
             plan_straps = straps.straps if straps is not None else ()

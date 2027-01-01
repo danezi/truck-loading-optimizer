@@ -86,3 +86,4 @@ a safety rule needs a new ADR.
 | [0077](0077-penetration-test-provider.md) | Penetration test: a time-boxed grey-box test by an EU firm with certified testers, chosen from three quotes, after a free self-test; a bug bounty only after launch | accepted |
 | [0078](0078-indicative-strap-count.md) | Indicative strap count: top-over lashing per stack from EN 12195-1, the larger of two formula readings, shown as a validator warning | accepted |
 | [0079](0079-top-over-lashing-credit.md) | Top-over lashing credit: an opt-in mode in the load list, straps listed in the plan, sideways tipping only, the validator judges | accepted |
+| [0080](0080-centred-strap-slot-placement.md) | Placement for top-over straps: a centred strap slot as a fallback candidate in the lashing mode; row blocks rejected | accepted |
