@@ -58,7 +58,7 @@ from tlo_api.load_lists import router as lists_router
 from tlo_api.observability import RequestGuard, configure_logging
 from tlo_api.planning import Jobs, Planner
 from tlo_api.plans import router as plans_router
-from tlo_api.settings import Environment, Settings, load_settings
+from tlo_api.settings import Environment, LashingMode, Settings, load_settings
 from tlo_api.splits import router as splits_router
 from tlo_api.variants import router as variants_router
 from tlo_api.webhooks.delivery import Deliverer
@@ -247,6 +247,12 @@ def create_app(
     app.state.planner = planner or Planner()
     app.state.jobs = jobs
     app.state.plan_wait_s = settings.plan_wait
+    # The top-over lashing mode only in pilot deployments (ADR-0079 section 4).
+    app.state.lashing_mode = settings.lashing_mode is LashingMode.PILOT
+    if app.state.lashing_mode:  # auditable: a pilot deployment says so once at start-up
+        logging.getLogger("tlo_api.settings").warning(
+            "top-over lashing mode accepted (TLO_LASHING_MODE=pilot, ADR-0079)"
+        )
     # AI only when switched on and given an adapter; otherwise degraded mode (AS-06, ADR-0031).
     off = Disabled()
     app.state.assistant = assistant if settings.ai_enabled and assistant is not None else off

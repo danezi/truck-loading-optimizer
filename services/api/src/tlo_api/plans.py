@@ -74,6 +74,7 @@ from tlo_api.planning import (
     pinned_bulkheads,
     reference,
     require_bulkheads,
+    require_lashing_mode,
     require_openings,
     rules_for,
     rules_of,
@@ -542,6 +543,7 @@ async def compute(body: PlanRequest, request: Request, principal: Creator) -> An
     vehicle, stored = await run_in_threadpool(load)
     load_list = stored.load_list
     require_openings(load_list, vehicle.vehicle)
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
     pinned = None if body.bulkhead_positions_cm is None else tuple(body.bulkhead_positions_cm)
     require_bulkheads(pinned, vehicle.vehicle, rules_for(names))
     budget: float = request.app.state.search_budget_s
@@ -598,9 +600,10 @@ async def read_plan(plan_id: uuid.UUID, request: Request, principal: Reader) -> 
         with _repository(engine, principal) as repo:
             record = _plan(repo, principal, plan_id, write=False)
         checked = check(record.plan, rules_for(rules_of(record.plan)))
-        outdated = checked.status.value != record.status
+        outdated = checked.status.value != record.status or _withdrawn(record, request)
         if outdated:
-            # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
+            # The stored status is never trusted over a fresh check (CLAUDE.md 2.2), nor a plan
+            # in a lashing mode the deployment no longer accepts (ADR-0079 section 4).
             checked = dataclasses.replace(checked, status=PlanStatus.REFUSED, hints=())
         return PlanOut(id=plan_id, status=checked.status, outdated=outdated, plan=checked.plan,
                        figures=plan_figures(checked),
@@ -629,7 +632,11 @@ async def read_free_spaces(plan_id: uuid.UUID, request: Request, principal: Read
         with _repository(engine, principal) as repo:
             record = _plan(repo, principal, plan_id, write=False)
         checked = check(record.plan, rules_for(rules_of(record.plan)))
-        if checked.status is PlanStatus.REFUSED or checked.status.value != record.status:
+        if (
+            checked.status is PlanStatus.REFUSED
+            or checked.status.value != record.status
+            or _withdrawn(record, request)
+        ):
             raise ApiError(409, "conflict", "a refused or changed plan has no free spaces to use")
         found = free_spaces(checked)
         if found is None:
@@ -667,6 +674,8 @@ async def plan_pdf(plan_id: uuid.UUID, request: Request, principal: Reader,
             # The stored status is never trusted over a fresh check (CLAUDE.md 2.2).
             raise ApiError(409, "conflict", "the plan's stored status is out of date: "
                            "compute it again")  # fmt: skip
+        if _withdrawn(record, request):
+            raise ApiError(409, "conflict", _WITHDRAWN)
         try:
             return render_pdf(plan_document(checked, language))
         except NotDocumentableError:
@@ -684,6 +693,21 @@ async def plan_pdf(plan_id: uuid.UUID, request: Request, principal: Reader,
         "Content-Disposition": f'attachment; filename="load-plan-{plan_id}.pdf"',
         "Cache-Control": "no-store",
     })  # fmt: skip
+
+
+#: Why a plan computed in the top-over lashing mode is no longer served (ADR-0079 section 4).
+_WITHDRAWN: Final = ("this deployment no longer accepts the top-over lashing mode: turn it off "
+                     "in the load list and compute the plan again")  # fmt: skip
+
+
+def _withdrawn(record: PlanRecord, request: Request) -> bool:
+    """Whether the plan was computed in the lashing mode this deployment no longer accepts.
+
+    Turning ``TLO_LASHING_MODE`` off must also stop plans stored while it was on: a plan valid
+    only with unverified straps is then refused on every read, never printed or used for more
+    items (ADR-0079 section 4, threat T46).
+    """
+    return record.plan.load_list.lashing_mode() and not request.app.state.lashing_mode
 
 
 def _not_printable() -> ApiError:
@@ -718,6 +742,7 @@ async def recompute_plan(plan_id: uuid.UUID, body: Recompute, request: Request,
     # Every kept unit is checked again in the current vehicle.
     previous = record.plan.model_copy(update={"vehicle": current.vehicle})
     require_openings(load_list, current.vehicle)
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
 
     def work() -> PlanOut:
         rules = rules_for(names)
@@ -797,6 +822,7 @@ async def suggestions(plan_id: uuid.UUID, body: SuggestionsRequest, request: Req
     """Ranked positions without moving what is loaded (RP-01), each validated with the item."""
     engine, planner = _engine(request), _planner(request)
     record = await run_in_threadpool(_load_plan, engine, principal, plan_id)
+    require_lashing_mode(record.plan.load_list, request.app.state.lashing_mode)
     names, item = rules_of(record.plan), body.item.item()
 
     def work() -> SuggestionsOut:
@@ -827,6 +853,7 @@ async def add(plan_id: uuid.UUID, body: AddRequest, request: Request, principal:
     """
     engine, planner = _engine(request), _planner(request)
     record = await run_in_threadpool(_load_plan, engine, principal, plan_id)
+    require_lashing_mode(record.plan.load_list, request.app.state.lashing_mode)
     names, item = rules_of(record.plan), body.item.item()
 
     def work() -> PlanOut:
@@ -861,6 +888,7 @@ async def fits(plan_id: uuid.UUID, body: WhatFitsRequest, request: Request,
     """For each item on its own, its best validated position or why none (RP-02)."""
     engine, planner = _engine(request), _planner(request)
     record = await run_in_threadpool(_load_plan, engine, principal, plan_id)
+    require_lashing_mode(record.plan.load_list, request.app.state.lashing_mode)
     names = rules_of(record.plan)
     items = [i.item() for i in body.items]
 
@@ -903,6 +931,7 @@ async def changes(plan_id: uuid.UUID, body: ChangesRequest, request: Request,
         return record, vehicles
 
     record, vehicles = await run_in_threadpool(load)
+    require_lashing_mode(record.plan.load_list, request.app.state.lashing_mode)
     names, item = rules_of(record.plan), body.item.item()
 
     def work() -> ChangesOut:
@@ -1013,6 +1042,7 @@ async def rental(body: RentalRequest, request: Request, principal: Writer) -> An
                     _load_list(repo, principal, body.load_list_id).load_list)  # fmt: skip
 
     records, load_list = await run_in_threadpool(load)
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
     candidates = [Candidate(id=str(r.id), vehicle=r.vehicle) for r in records]
     offered = {c.id: c.vehicle for c in candidates}
     licences = frozenset(body.licences)

@@ -50,6 +50,7 @@ from tlo_api.planning import (
     Checked,
     PlanStatus,
     check,
+    require_lashing_mode,
     require_openings,
     rules_for,
     with_rule_sets,
@@ -354,6 +355,7 @@ async def variants(body: VariantsRequest, request: Request, principal: Creator) 
     # The main vehicle must have an opening in use; an extra vehicle without one only yields a
     # variant that loads nothing, like a fleet vehicle (ADR-0067).
     require_openings(load_list, main.vehicle)
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
 
     def single(kind: VariantKind, parameters: EngineParameters) -> _Variant:
         try:

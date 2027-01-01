@@ -205,7 +205,7 @@ def test_the_english_notice_is_the_domain_notice() -> None:
 
 
 @pytest.mark.req("DO-03")
-def test_securing_hints_are_translated_and_no_strap_count_is_claimed() -> None:
+def test_securing_hints_are_translated_and_the_strap_count_stays_indicative() -> None:
     checked = reference()
     assert checked.hints
     for language in Language:

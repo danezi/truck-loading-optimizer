@@ -264,7 +264,10 @@ protectors on every edge the strap crosses; tension by hand on the ratchet lever
 extension bar; keep the door opening clear for units unloaded at an earlier stop; check and tension
 again after the first kilometres and after each stop. If the check gives a listed strap no credit,
 the card says so in red: do not rely on it, have the plan computed again. The 3D view draws each
-strap from its step on, and the simple rental steps say the same in everyday words. Today the plan
+strap from its step on, and the simple rental steps say the same in everyday words. The PDF
+lists the straps too: each with its step, its place, the tension and the guidance, and drawn in
+the top view. The server accepts the mode only where the operator has set
+`TLO_LASHING_MODE=pilot`; elsewhere it refuses a list with the mode on. Today the plan
 seldom finds a stack it may strap this way: units stand against the walls, where the strap legs are
 uneven. A trained person must apply and check every strap; this is not a certification of load
 securing.

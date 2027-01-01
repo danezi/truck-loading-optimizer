@@ -7147,7 +7147,7 @@
         "type": "object"
       },
       "StrapStepOut": {
-        "description": "When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).\n\nAttributes:\n    number: The strap's number, 1 first, in the plan's order.\n    after_step: The loading step after which it is applied.\n    credited_to: The floor unit whose stack it holds.\n    x_cm: Its position along the length (cm from the headboard).\n    left: The left lashing point (cm, vehicle frame).\n    right: The right lashing point (cm, vehicle frame).\n    path: The strap's corners across the width, left anchor to right anchor, as the\n        validator reads the path (the upper hull of the anchors and the tops\n        of the units it crosses). Only the anchors when the path cannot be read, with the\n        reason in ``problem``.\n    problem: Why the validator gives the strap no credit, or ``None``.\n    stf_n: The STF the count assumes (N): the lower of the rule set's and the user's\n        declared value. The loader tensions until the indicator on the far side shows it.\n        ``None`` when the path cannot be read.",
+        "description": "When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).\n\nAttributes:\n    number: The strap's number, 1 first, in the plan's order.\n    after_step: The loading step after which it is applied.\n    credited_to: The floor unit whose stack it holds.\n    x_cm: Its position along the length (cm from the headboard).\n    left: The left lashing point (cm, vehicle frame).\n    right: The right lashing point (cm, vehicle frame).\n    path: The strap's corners across the width, left anchor to right anchor, as the\n        validator reads the path (the upper hull of the anchors and the tops\n        of the units it crosses). Only the anchors when the path cannot be read, with the\n        reason in ``problem``.\n    problem: Why the validator gives the strap no credit, or ``None``.\n    stf_n: The STF the count assumes (N): the lower of the rule set's and the user's\n        declared value. The loader tensions until the indicator on the far side shows it.\n        ``None`` when the path cannot be read.\n    stf_max_n: The highest tension per leg the check allowed for (N): the clamp force of\n        ADR-0079 rule 13 over two legs, ``max(strap_pretension_max_n, STF)``. Beyond it the\n        goods below carry more than the crushing, load-on-top and floor checks proved.\n    lc_n: The LC the anchor check assumes (N, the rule set's value): the straps' label must\n        show at least this.\n    left_point: Index of the left lashing point in the vehicle's equipment, as the\n        validator's findings name it.\n    right_point: Index of the right lashing point.",
         "properties": {
           "after_step": {
             "title": "After Step",
@@ -7157,8 +7157,24 @@
             "title": "Credited To",
             "type": "string"
           },
+          "lc_n": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lc N"
+          },
           "left": {
             "$ref": "#/components/schemas/Point3"
+          },
+          "left_point": {
+            "default": 0,
+            "title": "Left Point",
+            "type": "integer"
           },
           "number": {
             "title": "Number",
@@ -7184,6 +7200,22 @@
           },
           "right": {
             "$ref": "#/components/schemas/Point3"
+          },
+          "right_point": {
+            "default": 0,
+            "title": "Right Point",
+            "type": "integer"
+          },
+          "stf_max_n": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stf Max N"
           },
           "stf_n": {
             "anyOf": [
@@ -14310,7 +14342,7 @@
         "x-tlo-api-key-scope": "load_lists:read"
       },
       "post": {
-        "description": "Store a load list validated by the domain model, with its findings (LI-01, audited).\n\n``customer_id`` names the customer the list is for (ADR-0056). A person whose roles are\nlimited to some customers must name one of them.",
+        "description": "Store a load list validated by the domain model, with its findings (LI-01, audited).\n\n``customer_id`` names the customer the list is for (ADR-0056). A person whose roles are\nlimited to some customers must name one of them. A list in the top-over lashing mode is\nrefused where the deployment does not accept the mode (ADR-0079 section 4).",
         "operationId": "create_list_v1_load_lists_post",
         "parameters": [
           {
@@ -15127,7 +15159,7 @@
         "x-tlo-api-key-scope": "load_lists:read"
       },
       "put": {
-        "description": "Replace a load list (LI-06: it stays editable at any time; audited).",
+        "description": "Replace a load list (LI-06: it stays editable at any time; audited).\n\nA list in the top-over lashing mode is refused where the deployment does not accept the\nmode (ADR-0079 section 4); turning the mode off is always accepted.",
         "operationId": "replace_list_v1_load_lists__list_id__put",
         "parameters": [
           {

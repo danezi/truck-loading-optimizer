@@ -291,7 +291,10 @@ levier du cliquet, jamais avec une rallonge ; garder l'ouverture des portes libr
 déchargées à un arrêt précédent ; vérifier et retendre après les premiers kilomètres et après
 chaque arrêt. Si le contrôle ne compte pas une sangle listée, la carte le dit en rouge : ne vous y
 fiez pas, faites recalculer le plan. La vue 3D dessine chaque sangle à partir de son étape, et les
-étapes simples de location disent la même chose en mots de tous les jours. Aujourd'hui, le plan
+étapes simples de location disent la même chose en mots de tous les jours. Le PDF liste aussi
+les sangles : chacune avec son étape, sa position, la tension et les consignes, et dessinée dans
+la vue de dessus. Le serveur n'accepte le mode que là où l'exploitant a réglé
+`TLO_LASHING_MODE=pilot` ; ailleurs, il refuse une liste où le mode est activé. Aujourd'hui, le plan
 trouve rarement une pile qu'il peut sangler ainsi : les unités sont contre les parois, où les brins
 de la sangle sont inégaux. Une personne formée doit poser et vérifier chaque sangle ; ce n'est pas
 une certification de l'arrimage.

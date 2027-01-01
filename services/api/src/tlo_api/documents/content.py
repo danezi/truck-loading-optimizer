@@ -36,11 +36,11 @@ from tlo_validator.securing import Hint
 
 from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.figures import units_total, volume_share
-from tlo_api.instructions import Corners, estimated_units, hint_key, support_ranks
+from tlo_api.instructions import Corners, estimated_units, hint_key, strap_steps, support_ranks
 from tlo_api.planning import Checked, PlanStatus
 
 __all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
-           "StatePoint", "Step", "Unloaded", "number", "plan_document"]  # fmt: skip
+           "StatePoint", "Step", "StrapLine", "Unloaded", "number", "plan_document"]  # fmt: skip
 
 
 class NotDocumentableError(ValueError):
@@ -72,6 +72,42 @@ class Step:
     support: str
     notes: tuple[str, ...]
     estimated: bool
+
+
+@dataclass(frozen=True)
+class StrapLine:
+    """A listed top-over strap as the document states it (ADR-0079 section 5, P2.90).
+
+    Attributes:
+        number: Its number, 1 first, as in the screens.
+        after_step: The loading step after which it is applied.
+        x_cm: Where it crosses the load, from the front wall (cm).
+        left_x_cm: Its left lashing point, from the front wall (cm).
+        right_x_cm: Its right lashing point, from the front wall (cm).
+        stf_dan: The tension the far-side indicator must show at least (daN), or ``None``
+            when the rule set lacks the strap values.
+        problem: Why the check gives it no credit (the validator's words), or ``None``.
+        max_dan: The tension per leg the check allowed for at most (daN), or ``None``.
+        lc_dan: The LC the straps' label must show at least (daN), or ``None``.
+        left_point: Index of the left lashing point, as the findings name it.
+        right_point: Index of the right lashing point.
+        left_y_cm: The left lashing point from the left wall (cm), for the top view.
+        right_y_cm: The right lashing point from the left wall (cm).
+    """
+
+    number: int
+    after_step: int
+    x_cm: float
+    left_x_cm: float
+    right_x_cm: float
+    stf_dan: float | None
+    problem: str | None
+    max_dan: float | None = None
+    lc_dan: float | None = None
+    left_point: int = 0
+    right_point: int = 0
+    left_y_cm: float = 0.0
+    right_y_cm: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -186,8 +222,10 @@ class PlanDocument:
         notice: The decision-support notice (AR-07).
         distribution: The load distribution plan (DO-02).
         valid_only_with_straps: The plan holds only with its listed straps (ADR-0079): the
-            document says so instead of the general strap sentence (the strap list follows in
-            P2.90).
+            document says so instead of the general strap sentence.
+        straps: The listed straps, in order (ADR-0079 section 5); empty with the mode off.
+        indicative_straps: A ``lashing`` warning gives an indicative strap count (ADR-0078):
+            the document then says that it is a guide only, in either mode.
     """
 
     language: Language
@@ -207,6 +245,13 @@ class PlanDocument:
     notice: str
     distribution: Distribution
     valid_only_with_straps: bool = False
+    straps: tuple[StrapLine, ...] = ()
+    indicative_straps: bool = False
+
+
+def _dan(newton: float | None) -> float | None:
+    """A force in N as daN, or ``None``."""
+    return None if newton is None else newton / 10
 
 
 def number(value: float) -> str:
@@ -258,12 +303,28 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
     hints: dict[str, list[str]] = {}
     for hint in checked.hints:
         hints.setdefault(hint.gap.unit_id, []).append(_hint_text(hint, texts))
+    # The straps as the screens show them: same numbers, paths read by the validator.
+    straps = tuple(StrapLine(number=s.number, after_step=s.after_step, x_cm=s.x_cm,
+                             left_x_cm=s.left.x_cm, right_x_cm=s.right.x_cm,
+                             stf_dan=_dan(s.stf_n), problem=s.problem,
+                             max_dan=_dan(s.stf_max_n), lc_dan=_dan(s.lc_n),
+                             left_point=s.left_point, right_point=s.right_point,
+                             left_y_cm=s.left.y_cm, right_y_cm=s.right.y_cm)
+                   for s in strap_steps(plan, checked.rules))  # fmt: skip
+    after: dict[int, list[str]] = {}
+    for strap in straps:
+        after.setdefault(strap.after_step, []).append(f"#{strap.number}")
     steps = []
     for placement in sequence:
         unit = plan.unit(placement.unit_id)
         notes = list(hints.get(unit.id, ()))
         if unit.id in estimated:
             notes.append(texts["estimated"])
+        if placement.loading_rank in after:
+            # First, so that a long cell never cuts it off; said before the next unit goes in.
+            numbers = after[placement.loading_rank]
+            key = "strap.step" if len(numbers) == 1 else "strap.steps"
+            notes.insert(0, texts[key].format(numbers=", ".join(numbers)))
         steps.append(Step(
             rank=placement.loading_rank, unit_id=unit.id, item=unit.article.designation,
             stop=_stop(plan, unit.stop_id), position=placement.position.as_tuple(),
@@ -294,7 +355,8 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         findings=findings,
         boxes=tuple(Box2(rank[u], low, high, u in estimated) for u, (low, high) in boxes.items()),
         notice=texts["notice"], distribution=_distribution(checked, texts),
-        valid_only_with_straps=plan.valid_only_with_straps,
+        valid_only_with_straps=plan.valid_only_with_straps, straps=straps,
+        indicative_straps=any(v.code is ViolationCode.LASHING for v in checked.findings),
     )  # fmt: skip
 
 

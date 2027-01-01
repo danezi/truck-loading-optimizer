@@ -23,6 +23,7 @@ import { cn } from "../../lib/utils";
 import { formatLength, formatMass, formatSize } from "../../lib/units";
 import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
 import { placeText, WALLS, type LoadingStep, type Simulation } from "./steps";
+import { tensionText } from "./straps";
 
 /** Finding codes shown under "Handling" rather than "Securing" (ST-04, ADR-0060). */
 const HANDLING_CODES: ReadonlySet<string> = new Set(["ergonomic_height", "ergonomics_not_checked"]);
@@ -348,14 +349,7 @@ export function StepCard({
       left: length(strap.left[0]),
       right: length(strap.right[0]),
     }),
-    stf:
-      strap.stfN === null
-        ? null
-        : t("steps.strapStf", {
-            stf: new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(
-              strap.stfN / 10,
-            ),
-          }),
+    stf: tensionText(strap, t, language),
     problem:
       strap.problem === null
         ? null

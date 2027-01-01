@@ -1,0 +1,106 @@
+Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung. Seite 1
+Ladeplan: p
+Status: Vom unabhängigen Prüfer geprüft
+Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der
+Ladungssicherung.
+Fahrzeug Flatbed
+Laderaum (L x B x H) 600 x 240 x 300 cm
+Geladene Einheiten 1 / 1
+Ladungsmasse 300 kg
+Nutzlast 10000 kg
+Genutztes Volumen 5.6 %
+Berechnet mit TLO engine 0.1.0, seed 1
+Ansichten
+Draufsicht (Stirnwand links, Türen rechts, linke Seite unten)
+1
+#1 #2 #3
+Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung. Seite 2
+Seitenansicht von links (Stirnwand links)
+1
+Lastverteilungsplan (nach VDI 2700 Blatt 4)
+0
+2000
+4000
+6000
+8000
+10000
+12000
+-100 0 100 200 300 400 500 600
+f r
+1
+Ladungsmasse (kg)
+Abstand des Ladungsschwerpunkts von der Stirnwand (cm)
+Zulässige Ladungsmasse je nach Lage des Ladungsschwerpunkts, aus den Fahrzeugdaten und dem Regelwerk. Schattiert: zulässiger Bereich, in Stufen gezeichnet, die die berechnete Grenze nie überschreiten. Nummerierte Punkte:
+Schwerpunkt der Ladung, voll beladen und nach jedem Stopp, mit den höchsten angegebenen Massen; die Prüfung selbst nutzt die vollen Massenbereiche. Dreiecke: Achsen, Königszapfen oder Zugöse. Die Beispielmeldungen behandeln die
+Ladung als eine Masse an dieser Stelle.
+Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung. Seite 3
+Schritt Ladung Masse Schwerpunkt Dort zulässig Ergebnis
+1 voll beladen 300 kg 350 cm 0 - 8888.9 kg im zulässigen Bereich
+Was die Ladungsmasse begrenzt
+Schwerpunkt bei Grenze Beispiel knapp über der Grenze (Prüfer)
+0 - 270 cm zulässige Achs-, Königszapfen- oder Sattellast centre of gravity at 0 cm: vehicle f carries up to 7152 kg, above its limit of 7100 kg (manufacturer)
+270 - 305 cm Nutzlast oder zulässige Gesamtmasse (Fahrzeug oder
+Zug)
+the load weighs up to 10201 kg, above the payload of 10000 kg
+305 - 530 cm zulässige Achs-, Königszapfen- oder Sattellast centre of gravity at 305 cm: vehicle r carries up to 11660 kg, above its limit of 11500 kg (manufacturer)
+530 - 600 cm Mindestachslast (Lenk- oder Antriebsachse, Stützlast,
+Abheben)
+centre of gravity at 530 cm: the steering axles of the vehicle carry only 2828 kg, below 20% of the mass they refer to (2886 kg)
+Grundlagen des Plans
+Auflager Lage (cm) Leer (kg) Zulässig (kg) Mindestlast
+f -100 4500 7100 -
+r 400 3500 11500 -
+Nutzlast 10000 kg, zulässige Gesamtmasse 18000 kg, Leergewicht 8000 kg (registration). Betriebsmassen im ungünstigsten Fall. Regelwerke: EU-96-53@2026.1, TLO-DEFAULTS@2026.1, EN-12195-1@2026.1,
+VDI-2700@2026.1, EN-12642@2026.1, ISO-1496@2026.1.
+Ladeschritte
+Position: Ecke zur Stirnwand, zur linken Wand und zum Boden, jeweils in cm Abstand. Die Einheiten in dieser Reihenfolge laden.
+Schritt Einheit Artikel Stopp Position x / y / z Ausrichtung Steht auf Sicherung und Hinweise
+1 L0/1 Box - 250 / 90 / 0 aufrecht, Länge in Fahrzeuglängsrichtung
+(+L+W+H)
+Boden danach Gurte #1, #2, #3 anlegen; L0/1: Lücke von 150 cm zur
+Rückwand: Direktzurren (keine Wand zum Abstützen)
+verwenden; L0/1: Lücke von 90 cm zur rechten Wand:
+Direktzurren (keine Wand zum Abstützen) verwenden; L0/1:
+Lücke von 250 cm zur Stirnwand: Direktzurren (keine Wand
+zum Abstützen) verwenden; L0/1: Lücke von 90 cm zur linken
+Wand: Direktzurren (keine Wand zum Abstützen) verwenden
+Geschätzte oder fehlende Daten
+Keine: alle Maße und Gewichte waren angegeben.
+Hinweise zur Ladungssicherung
+- L0/1: Lücke von 150 cm zur Rückwand: Direktzurren (keine Wand zum Abstützen) verwenden
+- L0/1: Lücke von 90 cm zur rechten Wand: Direktzurren (keine Wand zum Abstützen) verwenden
+- L0/1: Lücke von 250 cm zur Stirnwand: Direktzurren (keine Wand zum Abstützen) verwenden
+Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung. Seite 4
+- L0/1: Lücke von 90 cm zur linken Wand: Direktzurren (keine Wand zum Abstützen) verwenden
+Nur mit den aufgeführten Gurten gültig (siehe Niederzurrgurte unten); sie ersetzen die übrigen Sicherungshinweise oben nicht. Eine geschulte Person muss sie anlegen und prüfen; die Gurtwerte sind noch nicht
+gegen EN 12195-1 geprüft.
+Niederzurrgurte
+Jeden Gurt nach seinem Schritt anlegen, quer zur Ladung über den Stapel, zwischen den beiden angegebenen Zurrpunkten. Kann ein Gurt nicht genau dort liegen, ist der Plan nicht gültig.
+Gurt Nach Schritt Lage (cm von der Stirnwand) Vorspannung Prüfung
+#1 1 quer bei 280, zwischen den gegenüberliegenden Zurrpunkten 6 (links) und 7
+(rechts)
+Anzeiger auf der Gegenseite mindestens 250 daN, höchstens 500
+daN
+-
+#2 1 quer bei 350, zwischen den gegenüberliegenden Zurrpunkten 20 (links) und 21
+(rechts)
+Anzeiger auf der Gegenseite mindestens 250 daN, höchstens 500
+daN
+-
+#3 1 quer bei 420, zwischen den gegenüberliegenden Zurrpunkten 34 (links) und 35
+(rechts)
+Anzeiger auf der Gegenseite mindestens 250 daN, höchstens 500
+daN
+-
+- Nur gekennzeichnete Gurte (EN 12195-2) mit einer LC von mindestens 2000 daN und einer STF von mindestens 250 daN verwenden; keine beschädigten Gurte, keine Knoten.
+- Ratsche nur auf einer Seite; die Seite von Gurt zu Gurt wechseln.
+- Kantenschutz an jeder Kante, über die der Gurt läuft.
+- Mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung, bis der Vorspannkraftanzeiger auf der Gegenseite den angegebenen Bereich zeigt. Über dem oberen Wert: lösen und neu spannen. Wird der untere
+Wert nicht erreicht, nicht losfahren: Plan prüfen lassen.
+- Türöffnung freihalten: kein Gurt darf eine Einheit versperren, die vor den gegurteten entladen wird.
+- Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen.
+Warnungen des Prüfers
+- floor_not_checked: permissible floor load unknown: floor pressure not checked; the highest is 2799 kg/m² under L0/1, compare it with the body plate (ST-02, FL-05)
+- lashing_required: Valid only with 3 listed top-over straps (3 required): the plan is valid only with these straps, to be applied and checked by a trained person; values not verified against EN 12195-1; not a certification
+(AR-04, AR-05, AR-07). They hold the stack on L0/1 (1 unit) against tipping left and right, legs at 60 degrees or more. Straps: 1 at x 280 cm on points 6 and 7 after step 1; 2 at x 350 cm on points 20 and 21 after step
+1; 3 at x 420 cm on points 34 and 35 after step 1.

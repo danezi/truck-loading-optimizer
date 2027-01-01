@@ -473,6 +473,21 @@ domain-expert agent reviewed this design and reviews the implementation.
   recomputation (section 3, point 2).
 - Implemented on 2027-01-01 in P2.88: the build flag is `VITE_LASHING_MODE=pilot` (development
   builds always offer the mode); the PDF part of P2.88 moved to P2.90.
+- Implemented on 2027-01-01 in P2.90: the server gate of section 4 is `TLO_LASHING_MODE`
+  (`off` by default, `pilot` accepts the mode). Without it the API refuses to store a list in
+  the mode and to compute or change a plan from one; a test reads every API module and checks
+  that every route which plans or stores a list calls the gate. Plans stored while the mode was
+  accepted are refused on every read once it is off (shown as refused and outdated, never
+  printed, no free spaces), so that turning it off works as a kill switch (threat T46). The PDF
+  lists the straps (number, step, lashing points, tension, why one has no credit), draws them in
+  the top view, notes them first at their step and prints the guidance of section 5.
+- Amended on 2027-01-01 during P2.90, after the domain review: the tension has a ceiling as well
+  as a floor. The far-side indicator shows at least the effective STF and at most
+  `max(strap_pretension_max_n, STF)` per leg, the value the clamp force of rule 13 assumes;
+  beyond it the goods below carry more than the crushing, load-on-top and floor checks proved.
+  The PDF also says which straps to use (labelled to EN 12195-2, at least the rule set's LC and
+  the STF), that the listed straps do not replace the other securing hints, and the door rule
+  as "a unit unloaded before the units the strap holds". The screens show the same ceiling.
 - Amended on 2026-12-31 during P2.86, after the domain review of the implementation: rule 5a
   (uneven legs), rule 4 over every unit of the block, rule 6 by the block's length, every mass
   case and every unit of the stack, unusable listed straps as errors, the clamp with the

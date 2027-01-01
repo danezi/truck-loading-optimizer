@@ -36,6 +36,7 @@ they come from the environment (CLAUDE.md section 2.7) and are typed ``SecretStr
 | ``TLO_OIDC_ALLOW_HTTP`` | ``false`` | Allow ``http://`` providers (never in production) |
 | ``TLO_OIDC_PRIVATE_HOSTS`` | none | Host names (comma-separated) of self-hosted providers |
 | ``TLO_SAML_BASE_URL`` | none | The API's public address: turns SAML sign-in on (ADR-0055) |
+| ``TLO_LASHING_MODE`` | ``off`` | ``pilot``: accept the top-over lashing mode (ADR-0079) |
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ from typing import Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
 
-__all__ = ["Environment", "LogLevel", "Settings", "SettingsError", "load_settings"]
+__all__ = ["Environment", "LashingMode", "LogLevel", "Settings", "SettingsError", "load_settings"]
 
 _PREFIX: Final = "TLO_"
 #: An http(s) address in printable ASCII without spaces.
@@ -74,6 +75,18 @@ class LogLevel(StrEnum):
     INFO = "INFO"
     WARNING = "WARNING"
     ERROR = "ERROR"
+
+
+class LashingMode(StrEnum):
+    """Whether the API accepts load lists in the top-over lashing mode (ADR-0079 section 4).
+
+    The mode makes straps a condition of a plan's validity while its EN 12195-1 values are not
+    yet compared with the standard (ADR-0075 point 6). It is therefore accepted only by pilot
+    deployments, whose users are known; every other deployment refuses it (``off``).
+    """
+
+    OFF = "off"
+    PILOT = "pilot"
 
 
 class Settings(BaseModel):
@@ -110,6 +123,7 @@ class Settings(BaseModel):
     oidc_allow_http: bool = False
     oidc_private_hosts: Annotated[str, Field(max_length=2048, pattern=_HOSTS)] = ""
     saml_base_url: Annotated[str, Field(max_length=1024, pattern=_URL)] | None = None
+    lashing_mode: LashingMode = LashingMode.OFF
 
     @model_validator(mode="after")
     def _wait_below_timeout(self) -> Settings:

@@ -1181,11 +1181,13 @@
     "strapGuide": {
       "ratchet": "Cliquet d'un seul côté ; changer de côté d'une sangle à l'autre.",
       "edges": "Cornières de protection sur chaque arête que la sangle franchit.",
-      "tension": "Tendre à la main sur le levier du cliquet, jamais avec une rallonge, jusqu'à ce que l'indicateur de tension du côté opposé affiche au moins la valeur indiquée pour la sangle. Sinon, ne pas partir : faire vérifier le plan.",
-      "doors": "Garder l'ouverture des portes libre : aucune sangle ne doit barrer la sortie d'une unité déchargée à un arrêt précédent.",
+      "tension": "Tendre à la main sur le levier du cliquet, jamais avec une rallonge, jusqu'à ce que l'indicateur de tension du côté opposé affiche la plage de la sangle. Au-delà de la valeur haute : relâcher et retendre. Si la valeur basse n'est pas atteinte, ne pas partir : faire vérifier le plan.",
+      "doors": "Garder l'ouverture des portes libre : aucune sangle ne doit bloquer une unité déchargée avant les unités sanglées.",
       "retension": "Après les premiers kilomètres et après chaque arrêt : vérifier les sangles et les retendre."
     },
-    "strapStf": "Tension : l'indicateur du côté opposé affiche au moins {{stf}} daN.",
+    "strapStf": "Tension : {{stf}} à {{max}} daN sur l'indicateur du côté opposé",
+    "strapStfExact": "Tension : {{stf}} daN sur l'indicateur du côté opposé",
+    "strapStfMin": "Tension : au moins {{stf}} daN sur l'indicateur du côté opposé",
     "strapProblemAction": "Ne pas compter sur cette sangle : faire recalculer et vérifier le plan."
   },
   "colours": {

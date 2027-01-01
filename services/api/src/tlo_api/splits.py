@@ -54,6 +54,7 @@ from tlo_api.planning import (
     Checked,
     PlanStatus,
     check,
+    require_lashing_mode,
     rules_for,
     with_rule_sets,
 )
@@ -352,6 +353,7 @@ async def split(body: SplitRequest, request: Request, principal: Creator) -> Any
 
     records, stored = await run_in_threadpool(load)
     load_list = stored.load_list.model_copy(update={"name": body.name})
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
     offered = {str(r.id): r for r in records}
     fleet = [FleetVehicle(id=str(r.id), vehicle=r.vehicle, cost=v.cost)
              for r, v in zip(records, body.vehicles, strict=True)]  # fmt: skip

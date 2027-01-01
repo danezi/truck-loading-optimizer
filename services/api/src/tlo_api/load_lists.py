@@ -54,7 +54,7 @@ from tlo_api.db.session import tenant_session
 from tlo_api.errors import ApiError, ErrorResponse, FieldError
 from tlo_api.imports import COLUMNS, MAX_ROWS, ImportResult, parse_csv, parse_xlsx
 from tlo_api.paging import Cursor, Limit, Offset, page, start
-from tlo_api.planning import DEFAULT_RULE_SETS, rules_for
+from tlo_api.planning import DEFAULT_RULE_SETS, require_lashing_mode, rules_for
 
 __all__ = ["READ_ROLES", "WRITE_ROLES", "router"]
 
@@ -330,8 +330,10 @@ def create_list(load_list: LoadList, request: Request, principal: Creator,
     """Store a load list validated by the domain model, with its findings (LI-01, audited).
 
     ``customer_id`` names the customer the list is for (ADR-0056). A person whose roles are
-    limited to some customers must name one of them.
+    limited to some customers must name one of them. A list in the top-over lashing mode is
+    refused where the deployment does not accept the mode (ADR-0079 section 4).
     """
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
     with _repository(request, principal) as repo:
         _may_give(repo, principal, customer_id)
         list_id = repo.add_load_list(load_list, customer_id=customer_id)
@@ -367,7 +369,12 @@ def read_list(list_id: uuid.UUID, request: Request, principal: Reader) -> Stored
 @router.put("/load-lists/{list_id}", tags=["load lists"], summary="Replace a load list")
 def replace_list(list_id: uuid.UUID, load_list: LoadList, request: Request,
                  principal: Writer) -> Saved:  # fmt: skip
-    """Replace a load list (LI-06: it stays editable at any time; audited)."""
+    """Replace a load list (LI-06: it stays editable at any time; audited).
+
+    A list in the top-over lashing mode is refused where the deployment does not accept the
+    mode (ADR-0079 section 4); turning the mode off is always accepted.
+    """
+    require_lashing_mode(load_list, request.app.state.lashing_mode)
     with _repository(request, principal) as repo:
         _writable(repo, principal, list_id)
         repo.update_load_list(list_id, load_list)
