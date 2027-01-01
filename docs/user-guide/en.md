@@ -269,8 +269,15 @@ its step, its place, the tension and the guidance, and drawn in the top view. Th
 mode only where the operator has set `TLO_LASHING_MODE=pilot`; elsewhere it refuses a list with the
 mode on. A unit that tips sideways on its own and that nothing else holds is placed centred between
 two lashing points, with room beside it for the strap legs; a unit beside it must belong to the same
-stop and stay below the strap. Place such a unit exactly where the plan shows it: moved towards a
-wall, its straps may no longer hold it. Heavy units on a bare wooden floor often still need more
+stop and stay below the strap. Under its position, the step card of the bottom unit of a strapped
+stack says how precisely it must stand: which side to measure, its distance from the nearer side
+wall at its front and rear end, and a margin, for example "its left side 90 cm from the left wall
+at its front and rear end, within ±5 cm across and along". The check counted the straps with the
+unit that far off its place; the margin is a project assumption, not a value of EN 12195-1, and is
+not verified. Where another strapped stack, another strap or any other unit stands close, the card
+gives no margin and says to place the unit exactly, and why. A unit on top of a strapped stack is
+placed on the unit below exactly as shown, measured from that unit, not from the walls. The PDF says the same in
+each step and in its strap list. Heavy units on a bare wooden floor often still need more
 straps than fit; an anti-slip floor helps, but only where mats really lie under the whole footprint
 of every unit. A trained person must apply and check every strap; this is not a certification of
 load securing.

@@ -291,9 +291,17 @@ Vorspannung und Anlegehinweisen, und in der Draufsicht eingezeichnet. Der Server
 an, wo der Betreiber `TLO_LASHING_MODE=pilot` gesetzt hat; sonst lehnt er eine Liste mit
 eingeschaltetem Modus ab. Eine Einheit, die allein seitlich kippt und die nichts anderes hält,
 stellt der Plan mittig zwischen zwei Zurrpunkte, mit Platz daneben für die Gurttrume; eine Einheit
-daneben muss zum selben Halt gehören und unter dem Gurt bleiben. Stellen Sie eine solche Einheit
-genau dorthin, wo der Plan sie zeigt: zu einer Wand hin verschoben, halten ihre Gurte sie womöglich
-nicht mehr. Schwere Einheiten auf blankem Holzboden brauchen oft noch mehr Gurte, als passen; ein
+daneben muss zum selben Halt gehören und unter dem Gurt bleiben. Unter der Lage nennt die
+Schrittkarte der untersten Einheit eines gegurteten Stapels, wie genau sie stehen muss: welche
+Seite zu messen ist, ihren Abstand zur näheren Seitenwand vorne und hinten und einen Spielraum, zum
+Beispiel „linke Seite 90 cm von der linken Wand, vorne und hinten gemessen, auf ±5 cm genau, quer
+und längs". Die Prüfung hat die Gurte mit der Einheit so weit neben ihrer Lage gerechnet; der
+Spielraum ist eine Projektannahme, kein Wert der EN 12195-1, und nicht geprüft. Steht ein anderer
+gegurteter Stapel, ein anderer Gurt oder eine andere Einheit dicht daneben, nennt die Karte keinen
+Spielraum, sagt, die Einheit genau aufzustellen, und warum. Eine Einheit oben auf einem gegurteten
+Stapel kommt genau wie gezeigt auf die Einheit darunter, von ihr aus gemessen, nicht von den
+Wänden. Das PDF sagt dasselbe in
+jedem Schritt und in seiner Gurtliste. Schwere Einheiten auf blankem Holzboden brauchen oft noch mehr Gurte, als passen; ein
 rutschhemmender Boden hilft, aber nur, wo Matten wirklich unter der ganzen Aufstandsfläche jeder
 Einheit liegen. Eine geschulte Person muss jeden Gurt anlegen und prüfen; dies ist keine
 Zertifizierung der Ladungssicherung.

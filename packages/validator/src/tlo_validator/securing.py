@@ -1201,11 +1201,12 @@ def _required(root: str, carried: list[_Placed], own: list[StrapPath],
         f"values not verified against EN 12195-1; not a certification (AR-04, AR-05, AR-07). "
         f"They hold the stack on {root} ({len(labels)} unit{'s' if len(labels) > 1 else ''}) "
         f"against tipping {' and '.join(sides)}, legs at {alpha:.0f} degrees or more."
-        # ADR-0081: states what the check allowed for without granting it to the crew; the
-        # step card shows the tolerance only from plan step P2.92.
+        # ADR-0081: states what the check allowed for. Only the loading steps may grant it to
+        # the crew, where ADR-0081 section 7 holds (P2.92); elsewhere the units stand exactly.
         + (f" The check allows for the floor unit standing up to {tolerance_cm:g} cm off its "
-           "position; place every unit exactly where shown (placement tolerance, project "
-           "assumption, verify)." if tolerance_cm > 0 else "")
+           "position across and along, units above it placed on it as shown; place the units "
+           "as the loading steps say, exactly where they give no tolerance (placement "
+           "tolerance, project assumption, verify)." if tolerance_cm > 0 else "")
         + (" Friction factor assumed." if assumed else "")
         + (" Cartons: edge protectors on every edge, re-tension after the first kilometres "
            "and after each stop." if cartons else "")

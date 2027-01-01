@@ -250,10 +250,11 @@ Written independently of the engine (ADR-0004):
   tolerance)", the straddle refusal with ", more than 5 cm from it (placement tolerance)", and
   "no strap … lies within the block along its length" with ", 5 cm inside its ends (placement
   tolerance)";
-- the `lashing_required` warning, printed in the PDF, adds "The check allows for the floor unit
-  standing up to 5 cm off its position; place every unit exactly where shown (placement
-  tolerance, project assumption, verify)." It states what the check allowed for and grants
-  nothing to the crew until P2.92 shows the tolerance on the step card.
+- the `lashing_required` warning, printed in the PDF, adds a sentence on the tolerance. In P2.91
+  it asked to place every unit exactly where shown; since P2.92 it reads "The check allows for
+  the floor unit standing up to 5 cm off its position across and along, units above it placed on
+  it as shown; place the units as the loading steps say, exactly where they give no tolerance (placement
+  tolerance, project assumption, verify)." (section 10).
 
 The engine stays at least as strict as the validator: both use the same t, and the engine keeps
 its extra margins (no neighbour on the hull, half tolerances, count margin, clamp pre-check).
@@ -331,6 +332,63 @@ validator counts with 0.6. That is why the golden `curtainsider-strap-slot` list
 the validator needs 2. The engine is stricter, so this is safe. It limits reach, and a later step
 may align the engine's reading on anti-slip floors (it needs the domain expert's review). This
 ADR changes nothing about it.
+
+### 10. As implemented in P2.92 (public interface)
+
+The loading instructions of the API (`GET /plans/{id}`, `instructions.steps[]`) gain an optional
+field `strap_placement` per step, `null` outside a strapped column:
+
+| Field | Meaning |
+|---|---|
+| `column_step` | loading step of the column's floor unit (the unit the straps are credited to) |
+| `floor` | whether this step is that floor unit; an upper unit is placed on the unit below as shown, measured from it |
+| `below_steps` | the steps the unit rests on directly (empty for the floor unit), named on an upper unit's card |
+| `wall`, `distance_cm` | the floor unit's nearer side wall and its distance from it (cm) |
+| `tolerance_cm` | the tolerance the check allowed for (cm), or `null`: place exactly |
+| `exact_reason` | `across`, `along`, `near` or `unknown` when `tolerance_cm` is `null` |
+
+The server (`tlo_api.instructions.strap_placements`) gives the tolerance only where nothing the
+check held fixed can come near enough for the column's move to matter. This narrows the limits
+of section 7 for the crew; it changes neither package's check, and it does not close the
+rotation limit or a crew that misplaces a unit outside every margin. Let
+`reach = max(2t, t + 2.5 cm)` (2.5 cm: half a 50 mm strap):
+
+- **across**: a unit of another strapped column, along the length within 2t of this column
+  (inclusive, so diagonal neighbours count), stands within 2t beside it (both may be t off
+  towards each other);
+- **along**: the range of a strap credited to another column, as the validator reads it (its
+  anchors' x widened by the strap's edge margin; the anchors stay fixed while the column moves
+  t), comes within `reach` of the column's length;
+- **near**: a unit of no strapped column comes within `reach` of one of the column's own strap
+  ranges along the length, wherever it stands across (a strap runs wall to wall, and a unit under
+  a leg that is pushed towards the anchor meets the leg sooner than the column moving away),
+  or stands within 2t beside the column;
+- **unknown**: the rule set lacks the tolerance or a strap value, or the tolerance is 0; no margin
+  is ever given that nobody stated (DM-03).
+
+Every bound includes equality: at exactly the bound the gap could close to contact. A column is
+the floor unit and every unit resting on it, directly or through others; a unit resting on two
+strapped columns keeps the lower step (both are then exact by `across`). The tolerance is read
+from the rule set, as the validator reads it; the provenance parameter stays informational.
+
+What the crew sees, under the position and its measuring note (on the dock above the strap
+note, so that it is seen before the unit is set down):
+
+- floor unit with a margin: "Strapped stack: its left side 90 cm from the left wall at its front
+  and rear end, within ±5 cm across and along", and on the planner and dock cards "Margin:
+  project assumption, not verified". Measuring at both ends keeps every strap section within the
+  margin for a slightly turned unit (section 6's "every corner"). The side measured is named,
+  since the position line measures from the left wall;
+- otherwise "exactly here, …, no margin across or along (<reason>)";
+- an upper unit: "place it on step N exactly as shown, measured from that unit, not from the
+  walls", N being the steps it rests on directly (the check moved it only with the floor unit);
+- the margin is shown rounded down in the shown unit (5 cm is "1.9 in", not "2 in"), and the
+  rental steps give the wall distance to a millimetre.
+
+The PDF prints the same in each step and, first in the strap list, the tolerance as a project
+assumption, not a value of EN 12195-1, not verified. In the French and German PDFs the
+`lashing_required` warning starts with its counts in the document's language, followed by the
+validator's English text in full (the other validator warnings stay English, a known limit).
 
 ### Consequences
 
@@ -422,4 +480,4 @@ ADR-0080.
   IMO/ILO/UNECE CTU Code (2014), Annex 7: on top-over lashing and the effect of the angle; no
   placement tolerance is given there. EN 12195-1:2010 gives none either (R1).
 - Specification section 6.2 (AR-04, AR-05, AR-07), LO-06, OP-01.
-- Plan step P2.91; follow-up P2.92 (section 6).
+- Plan step P2.91; follow-up P2.92 (sections 6 and 10).

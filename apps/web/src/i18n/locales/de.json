@@ -1188,7 +1188,23 @@
     "strapStf": "Spannen: {{stf}}–{{max}} daN am Anzeiger auf der Gegenseite",
     "strapStfExact": "Spannen: {{stf}} daN am Anzeiger auf der Gegenseite",
     "strapStfMin": "Spannen: mindestens {{stf}} daN am Anzeiger auf der Gegenseite",
-    "strapProblemAction": "Nicht auf diesen Gurt verlassen: den Plan neu berechnen und prüfen lassen."
+    "strapProblemAction": "Nicht auf diesen Gurt verlassen: den Plan neu berechnen und prüfen lassen.",
+    "strapPlace": {
+      "within": "Gegurteter Stapel: {{side}} {{distance}} von {{wall}}, vorne und hinten gemessen, auf ±{{tolerance}} genau, quer und längs",
+      "exact": "Gegurteter Stapel: genau hier, {{side}} {{distance}} von {{wall}}, vorne und hinten gemessen, ohne Spielraum quer und längs ({{why}})",
+      "flush": "Gegurteter Stapel von Schritt {{step}}: genau wie gezeigt auf Schritt {{below}} setzen, von dieser Einheit aus gemessen, nicht von den Wänden",
+      "assumption": "Spielraum: Projektannahme, nicht geprüft",
+      "side": {
+        "left wall": "linke Seite",
+        "right wall": "rechte Seite"
+      },
+      "why": {
+        "across": "ein anderer gegurteter Stapel steht dicht daneben",
+        "along": "ein Gurt eines anderen Stapels liegt dicht daran",
+        "unknown": "das Regelwerk gibt keinen Spielraum an",
+        "near": "eine Einheit daneben steht dicht am Stapel oder an seinen Gurten"
+      }
+    }
   },
   "colours": {
     "mode": "Farben",
@@ -1419,7 +1435,18 @@
       "fragile": "Zerbrechlich: vorsichtig tragen und nirgends anstoßen.",
       "veryHeavy": "Sehr schwer: Nehmen Sie eine Sackkarre und mindestens zwei Personen.",
       "strapsListed": "Dieser Plan ist nur mit den aufgeführten Gurten über den Stapeln sicher. Lass sie von einer geschulten Person anlegen und prüfen.",
-      "topStrap": "Jetzt Gurt {{number}} über den Stapel legen, quer zur Ladung etwa {{distance}} von der vorderen Wand (zur Fahrerkabine), auf beiden Seiten in die Ösen eingehakt, mit Kantenschutz. Ohne ihn nicht losfahren."
+      "topStrap": "Jetzt Gurt {{number}} über den Stapel legen, quer zur Ladung etwa {{distance}} von der vorderen Wand (zur Fahrerkabine), auf beiden Seiten in die Ösen eingehakt, mit Kantenschutz. Ohne ihn nicht losfahren.",
+      "strapPlace": {
+        "within": "Lassen Sie an beiden Enden {{distance}} Abstand zu {{wall}} (auf {{tolerance}} genau) und höchstens {{tolerance}} weiter vor oder zurück: nur dort halten die Gurte es",
+        "exact": "Lassen Sie an beiden Enden genau {{distance}} Abstand zu {{wall}} und stellen Sie es der Länge nach genau wie gezeigt ({{why}}): nur dort halten die Gurte es",
+        "flush": "Genau wie gezeigt auf das Teil von Schritt {{below}} setzen, von ihm aus gemessen, nicht von den Wänden: die Gurte halten beide zusammen",
+        "why": {
+          "across": "ein anderer gegurteter Stapel steht direkt daneben",
+          "along": "der Gurt eines anderen Stapels kommt dicht daran vorbei",
+          "unknown": "kein Spielraum angegeben",
+          "near": "etwas anderes steht dicht daneben"
+        }
+      }
     },
     "tipsTitle": "Bevor Sie losfahren",
     "tips": {

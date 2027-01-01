@@ -6871,7 +6871,7 @@
         "type": "object"
       },
       "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).",
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).\n    strap_placement: How precisely it must stand when it belongs to a column held by\n        top-over straps (ADR-0081, P2.92); ``None`` otherwise.",
         "properties": {
           "capacity": {
             "anyOf": [
@@ -6925,6 +6925,16 @@
           "rank": {
             "title": "Rank",
             "type": "integer"
+          },
+          "strap_placement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrapPlacementOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "support": {
             "items": {
@@ -7144,6 +7154,77 @@
           "after_rank"
         ],
         "title": "Strap",
+        "type": "object"
+      },
+      "StrapPlacementOut": {
+        "description": "How precisely a unit of a strapped column must stand (AR-04, AR-05, ADR-0081, P2.92).\n\nThe validator counted the top-over straps with the column's floor unit up to the\nplacement tolerance off its position, across and along, with every other unit and strap\nfixed (ADR-0081). The crew gets that margin only where nothing held fixed can come near\n(ADR-0081 section 10); otherwise the unit is placed exactly. A unit above the floor unit is\nplaced on the unit below as shown, measured from it: the check moved it only with the floor\nunit.\n\nAttributes:\n    column_step: The loading step of the column's floor unit (the unit the straps are\n        credited to).\n    floor: Whether this step is that floor unit.\n    below_steps: The steps this unit rests on directly (empty for the floor unit): an\n        upper unit is measured from them.\n    wall: The nearer side wall of the floor unit.\n    distance_cm: The floor unit's distance from that wall (cm).\n    tolerance_cm: The placement error the check allowed for (cm, across and along), or\n        ``None`` when the unit must stand exactly where shown.\n    exact_reason: Why the unit must stand exactly (see :data:`ExactReason`), or ``None``\n        when a tolerance is given.",
+        "properties": {
+          "below_steps": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Below Steps",
+            "type": "array"
+          },
+          "column_step": {
+            "title": "Column Step",
+            "type": "integer"
+          },
+          "distance_cm": {
+            "title": "Distance Cm",
+            "type": "number"
+          },
+          "exact_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "across",
+                  "along",
+                  "near",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exact Reason"
+          },
+          "floor": {
+            "title": "Floor",
+            "type": "boolean"
+          },
+          "tolerance_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance Cm"
+          },
+          "wall": {
+            "enum": [
+              "left wall",
+              "right wall"
+            ],
+            "title": "Wall",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column_step",
+          "floor",
+          "wall",
+          "distance_cm",
+          "tolerance_cm",
+          "exact_reason"
+        ],
+        "title": "StrapPlacementOut",
         "type": "object"
       },
       "StrapStepOut": {

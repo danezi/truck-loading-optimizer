@@ -263,6 +263,16 @@ describe("[LO-06] plain loading steps for a rented van", () => {
       line_ids: [],
     });
     first.findings.push(answer.validation.length - 1);
+    // How precisely it must stand for the strap to hold (ADR-0081, P2.92), in plain words.
+    first.strap_placement = {
+      column_step: 1,
+      floor: true,
+      below_steps: [],
+      wall: "right wall",
+      distance_cm: 12,
+      tolerance_cm: 5,
+      exact_reason: null,
+    };
     renderApp({
       path: `/rent/plans/${answer.id}`,
       fetch: rentalServer([], RENTAL.rental, answer),
@@ -271,6 +281,11 @@ describe("[LO-06] plain loading steps for a rented van", () => {
       await screen.findByText(/This plan is only safe with the straps it lists/),
     ).toBeDefined();
     expect(screen.getByText(/Now put strap 1 over the top of the stack/)).toBeDefined();
+    expect(
+      screen.getByText(
+        "Leave a gap of 12 cm to the right wall at both ends (give or take 5 cm), and no more than 5 cm forward or back: the straps hold it only there",
+      ),
+    ).toBeDefined();
     expect(screen.getByText(/only safe with the strap the plan puts over it/)).toBeDefined();
     expect(readable()).not.toMatch(JARGON);
   });

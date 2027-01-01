@@ -178,6 +178,11 @@ def _straps(doc: PlanDocument, t: dict[str, str], s: dict[str, ParagraphStyle]) 
     if first.lc_dan is not None and first.stf_dan is not None:
         guide.insert(0, t["strap.guide.kind"].format(lc=number(_up(first.lc_dan)),
                                                      stf=number(_up(first.stf_dan))))  # fmt: skip
+    # How precisely the strapped units stand (ADR-0081): the margin and that it is an
+    # unverified project assumption, or "exactly" without one. First, before how to strap.
+    guide.insert(0, t["strap.guide.noTolerance"] if not doc.strap_tolerance_cm
+                 else t["strap.guide.tolerance"].format(
+                     tolerance=number(floor(doc.strap_tolerance_cm * 10) / 10)))  # fmt: skip
     return [
         p(t["straps"], s["h2"]),
         p(t["straps.legend"], s["body"]),

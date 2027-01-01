@@ -1068,9 +1068,8 @@ where the strap can hold:
 - **Placement.** The slot is exact to 0.1 cm, and the pre-checks allow for the placement
   tolerance of P2.91 (next section): the anchors lie the tolerance further inside the unit's
   length, the pairs straddle its centre of gravity by more than it, each leg holds with the unit
-  moved the tolerance away from its anchor, and the reasons of these checks say so. The user
-  guides still tell the crew to place the unit exactly where shown until the step card shows
-  the tolerance (plan step P2.92).
+  moved the tolerance away from its anchor, and the reasons of these checks say so. The step
+  card shows the tolerance where it may be used (next section, P2.92).
 - **Straps and checks.** The straps are still chosen by the strap assignment of P2.87, and the
   validator judges them unchanged. A recomputation keeps a strapped column in its slot (the
   slot is rebuilt from the straps the stored plan lists). Mode-on plans record the number of
@@ -1112,7 +1111,7 @@ R1). Each package does it in its own code (ADR-0004).
   (placement tolerance), strap 3 has uneven legs …") or the count taken with it; a unit that
   takes nothing on top and that a strap reaches only off position is an error that says so;
   its `lashing_required` warning says the check allowed for the floor unit standing off
-  position and still asks to place every unit exactly where shown until P2.92.
+  position and asks to place the units as the loading steps say.
 - **Missing value.** Without the value the engine's lashing mode is off and the validator
   credits no strap, naming the value (DM-03).
 - **Provenance.** Mode-on plans record the value used in the parameter
@@ -1127,6 +1126,37 @@ R1). Each package does it in its own code (ADR-0004).
   (about 0.2 for wood) before the minimum with the mat's 0.6, so the engine counts with about
   0.2 where the validator counts with 0.6. That is why the golden `curtainsider-strap-slot`
   lists 4 straps where the validator needs 2. It is safe; aligning it is left to a later step.
+
+## API: how precisely a strapped unit stands (P2.92, ADR-0081 section 10)
+
+The validator counts the straps with the floor unit of a strapped column up to the placement
+tolerance `t` off its position (previous section), but it moves that column alone, with every
+other unit and strap fixed. The loading instructions therefore tell the crew the tolerance only
+where nothing held fixed can come near; `tlo_api.instructions.strap_placements` decides it per step,
+without changing either package's check.
+
+- **Column.** The floor unit the straps are credited to and every unit resting on it, directly or
+  through others (the support rule of the step card).
+- **Given.** The floor unit's distance from the nearer side wall, and `t`, when nothing the
+  check held fixed can come near (with `reach = max(2t, t + 2.5 cm)`, 2.5 cm being half a strap):
+  no unit of another strapped column within `2t` beside it (`across`); no strap range of another
+  column, as the validator reads it (anchors' x widened by the edge margin), within `reach` of
+  its length (`along`); no unit of no strapped column within `reach` of its own straps' range
+  along the length or within `2t` beside it (`near`). Bounds include equality.
+- **Exact.** Otherwise the card says to place the unit exactly, with the reason, and without a
+  stated tolerance (or with 0) it says so (`unknown`, DM-03).
+- **Upper units.** Placed on the unit below as shown, measured from it, not from the walls: the
+  check moved them only with the floor unit.
+- **Wording.** The side measured is named ("its right side 5 cm from the right wall"), at the
+  unit's front and rear end (a slight turn stays within the margin), and the margin is shown
+  rounded down in the shown unit, flagged as an unverified project assumption.
+- **Where it is said.** Under the position on the planner card, above the strap note on the dock
+  card, in the rental steps (fr, de, en); in the PDF a note in each step and, first in the strap
+  list, the tolerance as an unverified project assumption. In the French and German PDFs the
+  `lashing_required` warning opens with its counts translated, then the validator's English
+  text in full.
+- **Tested.** Example tests at every bound and a seeded random test of the guarantee itself
+  (`services/api/tests/test_strap_placement.py`).
 
 ## Validator: top-over lashing credit (P2.86, ADR-0079)
 

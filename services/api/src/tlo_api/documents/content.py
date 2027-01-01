@@ -20,11 +20,12 @@ Example:
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections import Counter
 from dataclasses import dataclass
 
 from tlo_domain.load_list import Priority
-from tlo_domain.plan import LoadPlan, Placement, Severity, ViolationCode
+from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
 from tlo_domain.vehicle import SupportKind, TareSource, VehicleKind
 from tlo_validator.axles import load_states
 from tlo_validator.distribution import (
@@ -33,10 +34,19 @@ from tlo_validator.distribution import (
     NotComputableError,
 )
 from tlo_validator.securing import Hint
+from tlo_validator.strapping import StrapValues, strap_values
 
 from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.figures import units_total, volume_share
-from tlo_api.instructions import Corners, estimated_units, hint_key, strap_steps, support_ranks
+from tlo_api.instructions import (
+    Corners,
+    StrapPlacementOut,
+    estimated_units,
+    hint_key,
+    strap_placements,  # fmt: skip
+    strap_steps,
+    support_ranks,
+)
 from tlo_api.planning import Checked, PlanStatus
 
 __all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
@@ -226,6 +236,9 @@ class PlanDocument:
         straps: The listed straps, in order (ADR-0079 section 5); empty with the mode off.
         indicative_straps: A ``lashing`` warning gives an indicative strap count (ADR-0078):
             the document then says that it is a guide only, in either mode.
+        strap_tolerance_cm: The placement tolerance the strap check allowed for (cm,
+            ADR-0081), or ``None`` when the rule set gives none: the strap list then says to
+            place every strapped unit exactly.
     """
 
     language: Language
@@ -247,6 +260,7 @@ class PlanDocument:
     valid_only_with_straps: bool = False
     straps: tuple[StrapLine, ...] = ()
     indicative_straps: bool = False
+    strap_tolerance_cm: float | None = None
 
 
 def _dan(newton: float | None) -> float | None:
@@ -311,6 +325,10 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
                              left_point=s.left_point, right_point=s.right_point,
                              left_y_cm=s.left.y_cm, right_y_cm=s.right.y_cm)
                    for s in strap_steps(plan, checked.rules))  # fmt: skip
+    # How precisely each unit of a strapped stack stands, as the screens say it (ADR-0081).
+    placements = strap_placements(plan, checked.rules, boxes, rank)
+    values = strap_values(plan, checked.rules) if checked.rules is not None else None
+    tolerance = values.placement_tolerance_cm if isinstance(values, StrapValues) else None
     after: dict[int, list[str]] = {}
     for strap in straps:
         after.setdefault(strap.after_step, []).append(f"#{strap.number}")
@@ -325,6 +343,10 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
             numbers = after[placement.loading_rank]
             key = "strap.step" if len(numbers) == 1 else "strap.steps"
             notes.insert(0, texts[key].format(numbers=", ".join(numbers)))
+        if unit.id in placements:
+            # Right after the strap note: both survive a long cell (the cut keeps the start).
+            notes.insert(1 if placement.loading_rank in after else 0,
+                         _placement_text(placements[unit.id], texts))  # fmt: skip
         steps.append(Step(
             rank=placement.loading_rank, unit_id=unit.id, item=unit.article.designation,
             stop=_stop(plan, unit.stop_id), position=placement.position.as_tuple(),
@@ -343,7 +365,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
                    + (f" ({e.detail})" if e.detail else "")
                    for e in plan.excluded_lines)  # fmt: skip
     shown = {hint_key(h) for h in checked.hints}  # already listed, translated, as hints
-    findings = tuple(f"{v.code.value}: {v.message}" for v in checked.findings
+    findings = tuple(_finding_text(v, language, texts) for v in checked.findings
                      if v.severity is not Severity.ERROR
                      and (v.code, v.unit_ids, v.measured) not in shown)  # fmt: skip
     interior = plan.vehicle.interior.as_tuple()
@@ -357,7 +379,45 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         notice=texts["notice"], distribution=_distribution(checked, texts),
         valid_only_with_straps=plan.valid_only_with_straps, straps=straps,
         indicative_straps=any(v.code is ViolationCode.LASHING for v in checked.findings),
+        strap_tolerance_cm=tolerance if plan.straps else None,
     )  # fmt: skip
+
+
+def _placement_text(placement: StrapPlacementOut, texts: dict[str, str]) -> str:
+    """How precisely a unit of a strapped stack stands, in words (ADR-0081, P2.92)."""
+    if not placement.floor:
+        below = ", ".join(str(r) for r in placement.below_steps) or str(placement.column_step)
+        return texts["strap.place.flush"].format(step=placement.column_step, below=below)
+    where = {"distance": number(placement.distance_cm),
+             "wall": texts[f"towards.{placement.wall}"],
+             "side": texts[f"strap.side.{placement.wall}"]}  # fmt: skip
+    if placement.tolerance_cm:
+        # Rounded down: the printed margin never grants more than the check allowed.
+        margin = math.floor(placement.tolerance_cm * 10) / 10
+        return texts["strap.place.within"].format(tolerance=number(margin), **where)
+    why = texts[f"strap.why.{placement.exact_reason or 'unknown'}"]
+    return texts["strap.place.exact"].format(why=why, **where)
+
+
+def _finding_text(finding: Violation, language: Language, texts: dict[str, str]) -> str:
+    """A validator warning as printed: its code and English message (the validator's text).
+
+    The ``lashing_required`` warning is a condition of the plan: in French and German its
+    counts come first in the document's language, then the validator's English text in full,
+    so that nothing it says is lost (ADR-0079 section 5, P2.92).
+    """
+    text = f"{finding.code.value}: {finding.message}"
+    if (
+        finding.code is not ViolationCode.LASHING_REQUIRED
+        or language is Language.EN
+        or finding.measured is None
+        or finding.limit is None
+        or not finding.unit_ids
+    ):
+        return text
+    return texts["finding.lashingRequired"].format(
+        count=f"{finding.measured:g}", required=f"{finding.limit:g}",
+        root=finding.unit_ids[0], message=finding.message)  # fmt: skip
 
 
 def _corners(plan: LoadPlan, placement: Placement

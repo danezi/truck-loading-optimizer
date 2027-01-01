@@ -39,7 +39,10 @@ function strapped(): Record<string, unknown> {
   const answer = structuredClone(read("plan")) as {
     plan: Record<string, unknown>;
     validation: Record<string, unknown>[];
-    instructions: { steps: { rank: number; findings: number[] }[]; straps: unknown[] };
+    instructions: {
+      steps: { rank: number; findings: number[]; strap_placement?: unknown }[];
+      straps: unknown[];
+    };
   };
   answer.plan.valid_only_with_straps = true;
   answer.plan.straps = [
@@ -77,9 +80,20 @@ function strapped(): Record<string, unknown> {
     unit_ids: ["FR-310/2"],
     line_ids: [],
   });
-  answer.instructions.steps
-    .find((step) => step.rank === 2)
-    ?.findings.push(answer.validation.length - 1);
+  const second = answer.instructions.steps.find((step) => step.rank === 2);
+  second?.findings.push(answer.validation.length - 1);
+  // How precisely it must stand (ADR-0081, P2.92): y 120..240 in the 245 cm wide body.
+  if (second !== undefined) {
+    second.strap_placement = {
+      column_step: 2,
+      floor: true,
+      below_steps: [],
+      wall: "right wall",
+      distance_cm: 5,
+      tolerance_cm: 5,
+      exact_reason: null,
+    };
+  }
   return answer;
 }
 

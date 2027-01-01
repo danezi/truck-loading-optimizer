@@ -32,9 +32,10 @@ from tlo_api.figures import AxleFigure, plan_figures
 from tlo_api.planning import Checked, PlanStatus, reference
 
 __all__ = ["CapacityOut", "Corners", "InstructionsOut", "PathPointOut", "StepAxleOut",
-           "StepHintOut", "StepLoadOut", "StepOut", "StrapStepOut", "Wall", "estimated_units",
-           "hint_key", "loading_instructions", "neighbour_ranks", "step_loads", "strap_steps",
-           "support_ranks", "touched_walls"]  # fmt: skip
+           "StepHintOut", "StepLoadOut", "StepOut", "StrapPlacementOut", "StrapStepOut", "Wall",
+           "estimated_units", "hint_key", "loading_instructions", "neighbour_ranks",
+           "step_loads", "strap_placements", "strap_steps", "support_ranks",
+           "touched_walls"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -128,6 +129,50 @@ class CapacityOut(BaseModel):
     limit_kg: float | None
 
 
+#: Why a strapped column must stand exactly where shown (ADR-0081 sections 7 and 10, P2.92):
+#: ``across``: another strapped column stands within twice the tolerance beside it, so both
+#: could close to contact; ``along``: another column's strap range (fixed anchors) comes
+#: within ``max(2t, t + 2.5 cm)`` of it (the validator's strap range: anchors' x widened by the
+#: strap's edge margin); ``near``: a unit outside the strapped columns stands within twice the
+#: tolerance of the column or of its straps' range (the check held it fixed; moved, it could meet
+#: the strap or the column); ``unknown``: the rule set lacks the tolerance or a strap value, or
+#: the tolerance is 0.
+ExactReason = Literal["across", "along", "near", "unknown"]
+
+
+class StrapPlacementOut(BaseModel):
+    """How precisely a unit of a strapped column must stand (AR-04, AR-05, ADR-0081, P2.92).
+
+    The validator counted the top-over straps with the column's floor unit up to the
+    placement tolerance off its position, across and along, with every other unit and strap
+    fixed (ADR-0081). The crew gets that margin only where nothing held fixed can come near
+    (ADR-0081 section 10); otherwise the unit is placed exactly. A unit above the floor unit is
+    placed on the unit below as shown, measured from it: the check moved it only with the floor
+    unit.
+
+    Attributes:
+        column_step: The loading step of the column's floor unit (the unit the straps are
+            credited to).
+        floor: Whether this step is that floor unit.
+        below_steps: The steps this unit rests on directly (empty for the floor unit): an
+            upper unit is measured from them.
+        wall: The nearer side wall of the floor unit.
+        distance_cm: The floor unit's distance from that wall (cm).
+        tolerance_cm: The placement error the check allowed for (cm, across and along), or
+            ``None`` when the unit must stand exactly where shown.
+        exact_reason: Why the unit must stand exactly (see :data:`ExactReason`), or ``None``
+            when a tolerance is given.
+    """
+
+    column_step: int
+    floor: bool
+    below_steps: list[int] = []
+    wall: Literal["left wall", "right wall"]
+    distance_cm: float
+    tolerance_cm: float | None
+    exact_reason: ExactReason | None
+
+
 class StepOut(BaseModel):
     """One loading step (SI-03).
 
@@ -152,6 +197,8 @@ class StepOut(BaseModel):
         ways_in: The openings it can come in through at this step, free of the units loaded
             before it, as the validator finds them (ST-05, ADR-0061); every opening of the
             vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).
+        strap_placement: How precisely it must stand when it belongs to a column held by
+            top-over straps (ADR-0081, P2.92); ``None`` otherwise.
     """
 
     rank: int
@@ -167,6 +214,7 @@ class StepOut(BaseModel):
     load: StepLoadOut
     capacity: CapacityOut | None
     ways_in: list[Way]
+    strap_placement: StrapPlacementOut | None = None
 
 
 class BulkheadStepOut(BaseModel):
@@ -300,6 +348,127 @@ def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
             problem=problem, left_point=strap.left_anchor,
             right_point=strap.right_anchor))  # fmt: skip
     return found
+
+
+def strap_placements(plan: LoadPlan, rules: RuleSet | None, boxes: Mapping[str, Corners],
+                     rank: Mapping[str, int]) -> dict[str, StrapPlacementOut]:  # fmt: skip
+    """How precisely each unit of a strapped column must stand (ADR-0081 section 7, P2.92).
+
+    A column is the floor unit the straps are credited to and every unit resting on it, at
+    any height. The floor unit gets the tolerance the validator allowed for only when nothing
+    the check held fixed can come near (ADR-0081 section 10, :func:`_crowded`): no unit of
+    another strapped column within twice the tolerance beside it, no other column's strap range
+    and no unit outside every strapped column within ``max(2t, t + 2.5 cm)`` of its length or of
+    its own straps' range.
+
+    Args:
+        plan: The checked plan.
+        rules: Its rule set; without it, or without the strap values, every unit is placed
+            exactly (DM-03: an allowance nobody stated is never given).
+        boxes: Corners of every placed unit (cm).
+        rank: Loading rank of every placed unit.
+
+    Returns:
+        One entry per unit of a strapped column; empty with the mode off.
+
+    Requirements: AR-04, AR-05, AR-07, LO-06 (ADR-0081).
+    """
+    if not plan.straps:
+        return {}
+    values = strap_values(plan, rules) if rules is not None else None
+    tolerance = values.placement_tolerance_cm if isinstance(values, StrapValues) else None
+    # Each strap's range along the length as the validator reads it (its anchors' x widened by
+    # the strap's edge margin): the strap stays fixed while its column moves (ADR-0081 s. 2).
+    ranges = ([(p.strap.credited_to, p.x_low, p.x_high) for p in strap_paths(plan, values)]
+              if isinstance(values, StrapValues) else [])  # fmt: skip
+    columns = _columns(plan, boxes, rank)
+    width = plan.vehicle.interior.width_cm
+    found: dict[str, StrapPlacementOut] = {}
+    for root, units in columns.items():
+        (_, y0, _), (_, y1, _) = boxes[root]
+        left = y0 <= width - y1
+        reason: ExactReason | None = "unknown"
+        if tolerance is not None and tolerance > 0:
+            reason = _crowded(root, columns, boxes, ranges, tolerance)
+        for unit in units:
+            # A unit resting on two strapped columns keeps the first (lower step); the across
+            # test already refuses a margin to both, since they share it.
+            found.setdefault(unit, StrapPlacementOut(
+                column_step=rank[root], floor=unit == root,
+                below_steps=support_ranks(unit, boxes, rank) or [],
+                wall="left wall" if left else "right wall",
+                distance_cm=round(y0 if left else width - y1, 1),
+                tolerance_cm=tolerance if reason is None else None,
+                exact_reason=reason))  # fmt: skip
+    return found
+
+
+def _columns(plan: LoadPlan, boxes: Mapping[str, Corners], rank: Mapping[str, int]
+             ) -> dict[str, list[str]]:  # fmt: skip
+    """Each strapped floor unit with every unit resting on it, directly or through others.
+
+    The supports are read once, in loading order: a unit below is always loaded earlier.
+    """
+    by_rank = {r: u for u, r in rank.items()}
+    below = {u: support_ranks(u, boxes, rank) or [] for u in boxes}
+    roots = list(dict.fromkeys(s.credited_to for s in plan.straps))
+    member: dict[str, set[str]] = {root: {root} for root in roots}
+    for unit in sorted(boxes, key=rank.__getitem__):
+        for root in roots:
+            if any(by_rank[r] in member[root] for r in below[unit]):
+                member[root].add(unit)
+    return {root: sorted(member[root], key=rank.__getitem__) for root in roots}
+
+
+#: Half the width of a 50 mm strap (cm): the least room kept along the length between a strap
+#: and a unit it does not cross, whatever the tolerance (ADR-0081 section 10).
+HALF_STRAP_CM: Final = 2.5
+
+
+def _crowded(root: str, columns: Mapping[str, list[str]], boxes: Mapping[str, Corners],
+             ranges: list[tuple[str, float, float]], tolerance: float
+             ) -> ExactReason | None:  # fmt: skip
+    """Why the column on ``root`` must stand exactly (ADR-0081 sections 7 and 10), or ``None``.
+
+    The check moved the column by up to t with every other unit and every strap fixed. The
+    crew gets that margin only where nothing can come near enough for it to matter:
+
+    - ``across``: a unit of another strapped column, along the length within 2t of this one,
+      stands within 2t beside it (both may be t off towards each other);
+    - ``along``: another column's strap range (anchors fixed) comes within ``max(2t, t + half
+      a strap)`` of the column's length;
+    - ``near``: a unit of no strapped column comes within that distance of one of the column's
+      own strap ranges along the length, wherever it stands across (a strap runs wall to wall,
+      and a unit under a leg may be pushed towards the anchor), or stands within 2t beside the
+      column.
+
+    Every bound includes equality: at exactly the bound the gap could close to contact.
+    """
+    reach = max(2 * tolerance, tolerance + HALF_STRAP_CM)
+    mine = [boxes[u] for u in columns[root]]
+    x_low, x_high = min(b[0][0] for b in mine), max(b[1][0] for b in mine)
+    in_columns = {u for units in columns.values() for u in units}
+
+    def beside(box: Corners) -> bool:
+        (ox0, oy0, _), (ox1, oy1, _) = box
+        return any(min(x1, ox1) - max(x0, ox0) >= -2 * tolerance
+                   and max(oy0 - y1, y0 - oy1) <= 2 * tolerance
+                   for (x0, y0, _), (x1, y1, _) in mine)  # fmt: skip
+
+    for other, units in columns.items():
+        if other != root and any(beside(boxes[u]) for u in units):
+            return "across"
+    for credited, low, high in ranges:
+        if credited != root and low <= x_high + reach and high >= x_low - reach:
+            return "along"
+    own = [(low, high) for credited, low, high in ranges if credited == root]
+    for unit, box in boxes.items():
+        if unit in in_columns:
+            continue
+        (ox0, _, _), (ox1, _, _) = box
+        if beside(box) or any(ox0 <= high + reach and ox1 >= low - reach for low, high in own):
+            return "near"
+    return None
 
 
 def support_ranks(unit_id: str, boxes: Mapping[str, Corners], rank: Mapping[str, int]
@@ -474,6 +643,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     dynamic = checked.rules.accelerations.vertical_dynamic_factor if checked.rules else None
     factor = dynamic.value if dynamic is not None else None
     free_ways = ways_in(plan, checked.rules)
+    placements = strap_placements(plan, checked.rules, boxes, rank)
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
@@ -483,7 +653,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
                 findings=findings.get(p.unit_id, []), load=load,
                 walls=touched_walls(boxes[p.unit_id], plan),
                 capacity=_capacity(capacities.get(p.unit_id), factor),
-                ways_in=list(free_ways[p.unit_id]))
+                ways_in=list(free_ways[p.unit_id]),
+                strap_placement=placements.get(p.unit_id))
         for p, load in zip(sequence, loads, strict=True)
     ]  # fmt: skip
     unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)

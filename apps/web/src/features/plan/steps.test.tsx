@@ -18,7 +18,7 @@ import { planView } from "./model";
 import { keyAction, playback, STEP_MS, type PlaybackState } from "./playback";
 import type { PlanSceneProps } from "./scene/PlanScene";
 import { arrivalShift, ease } from "./scene/motion";
-import { simulationOf } from "./steps";
+import { marginLength, simulationOf } from "./steps";
 
 const shown = vi.hoisted((): { props: unknown } => ({ props: undefined }));
 vi.mock("./scene/PlanScene", () => ({
@@ -276,6 +276,54 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     );
   });
 
+  it("[AR-05] [LO-06] says how precisely a strapped unit must stand, under its position", async () => {
+    await open(STRAPPED);
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    // A unit outside any strapped stack has no such line.
+    expect(within(card()).queryByText(/Strapped stack/)).toBeNull();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(
+      within(card()).getByText(
+        "Strapped stack: its left side 84 cm from the left wall at its front and rear end, within ±5 cm across and along",
+      ),
+    ).toBeDefined();
+    // Said to screen readers right after the position it qualifies.
+    expect(card().textContent).toMatch(/on the floor\. Strapped stack: its left side 84 cm/);
+    // The margin is flagged as an unverified assumption on the card too (CLAUDE.md 2.8).
+    expect(within(card()).getByText("Margin: project assumption, not verified")).toBeDefined();
+  });
+
+  it("[AR-05] [LO-06] says to place it exactly, and why, when no margin is given", async () => {
+    await open(
+      planWith((answer) => {
+        Object.assign(answer, structuredClone(STRAPPED));
+        const steps = answer.instructions?.steps ?? [];
+        const second = steps.find((s) => s.rank === 2);
+        const third = steps.find((s) => s.rank === 3);
+        if (second?.strap_placement && third) {
+          second.strap_placement.tolerance_cm = null;
+          second.strap_placement.exact_reason = "across";
+          third.strap_placement = { ...second.strap_placement, floor: false, below_steps: [2] };
+        }
+      }),
+    );
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(
+      within(card()).getByText(
+        "Strapped stack: exactly here, its left side 84 cm from the left wall at its front and rear end, no margin across or along (another strapped stack stands close beside it)",
+      ),
+    ).toBeDefined();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(
+      within(card()).getByText(
+        "Strapped stack of step 2: place it on step 2 exactly as shown, measured from that unit, not from the walls",
+      ),
+    ).toBeDefined();
+  });
+
   it("[AR-05] says when the check gives a listed strap no credit", async () => {
     await open(
       planWith((answer) => {
@@ -422,5 +470,14 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
     expect(scene().stepIndex).toBeNull();
     expect(screen.queryByRole("button", { name: "Play the loading steps" })).toBeNull();
+  });
+});
+
+describe("[AR-05] placement margin", () => {
+  it("is rounded down in the shown unit, never granting more than the check allowed", () => {
+    expect(marginLength(5, "metric", "en")).toBe("5 cm");
+    expect(marginLength(7.58, "metric", "en")).toBe("7.5 cm");
+    // 5 cm is 1.97 in: "2 in" would be 5.08 cm.
+    expect(marginLength(5, "imperial", "en")).toBe("1.9 in");
   });
 });

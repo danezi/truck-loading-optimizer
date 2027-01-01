@@ -703,8 +703,9 @@ def test_the_reference_crate_stays_credited_with_the_tolerance_and_keeps_its_cou
     message = next(v.message for v in check_securing(plan, tolerance(5.0)).violations
                    if v.code is ViolationCode.LASHING_REQUIRED)  # fmt: skip
     assert (
-        "allows for the floor unit standing up to 5 cm off its position; place every unit "
-        "exactly where shown (placement tolerance, project assumption, verify)"
+        "allows for the floor unit standing up to 5 cm off its position across and along, units "
+        "above it placed on it as shown; place the units as the loading steps say, exactly "
+        "where they give no tolerance (placement tolerance, project assumption, verify)"
     ) in message
 
 

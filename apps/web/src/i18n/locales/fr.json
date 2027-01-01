@@ -1188,7 +1188,23 @@
     "strapStf": "Tension : {{stf}} à {{max}} daN sur l'indicateur du côté opposé",
     "strapStfExact": "Tension : {{stf}} daN sur l'indicateur du côté opposé",
     "strapStfMin": "Tension : au moins {{stf}} daN sur l'indicateur du côté opposé",
-    "strapProblemAction": "Ne pas compter sur cette sangle : faire recalculer et vérifier le plan."
+    "strapProblemAction": "Ne pas compter sur cette sangle : faire recalculer et vérifier le plan.",
+    "strapPlace": {
+      "within": "Pile sanglée : {{side}} à {{distance}} de {{wall}} à l’avant et à l’arrière, à ±{{tolerance}} près en travers et en long",
+      "exact": "Pile sanglée : exactement ici, {{side}} à {{distance}} de {{wall}} à l’avant et à l’arrière, sans marge en travers ni en long ({{why}})",
+      "flush": "Pile sanglée de l’étape {{step}} : poser l’unité exactement comme indiqué sur l’étape {{below}}, en mesurant depuis celle-ci, pas depuis les parois",
+      "assumption": "Marge : hypothèse du projet, non vérifiée",
+      "side": {
+        "left wall": "son côté gauche",
+        "right wall": "son côté droit"
+      },
+      "why": {
+        "across": "une autre pile sanglée est juste à côté",
+        "along": "une sangle d’une autre pile passe tout près",
+        "unknown": "le jeu de règles ne donne aucune marge",
+        "near": "une unité voisine est tout près de la pile ou de ses sangles"
+      }
+    }
   },
   "colours": {
     "mode": "Couleurs",
@@ -1419,7 +1435,18 @@
       "fragile": "Fragile : portez-le avec soin et ne le cognez nulle part.",
       "veryHeavy": "Très lourd : prenez un diable et au moins deux personnes.",
       "strapsListed": "Ce plan n’est sûr qu’avec les sangles qu’il indique par-dessus les piles. Faites-les poser et vérifier par une personne formée.",
-      "topStrap": "Passez maintenant la sangle {{number}} par-dessus la pile, en travers du chargement à environ {{distance}} de la paroi avant, accrochée aux anneaux des deux côtés, avec des protections d’angle. Sans elle, ne roulez pas."
+      "topStrap": "Passez maintenant la sangle {{number}} par-dessus la pile, en travers du chargement à environ {{distance}} de la paroi avant, accrochée aux anneaux des deux côtés, avec des protections d’angle. Sans elle, ne roulez pas.",
+      "strapPlace": {
+        "within": "Laissez {{distance}} d’écart avec {{wall}} aux deux bouts (à {{tolerance}} près), et pas plus de {{tolerance}} vers l’avant ou l’arrière : les sangles ne le tiennent que là",
+        "exact": "Laissez exactement {{distance}} d’écart avec {{wall}} aux deux bouts et posez-le exactement à sa place dans la longueur ({{why}}) : les sangles ne le tiennent que là",
+        "flush": "Posez-le exactement comme indiqué sur l’objet de l’étape {{below}}, en mesurant depuis cet objet, pas depuis les parois : les sangles les tiennent ensemble",
+        "why": {
+          "across": "une autre pile sanglée est juste à côté",
+          "along": "la sangle d’une autre pile passera tout près",
+          "unknown": "aucune marge n’est donnée",
+          "near": "autre chose est tout près"
+        }
+      }
     },
     "tipsTitle": "Avant de partir",
     "tips": {
