@@ -18,6 +18,7 @@ test.describe("top-over straps in the loading bay", () => {
     await expect(
       page.getByText(
         "Strapped stack: its right side 5 cm from the right wall at its front and rear end, within ±5 cm across and along",
+        { exact: true },
       ),
     ).toBeInViewport();
     await expectNoSeriousIssues(page, "the dock step with a strap");
