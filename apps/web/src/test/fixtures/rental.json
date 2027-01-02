@@ -5990,7 +5990,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 2,
@@ -6046,7 +6047,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 3,
@@ -6102,7 +6104,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 4,
@@ -6149,7 +6152,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 5,
@@ -6196,7 +6200,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 6,
@@ -6243,7 +6248,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 7,
@@ -6299,7 +6305,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 8,
@@ -6346,7 +6353,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 9,
@@ -6393,7 +6401,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 10,
@@ -6440,7 +6449,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 11,
@@ -6487,7 +6497,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 12,
@@ -6534,7 +6545,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 13,
@@ -6590,7 +6602,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 14,
@@ -6637,7 +6650,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 15,
@@ -6684,7 +6698,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 16,
@@ -6748,7 +6763,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 17,
@@ -6804,7 +6820,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 18,
@@ -6860,7 +6877,8 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         },
         {
           "rank": 19,
@@ -6932,13 +6950,15 @@
           },
           "ways_in": ["rear"],
           "strap_placement": null,
-          "equipment": []
+          "equipment": [],
+          "locking_bars": []
         }
       ],
       "voids_checked": true,
       "max_gap_cm": 10.0,
       "bulkheads": [],
-      "straps": []
+      "straps": [],
+      "locking_bars": []
     },
     "indicators": {
       "body_volume_cm3": 36456000.0,

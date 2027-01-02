@@ -1,4 +1,5 @@
 import {
+  BetweenVerticalEnd,
   BetweenVerticalStart,
   CircleX,
   Crosshair,
@@ -24,6 +25,7 @@ import { TONES } from "../../components/ui/tone";
 import { Tooltip } from "../../components/ui/tooltip";
 import { cn } from "../../lib/utils";
 import { formatLength, formatMass, formatSize } from "../../lib/units";
+import { barText } from "./bars";
 import { keyAction, SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
 import {
   marginLength,
@@ -401,6 +403,29 @@ export function StepCard({
     .filter((finding) => finding.code === "equipment")
     .map((finding) => finding.message);
   const matTone = TONES[matProblems.length > 0 ? "danger" : "warning"];
+  // Locking bars to set once this unit is in (AR-06, ADR-0084 section 8): after the straps, as
+  // the validator reads them; a bar it cannot use turns the note red.
+  const barActions = step.lockingBars.map((bar) => ({
+    title: t("steps.barHere", { number: bar.number }),
+    detail:
+      bar.xCm === null
+        ? t("steps.barBehind", { steps: list(bar.steps), count: bar.steps.length })
+        : t("steps.barAt", {
+            steps: list(bar.steps),
+            count: bar.steps.length,
+            distance: length(bar.xCm),
+          }),
+    ...(bar.problem === null
+      ? barText(bar, t, length, language, "steps")
+      : { rail: null, force: null, board: null }),
+    // Said where the crew acts: an assumed centre of gravity moves the bar to the top (DM-03).
+    centre: bar.assumedCentre.length > 0 ? t("steps.barCentre") : null,
+    problem:
+      bar.problem === null
+        ? null
+        : `${t("steps.barProblem", { problem: bar.problem.replace(/\.$/, "") })}. ${t("steps.barProblemAction")}`,
+  }));
+  const barTone = TONES[barActions.some((a) => a.problem !== null) ? "danger" : "warning"];
   const strapPlace =
     step.strapPlacement === null
       ? null
@@ -457,6 +482,13 @@ export function StepCard({
               ...strapActions.map(({ title, detail, stf, edges, problem }) =>
                 [title, detail, stf, edges, problem].filter((part) => part !== null).join(". "),
               ),
+              ...(barActions.length > 0 ? [`${t("steps.bar")}:`] : []),
+              ...barActions.map(({ title, detail, rail, centre, force, board, problem }) =>
+                [title, detail, rail, centre, force, board, problem]
+                  .filter((part) => part !== null)
+                  .join(". "),
+              ),
+              ...(barActions.length > 0 ? [t("steps.barGuide")] : []),
             ].join(" ")}
       </p>
       <header className="mb-3 flex items-start gap-2">
@@ -619,6 +651,70 @@ export function StepCard({
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+      )}
+      {barActions.length > 0 && (
+        <div
+          role="note"
+          aria-label={t("steps.bar")}
+          className={cn(
+            "mb-3 flex items-start rounded-md border border-l-4 bg-surface",
+            size === "dock" ? "gap-3 px-4 py-3" : "gap-2 px-3 py-2",
+            barTone.border,
+          )}
+        >
+          <BetweenVerticalEnd
+            aria-hidden="true"
+            className={cn("mt-0.5 shrink-0", barTone.text, size === "dock" ? "size-8" : "size-4")}
+          />
+          {/* A condition of the plan, once the unit is in: warning tone (danger when the check
+              cannot use a listed bar), then where to set each bar and what it must take. */}
+          <div className="grid gap-2">
+            <p className={size === "dock" ? "text-2xl font-bold" : "font-semibold"}>
+              {t("steps.bar")}
+            </p>
+            {barActions.map(({ title, detail, rail, centre, force, board, problem }) => (
+              <div key={title} className="tabular-nums">
+                <p className={size === "dock" ? "text-xl font-semibold" : "font-medium"}>{title}</p>
+                <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
+                {rail !== null && (
+                  <p className={size === "dock" ? "text-lg font-semibold" : "font-medium"}>
+                    {rail}
+                  </p>
+                )}
+                {centre !== null && (
+                  <p className={size === "dock" ? "text-lg" : undefined}>{centre}</p>
+                )}
+                {force !== null && (
+                  <p className={size === "dock" ? "text-lg font-semibold" : "font-medium"}>
+                    {force}
+                  </p>
+                )}
+                {board !== null && (
+                  <p className={size === "dock" ? "text-lg" : undefined}>{board}</p>
+                )}
+                {problem !== null && (
+                  <p
+                    className={cn(
+                      TONES.danger.text,
+                      size === "dock" ? "text-lg font-semibold" : "font-medium",
+                    )}
+                  >
+                    <CircleX
+                      aria-hidden="true"
+                      className={cn(
+                        "mr-1 inline align-[-2px]",
+                        size === "dock" ? "size-5" : "size-4",
+                      )}
+                    />
+                    <span className="sr-only">{t("steps.severity.error")}: </span>
+                    {problem}
+                  </p>
+                )}
+              </div>
+            ))}
+            <p className={look.small}>{t("steps.barGuide")}</p>
           </div>
         </div>
       )}

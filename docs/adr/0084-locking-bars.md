@@ -162,12 +162,20 @@ Lengths in cm, `t` the validator's geometric tolerance.
    group; a recessed unit further forward keeps its void warning. Groups are formed greedily
    from the rearmost rear face forwards, deterministically (ties by loading rank, then id).
 5. **Height band.** With `s` half the bar's section, a bar at rail height `h` bears on a unit
-   only if `z_low + s <= h <= z_top - s`. If the unit can tip rearward on its own
-   (`b_x < c_rear x h_G`, the validator's tipping rule of ADR-0017 with its own support and
-   centre of gravity), the rail must also lie at or above its centre of gravity `h_G`. The
+   only if `z_low + s <= h <= z_top - s`. The rail must also lie at or above the centre of
+   gravity `h_G` of **every** unit of the bar, not only of the units that can tip rearward on
+   their own (decided during implementation: a conservative simplification of the tipping rule
+   of ADR-0017; it needs no tipping computation, so the engine and the validator derive the
+   same band, and it only narrows the band of squat units that could not tip anyway). The
    bar's band is the intersection over its units. Units are added to a group from the floor up
-   (lowest `z_low`, then highest `z_top`, then rank) while the band stays non-empty; an upper
-   tier above the band is not blocked and keeps its void warning.
+   (lowest `z_low`, then highest `z_top`, then rank) while the band stays non-empty and, with
+   declared rail heights, still contains a declared rail (so a tall or low neighbour never costs
+   the others the rail they share; decided after review); an upper tier above the band is not
+   blocked and keeps its void warning. A centre of gravity that is not declared is taken at
+   mid-height (DM-03) and the required action says so, with "set the bar at the upper end of
+   the band". A group names at most 500 units (the limit of an equipment item); the rest form
+   the next group, in the engine and the validator alike. The crew texts (step card, dock card,
+   rental steps) carry the same flag: "use the highest rail in the band".
 6. **Rail.** With declared `rail_heights_cm`, the band must contain a declared rail; the crew is
    told the highest one in the band. Without declared heights the bar is listed conditionally
    ("if a rail lies between `a` and `b` cm above the floor; otherwise timber bracing") and
@@ -176,7 +184,8 @@ Lengths in cm, `t` the validator's geometric tolerance.
    direct lashing at a bulkhead, the size bands of ADR-0017 between units.
 7. **Fit.** The bar needs a void at least its section deep, and the full-width slab from
    `x_bar` to `x_bar` plus the section, over the band's heights, must be free of every unit of
-   the state. The section is a new optional rule-set value `securing.locking_bar_section_cm`
+   the state, every bulkhead and every forbidden zone (a wheel arch or a door clearance
+   interrupts the rail; decided after review). The section is a new optional rule-set value `securing.locking_bar_section_cm`
    (higher is stricter). It is **not** put into `tlo-defaults.json` until it has a source (R1).
    Without it, a bar is listed only where every unit's void exceeds
    `stowage.void_dunnage_bag_max_cm`, and `s` is taken as half that value (conservative: a
@@ -219,7 +228,9 @@ Vehicles without rails get no bar item, so mode-off plans keep their bytes.
 
 ### 6. Validator
 
-A new module `tlo_validator.bars`, called from `check_securing`:
+A new module `tlo_validator.bars`, called from `check_securing`. It reuses the chain, gap and
+slab helpers of `tlo_validator.securing`; `check_securing` imports it inside the function to
+avoid an import cycle.
 
 - **Derivation.** `required_locking_bars(plan, rules)` returns the validator's bars per load
   state: units, `x_bar`, band, declared rails in the band, force, and the spreader-board flag.
@@ -245,11 +256,17 @@ A new module `tlo_validator.bars`, called from `check_securing`:
   there is one (rail heights not declared, DM-03); otherwise timber bracing".
 - **Spreader board.** Required in the text when a unit of the bar has the packaging purpose of
   ADR-0083 rule 3 (cartons, film, no, unknown or other packaging, or medium, high or undeclared
-  fragility).
-- **Bars on board (warning, `locking_bar_required`, no unit).** When the bars in use at once
-  (the most over the load states) exceed `locking_bar_count`: "the plan uses up to N locking
-  bars at once; the vehicle declares M: bring N - M more". With a count of 0: "no locking bars
-  declared on board: bring N". Never an error: the count is equipment data, not geometry.
+  fragility), and for a cylinder (no purpose: a line load on a curved face).
+- **Texts.** The band is printed rounded inwards (to 0.1 cm when whole cm would invert it) and
+  the force rounded up; a message names at most five units and counts the rest, or counts them
+  all when long identifiers would exceed the 1000 characters of a finding. The force is the
+  total for the position: "together, the bars set here must take F daN … if one bar is rated
+  lower, set more bars in other rails at this position or lash the row directly".
+- **Bars on board (warning, `locking_bar_required`, no unit).** When the bar positions in use
+  exceed `locking_bar_count`: "the plan sets locking bars at N positions; the vehicle declares
+  M: bring at least N - M more". With a count of 0: "no locking bars declared on board: bring at
+  least N, one per position". Counted per position: a position whose force exceeds one bar's
+  rating needs more. Never an error: the count is equipment data, not geometry.
 - The `void` warnings stay for every void. The message of a void covered by a listed bar points
   to it; every other void keeps its fallback (section 7). The bar is a measure for the void,
   not a reason to drop the warning.
@@ -261,8 +278,12 @@ A new module `tlo_validator.bars`, called from `check_securing`:
   derives. `locking_bar_count` alone no longer gives it.
 - Rear wall void without a bar: `TIMBER_BRACING` (or `LASH_DIRECTLY` when the rear is not
   rigid). Bulkhead front face without a bar: `LASH_DIRECTLY`. Between units: the size bands.
-  The message adds why no bar is proposed: "no rails declared", "below the lowest rail",
-  "no rail in its height band", "no room for the bar", or the missing values.
+  "As listed in the securing equipment" is said only for a rearward void of a unit that a
+  valid listed bar names (never for a forward void to a bulkhead's back face).
+  On a vehicle with rails the message adds why no bar is proposed: "below the lowest rail",
+  "no rail in its height band", "no room for the bar", "too small for a bar", or the missing
+  values. Without rails nothing is added: no bar is ever possible there, and the same reason
+  on every void would only hide the measure (decided during implementation).
 - The bulkhead's back face (a forward void) and the headboard are out of scope (follow-up,
   section 10): their hints stay as today, with `has_rails` alone as the bar condition.
 
@@ -270,14 +291,27 @@ A new module `tlo_validator.bars`, called from `check_securing`:
 
 - **API.** `instructions.locking_bars`: one entry per listed bar in the list's order, from the
   validator's derivation: number, `after_step` (the highest loading rank of its units), unit
-  ranks, `x_cm`, band (`low_cm`, `high_cm`), `rail_height_cm` (the highest declared rail in the
-  band, or `None` with heights undeclared), `force_n` (or `None` when it cannot be sized),
-  `spreader_board`. `instructions.steps[].locking_bars` gives the numbers set after that step.
+  `unit_ids` and their `steps`, `x_cm`, band (`low_cm`, `high_cm`), `rail_cm` (the highest
+  declared rail in the band, or `None` with heights undeclared), `force_n` (or `None` when it
+  cannot be sized), `spreader_board` and `problem` (why the validator cannot use the listed bar;
+  such a plan is refused, so only a read without a rule set shows it).
+  `instructions.steps[].locking_bars` gives the numbers set after that step. The mats stay in
+  `steps[].equipment`; the bars are not repeated there.
+- **Terminology.** German "Sperrbalken" (a bar locked into the rails), never "Sperrstange",
+  which in practice also names the telescopic clamping bar held by wall friction that
+  section 1 excludes; French "barre de blocage" (the specification's "barre d'arrimage").
+- **Rental steps:** in plain words, at the bar's own step only: the position, the rail height
+  (or the band with "if there is no rail there, do not drive"), a flat board where one is
+  needed, and "together, the bars here must be rated for at least N kg: check the label"
+  (N = F / g, rounded up). The `locking_bar_required` finding is not repeated at the bar's
+  earlier units.
 - **Step card, dock card, rental steps:** after the step, "Set locking bar N at 95 cm behind
   steps 6 and 7", with the conditions in short form (inserted and locked, spreader board, the
   force in daN, rating to check).
 - **Plan page and PDF:** the "Securing equipment (required actions)" section lists each bar:
-  units, height or band, position from the headboard, after which step, force in daN.
+  units, height or band, position from the headboard, after which step, force in daN. The band
+  is printed rounded inwards and the force rounded up, so the text never grants more than the
+  check allowed. The PDF step note of the bar's last unit says "then set locking bar N".
 - **Texts:** en, de and fr. The validator's message stays English in the French and German PDFs
   after a translated first sentence, as for the other required actions (ADR-0081 section 10).
   Never "held", "secured" or "compliant". The AR-07 notice stays.

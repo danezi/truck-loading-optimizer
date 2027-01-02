@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   json,
+  BARRED,
   MATTED,
   OUTDATED,
   PLAN,
@@ -324,6 +325,72 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
         "Strapped stack of step 2: place it on step 2 exactly as shown, measured from that unit, not from the walls",
       ),
     ).toBeDefined();
+  });
+
+  it("[AR-06] [AR-03] says to set the listed locking bar once its last unit is in", async () => {
+    await open(BARRED);
+    // Never hidden: the plan names the bar, its rail and the force to check on the labels.
+    expect(screen.getByText("Valid only with the listed securing equipment")).toBeDefined();
+    expect(
+      screen.getByText(
+        /^Locking bar 1 behind .+ \(after step 2\) at 120 cm from the headboard, in the side-wall rails at 95 cm\. Together, the bars set here must take 472 daN\. A spreader board goes between the bar and the rear faces\.$/,
+      ),
+    ).toBeDefined();
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(
+      within(card()).queryByRole("note", { name: "Once this unit is in: set locking bars" }),
+    ).toBeNull();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(card()).getByRole("note", {
+      name: "Once this unit is in: set locking bars",
+    });
+    expect(within(note).getByText("Set locking bar 1")).toBeDefined();
+    expect(
+      within(note).getByText("Against the rear faces of steps 1, 2, 120 cm from the headboard"),
+    ).toBeDefined();
+    expect(within(note).getByText("In the side-wall rails at 95 cm")).toBeDefined();
+    // The force rounded up, never down: the label must show at least this.
+    expect(
+      within(note).getByText(
+        "Together, the bars set here must take 472 daN: check the blocking capacity (BC) on their labels",
+      ),
+    ).toBeDefined();
+    expect(
+      within(note).getByText("Put a spreader board between the bar and the rear faces"),
+    ).toBeDefined();
+    expect(within(note).getByText(/Insert it fully at both ends and lock it/)).toBeDefined();
+  });
+
+  it("[AR-06] [DM-03] gives the height band, rounded inwards, when no rail heights are declared", async () => {
+    await open(
+      planWith((answer) => {
+        Object.assign(answer, structuredClone(BARRED));
+        const bar = answer.instructions?.locking_bars[0];
+        if (bar) {
+          bar.rail_cm = null;
+          bar.force_n = null;
+          bar.spreader_board = false;
+        }
+      }),
+    );
+    expect(
+      screen.getByText(
+        /in a side-wall rail between 61 cm and 104 cm above the floor, if there is one \(rail heights not declared\); otherwise timber bracing\. Force unknown/,
+      ),
+    ).toBeDefined();
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(card()).getByRole("note", {
+      name: "Once this unit is in: set locking bars",
+    });
+    expect(
+      within(note).getByText(
+        "In a side-wall rail between 61 cm and 104 cm above the floor, if there is one; otherwise timber bracing",
+      ),
+    ).toBeDefined();
+    expect(within(note).queryByText(/spreader board/)).toBeNull();
   });
 
   it("[AR-06] [LO-06] says to lay the listed anti-slip mat before the unit goes in", async () => {

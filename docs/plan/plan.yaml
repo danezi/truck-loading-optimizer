@@ -2016,6 +2016,24 @@ steps:
     completed_on: null
     pr: null
 
+  - id: P2.97
+    phase: 2
+    title: Visual snapshots of the locking bars
+    description: >-
+      Playwright visual regression of the new locking-bar states of P2.94 (ADR-0084 section 8):
+      the step card on the dock and in the panel, light and dark, with one sized bar, one with a
+      spreader board and one the check cannot use, the equipment list on the plan page and the
+      rental step with a bar; a Storybook story of the step card with bars.
+    deliverables:
+      - Playwright snapshots and a Storybook story (light and dark)
+    acceptance_criteria:
+      - Snapshots reviewed and committed; axe without serious issues on the new states
+    requirement_ids: [AR-06, LO-06]
+    depends_on: [P2.94]
+    status: todo
+    completed_on: null
+    pr: null
+
   - id: P2.31
     phase: 2
     title: ADR table A per UN number

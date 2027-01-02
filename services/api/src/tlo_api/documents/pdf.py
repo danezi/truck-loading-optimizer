@@ -427,7 +427,7 @@ def render_pdf(doc: PlanDocument) -> bytes:
     if doc.straps:
         story += _straps(doc, t, s)
     # Required actions, like the straps: the plan holds only with them (ADR-0082 rule 8).
-    if doc.equipment:
+    if doc.equipment or doc.locking_bars:
         story.append(p(t["equipment"], s["h2"]))
         story.append(p(t["equipment.legend"], s["body"]))
         story += [p("- " + t[f"equipment.{e.kind}.line"].format(
@@ -435,6 +435,7 @@ def render_pdf(doc: PlanDocument) -> bytes:
             width=number(e.width_cm), straps=", ".join(f"#{n}" for n in e.straps),
             purpose=t[f"equipment.purpose.{e.purpose}"] if e.purpose else ""), s["body"])
             for e in doc.equipment]  # fmt: skip
+        story += [p("- " + line, s["body"]) for line in doc.locking_bars]
     story.append(p(t["findings"], s["h2"]))
     story += _list(doc.findings, t["findings.none"], s["body"])
 

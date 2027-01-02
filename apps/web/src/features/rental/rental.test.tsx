@@ -313,6 +313,51 @@ describe("[LO-06] plain loading steps for a rented van", () => {
     expect(readable()).not.toMatch(JARGON);
   });
 
+  it("[AR-06] says to set the listed locking bar after its last step", async () => {
+    const answer = structuredClone(RENTAL.plan);
+    const first = answer.instructions?.steps[0];
+    if (!answer.instructions || first === undefined) {
+      throw new Error("the fixture needs steps");
+    }
+    answer.instructions.locking_bars = [
+      {
+        number: 1,
+        after_step: first.rank,
+        unit_ids: [first.unit_id],
+        steps: [first.rank],
+        x_cm: 120,
+        low_cm: 60,
+        high_cm: 105,
+        rail_cm: 95,
+        force_n: 4711,
+        spreader_board: true,
+        problem: null,
+        assumed_centre: [first.unit_id],
+      },
+    ];
+    first.locking_bars = [1];
+    renderApp({
+      path: `/rent/plans/${answer.id}`,
+      fetch: rentalServer([], RENTAL.rental, answer),
+    });
+    expect(
+      await screen.findByText(
+        `Then set locking bar 1 across the van, right behind what you loaded in step ${String(first.rank)}, about 120 cm from the front wall (cab side). It is the metal bar that clicks into the rails on both side walls: push it in fully and lock it. Without it, do not drive.`,
+      ),
+    ).toBeDefined();
+    expect(screen.getByText("Use the rail about 95 cm above the floor.")).toBeDefined();
+    expect(screen.getByText(/^Put a flat board between the bar and your things/)).toBeDefined();
+    // 4711 N: 472 on the labels (daN, rounded up), about 481 kg (N / g, rounded up).
+    expect(
+      screen.getByText(
+        "Check the label on each bar here: together they must show at least 472 (about 481 kg).",
+      ),
+    ).toBeDefined();
+    // Where the goods are heaviest is not declared: the highest rail that still touches them.
+    expect(screen.getByText(/use the highest rail that still touches them/)).toBeDefined();
+    expect(readable()).not.toMatch(JARGON);
+  });
+
   it("uses no word of the trade in any language", () => {
     for (const locale of [en, de, fr]) {
       const words = [

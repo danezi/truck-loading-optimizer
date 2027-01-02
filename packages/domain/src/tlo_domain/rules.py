@@ -418,6 +418,11 @@ class SecuringFactors(_Section):
         low=0.3,
         high=3.0,
     )
+    # A locking bar needs a void at least this deep and bears within half of it from a face's
+    # edge (ADR-0084 section 3 rule 7). No default until it has a source (R1).
+    locking_bar_section_cm: SourcedValue | None = _field(
+        _H, "Section of a locking bar along the length (cm)", low=1.0, high=30.0
+    )
     vertical_acceleration_g: SourcedValue | None = _field(
         _L, "Vertical acceleration cz reducing friction", low=0.5, high=1.0
     )

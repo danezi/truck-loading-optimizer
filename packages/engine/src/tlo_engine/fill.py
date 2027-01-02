@@ -39,6 +39,7 @@ from tlo_domain.compatibility import CompatibilityData
 from tlo_domain.data_quality import estimated_data_violations
 from tlo_domain.load_list import ExpandedUnit, LoadLine, LoadList, Priority
 from tlo_domain.plan import (
+    EquipmentKind,
     LoadPlan,
     Parameter,
     Placement,
@@ -53,6 +54,7 @@ from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import Vehicle, VehicleKind
 
 from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.bars import with_locking_bars
 from tlo_engine.construct import EngineParameters, build_plan, dismantle_safe, dismantling_needed
 from tlo_engine.free_space import DEFAULT_MIN_USABLE_CM, reachable_spaces
 from tlo_engine.geometry import TOLERANCE_CM, Placed, allowed_rotations, placed_size
@@ -312,9 +314,13 @@ def _placement(placed: Placed, rank: int) -> dict[str, object]:
             "position": {"x_cm": x, "y_cm": y, "z_cm": z}}  # fmt: skip
 
 
-def _assemble(plan: LoadPlan, request: _Request, hold: Hold, changes: int,
+def _assemble(plan: LoadPlan, request: _Request, hold: Hold, changes: int, rules: RuleSet,
               extra: Sequence[Violation] = ()) -> LoadPlan:  # fmt: skip
-    """A plan with these units in this loading order; the rest of the list stays unplaced."""
+    """A plan with these units in this loading order; the rest of the list stays unplaced.
+
+    The locking bars are derived again from the new geometry (ADR-0084 section 5): a new unit
+    can fill a void or stand where a bar went.
+    """
     placed = list(hold.placed)
     units = request.load_list.expand(frozenset(request.dismantled))
     on_board = {p.unit_id for p in placed}
@@ -337,7 +343,7 @@ def _assemble(plan: LoadPlan, request: _Request, hold: Hold, changes: int,
     previous = {p.name: p.value for p in plan.provenance.parameters}
     previous[FILL_PARAMETER] = str(int(previous.get(FILL_PARAMETER, "0")) + changes)
     parameters = tuple(Parameter(name=k, value=v) for k, v in sorted(previous.items()))
-    return LoadPlan.model_validate({
+    return with_locking_bars(LoadPlan.model_validate({
         "name": plan.name, "vehicle": plan.vehicle, "tractor": plan.tractor,
         "load_list": request.load_list, "dismantled_lines": request.dismantled,
         "excluded_lines": plan.excluded_lines,
@@ -346,7 +352,7 @@ def _assemble(plan: LoadPlan, request: _Request, hold: Hold, changes: int,
         "bulkhead_positions_cm": plan.bulkhead_positions_cm,
         "provenance": plan.provenance.model_copy(update={"parameters": parameters}),
         "straps": _straps_kept(plan, placed), "equipment": _equipment_kept(plan, placed),
-    })  # fmt: skip
+    }), rules)  # fmt: skip
 
 
 def _straps_kept(plan: LoadPlan, placed: Sequence[Placed]) -> list[dict[str, object]]:
@@ -371,10 +377,12 @@ def _equipment_kept(plan: LoadPlan, placed: Sequence[Placed]) -> list[dict[str, 
     loading ranks move.
     """
     new = {p.unit_id: i for i, p in enumerate(placed, start=1)}
-    lost = sorted(uid for item in plan.equipment for uid in item.unit_ids if uid not in new)
+    # Locking bars are derived again by _assemble: a moved unit may no longer need its bar.
+    listed = [item for item in plan.equipment if item.kind is not EquipmentKind.LOCKING_BAR]
+    lost = sorted(uid for item in listed for uid in item.unit_ids if uid not in new)
     if lost:  # never silently dropped: hold_for_plan keeps strapped floor units in place
         raise ValueError(f"the securing equipment names units no longer placed: {lost}")
-    kept = [item.model_dump(mode="json") for item in plan.equipment]
+    kept = [item.model_dump(mode="json") for item in listed]
     return sorted(kept, key=lambda e: (e["kind"], new[e["unit_ids"][0]], e["unit_ids"]))
 
 
@@ -419,7 +427,7 @@ def add_item(
     hold.place(Placed(unit.id, unit.article, suggestion.rotation, suggestion.position,
                       placed_size(unit.article, suggestion.rotation), unit.stop_sequence,
                       len(hold.placed) + 1))  # fmt: skip
-    return _assemble(plan, request, hold, 1)
+    return _assemble(plan, request, hold, 1, rules)
 
 
 def pending_items(plan: LoadPlan) -> tuple[str, ...]:
@@ -472,7 +480,7 @@ def what_fits(
 
 
 def _move_one(plan: LoadPlan, request: _Request, hold: Hold, compatibility: CompatibilityData,
-              trials: int, min_usable_cm: float) -> Proposal | None:  # fmt: skip
+              trials: int, min_usable_cm: float, rules: RuleSet) -> Proposal | None:  # fmt: skip
     """Take out one unit, load the item, load the unit elsewhere (last loaded tried first)."""
     original = list(hold.placed)
     # can_take_out also requires that nothing rests on the unit.
@@ -498,7 +506,7 @@ def _move_one(plan: LoadPlan, request: _Request, hold: Hold, compatibility: Comp
         back = again[0]
         hold.place(Placed(moved.unit_id, moved.article, back.rotation, back.position, back.size,
                           moved.stop, len(hold.placed) + 1))  # fmt: skip
-        result = _assemble(plan, request, hold, 2)
+        result = _assemble(plan, request, hold, 2, rules)
         hold.restore(original)
         return Proposal(ProposalKind.MOVE_UNIT, result, moved_units=(moved.unit_id,))
     hold.restore(original)
@@ -531,7 +539,7 @@ def _dismantled(plan: LoadPlan, item: Item, rules: RuleSet, compatibility: Compa
                        message=f"line {item.id} must be dismantled to be loaded",
                        line_ids=(item.id,))  # fmt: skip
     return Proposal(ProposalKind.DISMANTLE,
-                    _assemble(plan, request, hold, len(parts), (notice,)))  # fmt: skip
+                    _assemble(plan, request, hold, len(parts), rules, (notice,)))  # fmt: skip
 
 
 def _larger_vehicle(plan: LoadPlan, request: _Request, rules: RuleSet,
@@ -618,7 +626,7 @@ def minimal_changes(
     if found:
         return ()
     proposals = [
-        _move_one(plan, request, hold, compatibility, move_trials, min_usable_cm),
+        _move_one(plan, request, hold, compatibility, move_trials, min_usable_cm, rules),
         _dismantled(plan, item, rules, compatibility, adr, axles, min_usable_cm),
         _larger_vehicle(plan, request, rules, compatibility, adr, vehicles,
                         parameters or EngineParameters()),

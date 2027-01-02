@@ -304,6 +304,21 @@ listed securing equipment**; the step card names the units under each strap; the
 wide plus the placement tolerance on each side. A plan that leaves one out is refused by the
 check. The lashing mode is turned on only when edge protectors are at hand.
 
+**Locking bars.** On a vehicle with rails in its side walls, a row with a deep void towards the
+doors gets a locking bar across the body, right against its rear faces, in any mode. The plan
+lists one line per bar under **Valid only with the listed securing equipment**: behind which
+units, after which step, how far from the headboard, in which rail, and the force the bars set
+there must take together, in daN. Compare that force with the rated blocking capacity (BC) on the
+bars' labels (in daN) and the rail's rating: the plan claims no capacity. Insert each bar fully at both ends
+and lock it, with no play, and check it again after the first kilometres; cartons, film and
+fragile goods get a spreader board between the bar and the goods. If one bar is rated lower than
+the force, set more bars in other rails at the same position or lash the row directly. A bar goes
+only at a rail height at or above the centre of gravity of every unit it bears on; where a centre
+of gravity is not declared, the plan takes it at mid-height and says so. Without declared rail
+heights the plan gives the height band and says to use timber bracing if no rail lies in it. The
+step card says **Once this unit is in: set locking bars**; the PDF lists the bars in “Securing
+equipment (required actions)”. A plan that leaves a needed bar out is refused by the check.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

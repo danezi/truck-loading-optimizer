@@ -2298,6 +2298,10 @@ export interface components {
      * @description Securing and handling equipment of the vehicle (FL-06).
      *
      *     Declared wall strengths override the values derived from the certification class.
+     *     ``rail_heights_cm`` are the heights above the floor of the horizontal rails that run along
+     *     both side walls over the load length and take locking bars (ADR-0084 section 1): strictly
+     *     ascending, only with ``has_rails``, left out of the JSON when empty. ``locking_bar_count`` is
+     *     the number of bars on board; without rails it means clamping bars, which no rule lists.
      */
     Equipment: {
       /** @default unknown */
@@ -2326,6 +2330,11 @@ export interface components {
        * @default 0
        */
       locking_bar_count: number;
+      /**
+       * Rail Heights Cm
+       * @default []
+       */
+      rail_heights_cm: number[];
       /** Rear Wall Strength N */
       rear_wall_strength_n?: number | null;
       /** Side Wall Strength N */
@@ -2340,8 +2349,10 @@ export interface components {
      *     For an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the
      *     mat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps
      *     numbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and
-     *     ``purpose`` says why. ``reason`` and ``purpose`` are for the crew; the validator never reads
-     *     them to decide.
+     *     ``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces
+     *     the bar bears on, sorted by loading rank; its position, rail band and force are derived from
+     *     the geometry, never stored. ``reason`` and ``purpose`` are for the crew; the validator never
+     *     reads them to decide.
      */
     EquipmentItem: {
       kind: components["schemas"]["EquipmentKind"];
@@ -2365,11 +2376,10 @@ export interface components {
      * EquipmentKind
      * @description A kind of securing equipment the plan relies on (AR-06, ADR-0082).
      *
-     *     Kinds are added with the rule that checks them: locking bars (P2.94) come later, so no plan
-     *     carries a kind nothing reads.
+     *     Kinds are added with the rule that checks them, so no plan carries a kind nothing reads.
      * @enum {string}
      */
-    EquipmentKind: "anti_slip_mat" | "edge_protector";
+    EquipmentKind: "anti_slip_mat" | "edge_protector" | "locking_bar";
     /**
      * ErrorBody
      * @description What went wrong: a stable code, a readable message, the request id and details.
@@ -2775,6 +2785,8 @@ export interface components {
      *             vehicle without them.
      *         straps: The plan's top-over straps and after which step to apply each (ADR-0079);
      *             empty with the lashing mode off.
+     *         locking_bars: The plan's locking bars and where to set each (ADR-0084); empty on a
+     *             vehicle without rails.
      */
     InstructionsOut: {
       /**
@@ -2782,6 +2794,11 @@ export interface components {
        * @default []
        */
       bulkheads: components["schemas"]["BulkheadStepOut"][];
+      /**
+       * Locking Bars
+       * @default []
+       */
+      locking_bars: components["schemas"]["LockingBarOut"][];
       /** Max Gap Cm */
       max_gap_cm: number | null;
       /** Steps */
@@ -3122,7 +3139,8 @@ export interface components {
      *     with the lashing mode, sorted, on existing anchors used once, left anchor on the left half
      *     and right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a
      *     placed unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank
-     *     and units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082).
+     *     and units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082),
+     *     locking bars only on a vehicle with rails (ADR-0084).
      *     Whether a placement is legal is decided by the engine and, independently, by the validator.
      */
     LoadPlan: {
@@ -3212,6 +3230,60 @@ export interface components {
       lift_control: components["schemas"]["LiftControl"];
       /** Supports */
       supports: string[];
+    };
+    /**
+     * LockingBarOut
+     * @description A locking bar the loader sets in the rails (AR-06, AR-03, ADR-0084 section 8).
+     *
+     *     The position, band, rail and force are the validator's reading of the listed bar, never the
+     *     plan's text. No capacity is claimed: the loader checks the rated blocking capacity (BC) on
+     *     the bars' labels against ``force_n``.
+     *
+     *     Attributes:
+     *         number: The bar's number, 1 first, in the plan's equipment order.
+     *         after_step: The step after which it is set: the last of its units.
+     *         unit_ids: The units whose rear faces it bears on, by loading rank.
+     *         steps: Their loading steps.
+     *         x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).
+     *         low_cm: Lowest rail height at which it bears on every unit (cm above the floor).
+     *         high_cm: Highest such rail height (cm).
+     *         rail_cm: The highest declared rail in that band; ``None`` when the vehicle declares no
+     *             rail heights (the bar then goes in a rail in the band, if there is one; DM-03).
+     *         force_n: The force the bars set here must take (N); ``None`` when it cannot be sized.
+     *         spreader_board: True when a board goes between the bar and the rear faces (cartons,
+     *             film, fragile goods).
+     *         problem: Why the validator cannot use the listed bar, or ``None``.
+     *         assumed_centre: Its units whose centre of gravity is not declared and is taken at
+     *             mid-height (DM-03): the bar then goes at the upper end of the band.
+     */
+    LockingBarOut: {
+      /** After Step */
+      after_step: number;
+      /**
+       * Assumed Centre
+       * @default []
+       */
+      assumed_centre: string[];
+      /** Force N */
+      force_n: number | null;
+      /** High Cm */
+      high_cm: number | null;
+      /** Low Cm */
+      low_cm: number | null;
+      /** Number */
+      number: number;
+      /** Problem */
+      problem: string | null;
+      /** Rail Cm */
+      rail_cm: number | null;
+      /** Spreader Board */
+      spreader_board: boolean;
+      /** Steps */
+      steps: number[];
+      /** Unit Ids */
+      unit_ids: string[];
+      /** X Cm */
+      x_cm: number | null;
     };
     /**
      * LoginRequest
@@ -4609,6 +4681,8 @@ export interface components {
      *             top-over straps (ADR-0081, P2.92); ``None`` otherwise.
      *         equipment: The securing equipment to lay before this unit goes in, from the plan's
      *             equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.
+     *         locking_bars: The numbers of the locking bars set after this step (ADR-0084), in
+     *             ``InstructionsOut.locking_bars``.
      */
     StepOut: {
       capacity: components["schemas"]["CapacityOut"] | null;
@@ -4626,6 +4700,11 @@ export interface components {
       /** Later Hints */
       later_hints: number[];
       load: components["schemas"]["StepLoadOut"];
+      /**
+       * Locking Bars
+       * @default []
+       */
+      locking_bars: number[];
       /** Neighbours */
       neighbours: number[];
       /** On Floor */
@@ -5581,7 +5660,8 @@ export interface components {
       | "strap_placement"
       | "equipment"
       | "anti_slip_required"
-      | "edge_protector_required";
+      | "edge_protector_required"
+      | "locking_bar_required";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

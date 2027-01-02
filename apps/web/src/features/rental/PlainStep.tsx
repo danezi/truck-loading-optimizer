@@ -7,6 +7,7 @@ import type { components } from "../../api/schema";
 import { usePreferences } from "../../app/context";
 import { formatLength, formatMass } from "../../lib/units";
 import { cn } from "../../lib/utils";
+import { inwards } from "../plan/bars";
 import {
   marginLength,
   placeText,
@@ -49,6 +50,7 @@ const PLAIN_FINDINGS = [
   "lashing_required",
   "anti_slip_required",
   "edge_protector_required",
+  "locking_bar_required",
 ] as const;
 
 /**
@@ -93,7 +95,8 @@ export function PlainStep({ simulation, step, className }: PlainStepProps) {
   const below = step.support.map((rank) =>
     t("rental.step.below", { name: simulation.steps[rank - 1]?.name ?? "", rank }),
   );
-  const todo = todos(step, simulation, t, length, language);
+  const mass = (kg: number) => formatMass(kg, units, language);
+  const todo = todos(step, simulation, t, length, mass, language);
   const notes = [
     // The plan holds only with its listed straps (ADR-0079): said for the whole load too.
     ...(simulation.validOnlyWithStraps ? [t("rental.step.strapsListed")] : []),
@@ -185,6 +188,7 @@ function todos(
   simulation: Simulation,
   t: TFunction,
   length: (cm: number) => string,
+  mass: (kg: number) => string,
   language: string,
 ): Todo[] {
   const { handling } = step;
@@ -205,6 +209,8 @@ function todos(
         (finding) =>
           finding.code !== "anti_slip_required" || !step.equipment.includes("anti_slip_mat"),
       )
+      // The bar is said at the step after which it is set (above), never at an earlier unit.
+      .filter((finding) => finding.code !== "locking_bar_required")
       .map((finding) => plainFinding(finding, t)),
     // A strap the plan lists after this step: the plan is valid only with it (ADR-0079).
     ...step.straps.flatMap((strap) => [
@@ -227,6 +233,40 @@ function todos(
             }),
           ]),
     ]),
+    // A locking bar the plan lists after this step: the plan is valid only with it (ADR-0084).
+    // Without a position read by the check, only the plain condition is said, never a guess.
+    // A bar the check cannot use is never an instruction (such a plan is refused anyway).
+    ...step.lockingBars.flatMap((bar) =>
+      bar.problem !== null
+        ? [t("rental.finding.other")]
+        : bar.xCm === null
+          ? [t("rental.finding.locking_bar_required")]
+          : [
+              t("rental.step.lockingBar", {
+                number: bar.number,
+                count: bar.steps.length,
+                distance: length(bar.xCm),
+                steps: new Intl.ListFormat(language, { type: "conjunction" }).format(
+                  bar.steps.map(String),
+                ),
+              }),
+              // Which rail, as the check read it: a bar in the wrong rail blocks nothing.
+              bar.railCm !== null
+                ? t("rental.step.lockingBarRail", { rail: length(bar.railCm) })
+                : bar.lowCm !== null && bar.highCm !== null
+                  ? t("rental.step.lockingBarBand", inwards(bar.lowCm, bar.highCm, length))
+                  : t("rental.step.lockingBarHeight"),
+              ...(bar.assumedCentre.length > 0 ? [t("rental.step.lockingBarHigh")] : []),
+              ...(bar.spreaderBoard ? [t("rental.step.lockingBarBoard")] : []),
+              // In kg, rounded up: at least the force the check computed (N / g).
+              bar.forceN === null
+                ? t("rental.step.lockingBarUnknown")
+                : t("rental.step.lockingBarLabel", {
+                    force: String(Math.ceil(bar.forceN / 10 - 1e-9)),
+                    mass: mass(Math.ceil(bar.forceN / 9.80665 - 1e-9)),
+                  }),
+            ],
+    ),
     ...(handling.fragility === "high"
       ? [t("rental.step.fragile")]
       : handling.fragility === "medium"

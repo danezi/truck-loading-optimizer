@@ -101,6 +101,29 @@ _EN: Final = {
     "equipment.edge_protector.step": "with edge protectors on {units}",
     "equipment.purpose.packaging": "they protect the goods or their packaging from the strap",
     "equipment.purpose.strap": "they protect the strap from the sharp edges",
+    "equipment.locking_bar.line": (
+        "Locking bar {number} behind {units} (after step {step}) at {position} cm from the "
+        "headboard, {rail}: inserted fully at both ends and locked, with no play; {force}{board}."
+        " Re-check after the first kilometres"
+    ),
+    "equipment.locking_bar.rail": "in the side-wall rails at {rail} cm",
+    "equipment.locking_bar.band": (
+        "in a side-wall rail between {low} and {high} cm above the floor, if there is one (rail "
+        "heights not declared); otherwise timber bracing"
+    ),
+    "equipment.locking_bar.force": (
+        "together, the bars set here must take {force} daN: check the rated blocking capacity "
+        "(BC) on their labels and the rail's rating; this plan claims no capacity"
+    ),
+    "equipment.locking_bar.unsized": (
+        "the force cannot be sized: the rule set lacks the rearward coefficient"
+    ),
+    "equipment.locking_bar.board": "; a spreader board between the bar and the rear faces",
+    "equipment.locking_bar.problem": (
+        "Locking bar {number} behind {units} (after step {step}): the check cannot use it as "
+        "listed ({problem})"
+    ),
+    "equipment.locking_bar.step": "then set locking bar {numbers}",
     "straps": "Top-over straps",
     "straps.legend": (
         "Apply each strap after its step, across the load over the top of the stack, between "
@@ -179,6 +202,10 @@ _EN: Final = {
     "finding.edgeProtectorRequired": (
         "edge_protector_required: valid only with the listed edge protectors; see Securing "
         "equipment. Validator text: {message}"
+    ),
+    "finding.lockingBarRequired": (
+        "locking_bar_required: valid only with the listed locking bars; see Securing equipment. "
+        "Validator text: {message}"
     ),
     "finding.lashingRequired": (
         "lashing_required: valid only with the {count} listed top-over straps ({required} "
@@ -365,6 +392,30 @@ _DE: Final = {
     "equipment.edge_protector.step": "mit Kantenschutz an {units}",
     "equipment.purpose.packaging": "er schützt die Ware oder ihre Verpackung vor dem Gurt",
     "equipment.purpose.strap": "er schützt den Gurt vor den scharfen Kanten",
+    "equipment.locking_bar.line": (
+        "Sperrbalken {number} hinter {units} (nach Schritt {step}) bei {position} cm von der "
+        "Stirnwand, {rail}: an beiden Enden ganz eingesetzt und verriegelt, ohne Spiel; "
+        "{force}{board}. Nach den ersten Kilometern prüfen"
+    ),
+    "equipment.locking_bar.rail": "in den Seitenwandschienen auf {rail} cm",
+    "equipment.locking_bar.band": (
+        "in einer Seitenwandschiene zwischen {low} und {high} cm über dem Boden, falls vorhanden "
+        "(Schienenhöhen nicht angegeben); sonst Kantholzverbau"
+    ),
+    "equipment.locking_bar.force": (
+        "alle hier gesetzten Balken zusammen müssen {force} daN aufnehmen: die Blockierkraft "
+        "(BC) auf ihren Etiketten und die Belastbarkeit der Schiene prüfen; dieser Plan setzt "
+        "keine voraus"
+    ),
+    "equipment.locking_bar.unsized": (
+        "die Kraft ist nicht bestimmbar: dem Regelwerk fehlt der Beiwert nach hinten"
+    ),
+    "equipment.locking_bar.board": "; ein Lastverteilbrett zwischen Balken und Rückseiten",
+    "equipment.locking_bar.problem": (
+        "Sperrbalken {number} hinter {units} (nach Schritt {step}): die Prüfung kann ihn so nicht"
+        " verwenden ({problem})"
+    ),
+    "equipment.locking_bar.step": "dann Sperrbalken {numbers} setzen",
     "straps": "Niederzurrgurte",
     "straps.legend": (
         "Jeden Gurt nach seinem Schritt anlegen, quer zur Ladung über den Stapel, zwischen den "
@@ -449,6 +500,10 @@ _DE: Final = {
         "edge_protector_required: nur mit dem aufgeführten Kantenschutz gültig; siehe "
         "Sicherungsmittel. Text der Prüfung: {message}"
     ),
+    "finding.lockingBarRequired": (
+        "locking_bar_required: nur mit den aufgeführten Sperrbalken gültig; siehe "
+        "Sicherungsmittel. Text der Prüfung: {message}"
+    ),
     "finding.lashingRequired": (
         "lashing_required: nur mit den {count} aufgeführten Niederzurrgurten gültig ({required} "
         "erforderlich) am Stapel auf {root}; siehe Niederzurrgurte. Text des Prüfers "
@@ -530,7 +585,7 @@ _DE: Final = {
     "measure.dunnage_bag_or_wedges": "ein Staupolster oder Holzkeile",
     "measure.bracing_or_fill": "Holzversteifung, Leerpaletten oder Füllmaterial",
     "measure.reposition_or_fill": "Umsetzen der Einheiten oder Füllmaterial und Versteifung",
-    "measure.locking_bar": "eine Sperrstange in den Schienen",
+    "measure.locking_bar": "einen Sperrbalken in den Schienen",
     "measure.lash_directly": "Direktzurren (keine Wand zum Abstützen)",
     "measure.timber_bracing": "einen Holzbalken quer zum Aufbau",
     "measure.chocks": "Keile",
@@ -638,6 +693,31 @@ _FR: Final = {
     "equipment.edge_protector.step": "avec des cornières sur {units}",
     "equipment.purpose.packaging": "elles protègent la marchandise ou son emballage de la sangle",
     "equipment.purpose.strap": "elles protègent la sangle des arêtes vives",
+    "equipment.locking_bar.line": (
+        "Barre de blocage {number} derrière {units} (après l'étape {step}) à {position} cm de la "
+        "face avant, {rail} : enfoncée à fond aux deux bouts et verrouillée, sans jeu ; "
+        "{force}{board}. Contrôler après les premiers kilomètres"
+    ),
+    "equipment.locking_bar.rail": "dans les rails des parois latérales à {rail} cm",
+    "equipment.locking_bar.band": (
+        "dans un rail de paroi latérale entre {low} et {high} cm du plancher, s'il y en a un "
+        "(hauteurs des rails non déclarées) ; sinon un calage en bois"
+    ),
+    "equipment.locking_bar.force": (
+        "ensemble, les barres posées ici doivent reprendre {force} daN : vérifier la capacité "
+        "de blocage (BC) sur leurs étiquettes et celle du rail ; ce plan n'en suppose aucune"
+    ),
+    "equipment.locking_bar.unsized": (
+        "l'effort ne peut pas être calculé : il manque le coefficient vers l'arrière"
+    ),
+    "equipment.locking_bar.board": (
+        " ; une planche de répartition entre la barre et les faces arrière"
+    ),
+    "equipment.locking_bar.problem": (
+        "Barre de blocage {number} derrière {units} (après l'étape {step}) : le contrôle ne peut "
+        "pas l'utiliser telle que listée ({problem})"
+    ),
+    "equipment.locking_bar.step": "puis poser la barre de blocage {numbers}",
     "straps": "Sangles par-dessus",
     "straps.legend": (
         "Poser chaque sangle après son étape, en travers du chargement par-dessus la pile, entre "
@@ -722,6 +802,10 @@ _FR: Final = {
     "finding.edgeProtectorRequired": (
         "edge_protector_required : valable uniquement avec les cornières listées ; voir Moyens "
         "d'arrimage. Texte du contrôle : {message}"
+    ),
+    "finding.lockingBarRequired": (
+        "locking_bar_required : valable uniquement avec les barres de blocage listées ; voir "
+        "Moyens d'arrimage. Texte du contrôle : {message}"
     ),
     "finding.lashingRequired": (
         "lashing_required : valable uniquement avec les {count} sangles par-dessus listées "

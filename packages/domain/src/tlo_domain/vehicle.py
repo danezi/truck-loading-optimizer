@@ -92,6 +92,8 @@ _TARE_SPLIT_REL = 0.05
 
 # Lashing points of curtainsiders sit on the outer side rail, a few cm outside the clear width.
 _LASHING_RAIL_OUTSIDE_CM = 15.0
+#: Most rail heights a vehicle declares (ADR-0084 section 1).
+MAX_RAIL_HEIGHTS = 20
 
 
 class VehicleKind(StrEnum):
@@ -399,10 +401,17 @@ class Equipment(DomainModel):
     """Securing and handling equipment of the vehicle (FL-06).
 
     Declared wall strengths override the values derived from the certification class.
+    ``rail_heights_cm`` are the heights above the floor of the horizontal rails that run along
+    both side walls over the load length and take locking bars (ADR-0084 section 1): strictly
+    ascending, only with ``has_rails``, left out of the JSON when empty. ``locking_bar_count`` is
+    the number of bars on board; without rails it means clamping bars, which no rule lists.
     """
 
     lashing_points: tuple[LashingPoint, ...] = ()
     has_rails: Flag = False
+    rail_heights_cm: tuple[PositiveCm, ...] = Field(
+        default=(), max_length=MAX_RAIL_HEIGHTS, exclude_if=lambda v: not v
+    )
     locking_bar_count: Annotated[Count, Field(le=100)] = 0
     has_double_deck: Flag = False
     tail_lift_capacity_kg: PositiveKg | None = None
@@ -866,6 +875,7 @@ class Vehicle(DomainModel):
         self._check_zones()
         self._check_layout()
         self._check_airflow()
+        self._check_rails()
         for point in self.equipment.lashing_points:
             if not self._holds_lashing_point(point.position):
                 raise ValueError(f"lashing point {point.position.as_tuple()} is outside the body")
@@ -886,6 +896,15 @@ class Vehicle(DomainModel):
                 if not low <= band.temperature_min_c <= band.temperature_max_c <= high:
                     raise ValueError(f"band {band.label}: range outside the body temperature range")
         return self
+
+    def _check_rails(self) -> None:
+        heights = self.equipment.rail_heights_cm
+        if heights and not self.equipment.has_rails:
+            raise ValueError("rail heights are declared but the vehicle has no rails (ADR-0084)")
+        if any(b <= a for a, b in pairwise(heights)):
+            raise ValueError("rail heights are strictly ascending")
+        if heights and heights[-1] >= self.interior.height_cm:
+            raise ValueError(f"a rail at {heights[-1]:g} cm lies at or above the interior height")
 
     def _check_layout(self) -> None:
         layout = self.multi_temperature

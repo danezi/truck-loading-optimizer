@@ -10,9 +10,10 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from test_plan import LOAD_LIST, plan_data
+from test_plan import LOAD_LIST, VAN, plan_data
 from tlo_domain import plan as pl
 from tlo_domain.load_list import LoadList, SecuringOptions
+from tlo_domain.vehicle import Vehicle
 
 MATS = {"top_over_lashing": True, "anti_slip_mats": True}
 
@@ -116,3 +117,73 @@ def test_edge_protector_fields_are_left_out_of_a_mat_and_round_trip() -> None:
     assert "purpose" not in dumped
     assert pl.ViolationCode.EDGE_PROTECTOR_REQUIRED in pl.REQUIRED_ACTION_CODES
     assert pl.VIOLATION_REQUIREMENTS[pl.ViolationCode.EDGE_PROTECTOR_REQUIRED] == ("AR-06", "AR-07")
+
+
+# --- locking bars and rail heights (plan step P2.94, ADR-0084) -------------------------------
+
+
+def railed(heights: list[float] | None = None, **equipment: Any) -> dict[str, Any]:
+    """The test van with rails (and declared heights)."""
+    rails: dict[str, Any] = {"has_rails": True, **equipment}
+    if heights is not None:
+        rails["rail_heights_cm"] = heights
+    return {**VAN, "equipment": rails}
+
+
+def bar(*unit_ids: str) -> dict[str, Any]:
+    """A locking bar record behind the units."""
+    return {"kind": "locking_bar", "unit_ids": list(unit_ids), "reason": "60 cm void"}
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.parametrize(("equipment", "message"), [
+    ({"rail_heights_cm": [40.0]}, "no rails"),
+    ({"has_rails": True, "rail_heights_cm": [80.0, 40.0]}, "strictly ascending"),
+    ({"has_rails": True, "rail_heights_cm": [40.0, 40.0]}, "strictly ascending"),
+    ({"has_rails": True, "rail_heights_cm": [40.0, 200.0]}, "above the interior height"),
+    ({"has_rails": True, "rail_heights_cm": [float(VAN["interior"]["height_cm"])]},
+     "at or above the interior height"),
+    ({"has_rails": True, "rail_heights_cm": [float(h) for h in range(1, 22)]}, "at most 20"),
+])  # fmt: skip
+def test_rail_heights_are_declared_only_with_rails_and_in_order(equipment: dict[str, Any],
+                                                                message: str) -> None:  # fmt: skip
+    with pytest.raises(ValidationError, match=message):
+        Vehicle.model_validate({**VAN, "equipment": equipment})
+
+
+@pytest.mark.req("AR-06")
+def test_rail_heights_round_trip_and_are_left_out_when_empty() -> None:
+    declared = Vehicle.model_validate(railed([40.0, 95.0]))
+    assert declared.equipment.rail_heights_cm == (40.0, 95.0)
+    assert Vehicle.model_validate_json(declared.model_dump_json()) == declared
+    assert "rail_heights_cm" not in Vehicle.model_validate(railed()).model_dump_json()
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("AR-03")
+@pytest.mark.parametrize(("vehicle", "equipment", "message"), [
+    (VAN, [bar("boxes/1")], "vehicle has no rails"),
+    (railed(locking_bar_count=2), [bar("boxes/2", "boxes/1")], "sorted by loading rank"),
+    (railed(), [bar("boxes/1", "boxes/1")], "sorted by loading rank"),
+    (railed(), [bar("boxes/1"), bar("boxes/1", "boxes/2")], "listed twice for boxes/1"),
+    (railed(), [{**bar("boxes/1"), "straps": [1]}], "takes no straps and no purpose"),
+    (railed(), [bar("bed/1")], "bed/1, which is not placed"),
+])  # fmt: skip
+def test_inconsistent_locking_bars_are_rejected(vehicle: dict[str, Any],
+                                                equipment: list[dict[str, Any]],
+                                                message: str) -> None:  # fmt: skip
+    with pytest.raises(ValidationError, match=message):
+        pl.LoadPlan.model_validate(plan_data(vehicle=vehicle, equipment=equipment))
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("AR-03")
+def test_a_locking_bar_names_its_row_and_is_a_required_action() -> None:
+    plan = pl.LoadPlan.model_validate(plan_data(vehicle=railed([95.0]),
+                                                equipment=[bar("boxes/1", "boxes/2")]))  # fmt: skip
+    assert plan.equipment[0].kind is pl.EquipmentKind.LOCKING_BAR
+    assert pl.LoadPlan.model_validate_json(plan.to_json()) == plan
+    assert pl.ViolationCode.LOCKING_BAR_REQUIRED in pl.REQUIRED_ACTION_CODES
+    assert pl.VIOLATION_REQUIREMENTS[pl.ViolationCode.LOCKING_BAR_REQUIRED] == (
+        "AR-06", "AR-03", "AR-07")  # fmt: skip
+    assert pl.MAX_EQUIPMENT == 30_000

@@ -55,6 +55,7 @@ from tlo_domain.vehicle import Tractor, Vehicle, VehicleKind, Wall, ZoneKind
 
 from tlo_engine.airflow import with_airflow
 from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.bars import with_locking_bars
 from tlo_engine.compartments import (
     admissible,
     band_count,
@@ -1223,13 +1224,14 @@ def build_plan(
         compatibility_id=compatibility.id, compatibility_version=compatibility.version,
         seed=seed, objective=parameters.objective.value, parameters=recorded,
     )  # fmt: skip
-    return LoadPlan.model_validate({
+    # Locking bars from the final geometry, for every plan on a vehicle with rails (ADR-0084).
+    return with_locking_bars(LoadPlan.model_validate({
         "name": name, "vehicle": vehicle, "tractor": tractor, "load_list": load_list,
         "placements": placements, "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "bulkhead_positions_cm": positions, "violations": violations,
         "dismantled_lines": tuple(sorted(needed)), "provenance": provenance,
         "straps": plan_straps, "equipment": plan_equipment,
-    })  # fmt: skip
+    }), rules)  # fmt: skip
 
 
 def _object_of(unit: ExpandedUnit) -> str | None:

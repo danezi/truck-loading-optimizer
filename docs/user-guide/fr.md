@@ -336,6 +336,25 @@ au moins aussi longue que la sangle est large, plus la marge de placement de cha
 où il en manque une est refusé par le contrôle. Le mode d'arrimage ne s'active que si des cornières
 sont disponibles.
 
+**Barres de blocage.** Sur un véhicule avec des rails dans les parois latérales, une rangée suivie
+d'un vide profond vers les portes reçoit une barre de blocage en travers de la caisse, juste contre
+ses faces arrière, dans tous les modes. Le plan liste une ligne par barre sous **Valable uniquement
+avec les moyens d'arrimage listés** : derrière quelles unités, après quelle étape, à quelle distance
+de la face avant, dans quel rail, et l'effort en daN que les barres posées là doivent reprendre ensemble (les étiquettes l'indiquent
+en daN).
+Comparer cet effort à la capacité de blocage (BC) sur les étiquettes des barres et à celle du rail :
+le plan n'en suppose aucune. Enfoncer chaque barre à fond aux deux bouts et la verrouiller, sans
+jeu, puis la contrôler après les premiers kilomètres ; les cartons, films et marchandises fragiles
+reçoivent une planche de répartition entre la barre et la marchandise. Une barre ne va qu'à une
+hauteur de rail égale ou supérieure au centre de gravité de chaque unité contre laquelle elle
+s'appuie ; si un centre de gravité n'est pas déclaré, le plan le prend à mi-hauteur et le dit. Si
+une barre est moins résistante que l'effort, poser d'autres barres dans d'autres rails au même
+endroit ou arrimer la rangée directement. Sans
+hauteurs de rails déclarées, le plan donne la plage de hauteur et dit de caler en bois si aucun rail
+n'y passe. La carte d'étape dit **Une fois cette unité en place : poser les barres de blocage** ; le
+PDF liste les barres dans « Moyens d'arrimage (actions requises) ». Un plan où manque une barre
+nécessaire est refusé par le contrôle.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

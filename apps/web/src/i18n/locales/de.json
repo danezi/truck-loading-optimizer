@@ -308,24 +308,34 @@
     "equipmentBody": "Eine geschulte Person muss jedes Sicherungsmittel anlegen und prüfen; die Werte sind noch nicht verifiziert.",
     "equipmentBodyKind": {
       "anti_slip_mat": "Jede Matte vor dem Einladen ihrer Einheit legen; eine Matte wirkt nur trocken, sauber und unbeschädigt (Reibbeiwert μ 0,6 aus Herstellerangaben, nicht verifiziert).",
-      "edge_protector": "Jeden Kantenschutz mit seinem Gurt anlegen, flach darunter, mindestens so lang, wie der Gurt breit ist, plus den Platzierungsspielraum auf jeder Seite."
+      "edge_protector": "Jeden Kantenschutz mit seinem Gurt anlegen, flach darunter, mindestens so lang, wie der Gurt breit ist, plus den Platzierungsspielraum auf jeder Seite.",
+      "locking_bar": "Jeden Sperrbalken in die Seitenwandschienen setzen, sobald seine letzte Einheit steht: an beiden Enden ganz eingesetzt und verriegelt, ohne Spiel. Die Blockierkraft (BC) auf den Etiketten der Balken mit der angegebenen Kraft vergleichen. Der Plan setzt keine Festigkeit der Balken voraus: nur das Etikett zählt."
     },
     "equipment": {
       "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}, vor Schritt {{step}}",
       "edge_protector_one": "Kantenschutz an den oberen Kanten von {{unit}} unter Gurt {{straps}} (nach Schritt {{step}}): {{purpose}}",
-      "edge_protector_other": "Kantenschutz an den oberen Kanten von {{unit}} unter den Gurten {{straps}} (nach Schritt {{step}}): {{purpose}}"
+      "edge_protector_other": "Kantenschutz an den oberen Kanten von {{unit}} unter den Gurten {{straps}} (nach Schritt {{step}}): {{purpose}}",
+      "locking_bar": "Sperrbalken {{number}} hinter {{unit}} (nach Schritt {{step}}) bei {{position}} von der Stirnwand, {{rail}}. {{force}}{{board}}"
     },
     "strapsTitle": "Nur mit den aufgeführten Gurten gültig",
     "strapsBody": "Die Prüfung akzeptiert diesen Plan nur mit seinen aufgeführten Niederzurrgurten ({{count}}). Die Schritt-für-Schritt-Anleitung sagt, nach welchem Schritt jeder angelegt wird. Eine geschulte Person muss sie anlegen und prüfen; die Gurtwerte sind noch nicht gegen EN 12195-1 geprüft.",
     "equipmentNoStep": {
       "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}",
       "edge_protector_one": "Kantenschutz an den oberen Kanten von {{unit}} unter Gurt {{straps}}: {{purpose}}",
-      "edge_protector_other": "Kantenschutz an den oberen Kanten von {{unit}} unter den Gurten {{straps}}: {{purpose}}"
+      "edge_protector_other": "Kantenschutz an den oberen Kanten von {{unit}} unter den Gurten {{straps}}: {{purpose}}",
+      "locking_bar": "Sperrbalken hinter {{unit}}"
     },
     "edgePurpose": {
       "packaging": "er schützt die Ware oder ihre Verpackung vor dem Gurt",
       "strap": "er schützt den Gurt vor den scharfen Kanten"
-    }
+    },
+    "barRail": "in den Seitenwandschienen auf {{rail}}",
+    "barBand": "in einer Seitenwandschiene zwischen {{low}} und {{high}} über dem Boden, falls vorhanden (Schienenhöhen nicht angegeben); sonst Kantholzverbau",
+    "barForce": "Alle hier gesetzten Balken zusammen müssen {{force}} daN aufnehmen.",
+    "barUnsized": "Kraft unbekannt (kein Beiwert nach hinten im Regelwerk): die Balken vor der Fahrt von einer unterwiesenen Person bemessen lassen.",
+    "barBoard": "Zwischen Balken und Rückseiten kommt ein Lastverteilbrett.",
+    "barHeightUnknown": "Schienenhöhe nicht angegeben",
+    "barProblem": "Sperrbalken hinter {{unit}}: die Prüfung kann ihn so nicht verwenden ({{problem}}). Nicht darauf verlassen: den Plan neu berechnen und prüfen lassen."
   },
   "figures": {
     "space": "Laderaum genutzt",
@@ -541,7 +551,8 @@
     "strap_placement": "Ein aufgeführter Gurt ist so nicht verwendbar",
     "equipment": "Ein Sicherungsmittel ist so nicht verwendbar",
     "anti_slip_required": "Nur mit der aufgeführten Antirutschmatte gültig",
-    "edge_protector_required": "Nur mit dem aufgeführten Kantenschutz gültig"
+    "edge_protector_required": "Nur mit dem aufgeführten Kantenschutz gültig",
+    "locking_bar_required": "Nur mit den aufgeführten Sperrbalken gültig"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -1171,7 +1182,7 @@
       "dunnage_bag_or_wedges": "einem Staupolster oder Holzkeilen",
       "bracing_or_fill": "Holzversteifung, Leerpaletten oder Füllmaterial",
       "reposition_or_fill": "Umsetzen der Einheiten oder Füllmaterial und Versteifung",
-      "locking_bar": "einer Sperrstange in den Schienen",
+      "locking_bar": "einem Sperrbalken in den Schienen",
       "lash_directly": "Direktzurren (keine Wand zum Abstützen)",
       "timber_bracing": "einem Holzbalken quer zum Aufbau",
       "chocks": "Keilen"
@@ -1238,7 +1249,23 @@
         "unknown": "das Regelwerk gibt keinen Spielraum an",
         "near": "eine Einheit daneben steht dicht am Stapel oder an seinen Gurten"
       }
-    }
+    },
+    "bar": "Sobald diese Einheit steht: Sperrbalken setzen",
+    "barHere": "Sperrbalken {{number}} setzen",
+    "barRail": "In den Seitenwandschienen auf {{rail}}",
+    "barBand": "In einer Seitenwandschiene zwischen {{low}} und {{high}} über dem Boden, falls vorhanden; sonst Kantholzverbau",
+    "barForce": "Alle hier gesetzten Balken zusammen müssen {{force}} daN aufnehmen: Blockierkraft (BC) auf ihren Etiketten prüfen",
+    "barUnsized": "Kraft unbekannt (kein Beiwert nach hinten im Regelwerk): die Balken vor der Fahrt von einer unterwiesenen Person bemessen lassen",
+    "barBoard": "Ein Lastverteilbrett zwischen Balken und Rückseiten legen",
+    "barProblem": "Die Prüfung kann diesen Balken so nicht verwenden: {{problem}}",
+    "barGuide": "An beiden Enden ganz einsetzen und verriegeln, ohne Spiel. Nach den ersten Kilometern erneut prüfen. Der Plan setzt keine Festigkeit des Balkens voraus: nur das Etikett zählt.",
+    "barAt_one": "An die Rückseite von Schritt {{steps}}, {{distance}} von der Stirnwand",
+    "barAt_other": "An die Rückseiten der Schritte {{steps}}, {{distance}} von der Stirnwand",
+    "barBehind_one": "Hinter Schritt {{steps}}",
+    "barBehind_other": "Hinter den Schritten {{steps}}",
+    "barProblemAction": "Nicht auf diesen Balken verlassen: den Plan neu berechnen und prüfen lassen.",
+    "barHeightUnknown": "Schienenhöhe nicht angegeben: von einer unterwiesenen Person wählen lassen, auf oder über dem Schwerpunkt der Ware",
+    "barCentre": "Schwerpunkt nicht angegeben (halbe Höhe angenommen): die höchste Schiene im Bereich nehmen"
   },
   "colours": {
     "mode": "Farben",
@@ -1483,7 +1510,16 @@
           "unknown": "kein Spielraum angegeben",
           "near": "etwas anderes steht dicht daneben"
         }
-      }
+      },
+      "lockingBar_one": "Setzen Sie dann Sperrbalken {{number}} quer in den Transporter, direkt hinter das, was Sie in Schritt {{steps}} geladen haben, etwa {{distance}} von der vorderen Wand (zur Fahrerkabine). Das ist der Metallbalken, der in die Schienen an beiden Seitenwänden einrastet: ganz hineinschieben und verriegeln. Ohne ihn nicht losfahren.",
+      "lockingBar_other": "Setzen Sie dann Sperrbalken {{number}} quer in den Transporter, direkt hinter das, was Sie in den Schritten {{steps}} geladen haben, etwa {{distance}} von der vorderen Wand (zur Fahrerkabine). Das ist der Metallbalken, der in die Schienen an beiden Seitenwänden einrastet: ganz hineinschieben und verriegeln. Ohne ihn nicht losfahren.",
+      "lockingBarRail": "Nehmen Sie die Schiene etwa {{rail}} über dem Boden.",
+      "lockingBarBand": "Nehmen Sie eine Schiene zwischen {{low}} und {{high}} über dem Boden. Gibt es dort keine, fahren Sie nicht los: fragen Sie jemanden, der sich mit Ladungssicherung auskennt.",
+      "lockingBarHeight": "Fragen Sie jemanden, der sich mit Ladungssicherung auskennt, welche Schiene Sie nehmen sollen.",
+      "lockingBarBoard": "Legen Sie ein flaches Brett zwischen den Balken und Ihre Sachen, damit der Balken nicht hineindrückt.",
+      "lockingBarLabel": "Prüfen Sie das Etikett an jedem Balken hier: zusammen müssen sie mindestens {{force}} angeben (etwa {{mass}}).",
+      "lockingBarUnknown": "Fragen Sie jemanden, der sich mit Ladungssicherung auskennt, wie stark die Balken sein müssen.",
+      "lockingBarHigh": "Wir wissen nicht, wo Ihre Sachen am schwersten sind: nehmen Sie die höchste Schiene, die sie noch berührt."
     },
     "tipsTitle": "Bevor Sie losfahren",
     "tips": {
@@ -1520,7 +1556,8 @@
       "anti_slip_required": "Der Plan hält nur mit einer trockenen, sauberen Antirutschmatte darunter.",
       "edge_protector_required": "Zwischen jeden Gurt und jede Kante, über die er läuft, einen Kantenschutz legen, wie der Plan sie aufführt.",
       "lashing_required": "Es ist nur mit dem Gurt sicher, den der Plan darüber legt.",
-      "other": "Unsere Prüfung hat hier etwas gefunden: Lassen Sie jemanden draufschauen, der sich mit dem Sichern von Ladung auskennt."
+      "other": "Unsere Prüfung hat hier etwas gefunden: Lassen Sie jemanden draufschauen, der sich mit dem Sichern von Ladung auskennt.",
+      "locking_bar_required": "Setzen Sie den Sperrbalken dahinter in die Schienen, wie der Plan ihn aufführt, ganz eingeschoben und verriegelt."
     },
     "notice": "Dies sind Tipps, keine Garantie. Als Fahrerin oder Fahrer sind Sie für eine sichere Ladung verantwortlich: Prüfen Sie sie selbst, bevor Sie losfahren.",
     "place": {
