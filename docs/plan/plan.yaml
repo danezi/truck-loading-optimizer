@@ -1977,9 +1977,9 @@ steps:
       - Removing a required bar or placing a unit in its slab fails the validator
     requirement_ids: [AR-06, AR-03]
     depends_on: [P2.30]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2027-01-02
+    pr: 123
 
   - id: P2.95
     phase: 2
