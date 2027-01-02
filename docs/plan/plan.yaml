@@ -1961,18 +1961,58 @@ steps:
     phase: 2
     title: Locking bars in the securing equipment list
     description: >-
-      List locking bars across a lengthwise gap above the void threshold behind a row towards the
-      doors, when the vehicle declares rails and the row is not already held, and at the rear face
-      of the remaining load after each stop (ADR-0082); a row below the lowest rail falls back to
-      chocks or timber bracing. No bar capacity is claimed without a sourced rule-set value.
+      List locking bars on the full load across a lengthwise gap above the void threshold behind a
+      flush rear face towards the doors, when the vehicle declares rails (ADR-0084): one item per
+      bar naming its units, the rail band and the force derived independently by engine and
+      validator, optional declared rail heights (conditional bar and data flag without them). A
+      top-over strap does not exempt a row (conservative reading, ADR-0084 section 3); a row
+      below the lowest rail falls back to chocks or timber bracing. No bar capacity is claimed
+      without a sourced rule-set value. After each stop: P2.95.
     deliverables:
-      - Engine listing and independent validator check, reusing the locking-bar void hint
+      - Engine listing and independent validator check, replacing the locking-bar void hint trigger
+      - Optional rail heights on the vehicle equipment (API and imports)
       - Shown in the plan, the step card and the PDF (fr, de, en)
     acceptance_criteria:
-      - Property tests for the locking-bar trigger (no rails, gap at the threshold, row below the rail, row held by a strap, rear gap after each stop)
+      - Property tests for the locking-bar trigger (no rails, gap at the threshold, row below the rail, row with a strap still gets its bar)
+      - Removing a required bar or placing a unit in its slab fails the validator
     requirement_ids: [AR-06, AR-03]
     depends_on: [P2.30]
     status: in_progress
+    completed_on: null
+    pr: null
+
+  - id: P2.95
+    phase: 2
+    title: Locking bars after each stop
+    description: >-
+      Derive the locking bars and the rearward voids again on the load left after each stop
+      (ADR-0084 section 9): a bar is listed for a stop when it is new or changed, with the stop
+      on the equipment item, and the voids after a stop are tagged with it. The peak of bars in
+      use is compared with the bars on board.
+    deliverables:
+      - Stop on the locking-bar item, engine and validator per load state
+      - Crew text after each stop (fr, de, en)
+    acceptance_criteria:
+      - Property tests for the rear gap after each stop; golden scenarios with stops updated with the reason
+    requirement_ids: [AR-06, AR-03, RE-01]
+    depends_on: [P2.94]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.96
+    phase: 2
+    title: Rail heights in the vehicle editor
+    description: >-
+      Input for the declared rail heights of a vehicle with rails in the fleet form, with the
+      schema checks of the domain (ADR-0084 section 1).
+    deliverables:
+      - Fleet form field and Zod schema (fr, de, en)
+    acceptance_criteria:
+      - Component and end-to-end tests of the input and its validation
+    requirement_ids: [FL-06]
+    depends_on: [P2.94]
+    status: todo
     completed_on: null
     pr: null
 

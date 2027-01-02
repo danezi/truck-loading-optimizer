@@ -188,6 +188,7 @@ nav:
       - adr/0081-strap-placement-tolerance.md
       - adr/0082-securing-equipment-and-anti-slip-mats.md
       - adr/0083-edge-protectors.md
+      - adr/0084-locking-bars.md
   - Design:
       - design/index.md
   - Development:
