@@ -19,7 +19,7 @@ from typing import Final, Literal
 from pydantic import BaseModel
 from tlo_domain.article import DataSource
 from tlo_domain.geometry import Point3
-from tlo_domain.plan import LoadPlan, ViolationCode
+from tlo_domain.plan import EquipmentKind, LoadPlan, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_validator.axles import loading_progress
 from tlo_validator.cargo import Way, ways_in
@@ -33,8 +33,8 @@ from tlo_api.planning import Checked, PlanStatus, reference
 
 __all__ = ["CapacityOut", "Corners", "InstructionsOut", "PathPointOut", "StepAxleOut",
            "StepHintOut", "StepLoadOut", "StepOut", "StrapPlacementOut", "StrapStepOut", "Wall",
-           "estimated_units", "hint_key", "loading_instructions", "neighbour_ranks",
-           "step_loads", "strap_placements", "strap_steps", "support_ranks",
+           "equipment_by_unit", "estimated_units", "hint_key", "loading_instructions",
+           "neighbour_ranks", "step_loads", "strap_placements", "strap_steps", "support_ranks",
            "touched_walls"]  # fmt: skip
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
@@ -199,6 +199,8 @@ class StepOut(BaseModel):
             vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).
         strap_placement: How precisely it must stand when it belongs to a column held by
             top-over straps (ADR-0081, P2.92); ``None`` otherwise.
+        equipment: The securing equipment to lay before this unit goes in, from the plan's
+            equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.
     """
 
     rank: int
@@ -215,6 +217,7 @@ class StepOut(BaseModel):
     capacity: CapacityOut | None
     ways_in: list[Way]
     strap_placement: StrapPlacementOut | None = None
+    equipment: list[EquipmentKind] = []
 
 
 class BulkheadStepOut(BaseModel):
@@ -347,6 +350,22 @@ def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
                   PathPointOut(y_cm=right.y_cm, z_cm=right.z_cm)],
             problem=problem, left_point=strap.left_anchor,
             right_point=strap.right_anchor))  # fmt: skip
+    return found
+
+
+def equipment_by_unit(plan: LoadPlan) -> dict[str, list[EquipmentKind]]:
+    """The equipment to lay before each unit goes in, by unit (AR-06, ADR-0082 rule 8).
+
+    Args:
+        plan: The plan; its ``equipment`` list is read as the validator accepted it.
+
+    Returns:
+        For each unit with equipment, its kinds in the plan's order.
+    """
+    found: dict[str, list[EquipmentKind]] = {}
+    for item in plan.equipment:
+        for unit_id in item.unit_ids:
+            found.setdefault(unit_id, []).append(item.kind)
     return found
 
 
@@ -644,6 +663,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     factor = dynamic.value if dynamic is not None else None
     free_ways = ways_in(plan, checked.rules)
     placements = strap_placements(plan, checked.rules, boxes, rank)
+    equipment = equipment_by_unit(plan)
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
@@ -654,7 +674,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
                 walls=touched_walls(boxes[p.unit_id], plan),
                 capacity=_capacity(capacities.get(p.unit_id), factor),
                 ways_in=list(free_ways[p.unit_id]),
-                strap_placement=placements.get(p.unit_id))
+                strap_placement=placements.get(p.unit_id),
+                equipment=equipment.get(p.unit_id, []))
         for p, load in zip(sequence, loads, strict=True)
     ]  # fmt: skip
     unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)

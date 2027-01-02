@@ -1092,6 +1092,7 @@ def build_plan(
     placements: list[dict[str, object]] = []
     unplaced: list[UnplacedUnit] = []
     plan_straps: tuple[dict[str, object], ...] = ()
+    plan_equipment: tuple[dict[str, object], ...] = ()
     used: dict[Priority, Builder] = {}
     extra: list[Parameter] = []
     blocked: str | None = None
@@ -1190,6 +1191,7 @@ def build_plan(
             if banned is None:  # built with the rule of the mode off (ADR-0079)
                 extra = [*extra, Parameter(name="lashing_fallback", value="mode_off")]
             plan_straps = straps.straps if straps is not None else ()
+            plan_equipment = straps.mats if straps is not None else ()
         positions = setup.bulkheads
         placements, used = built.placements, built.used
         unplaced = [explained(u, refusals) for u in [*built.unplaced, *left_out.values()]]
@@ -1226,7 +1228,7 @@ def build_plan(
         "placements": placements, "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "bulkhead_positions_cm": positions, "violations": violations,
         "dismantled_lines": tuple(sorted(needed)), "provenance": provenance,
-        "straps": plan_straps,
+        "straps": plan_straps, "equipment": plan_equipment,
     })  # fmt: skip
 
 

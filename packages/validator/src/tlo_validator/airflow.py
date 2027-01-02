@@ -37,7 +37,7 @@ from tlo_domain.vehicle import BodyType, MultiTemperatureLayout, Vehicle, ZoneKi
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, extents
 
-__all__ = ["airflow_gaps", "check_airflow"]
+__all__ = ["airflow_gaps", "check_airflow", "cooled"]
 
 #: Units named in one message; the rest are counted (the message length is bounded).
 _NAMED: Final = 5
@@ -46,6 +46,18 @@ _NAMED: Final = 5
 _DEFAULTS: Final = (("ceiling_cm", "ceiling"), ("front_cm", "front"), ("rear_cm", "rear"))
 
 Box = tuple[tuple[float, float, float], tuple[float, float, float]]
+
+
+def cooled(vehicle: Vehicle) -> bool:
+    """Whether the body is temperature-controlled (the reading of the airflow check).
+
+    Args:
+        vehicle: The vehicle.
+
+    Returns:
+        True for a reefer body, temperature limits, a layout or a temperature compartment.
+    """
+    return _cooled(vehicle)
 
 
 def _cooled(vehicle: Vehicle) -> bool:

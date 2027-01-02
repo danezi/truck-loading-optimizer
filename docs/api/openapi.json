@@ -2358,6 +2358,53 @@
         "title": "Equipment",
         "type": "object"
       },
+      "EquipmentItem": {
+        "additionalProperties": false,
+        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. ``reason`` is a short English text for the crew; the validator never reads it.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EquipmentKind"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "requirement": {
+            "default": "AR-06",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Requirement",
+            "type": "string"
+          },
+          "unit_ids": {
+            "items": {
+              "maxLength": 300,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Unit Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "unit_ids",
+          "reason"
+        ],
+        "title": "EquipmentItem",
+        "type": "object"
+      },
+      "EquipmentKind": {
+        "description": "A kind of securing equipment the plan relies on (AR-06, ADR-0082).\n\nKinds are added with the rule that checks them: edge protectors (P2.93) and locking bars\n(P2.94) come later, so no plan carries a kind nothing reads.",
+        "enum": [
+          "anti_slip_mat"
+        ],
+        "title": "EquipmentKind",
+        "type": "string"
+      },
       "ErrorBody": {
         "description": "What went wrong: a stable code, a readable message, the request id and details.",
         "properties": {
@@ -3960,7 +4007,7 @@
       },
       "LoadPlan": {
         "additionalProperties": false,
-        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only\nwith the lashing mode, sorted, on existing anchors used once, left anchor on the left half\nand right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a\nplaced unit after a valid rank (ADR-0079). Whether a placement is legal is decided by the\nengine and, independently, by the validator.",
+        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only\nwith the lashing mode, sorted, on existing anchors used once, left anchor on the left half\nand right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a\nplaced unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank\nand units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082).\nWhether a placement is legal is decided by the engine and, independently, by the validator.",
         "properties": {
           "bulkhead_positions_cm": {
             "default": [],
@@ -3980,6 +4027,15 @@
               "type": "string"
             },
             "title": "Dismantled Lines",
+            "type": "array"
+          },
+          "equipment": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EquipmentItem"
+            },
+            "maxItems": 2000,
+            "title": "Equipment",
             "type": "array"
           },
           "excluded_lines": {
@@ -6277,8 +6333,13 @@
       },
       "SecuringOptions": {
         "additionalProperties": false,
-        "description": "How the user secures the load (AR-05, ADR-0079 section 1).\n\n``top_over_lashing`` turns on the \"secured by lashing\" mode: a stack that would tip sideways\nmay be held by top-over straps listed in the plan. The user turns it on only after\nconfirming that straps of the stated values, edge protectors and tension indicators are on\nhand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the\nuser's straps (N); they count only where lower than the rule set (more straps), never for\nthe anchors or the clamp force on the load.",
+        "description": "How the user secures the load (AR-05, ADR-0079 section 1).\n\n``top_over_lashing`` turns on the \"secured by lashing\" mode: a stack that would tip sideways\nmay be held by top-over straps listed in the plan. The user turns it on only after\nconfirming that straps of the stated values, edge protectors and tension indicators are on\nhand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the\nuser's straps (N); they count only where lower than the rule set (more straps), never for\nthe anchors or the clamp force on the load. ``anti_slip_mats`` (only with the lashing mode)\nlets a floor unit be counted with the friction of an anti-slip mat that the plan then lists\nunder it (AR-06, ADR-0082).",
         "properties": {
+          "anti_slip_mats": {
+            "default": false,
+            "title": "Anti Slip Mats",
+            "type": "boolean"
+          },
           "strap_lc_n": {
             "anyOf": [
               {
@@ -6871,7 +6932,7 @@
         "type": "object"
       },
       "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).\n    strap_placement: How precisely it must stand when it belongs to a column held by\n        top-over straps (ADR-0081, P2.92); ``None`` otherwise.",
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).\n    strap_placement: How precisely it must stand when it belongs to a column held by\n        top-over straps (ADR-0081, P2.92); ``None`` otherwise.\n    equipment: The securing equipment to lay before this unit goes in, from the plan's\n        equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.",
         "properties": {
           "capacity": {
             "anyOf": [
@@ -6882,6 +6943,14 @@
                 "type": "null"
               }
             ]
+          },
+          "equipment": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EquipmentKind"
+            },
+            "title": "Equipment",
+            "type": "array"
           },
           "estimated": {
             "title": "Estimated",
@@ -8860,7 +8929,9 @@
           "reach_assumed",
           "lashing",
           "lashing_required",
-          "strap_placement"
+          "strap_placement",
+          "equipment",
+          "anti_slip_required"
         ],
         "title": "ViolationCode",
         "type": "string"

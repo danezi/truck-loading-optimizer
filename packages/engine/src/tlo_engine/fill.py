@@ -345,7 +345,7 @@ def _assemble(plan: LoadPlan, request: _Request, hold: Hold, changes: int,
         "unplaced": unplaced, "violations": violations,
         "bulkhead_positions_cm": plan.bulkhead_positions_cm,
         "provenance": plan.provenance.model_copy(update={"parameters": parameters}),
-        "straps": _straps_kept(plan, placed),
+        "straps": _straps_kept(plan, placed), "equipment": _equipment_kept(plan, placed),
     })  # fmt: skip
 
 
@@ -362,6 +362,20 @@ def _straps_kept(plan: LoadPlan, placed: Sequence[Placed]) -> list[dict[str, obj
     new = {p.unit_id: i for i, p in enumerate(placed, start=1)}
     return [{**s.model_dump(mode="json"), "after_rank": new[old[s.after_rank]]}
             for s in plan.straps]  # fmt: skip
+
+
+def _equipment_kept(plan: LoadPlan, placed: Sequence[Placed]) -> list[dict[str, object]]:
+    """The plan's securing equipment, sorted again by the units' new ranks (ADR-0082).
+
+    The units under the mats keep their straps and positions (:func:`_straps_kept`); only the
+    loading ranks move.
+    """
+    new = {p.unit_id: i for i, p in enumerate(placed, start=1)}
+    lost = sorted(uid for item in plan.equipment for uid in item.unit_ids if uid not in new)
+    if lost:  # never silently dropped: hold_for_plan keeps strapped floor units in place
+        raise ValueError(f"the securing equipment names units no longer placed: {lost}")
+    kept = [item.model_dump(mode="json") for item in plan.equipment]
+    return sorted(kept, key=lambda e: (e["kind"], new[e["unit_ids"][0]], e["unit_ids"]))
 
 
 def add_item(

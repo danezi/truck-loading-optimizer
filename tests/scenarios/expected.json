@@ -1,4 +1,21 @@
 {
+  "curtainsider-anti-slip-mats": {
+    "error_codes": [],
+    "fill_rate": 0.231,
+    "loaded_kg": 2600.0,
+    "mandatory_unplaced": 0,
+    "placed": 8,
+    "straps": 4,
+    "unplaced": 0,
+    "violation_codes": [
+      "anti_slip_required",
+      "floor_not_checked",
+      "lashing",
+      "lashing_required",
+      "openings_assumed",
+      "void"
+    ]
+  },
   "curtainsider-lashing": {
     "error_codes": [],
     "fill_rate": 0.1912,
@@ -35,9 +52,10 @@
     "loaded_kg": 2400.0,
     "mandatory_unplaced": 0,
     "placed": 8,
-    "straps": 8,
+    "straps": 4,
     "unplaced": 0,
     "violation_codes": [
+      "anti_slip_required",
       "floor_not_checked",
       "lashing",
       "lashing_required",

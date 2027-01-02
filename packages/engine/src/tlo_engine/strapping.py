@@ -50,6 +50,7 @@ from tlo_domain.plan import MAX_STRAPS, UnplacedUnit
 from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import BodyCertification, FloorMaterial, Vehicle
 
+from tlo_engine.airflow import cooled
 from tlo_engine.geometry import TOLERANCE_CM, Placed
 from tlo_engine.hold import G, Hold
 from tlo_engine.lashing import straps_against_sliding
@@ -118,6 +119,9 @@ class StrapSettings:
         declared_mu: The vehicle's declared floor friction factor.
         tolerance_cm: Placement tolerance of a strapped column across and along (cm,
             ADR-0081).
+        mat_thickness_cm: Thickness of an anti-slip mat, ``None`` when the load list has no
+            mats or a value is missing (ADR-0082).
+        on_mat: Whether the floor unit of the column being counted stands on a mat.
     """
 
     offset_cm: float
@@ -142,20 +146,30 @@ class StrapSettings:
     floor: FloorMaterial | None
     declared_mu: float | None
     tolerance_cm: float
+    mat_thickness_cm: float | None = None
+    on_mat: bool = False
 
     def mu(self, underside: UndersideMaterial | None, at_floor: bool) -> float:
         """The friction factor under a unit: its pair, else the lowest of its row or column.
 
-        On units (not the floor) the lowest for its underside on any floor; a declared floor
-        value or an anti-slip mat counts where lower (never above the validator's reading).
+        On units (not the floor) the lowest for its underside on any floor. A floor declared
+        anti-slip, or a listed anti-slip mat under the column (``on_mat``), gives the mat value
+        without the table; a declared floor value counts where lower (ADR-0082 rules 3 and 7,
+        never above the validator's reading).
         """
+        if (
+            at_floor
+            and self.anti_slip is not None
+            and (self.on_mat or self.floor is FloorMaterial.ANTI_SLIP)
+        ):
+            if self.declared_mu is not None:
+                return min(self.anti_slip, self.declared_mu)
+            return self.anti_slip
         under = _UNDERSIDES.get(underside) if underside is not None else None
         floor = _FLOORS.get(self.floor) if at_floor and self.floor is not None else None
         values = [v for (u, f), v in self.table.items()
                   if (under is None or u == under) and (floor is None or f == floor)]  # fmt: skip
         mu = min(values)
-        if at_floor and self.floor is FloorMaterial.ANTI_SLIP and self.anti_slip is not None:
-            mu = min(mu, self.anti_slip)
         if at_floor and self.declared_mu is not None:
             mu = min(mu, self.declared_mu)
         return mu
@@ -214,6 +228,9 @@ def strap_settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> Str
             or vehicle.equipment.body_certification is BodyCertification.ISO_27956):  # fmt: skip
         return None
     declared = securing.strap_stf_n if securing is not None else None
+    mats = securing is not None and securing.anti_slip_mats
+    thickness = _value(sec.anti_slip_mat_thickness_cm)
+    anti_slip = _value(sec.anti_slip_mat_min_friction)
     return StrapSettings(
         offset_cm=offset, margin_cm=margin, clamp_n=2 * max(pretension, stf),
         min_straps=ceil(min_straps), two_strap_cm=two_strap, min_angle_deg=min_angle,
@@ -221,8 +238,12 @@ def strap_settings(load_list: LoadList, vehicle: Vehicle, rules: RuleSet) -> Str
         stf_n=(min(stf, declared) if declared is not None else stf) * (1 - _COUNT_MARGIN),
         k=k, f_mu=f_mu, c=(forward, rearward, side, side), c_tip=max(side, side_tip), c_z=c_z,
         fs=(fs_f, fs_r, fs_s, fs_s), minimum=ceil(minimum), table=table,
-        anti_slip=_value(sec.anti_slip_mat_min_friction), floor=vehicle.floor.material,
+        anti_slip=anti_slip, floor=vehicle.floor.material,
         declared_mu=vehicle.floor.friction_coefficient, tolerance_cm=tolerance,
+        # Missing values mean no mat: the plan is counted without one (ADR-0082 rule 4). Never
+        # in a cooled body: the lift would enter the air gaps, and ice makes a mat useless.
+        mat_thickness_cm=(thickness if mats and anti_slip is not None and not cooled(vehicle)
+                          else None),
     )  # fmt: skip
 
 
@@ -262,12 +283,16 @@ class StrapAssignment:
         members: Every unit of those stacks, which the next lashing round may not hold with
             straps.
         reasons: The refusal reason of each unit in ``members``.
+        mats: The equipment records of the anti-slip mats (``kind``, ``unit_ids``,
+            ``reason``, ``requirement``), one per floor unit counted on a mat, in loading
+            order (ADR-0082).
     """
 
     straps: tuple[dict[str, object], ...]
     failed: dict[str, str]
     members: frozenset[str]
     reasons: dict[str, str]
+    mats: tuple[dict[str, object], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -465,8 +490,40 @@ def _spread(paths: list[_Path], n: int) -> list[_Path]:
     return [paths[round(i * (len(paths) - 1) / (n - 1))] for i in range(n)]
 
 
-def _column_straps(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed], column: list[Placed],
-                   used: set[int], settings: StrapSettings) -> list[_Path] | str:  # fmt: skip
+def _column_straps(
+    vehicle: Vehicle,
+    hold: Hold,
+    placed: Sequence[Placed],
+    column: list[Placed],
+    used: set[int],
+    settings: StrapSettings,
+) -> tuple[list[_Path], bool] | str:
+    """The straps of one column and whether it stands on an anti-slip mat, or why not.
+
+    The column is counted bare first. With the mats input on, a mat is used only when its
+    friction exceeds the bare reading and it lowers the count or alone lets the straps hold
+    the column, and when the column lifted by the mat keeps the strap's top clearance
+    (ADR-0082 rules 4 and 5).
+    """
+    bare = _column_straps_tolerant(vehicle, hold, placed, column, used, settings)
+    thickness = settings.mat_thickness_cm
+    if thickness is None:
+        return bare if isinstance(bare, str) else (bare, False)
+    under = column[0].article.underside_material
+    mat = replace(settings, on_mat=True)
+    top = max(p.high[2] for p in column) + thickness
+    room = vehicle.interior.height_cm - settings.clearance_cm - TOLERANCE_CM
+    if mat.mu(under, True) <= settings.mu(under, True) or top > room:
+        return bare if isinstance(bare, str) else (bare, False)
+    with_mat = _column_straps_tolerant(vehicle, hold, placed, column, used, mat)
+    if not isinstance(with_mat, str) and (isinstance(bare, str) or len(with_mat) < len(bare)):
+        return with_mat, True
+    return bare if isinstance(bare, str) else (bare, False)
+
+
+def _column_straps_tolerant(vehicle: Vehicle, hold: Hold, placed: Sequence[Placed],
+                            column: list[Placed], used: set[int],
+                            settings: StrapSettings) -> list[_Path] | str:  # fmt: skip
     """The straps of one column, or why it cannot be held.
 
     A column the straps hold at its planned position but not within the placement tolerance is
@@ -608,6 +665,7 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
         return StrapAssignment((), {}, frozenset(), {})
     settings = strap_settings(load_list, vehicle, rules) if load_list.lashing_mode() else None
     chosen: list[tuple[list[Placed], list[_Path]]] = []
+    on_mat: set[str] = set()
     used: set[int] = set()
     for column in columns:
         if settings is None:
@@ -617,10 +675,14 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
         if isinstance(result, str):
             failed[column[0].unit_id] = result
             continue
-        used.update(i for path in result for i in (path.left, path.right))
-        chosen.append((column, result))
+        paths, mat = result
+        used.update(i for path in paths for i in (path.left, path.right))
+        chosen.append((column, paths))
+        if mat:
+            on_mat.add(column[0].unit_id)
     if settings is not None:
         failed.update(_clamp_failures(hold, chosen, settings))
+        failed.update(_mat_conflicts(chosen, on_mat))
     straps = []
     for column, paths in chosen:
         if column[0].unit_id in failed:
@@ -635,10 +697,47 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
         for column, _ in chosen:
             failed.setdefault(column[0].unit_id, "the plan would list too many straps")
         straps = []
+    mats = tuple(_mat_record(p, settings) for p in placed
+                 if p.unit_id in on_mat and p.unit_id not in failed
+                 and settings is not None)  # fmt: skip
     straps.sort(key=lambda s: (s["x_cm"], s["credited_to"], s["left_anchor"]))
     reasons = {p.unit_id: failed[root] for root, stack in sorted(stacks.items())
                if root in failed for p in stack}  # fmt: skip
-    return StrapAssignment(tuple(straps), failed, frozenset(reasons), reasons)
+    return StrapAssignment(tuple(straps), failed, frozenset(reasons), reasons, mats)
+
+
+def _mat_conflicts(chosen: list[tuple[list[Placed], list[_Path]]],
+                   on_mat: set[str]) -> dict[str, str]:  # fmt: skip
+    """The columns on a mat that a strap of another column crosses (ADR-0082 rule 5).
+
+    The mat lifts the column; the other column's strap was laid out without that lift, so its
+    clearance and path no longer hold. Such a column is refused rather than checked lifted.
+    """
+    failed: dict[str, str] = {}
+    for column, _ in chosen:
+        root = column[0].unit_id
+        if root not in on_mat:
+            continue
+        low, high = column[0].low[0], column[0].high[0]
+        for other, paths in chosen:
+            if other[0].unit_id != root and any(
+                p.x_low < high - TOLERANCE_CM and p.x_high > low + TOLERANCE_CM for p in paths
+            ):
+                failed[root] = (f"its anti-slip mat would lift it under a strap of "
+                                f"{other[0].unit_id}")  # fmt: skip
+                break
+    return failed
+
+
+def _mat_record(unit: Placed, settings: StrapSettings) -> dict[str, object]:
+    """The equipment record of the anti-slip mat under one floor unit (ADR-0082 rule 4)."""
+    bare = settings.mu(unit.article.underside_material, True)
+    mat = replace(settings, on_mat=True).mu(unit.article.underside_material, True)
+    return {
+        "kind": "anti_slip_mat", "unit_ids": (unit.unit_id,),
+        "reason": (f"anti-slip mat under the whole footprint of {unit.unit_id}: its straps are "
+                   f"counted with friction {mat:g} instead of {bare:g} (AR-06)"),
+    }  # fmt: skip
 
 
 def _clamp_failures(hold: Hold, chosen: list[tuple[list[Placed], list[_Path]]],

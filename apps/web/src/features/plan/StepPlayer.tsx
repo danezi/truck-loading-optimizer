@@ -5,6 +5,7 @@ import {
   Focus,
   Link2,
   Pause,
+  Layers,
   Play,
   SkipBack,
   SkipForward,
@@ -364,6 +365,23 @@ export function StepCard({
         : `${t("steps.strapProblem", { problem: strap.problem.replace(/\.$/, "") })}. ${t("steps.strapProblemAction")}`,
   }));
   const strapTone = TONES[strapActions.some((a) => a.problem !== null) ? "danger" : "warning"];
+  // Equipment laid before the unit goes in (AR-06, ADR-0082 rule 8): a required action, so it
+  // comes before the unit's place like a bulkhead, with the footprint the mat must cover.
+  const matActions = step.equipment
+    .filter((kind) => kind === "anti_slip_mat")
+    .map(() => ({
+      title: t("steps.matFirst"),
+      detail: t("steps.matUnder", {
+        length: length(step.box.size[0]),
+        width: length(step.box.size[1]),
+      }),
+    }));
+  // A mat the check cannot use (an `equipment` error on this unit) turns the note red, as a
+  // strap without credit does: never shown as an ordinary action.
+  const matProblems = step.findings
+    .filter((finding) => finding.code === "equipment")
+    .map((finding) => finding.message);
+  const matTone = TONES[matProblems.length > 0 ? "danger" : "warning"];
   const strapPlace =
     step.strapPlacement === null
       ? null
@@ -410,6 +428,10 @@ export function StepCard({
           : // What must be done first is said first (TE-02).
             [
               ...bulkheadActions.map(({ title, detail }) => `${title}. ${detail}`),
+              ...matActions.map(
+                ({ title, detail }) => `${title}. ${detail}. ${t("steps.matCondition")}`,
+              ),
+              ...matProblems.map((problem) => `${t("steps.severity.error")}: ${problem}`),
               `${heading}, ${step.name}: ${position}.`,
               ...(strapPlace === null ? [] : [`${strapPlace}.`]),
               ...(strapActions.length > 0 ? [`${t("steps.strap")}:`] : []),
@@ -462,6 +484,47 @@ export function StepCard({
                 <p className={size === "dock" ? "text-2xl font-bold" : "font-semibold"}>{title}</p>
                 <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {matActions.length > 0 && (
+        <div
+          role="note"
+          aria-label={t("steps.mat")}
+          className={cn(
+            "mb-3 flex items-start rounded-md border border-l-4 bg-surface",
+            size === "dock" ? "gap-3 px-4 py-3" : "gap-2 px-3 py-2",
+            matTone.border,
+          )}
+        >
+          <Layers
+            aria-hidden="true"
+            className={cn("mt-0.5 shrink-0", matTone.text, size === "dock" ? "size-8" : "size-4")}
+          />
+          <div className="grid gap-2">
+            {matActions.map(({ title, detail }, index) => (
+              <div key={index} className="tabular-nums">
+                <p className={size === "dock" ? "text-2xl font-bold" : "font-semibold"}>{title}</p>
+                <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
+              </div>
+            ))}
+            <p className={look.small}>{t("steps.matCondition")}</p>
+            {matProblems.map((problem) => (
+              <p
+                key={problem}
+                className={cn(
+                  TONES.danger.text,
+                  size === "dock" ? "text-lg font-semibold" : "font-medium",
+                )}
+              >
+                <CircleX
+                  aria-hidden="true"
+                  className={cn("mr-1 inline align-[-2px]", size === "dock" ? "size-5" : "size-4")}
+                />
+                <span className="sr-only">{t("steps.severity.error")}: </span>
+                {problem}
+              </p>
             ))}
           </div>
         </div>

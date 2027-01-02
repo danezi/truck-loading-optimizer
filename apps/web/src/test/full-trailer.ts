@@ -73,6 +73,7 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
       support: p.position.z_cm === 0 ? [] : [p.loading_rank - 1],
       neighbours: [],
       walls: [],
+      equipment: [],
       estimated: false,
       hints: [],
       later_hints: [],

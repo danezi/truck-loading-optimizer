@@ -1125,7 +1125,49 @@ R1). Each package does it in its own code (ADR-0004).
   the stack count is the lowest table value for the unit's underside over all floor classes
   (about 0.2 for wood) before the minimum with the mat's 0.6, so the engine counts with about
   0.2 where the validator counts with 0.6. That is why the golden `curtainsider-strap-slot`
-  lists 4 straps where the validator needs 2. It is safe; aligning it is left to a later step.
+  listed 8 straps. Aligned in P2.30 (ADR-0082 rule 7): the engine now reads such a floor like
+  the validator, and the golden lists 4.
+
+## Securing equipment: anti-slip mats (P2.30, ADR-0082)
+
+In the lashing mode the friction term of the strap count (ADR-0078) often decides how many straps
+a column needs. An anti-slip mat under the floor unit raises the friction factor at the floor to
+the mat's value, so fewer straps hold it (AR-06). A mat counts only where the crew is told to lay
+it: the plan lists it, and the validator credits nothing else.
+
+- **Input.** `securing.anti_slip_mats` on the load list: the user confirms mats are at hand.
+  Accepted only with the lashing mode, otherwise a validation error.
+- **Plan field.** `equipment`: one `anti_slip_mat` item per floor unit, with a short reason,
+  sorted by loading rank, on placed units only, and only with the input on. Left out of the JSON
+  when empty, so plans without mats keep their bytes.
+- **Friction.** A floor unit on a listed mat, and a floor declared anti-slip, read
+  `min(mat value, declared floor coefficient)`: 0.6 from `securing.anti_slip_mat_min_friction`
+  (manufacturers' minimum, secondary source, not verified). A unit resting on another unit never
+  gets mat friction.
+- **Engine.** Each column is counted bare first. With the input on, a mat is used only when its
+  friction exceeds the bare reading, the count with it is lower or the column holds only with
+  it, and the column lifted by the mat's thickness (`securing.anti_slip_mat_thickness_cm`, 1 cm,
+  the upper end of the 3 to 10 mm of data sheets) keeps the strap's top clearance. A missing
+  value means no mat.
+- **Validator.** Credits mat friction only to a listed unit on the floor with the input on. A
+  column whose straps would hold with a mat the plan does not list stays a `tipping` error, with
+  the advice "an anti-slip mat under L0/1 (friction at least 0.6) would let the straps hold it;
+  the plan does not list one" (plus where to turn the input on when it is off). An `equipment`
+  error refuses a mat under a unit that is not on the floor, a mat whose lift breaks the roof or
+  the strap clearance, a mat without its rule values, and a mat in a cooled body, under a stack
+  another stack shares or under another stack's strap (where the lift would change what the
+  checks read at z = 0; the engine never uses one there). Every valid mat is an
+  `anti_slip_required` warning: a condition of the plan, never filtered; a declared anti-slip
+  floor under a strapped plan gets one such warning for the whole plan.
+- **Lift, narrowed.** Only the height limits take the thickness. The strap angles are computed
+  without it (the unlifted legs are the flatter, smaller credit) and the tipping lever is
+  measured from the unit's own base. The door is passed before the unit is set on the mat.
+- **Where it is said.** The plan page and the PDF list the equipment as required actions; the
+  step, dock and rental cards say "First lay an anti-slip mat under the whole footprint" with
+  the footprint, before the unit's place (`instructions.steps[].equipment`).
+- **Tested.** Domain invariants, engine and validator examples, 300 random instances with mats
+  that pass the validator with every mat warned, and the golden `curtainsider-anti-slip-mats`
+  (400 kg crates that need more straps than their length allows without mats).
 
 ## API: how precisely a strapped unit stands (P2.92, ADR-0081 section 10)
 

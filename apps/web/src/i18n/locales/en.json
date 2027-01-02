@@ -304,8 +304,16 @@
       "offline": "Not computed again: no connection to the server. Try again.",
       "failed": "Not computed again: the server could not answer. Try again."
     },
+    "equipmentTitle": "Valid only with the listed securing equipment",
+    "equipmentBody": "Lay each mat before its unit goes in. A trained person must lay and check it; a mat works only dry, clean and intact (friction coefficient μ 0.6 from manufacturers' data, not verified).",
+    "equipment": {
+      "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}, before step {{step}}"
+    },
     "strapsTitle": "Valid only with the listed straps",
-    "strapsBody": "The check accepts this plan only with its listed top-over straps ({{count}}). The step-by-step guide says after which step to apply each. A trained person must apply and check them; the strap values are not yet verified against EN 12195-1."
+    "strapsBody": "The check accepts this plan only with its listed top-over straps ({{count}}). The step-by-step guide says after which step to apply each. A trained person must apply and check them; the strap values are not yet verified against EN 12195-1.",
+    "equipmentNoStep": {
+      "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}"
+    }
   },
   "figures": {
     "space": "Space used",
@@ -518,7 +526,9 @@
     "reach_assumed": "Hand reach or fork reach assumed",
     "lashing": "Indicative top-over straps (to be checked by a trained person)",
     "lashing_required": "Valid only with the listed straps (to be applied and checked by a trained person)",
-    "strap_placement": "A listed strap cannot be used as placed"
+    "strap_placement": "A listed strap cannot be used as placed",
+    "equipment": "Securing equipment cannot be used as listed",
+    "anti_slip_required": "Valid only with the listed anti-slip mat"
   },
   "reason": {
     "no_space": "No space left",
@@ -1175,6 +1185,10 @@
     "size": "{{size}} · {{mass}}",
     "strapsListed": "The check accepts this plan only with the listed straps: apply each at its step and have them checked by a trained person.",
     "strap": "Once this unit is in: apply straps",
+    "mat": "Anti-slip mat",
+    "matFirst": "First lay an anti-slip mat",
+    "matUnder": "Under the whole footprint: {{length}} × {{width}}",
+    "matCondition": "One layer on a swept, dry floor; set the unit down on it, do not push it. A wet, oily, icy or worn mat does not hold; re-tension the straps after the first kilometres. The plan is valid only with it.",
     "strapHere": "Apply strap {{number}}",
     "strapAt": "Across the load, {{distance}} from the front wall, over the top of the stack: from the left lashing point at {{left}} to the right one at {{right}} from the front wall. If it cannot go exactly there, the plan is not valid.",
     "strapProblem": "The check gives this strap no credit: {{problem}}",
@@ -1435,6 +1449,7 @@
       "fragile": "Fragile: carry it carefully and do not let it bump into anything.",
       "veryHeavy": "Very heavy: use a hand truck and at least two people.",
       "strapsListed": "This plan is only safe with the straps it lists over the stacks. Have a trained person put them on and check them.",
+      "mat": "Before you load it, lay an anti-slip mat under it, as large as its base ({{length}} × {{width}}), on a swept, dry floor. Set it down on the mat, do not push it. The plan holds only with the mat.",
       "topStrap": "Now put strap {{number}} over the top of the stack, across the load about {{distance}} from the front wall, hooked to the rings on both sides, with edge protectors. Without it, do not drive.",
       "strapPlace": {
         "within": "Leave a gap of {{distance}} to {{wall}} at both ends (give or take {{tolerance}}), and no more than {{tolerance}} forward or back: the straps hold it only there",
@@ -1480,6 +1495,7 @@
       "tipping": "It could tip over: put it against something solid or strap it.",
       "dangerous_goods": "Something dangerous is in the load: ask the rental company before you transport it.",
       "adr_review_required": "Something dangerous is in the load: ask the rental company before you transport it.",
+      "anti_slip_required": "The plan holds only with a dry, clean anti-slip mat under it.",
       "lashing_required": "It is only safe with the strap the plan puts over it.",
       "other": "Our check found something here: have somebody who knows how to secure a load look at it."
     },
@@ -1783,6 +1799,8 @@
     "mode": "Allow top-over straps",
     "modeHint": "The check may then accept a stack that would tip sideways only with straps the plan lists; the plan is then valid only with them. It needs lashing points of at least the rule set's LC on both sides, and never applies to vans of 3.5 t or less. Pilot builds only: the strap values are not yet verified against EN 12195-1.",
     "notOffered": "This build does not offer the mode. The list has it on; you can turn it off.",
+    "mats": "Anti-slip mats are at hand",
+    "matsHint": "The plan may then put a mat under a stack where it means fewer straps are needed, and lists every mat it relies on. The friction coefficient μ 0.6 is the manufacturers' minimum, not verified; a mat works only dry, clean and intact.",
     "stf": "Declared STF (standard tension force) of your straps",
     "lc": "Declared LC (lashing capacity) of your straps",
     "ruleSet": "Rule set value",

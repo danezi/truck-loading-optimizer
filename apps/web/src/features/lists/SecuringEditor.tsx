@@ -43,7 +43,9 @@ export interface SecuringEditorProps {
  *
  * Off by default. Turning it on asks for three confirmations in a dialog; turning it off needs
  * none. A build that does not offer the mode shows nothing, unless the list already has it on:
- * then it says so and the mode can only be turned off (never hidden, CLAUDE.md 2.8).
+ * then it says so and the mode can only be turned off (never hidden, CLAUDE.md 2.8). With the
+ * mode on, the user may say that anti-slip mats are at hand (AR-06, ADR-0082): the plan may then
+ * count a column on a mat and lists every mat it relies on.
  *
  * @param props - The list, whether it can be changed and the change handler.
  * @returns The card, or nothing.
@@ -67,7 +69,10 @@ export function SecuringEditor({
   const daN = (value: number) =>
     t("securing.daN", { value: new Intl.NumberFormat(language).format(value) });
   const set = (next: Partial<NonNullable<ListDraft["securing"]>>) => {
-    onChange({ ...draft, securing: { top_over_lashing: on, ...securing, ...next } });
+    onChange({
+      ...draft,
+      securing: { top_over_lashing: on, anti_slip_mats: false, ...securing, ...next },
+    });
   };
   const declared = (
     name: "strap_stf_n" | "strap_lc_n",
@@ -112,7 +117,12 @@ export function SecuringEditor({
             } else {
               // The declared values go too: with the mode off they would still raise the
               // indicative count (ADR-0079 section 1) while no longer shown anywhere.
-              set({ top_over_lashing: false, strap_stf_n: null, strap_lc_n: null });
+              set({
+                top_over_lashing: false,
+                strap_stf_n: null,
+                strap_lc_n: null,
+                anti_slip_mats: false,
+              });
             }
           }}
         />
@@ -121,6 +131,18 @@ export function SecuringEditor({
             {declared("strap_stf_n", STF_DAN, !editable)}
             {declared("strap_lc_n", LC_DAN, !editable)}
           </FieldRow>
+        )}
+        {/* Mats count only in the lashing mode (ADR-0082 rule 1): offered only when it is on. */}
+        {on && (
+          <Switch
+            label={t("securing.mats")}
+            description={t("securing.matsHint")}
+            checked={matsOn(securing)}
+            disabled={!editable}
+            onCheckedChange={(next) => {
+              set({ anti_slip_mats: next });
+            }}
+          />
         )}
       </div>
       <Dialog
@@ -174,4 +196,16 @@ export function SecuringEditor({
       </Dialog>
     </FormSection>
   );
+}
+
+/**
+ * Whether the list says anti-slip mats are at hand (ADR-0082). The server leaves the key out
+ * while it is false, so that older lists keep their bytes; the generated type marks it required
+ * because it has a default, so it is read defensively here.
+ *
+ * @param securing - The list's securing options.
+ * @returns True only when the key is present and true.
+ */
+function matsOn(securing: { anti_slip_mats?: boolean }): boolean {
+  return securing.anti_slip_mats === true;
 }

@@ -310,6 +310,21 @@ un plancher antidérapant aide, mais seulement là où des tapis se trouvent vra
 surface d'appui de chaque unité. Une personne formée doit poser et vérifier chaque sangle ; ce n'est
 pas une certification de l'arrimage.
 
+**Tapis antidérapants.** Des unités lourdes sur un plancher nu demandent souvent plus de sangles
+qu'il n'y a de place. Avec le mode activé, la carte **Arrimage** a l'interrupteur **Des tapis
+antidérapants sont disponibles**. Le plan peut alors compter une unité posée au sol sur un tapis
+antidérapant, si moins de sangles la retiennent ainsi ou si les sangles ne la retiennent qu'ainsi,
+et liste chaque tapis dont il dépend : la page du plan indique **Valable uniquement avec les moyens
+d'arrimage listés**, le PDF a une section « Moyens d'arrimage (actions requises) », et la carte de
+l'étape de cette unité dit **Poser d'abord un tapis antidérapant** avec la surface que le tapis
+doit couvrir, avant que l'unité n'entre. Le coefficient d'un tapis (0,6) est le minimum des
+fabricants, non vérifié : un tapis n'agit que sec, propre et intact, jamais mouillé, gras, gelé ou
+usé. Un plan dont les sangles ne tiennent qu'avec un tapis qu'il ne liste pas est refusé, et le
+contrôle le dit. Sur un véhicule dont le plancher est déclaré antidérapant, le plan indique qu'il
+n'est valable qu'avec une surface intacte, propre et sèche. Aucun tapis n'est utilisé dans
+un véhicule frigorifique, sous une pile partagée avec une autre pile ou sous la sangle d'une
+autre pile.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

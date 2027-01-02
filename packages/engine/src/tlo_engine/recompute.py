@@ -183,6 +183,7 @@ def recompute(
     for attempt_number in range(1, _LASHING_ATTEMPTS + 2):
         placed, unplaced, hold = attempt(credit)
         straps: tuple[dict[str, object], ...] = ()
+        equipment: tuple[dict[str, object], ...] = ()
         if credit is None:
             if attempt_number > 1:
                 lashing["lashing_fallback"] = "mode_off"
@@ -191,7 +192,7 @@ def recompute(
         if settings is not None:  # informational, never read back (ADR-0081)
             lashing["lashing_placement_tolerance_cm"] = f"{settings.tolerance_cm:g}"
         assignment = assign_straps(load_list, vehicle, hold, rules)
-        straps = assignment.straps
+        straps, equipment = assignment.straps, assignment.mats
         if not assignment.failed:
             break
         refusals.update(assignment.reasons)
@@ -201,7 +202,7 @@ def recompute(
     return _assemble(previous, load_list, dismantled, placed, unplaced, excluded_lines,
                      rules, compatibility,
                      dismantling_notices(added, (p.unit_id for p in placed)), straps,
-                     lashing)  # fmt: skip
+                     lashing, equipment)  # fmt: skip
 
 
 def _missing(unplaced: list[UnplacedUnit], by_id: dict[str, ExpandedUnit]) -> int:
@@ -261,10 +262,12 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
               excluded_lines: Sequence[ExcludedLine] | None, rules: RuleSet,
               compatibility: CompatibilityData, notices: Sequence[Violation] = (),
               straps: Sequence[dict[str, object]] = (),
-              lashing: Mapping[str, str] | None = None) -> LoadPlan:  # fmt: skip
+              lashing: Mapping[str, str] | None = None,
+              equipment: Sequence[dict[str, object]] = ()) -> LoadPlan:  # fmt: skip
     """The new plan: violations about units recomputed, those about remaining lines kept.
 
-    ``lashing`` replaces the lashing parameters of the previous plan (ADR-0079).
+    ``lashing`` replaces the lashing parameters of the previous plan (ADR-0079);
+    ``equipment`` is the new securing equipment list (ADR-0082).
     """
     units = load_list.expand(frozenset(dismantled))
     order = {u.id: i for i, u in enumerate(units)}
@@ -317,4 +320,5 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
         "unplaced": sorted(unplaced, key=lambda u: order[u.unit_id]),
         "bulkhead_positions_cm": previous.bulkhead_positions_cm,
         "violations": violations, "provenance": provenance, "straps": list(straps),
+        "equipment": list(equipment),
     })  # fmt: skip

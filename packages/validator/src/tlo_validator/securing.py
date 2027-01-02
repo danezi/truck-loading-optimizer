@@ -59,10 +59,18 @@ from typing import Final
 
 from tlo_domain.article import CylinderAxis, CylinderShape, UndersideMaterial
 from tlo_domain.data_quality import conservative_stacking
-from tlo_domain.plan import DECISION_SUPPORT_NOTICE, LoadPlan, Severity, Violation, ViolationCode
+from tlo_domain.plan import (
+    DECISION_SUPPORT_NOTICE,
+    EquipmentKind,
+    LoadPlan,
+    Severity,
+    Violation,
+    ViolationCode,
+)
 from tlo_domain.rules import RuleSet, SourcedValue
 from tlo_domain.vehicle import BodyCertification, BodyType, FloorMaterial, Vehicle
 
+from tlo_validator.airflow import cooled
 from tlo_validator.axles import unit_centre_of_gravity
 from tlo_validator.compartments import with_compartments
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
@@ -951,18 +959,21 @@ def _strap_stf_n(plan: LoadPlan, rule_n: float) -> float:
 
 
 def _mu(values: _LashingValues, unit: _Unit, at_floor: bool, floor: FloorMaterial | None,
-        declared: float | None) -> tuple[float, bool]:  # fmt: skip
+        declared: float | None, mat: bool = False) -> tuple[float, bool]:  # fmt: skip
     """The friction factor under a unit and whether it was assumed (ADR-0078 section 6).
 
     A unit resting on other units (``at_floor`` false) takes the lowest value for its underside
     on any floor class. An unknown class (or an undeclared floor material) takes the lowest
     value of its row or column and is flagged as assumed (DM-03); a declared floor coefficient
-    counts only where it is lower than the table (it is one value per floor).
+    counts only where it is lower than the table (it is one value per floor). A floor unit on a
+    listed anti-slip mat (``mat``) reads like an anti-slip floor (ADR-0082 rule 3).
     """
     under = _UNDERSIDE_CLASS.get(unit.article.underside_material)  # type: ignore[arg-type]
     unders = (under,) if under is not None else _UNDERSIDE_CLASSES
-    if at_floor and floor is FloorMaterial.ANTI_SLIP and values.anti_slip is not None:
-        mu, assumed = values.anti_slip, False  # the table is not consulted
+    if at_floor and (mat or floor is FloorMaterial.ANTI_SLIP) and values.anti_slip is not None:
+        # The table is not consulted; on a mat an undeclared underside stays flagged: the
+        # manufacturers rate mats on given pairings (wood, steel), not on any underside.
+        mu, assumed = values.anti_slip, mat and under is None
     else:
         floor_class = _FLOOR_CLASS.get(floor) if at_floor and floor is not None else None
         floors = (floor_class,) if floor_class is not None else _FLOOR_CLASSES
@@ -1091,6 +1102,7 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
         return [_refused(t, f"the rule set lacks {lack}") if t in sideways else t.violation
                 for t in tips], frozenset()  # fmt: skip
     paths = strap_paths(plan, straps)
+    mats = _mat_units(plan)  # read once: each stack asks for its floor unit
     below_of = _below_map([p.unit for p in placed])
     stacks = _stacks(placed, below_of)
     shared = _shared(stacks, below_of, placed)
@@ -1134,7 +1146,7 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
         alpha = min(c.alpha_deg for _, c in holds)
         push = max(c.push for _, c in holds)
         count = _stack_count(item, stacks, shared[root], alpha, values, chains, loads, plan,
-                             push)  # fmt: skip
+                             push, root in mats)  # fmt: skip
         required = max(count.straps, *(c.needed for _, c in holds))
         limit = max(1, math.floor((item.box.high[0] - item.box.low[0]) / _STRAP_SPACING_CM))
         thin = _least_covered(item, stacks, own, straps.placement_tolerance_cm)
@@ -1155,6 +1167,10 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
             reason = (f"{len(own)} straps over {item.box.high[0] - item.box.low[0]:.0f} cm of the "
                       f"stack on {root}: more than one per {_STRAP_SPACING_CM:g} cm is "
                       "impractical")  # fmt: skip
+        if reason is not None and root not in spoiled and root not in mats:
+            reason += _mat_hint(plan, item, stacks, shared[root], alpha, push, values, chains,
+                                loads, own, holds, straps.placement_tolerance_cm,
+                                rules)  # fmt: skip
         if reason is not None:
             found += [_refused(tip, reason) for tip, _ in holds]
             continue
@@ -1162,6 +1178,149 @@ def _credit_straps(plan: LoadPlan, placed: list[_Placed], tips: list[_Tip], chai
         found.append(_required(root, stacks[root], own, holds, required, alpha, count.assumed,
                                straps.placement_tolerance_cm))  # fmt: skip
     return found, frozenset(credited)
+
+
+def _mat_hint(plan: LoadPlan, item: _Placed, stacks: dict[str, list[_Placed]],
+              shared: set[str], alpha: float, push: float, values: _LashingValues,
+              chains: _Chains, loads: dict[Direction, _WallLoad], own: list[StrapPath],
+              holds: list[tuple[_Tip, Credit]], tolerance_cm: float,
+              rules: RuleSet) -> str:  # fmt: skip
+    """The advice that an anti-slip mat would let the listed straps hold the stack (ADR-0082).
+
+    Asked only for a floor unit without a listed mat; given when the mat friction exceeds the
+    bare reading and, counted with it, the listed straps would be enough. Advice only: the plan
+    stays refused.
+    """
+    thickness = _value(rules.securing.anti_slip_mat_thickness_cm)
+    clearance = _value(rules.lashing.strap_min_top_clearance_cm)
+    top = max(p.box.high[2] for p in (item, *stacks[item.label]))
+    if (
+        values.anti_slip is None
+        or thickness is None
+        or clearance is None
+        or shared
+        or cooled(plan.vehicle)
+        or top + thickness > plan.vehicle.interior.as_tuple()[2] - clearance + TOLERANCE_CM
+    ):
+        return ""  # a mat the equipment check would refuse is never advised  # fmt: skip
+    floor, declared = plan.vehicle.floor.material, plan.vehicle.floor.friction_coefficient
+    bare, _ = _mu(values, item.unit, True, floor, declared)
+    with_mat, _ = _mu(values, item.unit, True, floor, declared, mat=True)
+    if with_mat <= bare:
+        return ""
+    count = _stack_count(item, stacks, shared, alpha, values, chains, loads, plan, push, True)
+    required = max(count.straps, *(c.needed for _, c in holds))
+    thin = _least_covered(item, stacks, own, tolerance_cm)
+    limit = max(1, math.floor((item.box.high[0] - item.box.low[0]) / _STRAP_SPACING_CM))
+    if (count.impossible or len(own) < required or len(own) > limit
+            or (thin is not None and thin[1] < required)):  # fmt: skip
+        return ""
+    securing = plan.load_list.securing
+    off = securing is None or not securing.anti_slip_mats
+    return (
+        f"; an anti-slip mat under {item.label} (friction at least {with_mat:g}) would let "
+        "the straps hold it; the plan does not list one"
+        + ("; turn on anti-slip mats in the load list if you have them" if off else "")
+    )
+
+
+def _mat_units(plan: LoadPlan) -> frozenset[str]:
+    """The units the plan lists an anti-slip mat under, with the mats input on (ADR-0082)."""
+    securing = plan.load_list.securing
+    if securing is None or not securing.anti_slip_mats:
+        return frozenset()
+    # The mat is the only kind of equipment today (ADR-0082); new kinds must filter here.
+    mats = [item for item in plan.equipment if item.kind == EquipmentKind.ANTI_SLIP_MAT.value]
+    return frozenset(uid for item in mats for uid in item.unit_ids)
+
+
+def _check_equipment(plan: LoadPlan, placed: list[_Placed], rules: RuleSet) -> list[Violation]:
+    """The listed anti-slip mats and the declared anti-slip floor (AR-06, ADR-0082 rules 5-7).
+
+    A mat lies under a unit on the floor and lifts its stack by its thickness: the stack's top
+    must stay below the roof, and below the strap's top clearance when a strap is credited to
+    it. The lift is checked only where it cannot change anything else: no mat in a cooled body
+    (air gaps, ice), none under a stack another stack's unit also rests on (the lift would take
+    its support away), and none under a strap credited to another stack (laid out without the
+    lift). Each valid mat is a condition of the plan (``anti_slip_required`` warning), and so is
+    a floor declared anti-slip when the plan relies on straps. The own straps' angles and
+    tipping are checked without the lift: it makes the legs steeper, and the tipping lever is
+    measured from the unit's own base.
+    """
+    found: list[Violation] = []
+    mats = _mat_units(plan)
+    by_label = {p.label: p for p in placed}
+    below_of = _below_map([p.unit for p in placed])
+    stacks = _stacks(placed, below_of) if mats else {}
+    shared = _shared(stacks, below_of, placed) if mats else {}
+    values = strap_values(plan, rules) if mats and plan.straps else None
+    ranges = ([(p.strap.credited_to, p.x_low, p.x_high) for p in strap_paths(plan, values)]
+              if values is not None and not isinstance(values, str) else
+              [(s.credited_to, -math.inf, math.inf) for s in plan.straps])  # fmt: skip
+    thickness = _value(rules.securing.anti_slip_mat_thickness_cm)
+    friction = _value(rules.securing.anti_slip_mat_min_friction)
+    clearance = _value(rules.lashing.strap_min_top_clearance_cm)
+    height = plan.vehicle.interior.as_tuple()[2]
+    strapped = {s.credited_to for s in plan.straps}
+    for uid in sorted(mats, key=lambda u: (by_label[u].unit.placement.loading_rank, u)):
+        item = by_label[uid]
+        if not item.unit.on_floor:
+            found.append(_violation(
+                ViolationCode.EQUIPMENT, f"an anti-slip mat is listed under {uid}, which does "
+                "not stand on the floor: a mat counts only under a floor unit (AR-06)",
+                (uid,)))  # fmt: skip
+            continue
+        lacking = [name for name, v in (("securing.anti_slip_mat_thickness_cm", thickness),
+                                        ("securing.anti_slip_mat_min_friction", friction))
+                   if v is None]  # fmt: skip
+        if uid in strapped and clearance is None:
+            lacking.append("lashing.strap_min_top_clearance_cm")
+        if lacking or thickness is None or friction is None:
+            found.append(_violation(
+                ViolationCode.EQUIPMENT, f"the anti-slip mat under {uid} cannot be checked: the "
+                f"rule set lacks {', '.join(lacking)} (AR-06, DM-03)", (uid,)))  # fmt: skip
+            continue
+        low, high = item.box.low[0], item.box.high[0]
+        crossing = sorted({root for root, x0, x1 in ranges if root != uid
+                           and x0 < high - TOLERANCE_CM and x1 > low + TOLERANCE_CM})  # fmt: skip
+        problem = (
+            "the body is temperature-controlled: the lift would enter the air gaps and ice makes "
+            "a mat ineffective" if cooled(plan.vehicle)
+            else f"{', '.join(sorted(shared[uid]))} also rest(s) outside its stack and would "
+            "lose support" if shared[uid]
+            else f"a strap credited to {', '.join(crossing)} crosses it, laid out without the "
+            "lift" if crossing else None
+        )  # fmt: skip
+        if problem is not None:
+            found.append(_violation(
+                ViolationCode.EQUIPMENT, f"the anti-slip mat under {uid} cannot be used: "
+                f"{problem} (AR-06)", (uid,)))  # fmt: skip
+            continue
+        column = (item, *stacks[uid])
+        top = max(p.box.high[2] for p in column) + thickness
+        limit = height - (clearance or 0.0) if uid in strapped else height
+        if top > limit + TOLERANCE_CM:
+            what = "the strap's top clearance" if uid in strapped else "the roof"
+            found.append(_violation(
+                ViolationCode.EQUIPMENT, f"the anti-slip mat under {uid} lifts its stack by "
+                f"{thickness:g} cm to {top:.1f} cm, above {what} at {limit:.1f} cm (AR-06)",
+                tuple(p.label for p in column), measured=top, limit=limit,
+                unit_of_measure="cm"))  # fmt: skip
+            continue
+        found.append(_violation(
+            ViolationCode.ANTI_SLIP_REQUIRED, f"Valid only with an anti-slip mat at most "
+            f"{thickness:g} cm thick under the whole footprint of {uid}, in one layer on a swept, "
+            "dry floor, the unit set down on it, not pushed on. Friction "
+            f"{friction:g} is the manufacturer's minimum, taken from a secondary source and not "
+            "verified. A mat is not effective when wet, oily, icy or worn; it settles under the "
+            "load: re-tension the straps after the first kilometres (AR-06).", (uid,),
+            severity=Severity.WARNING))  # fmt: skip
+    if plan.straps and plan.vehicle.floor.material is FloorMaterial.ANTI_SLIP:
+        found.append(_violation(
+            ViolationCode.ANTI_SLIP_REQUIRED, "Valid only with an intact, clean, dry anti-slip "
+            "floor surface under every bearing face (declared by the vehicle; not verified) "
+            "(AR-06).", severity=Severity.WARNING))  # fmt: skip
+    return found
 
 
 def _least_covered(item: _Placed, stacks: dict[str, list[_Placed]], own: list[StrapPath],
@@ -1240,7 +1399,7 @@ class _Count:
 def _stack_count(item: _Placed, stacks: dict[str, list[_Placed]], shared: set[str],
                  alpha: float, values: _LashingValues, chains: _Chains,
                  loads: dict[Direction, _WallLoad], plan: LoadPlan,
-                 push: float = 0.0) -> _Count:  # fmt: skip
+                 push: float = 0.0, mat: bool | None = None) -> _Count:  # fmt: skip
     """The straps the stack on ``item`` needs with legs at ``alpha`` degrees (ADR-0078).
 
     Every interface (the floor and each unit resting on another) and every direction gets the
@@ -1253,8 +1412,13 @@ def _stack_count(item: _Placed, stacks: dict[str, list[_Placed]], shared: set[st
     ``push`` is the sideways push of a strap with uneven legs, as a fraction of its tension
     (ADR-0079 rule 5a): sideways it lowers the strap's holding force, so the legs count at a
     flatter equivalent angle. It is 0 outside the lashing mode.
+
+    ``mat`` tells whether the floor unit stands on an anti-slip mat; ``None`` reads the plan's
+    equipment list (ADR-0082 rule 3).
     """
     floor, declared = plan.vehicle.floor.material, plan.vehicle.floor.friction_coefficient
+    if mat is None:
+        mat = item.label in _mat_units(plan)
     carried = stacks[item.label]
     best: tuple[float, str] = (0.0, "")
     free = assumed = False
@@ -1266,7 +1430,7 @@ def _stack_count(item: _Placed, stacks: dict[str, list[_Placed]], shared: set[st
         )
         on_floor = member is item
         mu, guess = _mu(values, member.unit, on_floor, floor,
-                        declared if on_floor else None)  # fmt: skip
+                        declared if on_floor else None, on_floor and mat)  # fmt: skip
         assumed = assumed or guess
         where = "on the floor" if member is item else f"under {member.label}"
         for direction in Direction:
@@ -1350,13 +1514,15 @@ def _check_lashing(plan: LoadPlan, placed: list[_Placed], chains: _Chains,
     stacks = _stacks(placed, below_of)
     shared = _shared(stacks, below_of, placed)
     width = plan.vehicle.interior.as_tuple()[1]
+    mats = _mat_units(plan)
     found = []
     for item in placed:
         if not item.unit.on_floor or item.label in credited:
             continue
         carried = stacks[item.label]
         alpha = _angle_deg(item, width, values.angle_cap_deg)
-        count = _stack_count(item, stacks, shared[item.label], alpha, values, chains, loads, plan)
+        count = _stack_count(item, stacks, shared[item.label], alpha, values, chains, loads, plan,
+                             mat=item.label in mats)  # fmt: skip
         labels = (item.label, *(p.label for p in carried))
         scope = (" Van (3.5 t or lighter, or ISO 27956 body): EN 12195-1 may not apply (to "
                  "verify against VDI 2700 sheet 16); sideways counted at "
@@ -1646,5 +1812,6 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
         violations += _check_bulkhead_faces(plan, placed, chains, rules)
         voids, hints = _check_voids(plan, placed, rules)
         violations += voids
+        violations += _check_equipment(plan, placed, rules)
     ordered = sorted(violations, key=lambda v: (v.code.value, v.unit_ids, v.message))
     return SecuringReport(tuple(ordered), tuple(hints))
