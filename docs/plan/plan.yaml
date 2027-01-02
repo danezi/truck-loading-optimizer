@@ -1997,9 +1997,9 @@ steps:
       - Property tests for the rear gap after each stop; golden scenarios with stops updated with the reason
     requirement_ids: [AR-06, AR-03, RE-01]
     depends_on: [P2.94]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2027-01-02
+    pr: 124
 
   - id: P2.96
     phase: 2
