@@ -250,6 +250,7 @@ describe("[LO-06] plain loading steps for a rented van", () => {
         lc_n: 20_000,
         left_point: 0,
         right_point: 1,
+        edge_protectors: [{ unit_id: first.unit_id, purpose: "packaging" }],
       },
     ];
     answer.validation.push({
@@ -294,6 +295,12 @@ describe("[LO-06] plain loading steps for a rented van", () => {
       await screen.findByText(/This plan is only safe with the straps it lists/),
     ).toBeDefined();
     expect(screen.getByText(/Now put strap 1 over the top of the stack/)).toBeDefined();
+    // The edge protectors the plan lists under it, named by the step of the unit (ADR-0083).
+    expect(
+      screen.getByText(
+        "Under strap 1, put edge protectors (hard corner pieces) on the top edges of what you loaded at step 1.",
+      ),
+    ).toBeDefined();
     expect(
       screen.getByText(
         "Leave a gap of 12 cm to the right wall at both ends (give or take 5 cm), and no more than 5 cm forward or back: the straps hold it only there",

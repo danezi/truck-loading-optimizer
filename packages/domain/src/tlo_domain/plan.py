@@ -40,6 +40,7 @@ __all__ = [
     "REASON_REQUIREMENTS",
     "REQUIRED_ACTION_CODES",
     "VIOLATION_REQUIREMENTS",
+    "EdgePurpose",
     "EquipmentItem",
     "EquipmentKind",
     "ExcludedLine",
@@ -141,6 +142,7 @@ class ViolationCode(StrEnum):
     STRAP_PLACEMENT = "strap_placement"
     EQUIPMENT = "equipment"
     ANTI_SLIP_REQUIRED = "anti_slip_required"
+    EDGE_PROTECTOR_REQUIRED = "edge_protector_required"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -218,6 +220,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.STRAP_PLACEMENT: ("AR-05", "MA-05"),
         ViolationCode.EQUIPMENT: ("AR-06", "AR-05"),
         ViolationCode.ANTI_SLIP_REQUIRED: ("AR-06", "AR-07"),
+        ViolationCode.EDGE_PROTECTOR_REQUIRED: ("AR-06", "AR-07"),
     }
 )
 
@@ -267,7 +270,11 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
 #: Findings that are mandatory steps: the screens and the PDF never hide or filter them
 #: (ADR-0079 section 3).
 REQUIRED_ACTION_CODES: Final = frozenset(
-    {ViolationCode.LASHING_REQUIRED, ViolationCode.ANTI_SLIP_REQUIRED}
+    {
+        ViolationCode.LASHING_REQUIRED,
+        ViolationCode.ANTI_SLIP_REQUIRED,
+        ViolationCode.EDGE_PROTECTOR_REQUIRED,
+    }
 )
 
 
@@ -410,8 +417,9 @@ class Provenance(DomainModel):
 #: Largest number of straps in one plan.
 MAX_STRAPS: Final = 500
 
-#: Largest number of securing equipment items in one plan (ADR-0082).
-MAX_EQUIPMENT: Final = 2000
+#: Largest number of securing equipment items in one plan (ADR-0082): at most one anti-slip mat
+#: and one edge protector item per unit (ADR-0083), with ``MAX_UNITS`` = 10 000.
+MAX_EQUIPMENT: Final = 20_000
 
 #: Tolerance on the derived strap position (cm).
 _STRAP_X_TOLERANCE_CM: Final = 1e-6
@@ -436,24 +444,58 @@ class Strap(DomainModel):
 class EquipmentKind(StrEnum):
     """A kind of securing equipment the plan relies on (AR-06, ADR-0082).
 
-    Kinds are added with the rule that checks them: edge protectors (P2.93) and locking bars
-    (P2.94) come later, so no plan carries a kind nothing reads.
+    Kinds are added with the rule that checks them: locking bars (P2.94) come later, so no plan
+    carries a kind nothing reads.
     """
 
     ANTI_SLIP_MAT = "anti_slip_mat"
+    EDGE_PROTECTOR = "edge_protector"
+
+
+class EdgePurpose(StrEnum):
+    """Why an edge protector is needed (ADR-0083 rule 3); it changes only the crew text.
+
+    ``PACKAGING``: it protects the goods or their packaging from the strap. ``STRAP``: it
+    protects the strap from a sharp edge (wooden crates, steel frames).
+    """
+
+    PACKAGING = "packaging"
+    STRAP = "strap"
 
 
 class EquipmentItem(DomainModel):
     """One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).
 
     For an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the
-    mat lies. ``reason`` is a short English text for the crew; the validator never reads it.
+    mat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps
+    numbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and
+    ``purpose`` says why. ``reason`` and ``purpose`` are for the crew; the validator never reads
+    them to decide.
     """
 
     kind: EquipmentKind
     unit_ids: tuple[UnitId, ...] = Field(min_length=1, max_length=500)
     reason: Text
     requirement: Identifier = "AR-06"
+    # Edge protectors only (ADR-0083 rule 1); left out of the JSON when empty, so that stored
+    # mats keep their bytes.
+    straps: tuple[Annotated[int, Strict(), Field(ge=1, le=MAX_STRAPS)], ...] = Field(
+        default=(), max_length=MAX_STRAPS, exclude_if=lambda v: not v
+    )
+    purpose: EdgePurpose | None = Field(default=None, exclude_if=lambda v: v is None)
+
+    @model_validator(mode="after")
+    def _fields_of_kind(self) -> Self:
+        if self.kind is EquipmentKind.EDGE_PROTECTOR:
+            if len(self.unit_ids) != 1:
+                raise ValueError("an edge protector item names exactly one unit")
+            if not self.straps or self.purpose is None:
+                raise ValueError("an edge protector item names its straps and its purpose")
+            if list(self.straps) != sorted(set(self.straps)):
+                raise ValueError("the straps of an edge protector are sorted without repeats")
+        elif self.straps or self.purpose is not None:
+            raise ValueError(f"{self.kind} takes no straps and no purpose")
+        return self
 
 
 class LoadPlan(DomainModel):
@@ -640,6 +682,9 @@ class LoadPlan(DomainModel):
                                      "confirm them (ADR-0082)")  # fmt: skip
                 if len(item.unit_ids) != 1:
                     raise ValueError("an anti-slip mat lies under exactly one floor unit")
+            if item.straps and item.straps[-1] > len(self.straps):
+                raise ValueError(f"an edge protector names strap {item.straps[-1]} of "
+                                 f"{len(self.straps)} listed")  # fmt: skip
             for unit_id in item.unit_ids:
                 if unit_id not in ranks:
                     raise ValueError(f"equipment names {unit_id}, which is not placed")

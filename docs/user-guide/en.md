@@ -294,6 +294,16 @@ with a mat it does not list is refused, and the check says so. On a vehicle whos
 anti-slip, the plan says it is valid only with an intact, clean, dry floor surface. Mats are never
 used in a cooled body, under a stack another stack shares, or under another stack's strap.
 
+**Edge protectors.** Every unit a listed strap bears on gets an edge protector (an edge angle) on
+each top edge the strap goes over, except drums and other round goods. It protects cartons, film,
+unpacked or fragile goods from the strap, or the strap from the sharp edges of crates and steel
+frames: either way a strap without it loses its tension or is cut, and the plan would not hold.
+The plan lists one line per unit with the straps, under the same heading **Valid only with the
+listed securing equipment**; the step card names the units under each strap; the PDF lists them in
+“Securing equipment (required actions)”. Each protector must be at least as long as the strap is
+wide plus the placement tolerance on each side. A plan that leaves one out is refused by the
+check. The lashing mode is turned on only when edge protectors are at hand.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

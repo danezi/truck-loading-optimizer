@@ -66,7 +66,11 @@ describe("[ER-03] translations", () => {
       }
     }
     expect(used.size).toBeGreaterThan(5);
-    const missing = [...used].filter((key) => !reference.has(key));
+    // An i18next plural key is present when both its forms are (`key_one`, `key_other`).
+    const missing = [...used].filter(
+      (key) =>
+        !reference.has(key) && !(reference.has(`${key}_one`) && reference.has(`${key}_other`)),
+    );
     expect(missing).toEqual([]);
   });
 

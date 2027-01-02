@@ -89,3 +89,4 @@ a safety rule needs a new ADR.
 | [0080](0080-centred-strap-slot-placement.md) | Placement for top-over straps: a centred strap slot as a fallback candidate in the lashing mode; row blocks rejected | accepted |
 | [0081](0081-strap-placement-tolerance.md) | Placement tolerance for top-over straps: credit a strap set only if it holds the column shifted by plus or minus a rule-set tolerance, in the engine and the validator | accepted |
 | [0082](0082-securing-equipment-and-anti-slip-mats.md) | Securing equipment list and anti-slip mats: the user confirms mats are on hand, the plan lists each mat it relies on, the validator credits mat friction to listed floor units only | accepted |
+| [0083](0083-edge-protectors.md) | Edge protectors: the plan lists one per unit a top-over strap bears on, with the strap numbers, and the validator derives the required set on its own | accepted |

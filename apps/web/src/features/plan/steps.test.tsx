@@ -244,6 +244,7 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
         problem: null,
         stfN: 2500,
         stfMaxN: 5000,
+        edgeProtectors: [{ unitId: "FR-310/2", purpose: "strap" }],
       },
     ]);
     expect(screen.getByText("Valid only with the listed straps")).toBeDefined();
@@ -263,7 +264,7 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     ).toBeDefined();
     for (const words of [
       "Ratchet on one side only",
-      "Edge protectors on every edge",
+      "Each edge protector lies flat under the strap",
       "tension indicator on the far side",
       "Keep the door opening clear",
       "After the first kilometres",
@@ -346,6 +347,26 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     expect(card().textContent).toMatch(
       /First lay an anti-slip mat\. Under the whole footprint.*Step 2 of/,
     );
+  });
+
+  it("[AR-06] names the edge protectors under each strap and lists them on the plan", async () => {
+    await open(STRAPPED);
+    // Never hidden: the plan names the equipment it relies on, with the strap and the purpose.
+    expect(screen.getByText("Valid only with the listed securing equipment")).toBeDefined();
+    expect(
+      screen.getByText(
+        /^Edge protectors on the top edges of .+ under strap 1 \(after step 2\): they protect the strap from the sharp edges$/,
+      ),
+    ).toBeDefined();
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(card()).getByRole("note", { name: "Once this unit is in: apply straps" });
+    expect(
+      within(note).getByText(
+        "Edge protectors on the top edges: unit of step 2 (protects the strap)",
+      ),
+    ).toBeDefined();
   });
 
   it("[AR-06] says in red when the check cannot use the listed mat", async () => {

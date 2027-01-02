@@ -48,6 +48,7 @@ const PLAIN_FINDINGS = [
   "adr_review_required",
   "lashing_required",
   "anti_slip_required",
+  "edge_protector_required",
 ] as const;
 
 /**
@@ -92,7 +93,7 @@ export function PlainStep({ simulation, step, className }: PlainStepProps) {
   const below = step.support.map((rank) =>
     t("rental.step.below", { name: simulation.steps[rank - 1]?.name ?? "", rank }),
   );
-  const todo = todos(step, simulation, t, length);
+  const todo = todos(step, simulation, t, length, language);
   const notes = [
     // The plan holds only with its listed straps (ADR-0079): said for the whole load too.
     ...(simulation.validOnlyWithStraps ? [t("rental.step.strapsListed")] : []),
@@ -184,6 +185,7 @@ function todos(
   simulation: Simulation,
   t: TFunction,
   length: (cm: number) => string,
+  language: string,
 ): Todo[] {
   const { handling } = step;
   const warnings = [
@@ -205,9 +207,26 @@ function todos(
       )
       .map((finding) => plainFinding(finding, t)),
     // A strap the plan lists after this step: the plan is valid only with it (ADR-0079).
-    ...step.straps.map((strap) =>
+    ...step.straps.flatMap((strap) => [
       t("rental.step.topStrap", { number: strap.number, distance: length(strap.xCm) }),
-    ),
+      // The edge protectors the plan lists under it, named by the step of each unit (ADR-0083).
+      ...(strap.edgeProtectors.length === 0
+        ? []
+        : [
+            t("rental.step.topStrapEdges", {
+              number: strap.number,
+              count: strap.edgeProtectors.length,
+              steps: new Intl.ListFormat(language, { type: "conjunction" }).format(
+                strap.edgeProtectors.map((edge) =>
+                  String(
+                    simulation.steps.find((other) => other.box.id === edge.unitId)?.rank ??
+                      edge.unitId,
+                  ),
+                ),
+              ),
+            }),
+          ]),
+    ]),
     ...(handling.fragility === "high"
       ? [t("rental.step.fragile")]
       : handling.fragility === "medium"

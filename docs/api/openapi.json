@@ -2247,6 +2247,33 @@
         "title": "Drafts",
         "type": "object"
       },
+      "EdgeProtectorOut": {
+        "description": "An edge protector the loader puts under a strap (AR-06, ADR-0083 section 6).\n\nAttributes:\n    unit_id: The unit on whose top edges the strap bears.\n    purpose: ``packaging`` (protects the goods or their packaging) or ``strap`` (protects\n        the strap from a sharp edge).",
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/EdgePurpose"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "purpose"
+        ],
+        "title": "EdgeProtectorOut",
+        "type": "object"
+      },
+      "EdgePurpose": {
+        "description": "Why an edge protector is needed (ADR-0083 rule 3); it changes only the crew text.\n\n``PACKAGING``: it protects the goods or their packaging from the strap. ``STRAP``: it\nprotects the strap from a sharp edge (wooden crates, steel frames).",
+        "enum": [
+          "packaging",
+          "strap"
+        ],
+        "title": "EdgePurpose",
+        "type": "string"
+      },
       "EntryKind": {
         "description": "A standard model (FL-08) or a rental category (LO-01).",
         "enum": [
@@ -2360,10 +2387,20 @@
       },
       "EquipmentItem": {
         "additionalProperties": false,
-        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. ``reason`` is a short English text for the crew; the validator never reads it.",
+        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps\nnumbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and\n``purpose`` says why. ``reason`` and ``purpose`` are for the crew; the validator never reads\nthem to decide.",
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/EquipmentKind"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EdgePurpose"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reason": {
             "maxLength": 1000,
@@ -2376,6 +2413,17 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
             "title": "Requirement",
             "type": "string"
+          },
+          "straps": {
+            "default": [],
+            "items": {
+              "maximum": 500.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "title": "Straps",
+            "type": "array"
           },
           "unit_ids": {
             "items": {
@@ -2398,9 +2446,10 @@
         "type": "object"
       },
       "EquipmentKind": {
-        "description": "A kind of securing equipment the plan relies on (AR-06, ADR-0082).\n\nKinds are added with the rule that checks them: edge protectors (P2.93) and locking bars\n(P2.94) come later, so no plan carries a kind nothing reads.",
+        "description": "A kind of securing equipment the plan relies on (AR-06, ADR-0082).\n\nKinds are added with the rule that checks them: locking bars (P2.94) come later, so no plan\ncarries a kind nothing reads.",
         "enum": [
-          "anti_slip_mat"
+          "anti_slip_mat",
+          "edge_protector"
         ],
         "title": "EquipmentKind",
         "type": "string"
@@ -4034,7 +4083,7 @@
             "items": {
               "$ref": "#/components/schemas/EquipmentItem"
             },
-            "maxItems": 2000,
+            "maxItems": 20000,
             "title": "Equipment",
             "type": "array"
           },
@@ -7297,7 +7346,7 @@
         "type": "object"
       },
       "StrapStepOut": {
-        "description": "When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).\n\nAttributes:\n    number: The strap's number, 1 first, in the plan's order.\n    after_step: The loading step after which it is applied.\n    credited_to: The floor unit whose stack it holds.\n    x_cm: Its position along the length (cm from the headboard).\n    left: The left lashing point (cm, vehicle frame).\n    right: The right lashing point (cm, vehicle frame).\n    path: The strap's corners across the width, left anchor to right anchor, as the\n        validator reads the path (the upper hull of the anchors and the tops\n        of the units it crosses). Only the anchors when the path cannot be read, with the\n        reason in ``problem``.\n    problem: Why the validator gives the strap no credit, or ``None``.\n    stf_n: The STF the count assumes (N): the lower of the rule set's and the user's\n        declared value. The loader tensions until the indicator on the far side shows it.\n        ``None`` when the path cannot be read.\n    stf_max_n: The highest tension per leg the check allowed for (N): the clamp force of\n        ADR-0079 rule 13 over two legs, ``max(strap_pretension_max_n, STF)``. Beyond it the\n        goods below carry more than the crushing, load-on-top and floor checks proved.\n    lc_n: The LC the anchor check assumes (N, the rule set's value): the straps' label must\n        show at least this.\n    left_point: Index of the left lashing point in the vehicle's equipment, as the\n        validator's findings name it.\n    right_point: Index of the right lashing point.",
+        "description": "When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).\n\nAttributes:\n    number: The strap's number, 1 first, in the plan's order.\n    after_step: The loading step after which it is applied.\n    credited_to: The floor unit whose stack it holds.\n    x_cm: Its position along the length (cm from the headboard).\n    left: The left lashing point (cm, vehicle frame).\n    right: The right lashing point (cm, vehicle frame).\n    path: The strap's corners across the width, left anchor to right anchor, as the\n        validator reads the path (the upper hull of the anchors and the tops\n        of the units it crosses). Only the anchors when the path cannot be read, with the\n        reason in ``problem``.\n    problem: Why the validator gives the strap no credit, or ``None``.\n    stf_n: The STF the count assumes (N): the lower of the rule set's and the user's\n        declared value. The loader tensions until the indicator on the far side shows it.\n        ``None`` when the path cannot be read.\n    stf_max_n: The highest tension per leg the check allowed for (N): the clamp force of\n        ADR-0079 rule 13 over two legs, ``max(strap_pretension_max_n, STF)``. Beyond it the\n        goods below carry more than the crushing, load-on-top and floor checks proved.\n    lc_n: The LC the anchor check assumes (N, the rule set's value): the straps' label must\n        show at least this.\n    left_point: Index of the left lashing point in the vehicle's equipment, as the\n        validator's findings name it.\n    right_point: Index of the right lashing point.\n    edge_protectors: The units that get an edge protector under this strap, from the\n        plan's equipment list in its order (ADR-0083); empty when none is listed.",
         "properties": {
           "after_step": {
             "title": "After Step",
@@ -7306,6 +7355,14 @@
           "credited_to": {
             "title": "Credited To",
             "type": "string"
+          },
+          "edge_protectors": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeProtectorOut"
+            },
+            "title": "Edge Protectors",
+            "type": "array"
           },
           "lc_n": {
             "anyOf": [
@@ -8931,7 +8988,8 @@
           "lashing_required",
           "strap_placement",
           "equipment",
-          "anti_slip_required"
+          "anti_slip_required",
+          "edge_protector_required"
         ],
         "title": "ViolationCode",
         "type": "string"

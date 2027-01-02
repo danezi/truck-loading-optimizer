@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 
 import { ApiProblem } from "../../api/problem";
 import { PackageX, RefreshCw, Tablet } from "lucide-react";
@@ -253,20 +254,30 @@ function PlanScreen({ planId }: { planId: string }) {
           {/* Never hidden either: the equipment the plan relies on (AR-06, ADR-0082 rule 8). */}
           {view.answer.status !== "refused" && planEquipment(view.answer.plan).length > 0 && (
             <Alert tone="warning" title={t("plan.equipmentTitle")}>
-              <p>{t("plan.equipmentBody")}</p>
+              <p>
+                {[
+                  t("plan.equipmentBody"),
+                  ...[...new Set(planEquipment(view.answer.plan).map((item) => item.kind))].map(
+                    (kind) => t(`plan.equipmentBodyKind.${kind}`),
+                  ),
+                ].join(" ")}
+              </p>
               <ul className="mt-1 list-disc pl-5 tabular-nums">
                 {planEquipment(view.answer.plan).map((item) => {
-                  const step = view.answer.plan.placements.find(
-                    (p) => p.unit_id === item.unit_ids[0],
-                  )?.loading_rank;
+                  const step =
+                    item.kind === "edge_protector"
+                      ? strapStep(view.answer.plan.straps, strapNumbers(item))
+                      : view.answer.plan.placements.find((p) => p.unit_id === item.unit_ids[0])
+                          ?.loading_rank;
+                  const values = {
+                    unit: item.unit_ids.join(", "),
+                    ...edgeValues(item, view.answer, t, language),
+                  };
                   return (
                     <li key={`${item.kind} ${item.unit_ids.join(" ")}`}>
                       {step === undefined
-                        ? t(`plan.equipmentNoStep.${item.kind}`, { unit: item.unit_ids.join(", ") })
-                        : t(`plan.equipment.${item.kind}`, {
-                            unit: item.unit_ids.join(", "),
-                            step,
-                          })}
+                        ? t(`plan.equipmentNoStep.${item.kind}`, values)
+                        : t(`plan.equipment.${item.kind}`, { ...values, step })}
                     </li>
                   );
                 })}
@@ -526,6 +537,61 @@ function PanelSkeleton() {
  */
 function planEquipment(plan: { equipment?: PlanEquipment[] }): PlanEquipment[] {
   return plan.equipment ?? [];
+}
+
+/**
+ * The strap numbers of an edge protector (ADR-0083). Mats have none; the server leaves the key
+ * out then.
+ *
+ * @param item - The equipment item.
+ * @param item.straps - Its strap numbers, when the server sends them.
+ * @returns The numbers, empty for a mat.
+ */
+function strapNumbers(item: { straps?: number[] }): number[] {
+  return item.straps ?? [];
+}
+
+/**
+ * The step after which an edge protector goes on: with its first strap (ADR-0083 section 6).
+ *
+ * @param straps - The plan's straps, in order.
+ * @param numbers - The 1-based numbers of the protector's straps.
+ * @returns The earliest `after_rank` of those straps, or `undefined` if none is listed.
+ */
+function strapStep(straps: { after_rank: number }[], numbers: number[]): number | undefined {
+  const ranks = numbers.flatMap((n) => {
+    const strap = straps[n - 1];
+    return strap === undefined ? [] : [strap.after_rank];
+  });
+  return ranks.length === 0 ? undefined : Math.min(...ranks);
+}
+
+/**
+ * The strap numbers, their count and the purpose of an edge protector, for its line (ADR-0083).
+ * The purpose is the one the server derives for the straps' step notes (never the listed one,
+ * which the check does not read); the conservative packaging text when none is given.
+ *
+ * @param item - The equipment item.
+ * @param answer - The plan answer, whose instructions carry the derived purposes.
+ * @param t - The translation function.
+ * @param language - The display language, for the list of numbers.
+ * @returns The values for the translated line.
+ */
+function edgeValues(
+  item: PlanEquipment,
+  answer: { instructions?: { straps: components["schemas"]["StrapStepOut"][] } | null },
+  t: TFunction,
+  language: string,
+): { straps: string; purpose: string; count: number } {
+  const numbers = strapNumbers(item);
+  const derived = (answer.instructions?.straps ?? [])
+    .flatMap((strap) => strap.edge_protectors)
+    .find((edge) => edge.unit_id === item.unit_ids[0])?.purpose;
+  return {
+    straps: new Intl.ListFormat(language, { type: "conjunction" }).format(numbers.map(String)),
+    purpose: t(`plan.edgePurpose.${derived ?? "packaging"}`),
+    count: numbers.length,
+  };
 }
 
 /** One item of a plan's securing equipment, as the server sends it. */

@@ -325,6 +325,17 @@ n'est valable qu'avec une surface intacte, propre et sèche. Aucun tapis n'est u
 un véhicule frigorifique, sous une pile partagée avec une autre pile ou sous la sangle d'une
 autre pile.
 
+**Cornières.** Chaque unité sur laquelle passe une sangle listée reçoit une cornière sur chaque
+arête supérieure que la sangle franchit, sauf les fûts et autres marchandises rondes. Elle protège
+les cartons, le film, la marchandise nue ou fragile de la sangle, ou la sangle des arêtes vives des
+caisses et des cadres en acier : sans elle, la sangle perd sa tension ou est coupée, et le plan ne
+tient pas. Le plan liste une ligne par unité avec les sangles, sous le même titre **Valable
+uniquement avec les moyens d'arrimage listés** ; la carte de l'étape nomme les unités sous chaque
+sangle ; le PDF les liste dans « Moyens d'arrimage (actions requises) ». Chaque cornière doit être
+au moins aussi longue que la sangle est large, plus la marge de placement de chaque côté. Un plan
+où il en manque une est refusé par le contrôle. Le mode d'arrimage ne s'active que si des cornières
+sont disponibles.
+
 ## Charger au quai avec une tablette
 
 **Mode quai**, à côté du statut du plan (ou dans la palette de commandes, Ctrl+K), montre une étape

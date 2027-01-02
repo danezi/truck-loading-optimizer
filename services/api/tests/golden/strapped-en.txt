@@ -55,15 +55,15 @@ Position: corner nearest to the front wall, the left wall and the floor, in cm f
 Step Unit Item Stop Position x / y / z Orientation Rests on Securing and notes
 1 L0/1 Box - 250 / 90 / 0 upright, length along the vehicle
 (+L+W+H)
-floor then apply straps #1, #2, #3; strapped stack: its left side 90
-cm from the left wall at its front and rear end, within ±5 cm
-across and along; L0/1: void of 150 cm towards the rear wall:
-use direct lashing (no wall to brace against); L0/1: void of 90
-cm towards the right wall: use direct lashing (no wall to brace
-against); L0/1: void of 250 cm towards the front wall: use
-direct lashing (no wall to brace against); L0/1: void of 90 cm
-towards the left wall: use direct lashing (no wall to brace
-against)
+floor then apply straps #1, #2, #3, with edge protectors on L0/1;
+strapped stack: its left side 90 cm from the left wall at its front
+and rear end, within ±5 cm across and along; L0/1: void of
+150 cm towards the rear wall: use direct lashing (no wall to
+brace against); L0/1: void of 90 cm towards the right wall: use
+direct lashing (no wall to brace against); L0/1: void of 250 cm
+towards the front wall: use direct lashing (no wall to brace
+against); L0/1: void of 90 cm towards the left wall: use direct
+lashing (no wall to brace against)
 Estimated or missing data
 None: all sizes and weights were given.
 Securing hints
@@ -88,8 +88,14 @@ place the unit exactly. Units above it are placed on it as shown, measured from 
 reached, do not drive: have the plan checked.
 - Keep the door opening clear: a strap must not block any unit that comes off before the strapped ones.
 - After the first kilometres and after each stop: check the straps and tension them again.
+Securing equipment (required actions)
+The plan holds only with this equipment: mats are laid before the unit goes in, edge protectors are put on with the strap. A trained person must lay and check it; its values are not yet verified.
+- Edge protectors on L0/1 (after step 1, straps #1, #2, #3) on each top edge a strap bears on: they protect the strap from the sharp edges. Edge angles lying flat under the strap, each at least as long as the strap is
+wide plus the placement tolerance on each side; re-tension the straps after the first kilometres and after each stop
 Validator warnings
 - floor_not_checked: permissible floor load unknown: floor pressure not checked; the highest is 2799 kg/m² under L0/1, compare it with the body plate (ST-02, FL-05)
+- edge_protector_required: Valid only with edge protectors (edge angles) on each top edge a strap bears on, as listed: each at least as long as the strap is wide plus 5 cm on each side (the placement tolerance), lying
+flat under the strap. Re-tension the straps after the first kilometres and after each stop (AR-06).
 - lashing_required: Valid only with 3 listed top-over straps (3 required): the plan is valid only with these straps, to be applied and checked by a trained person; values not verified against EN 12195-1; not a certification
 (AR-04, AR-05, AR-07). They hold the stack on L0/1 (1 unit) against tipping left and right, legs at 60 degrees or more. The check allows for the floor unit standing up to 5 cm off its position across and along, units
 above it placed on it as shown; place the units as the loading steps say, exactly where they give no tolerance (placement tolerance, project assumption, verify). Straps: 1 at x 280 cm on points 6 and 7 after step 1; 2 at

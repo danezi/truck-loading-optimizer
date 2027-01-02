@@ -14,6 +14,7 @@ import io
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pypdf import PdfReader
@@ -22,10 +23,17 @@ from tlo_api.documents.pdf import render_pdf
 from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.instructions import loading_instructions, strap_steps
 from tlo_api.planning import PlanStatus, check, rules_for
-from tlo_domain.plan import REQUIRED_ACTION_CODES
+from tlo_domain.plan import REQUIRED_ACTION_CODES, LoadPlan
 
 sys.path.insert(0, str(Path(__file__).parents[3] / "packages" / "validator" / "tests"))
-from test_straps import CRATE, XS, Y, strapped, unit
+from test_straps import CRATE, XS, Y, protected, unit
+from test_straps import strapped as bare_strapped
+
+
+def strapped(*args: Any, **kwargs: Any) -> LoadPlan:
+    """The test plan with the edge protectors its straps need, as the engine lists them."""
+    return protected(bare_strapped(*args, **kwargs))
+
 
 RULES = rules_for(("EU-96-53", "TLO-DEFAULTS", "EN-12195-1", "VDI-2700", "EN-12642", "ISO-1496"))
 #: The reference crate with a load limit that takes the straps' clamp force.
@@ -121,7 +129,9 @@ def test_the_pdf_lists_each_strap_after_its_step_with_its_tension_and_how_to_app
     # The STF the count assumes, and the most per leg the clamp force allowed for (rule 13).
     assert {(s.stf_dan, s.max_dan, s.lc_dan) for s in doc.straps} == {(250.0, 500.0, 2000.0)}
     # Said first at the step after which the straps go on, so that no cut can drop it.
-    assert doc.steps[0].notes[0] == texts["strap.steps"].format(numbers="#1, #2, #3")
+    # The edge protectors are put on with the straps (ADR-0083): named in the same note.
+    assert doc.steps[0].notes[0] == texts["strap.steps"].format(numbers="#1, #2, #3") + ", " + (
+        texts["equipment.edge_protector.step"].format(units="L0/1"))  # fmt: skip
     words = _words(render_pdf(doc))
     assert _flat(texts["straps"]) in words
     assert _flat(texts["strap.tension"].format(stf="250", max="500")) in words

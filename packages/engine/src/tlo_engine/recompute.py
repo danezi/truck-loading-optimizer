@@ -192,7 +192,7 @@ def recompute(
         if settings is not None:  # informational, never read back (ADR-0081)
             lashing["lashing_placement_tolerance_cm"] = f"{settings.tolerance_cm:g}"
         assignment = assign_straps(load_list, vehicle, hold, rules)
-        straps, equipment = assignment.straps, assignment.mats
+        straps, equipment = assignment.straps, assignment.equipment
         if not assignment.failed:
             break
         refusals.update(assignment.reasons)

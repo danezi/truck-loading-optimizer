@@ -432,7 +432,9 @@ def render_pdf(doc: PlanDocument) -> bytes:
         story.append(p(t["equipment.legend"], s["body"]))
         story += [p("- " + t[f"equipment.{e.kind}.line"].format(
             unit=e.unit_id, step=e.step, length=number(e.length_cm),
-            width=number(e.width_cm)), s["body"]) for e in doc.equipment]  # fmt: skip
+            width=number(e.width_cm), straps=", ".join(f"#{n}" for n in e.straps),
+            purpose=t[f"equipment.purpose.{e.purpose}"] if e.purpose else ""), s["body"])
+            for e in doc.equipment]  # fmt: skip
     story.append(p(t["findings"], s["h2"]))
     story += _list(doc.findings, t["findings.none"], s["body"])
 

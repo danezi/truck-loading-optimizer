@@ -73,6 +73,7 @@ from tlo_domain.vehicle import BodyCertification, BodyType, FloorMaterial, Vehic
 from tlo_validator.airflow import cooled
 from tlo_validator.axles import unit_centre_of_gravity
 from tlo_validator.compartments import with_compartments
+from tlo_validator.edges import check_edge_protectors
 from tlo_validator.geometry import TOLERANCE_CM, Extent, extents
 from tlo_validator.lashing import friction_lashing_count, tipping_lashing_count
 from tlo_validator.stacking import Rect, _below_map, _intersection, _Unit
@@ -1229,7 +1230,7 @@ def _mat_units(plan: LoadPlan) -> frozenset[str]:
     securing = plan.load_list.securing
     if securing is None or not securing.anti_slip_mats:
         return frozenset()
-    # The mat is the only kind of equipment today (ADR-0082); new kinds must filter here.
+    # Only the mats: edge protectors are checked apart (tlo_validator.edges, ADR-0083).
     mats = [item for item in plan.equipment if item.kind == EquipmentKind.ANTI_SLIP_MAT.value]
     return frozenset(uid for item in mats for uid in item.unit_ids)
 
@@ -1821,5 +1822,6 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
         voids, hints = _check_voids(plan, placed, rules)
         violations += voids
         violations += _check_equipment(plan, placed, rules)
+        violations += check_edge_protectors(plan, rules)
     ordered = sorted(violations, key=lambda v: (v.code.value, v.unit_ids, v.message))
     return SecuringReport(tuple(ordered), tuple(hints))

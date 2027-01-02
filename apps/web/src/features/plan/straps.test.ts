@@ -15,6 +15,7 @@ describe("[AR-05] straps in place at a playback step", () => {
     problem: null,
     stfN: 2500,
     stfMaxN: 5000,
+    edgeProtectors: [],
   });
 
   it("shows each strap from the step it is applied after, and all with the whole load", () => {

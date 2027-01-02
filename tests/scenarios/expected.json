@@ -9,6 +9,7 @@
     "unplaced": 0,
     "violation_codes": [
       "anti_slip_required",
+      "edge_protector_required",
       "floor_not_checked",
       "lashing",
       "lashing_required",
@@ -56,6 +57,7 @@
     "unplaced": 0,
     "violation_codes": [
       "anti_slip_required",
+      "edge_protector_required",
       "floor_not_checked",
       "lashing",
       "lashing_required",

@@ -1169,6 +1169,35 @@ it: the plan lists it, and the validator credits nothing else.
   that pass the validator with every mat warned, and the golden `curtainsider-anti-slip-mats`
   (400 kg crates that need more straps than their length allows without mats).
 
+## Securing equipment: edge protectors (P2.93, ADR-0083)
+
+A top-over strap bends over every top edge on its path. Without a protector it cuts into cartons,
+film, unpacked or fragile goods and loses its pretension, or a crate's or steel frame's edge cuts
+it: either way the credit the validator gave it is lost (AR-06; EN 12195-2 from memory, R1).
+
+- **Plan field.** `equipment` items of kind `edge_protector`: one per unit, with `straps` (the
+  1-based numbers of the straps bearing on it, in `LoadPlan.straps` order) and `purpose`
+  (`packaging` or `strap`). Strap numbers lie within the listed straps; mats take neither field.
+  `MAX_EQUIPMENT` is 20 000 (one mat and one protector item per unit at most).
+- **Needed.** Every unit a listed strap touches (a top corner on its path at any shift of the
+  placement tolerance), also of other stacks and a wider lower unit beside a narrower top, except
+  a `CylinderShape`: the shape alone decides.
+- **Purpose.** `packaging` for cartons, film, no, unknown or other packaging, or medium, high or
+  undeclared fragility; `strap` otherwise. It changes only the text.
+- **Engine.** `assign_straps` derives the items from the listed straps' paths (touched read
+  leniently, so its list covers the validator's). A fill keeps them: no new unit enters a
+  strap's swept range.
+- **Validator.** `tlo_validator.edges` derives the required (unit, strap) set from its own
+  `strap_paths`. A missing one is an `equipment` error of either purpose; one under a strap that
+  does not cross its unit is an error; an extra one on a crossed unit, on a cylinder, or with
+  another purpose is accepted. One `edge_protector_required` warning states the condition, with
+  the minimum length (strap width plus the placement tolerance on each side).
+- **Where it is said.** The plan page and the PDF list them with the straps and the purpose; the
+  strap note of the step card names the units (`instructions.straps[].edge_protectors`).
+- **Tested.** Domain invariants; validator examples (drum, narrower top, untouched, stray strap);
+  engine property tests: the engine's items cover the validator's set with its purpose, and
+  removing any required one fails the plan.
+
 ## API: how precisely a strapped unit stands (P2.92, ADR-0081 section 10)
 
 The validator counts the straps with the floor unit of a strapped column up to the placement

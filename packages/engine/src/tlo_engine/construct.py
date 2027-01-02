@@ -1191,7 +1191,7 @@ def build_plan(
             if banned is None:  # built with the rule of the mode off (ADR-0079)
                 extra = [*extra, Parameter(name="lashing_fallback", value="mode_off")]
             plan_straps = straps.straps if straps is not None else ()
-            plan_equipment = straps.mats if straps is not None else ()
+            plan_equipment = straps.equipment if straps is not None else ()
         positions = setup.bulkheads
         placements, used = built.placements, built.used
         unplaced = [explained(u, refusals) for u in [*built.unplaced, *left_out.values()]]

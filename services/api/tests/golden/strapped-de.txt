@@ -57,16 +57,16 @@ Position: Ecke zur Stirnwand, zur linken Wand und zum Boden, jeweils in cm Absta
 Schritt Einheit Artikel Stopp Position x / y / z Ausrichtung Steht auf Sicherung und Hinweise
 1 L0/1 Box - 250 / 90 / 0 aufrecht, Länge in Fahrzeuglängsrichtung
 (+L+W+H)
-Boden danach Gurte #1, #2, #3 anlegen; gegurteter Stapel: linke
-Seite 90 cm von der linken Wand, vorne und hinten
-gemessen, auf ±5 cm genau, quer und längs; L0/1: Lücke von
-150 cm zur Rückwand: Direktzurren (keine Wand zum
-Abstützen) verwenden; L0/1: Lücke von 90 cm zur rechten
-Wand: Direktzurren (keine Wand zum Abstützen) verwenden;
-L0/1: Lücke von 250 cm zur Stirnwand: Direktzurren (keine
-Wand zum Abstützen) verwenden; L0/1: Lücke von 90 cm zur
-linken Wand: Direktzurren (keine Wand zum Abstützen)
-verwenden
+Boden danach Gurte #1, #2, #3 anlegen, mit Kantenschutz an L0/1;
+gegurteter Stapel: linke Seite 90 cm von der linken Wand,
+vorne und hinten gemessen, auf ±5 cm genau, quer und
+längs; L0/1: Lücke von 150 cm zur Rückwand: Direktzurren
+(keine Wand zum Abstützen) verwenden; L0/1: Lücke von 90
+cm zur rechten Wand: Direktzurren (keine Wand zum
+Abstützen) verwenden; L0/1: Lücke von 250 cm zur
+Stirnwand: Direktzurren (keine Wand zum Abstützen)
+verwenden; L0/1: Lücke von 90 cm zur linken Wand:
+Direktzurren (keine Wand zum Abstützen) verwenden
 Geschätzte oder fehlende Daten
 Keine: alle Maße und Gewichte waren angegeben.
 Hinweise zur Ladungssicherung
@@ -105,8 +105,16 @@ kein anderer Gurt und keine andere Einheit nahe ist, sonst die Einheit genau auf
 Wert nicht erreicht, nicht losfahren: Plan prüfen lassen.
 - Türöffnung freihalten: kein Gurt darf eine Einheit versperren, die vor den gegurteten entladen wird.
 - Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen.
+Sicherungsmittel (erforderliche Maßnahmen)
+Der Plan hält nur mit diesen Sicherungsmitteln: Matten werden vor der Einheit gelegt, Kantenschutz wird mit dem Gurt angelegt. Eine unterwiesene Person muss sie legen und prüfen; ihre Werte sind noch nicht
+verifiziert.
+- Kantenschutz an L0/1 (nach Schritt 1, Gurte #1, #2, #3) an jeder oberen Kante, über die ein Gurt läuft: er schützt den Gurt vor den scharfen Kanten. Kantenschutzwinkel flach unter dem Gurt, jeder mindestens so
+lang wie der Gurt breit ist plus den Platzierungsspielraum auf jeder Seite; die Gurte nach den ersten Kilometern und nach jedem Halt nachspannen
 Warnungen des Prüfers
 - floor_not_checked: permissible floor load unknown: floor pressure not checked; the highest is 2799 kg/m² under L0/1, compare it with the body plate (ST-02, FL-05)
+- edge_protector_required: nur mit dem aufgeführten Kantenschutz gültig; siehe Sicherungsmittel. Text der Prüfung: Valid only with edge protectors (edge angles) on each top edge a strap bears on, as listed: each at
+least as long as the strap is wide plus 5 cm on each side (the placement tolerance), lying flat under the strap. Re-tension the straps after the first kilometres and after each stop (AR-06).
+Nur Entscheidungshilfe: Eine geschulte Person muss diesen Ladeplan und die Ladungssicherung vor dem Beladen prüfen und freigeben. Er ist keine Bescheinigung der Ladungssicherung. Seite 5
 - lashing_required: nur mit den 3 aufgeführten Niederzurrgurten gültig (3 erforderlich) am Stapel auf L0/1; siehe Niederzurrgurte. Text des Prüfers (englisch): Valid only with 3 listed top-over straps (3 required): the
 plan is valid only with these straps, to be applied and checked by a trained person; values not verified against EN 12195-1; not a certification (AR-04, AR-05, AR-07). They hold the stack on L0/1 (1 unit) against tipping
 left and right, legs at 60 degrees or more. The check allows for the floor unit standing up to 5 cm off its position across and along, units above it placed on it as shown; place the units as the loading steps say, exactly

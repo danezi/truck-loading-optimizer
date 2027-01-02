@@ -28,7 +28,8 @@ export function planWith(change: (plan: PlanAnswer) => void): PlanAnswer {
 }
 
 // The reference plan as if its second unit's stack held only with one listed top-over strap
-// (ADR-0079): the strap and its path as the server gives them. Only what the screens read.
+// (ADR-0079) and its edge protector (ADR-0083): the strap and its path as the server gives them.
+// Only what the screens read.
 export const STRAPPED = planWith((answer) => {
   const second = answer.plan.placements.find((p) => p.loading_rank === 2);
   // A derived, read-only field of the plan: set as the server sets it.
@@ -40,6 +41,17 @@ export const STRAPPED = planWith((answer) => {
       x_cm: 120,
       credited_to: second?.unit_id ?? "X/1",
       after_rank: 2,
+    },
+  ];
+  // The edge protector the engine lists under the strap (ADR-0083).
+  answer.plan.equipment = [
+    {
+      kind: "edge_protector",
+      unit_ids: [second?.unit_id ?? "X/1"],
+      reason: "edge protectors where strap 1 bears on the top edges",
+      requirement: "AR-06",
+      straps: [1],
+      purpose: "strap",
     },
   ];
   if (answer.instructions) {
@@ -63,6 +75,7 @@ export const STRAPPED = planWith((answer) => {
         lc_n: 20_000,
         left_point: 0,
         right_point: 1,
+        edge_protectors: [{ unit_id: second?.unit_id ?? "X/1", purpose: "strap" }],
       },
     ];
     // The check's warning for the held stack, named on the step of the unit it credits.
@@ -100,7 +113,14 @@ export const MATTED = planWith((answer) => {
   const second = answer.plan.placements.find((p) => p.loading_rank === 2);
   const unit = second?.unit_id ?? "X/1";
   answer.plan.equipment = [
-    { kind: "anti_slip_mat", unit_ids: [unit], reason: "friction 0.6", requirement: "AR-06" },
+    {
+      kind: "anti_slip_mat",
+      unit_ids: [unit],
+      reason: "friction 0.6",
+      requirement: "AR-06",
+      straps: [],
+    },
+    ...answer.plan.equipment,
   ];
   answer.validation.push({
     code: "anti_slip_required",
