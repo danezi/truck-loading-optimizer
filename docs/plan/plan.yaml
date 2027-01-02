@@ -1988,7 +1988,8 @@ steps:
       Derive the locking bars and the rearward voids again on the load left after each stop
       (ADR-0084 section 9): a bar is listed for a stop when it is new or changed, with the stop
       on the equipment item, and the voids after a stop are tagged with it. The peak of bars in
-      use is compared with the bars on board.
+      use is compared with the bars on board. The per-stop crew block moves to P2.98, tipping
+      and sliding per stop to P2.99.
     deliverables:
       - Stop on the locking-bar item, engine and validator per load state
       - Crew text after each stop (fr, de, en)
@@ -2030,6 +2031,41 @@ steps:
       - Snapshots reviewed and committed; axe without serious issues on the new states
     requirement_ids: [AR-06, LO-06]
     depends_on: [P2.94]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.98
+    phase: 2
+    title: Before driving on at each stop
+    description: >-
+      One crew block per stop (ADR-0084 section 9, split out of P2.95): after unloading at
+      stop S, the bars to put back, set, move or stow and the voids to fill, in the PDF, on the
+      dock card and as a row in the load list, so the crew sees everything for that stop in one
+      place before driving on.
+    deliverables:
+      - Per-stop block in the PDF, the dock mode and the plan page (fr, de, en)
+    acceptance_criteria:
+      - API, PDF and web tests with two stops; ui-designer review
+    requirement_ids: [AR-06, RE-01, LO-06]
+    depends_on: [P2.95]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.99
+    phase: 2
+    title: Tipping and sliding after each stop
+    description: >-
+      Check the stability of tall units and the sliding of the remaining load on the load left
+      after each stop (RE-01), as P2.95 does for the locking bars, in the
+      engine and the validator independently.
+    deliverables:
+      - Engine and validator per load state, crew text (fr, de, en)
+    acceptance_criteria:
+      - Property tests per stop state; golden scenario with stops; domain-expert review
+    requirement_ids: [AR-03, AR-02, RE-01]
+    depends_on: [P2.95]
     status: todo
     completed_on: null
     pr: null

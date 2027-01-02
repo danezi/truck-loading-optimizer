@@ -312,7 +312,8 @@ export function simulationOf(view: PlanView): Simulation | null {
               exactReason: step.strap_placement.exact_reason ?? null,
             },
       equipment: step.equipment,
-      lockingBars: bars.filter((bar) => bar.afterStep === step.rank),
+      // A bar set after a stop is no loading step (ADR-0084 section 9).
+      lockingBars: bars.filter((bar) => bar.stopId === null && bar.afterStep === step.rank),
     };
   });
   const seen = new Set<string>();

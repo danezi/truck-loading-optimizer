@@ -35,7 +35,7 @@ import {
   type ControlFilter,
   type Selection,
 } from "./control";
-import { barsOf, barText } from "./bars";
+import { barIndex, barKey, barsOf, barText, stopName } from "./bars";
 import { useComputeAgain, type ComputeAgain } from "./compute";
 import { areaIsSmaller, useFreeSpaces, volumeOf, type Volume } from "./fill";
 import { FreeSpacePanel, sizeOf, type PlacePreview } from "./FreeSpacePanel";
@@ -269,10 +269,11 @@ function PlanScreen({ planId }: { planId: string }) {
                 {planEquipment(view.answer.plan).map((item) => {
                   if (item.kind === "locking_bar") {
                     const line = barLine(item, view.answer, t, units, language);
+                    const stop = item.stop_id ?? "";
                     // A bar the check cannot use stands out, never as an ordinary action.
                     return (
                       <li
-                        key={`${item.kind} ${item.unit_ids.join(" ")}`}
+                        key={`${item.kind} ${stop} ${item.unit_ids.join(" ")}`}
                         className={line.problem ? cn(TONES.danger.text, "font-medium") : undefined}
                       >
                         {line.problem && (
@@ -637,31 +638,56 @@ function barLine(
   language: string,
 ): { text: string; problem: boolean } {
   const unit = item.unit_ids.join(", ");
-  const bar = barsOf(answer).find((b) => b.unitIds.join(" ") === item.unit_ids.join(" "));
+  const stop = item.stop_id ?? null;
+  const bar = barIndex(answer).get(barKey(stop, item.unit_ids));
+  // A bar after a stop says so in every line, also when it cannot be read (ADR-0084 §9).
+  const after = stop === null ? "" : ` ${t("plan.barWhenStop", { stop: stopName(answer, stop) })}`;
   if (bar?.problem != null) {
     // Never the neutral line for a bar the check cannot use: the reason and what to do.
     return {
-      text: t("plan.barProblem", { unit, problem: bar.problem.replace(/\.$/, "") }),
+      text: t("plan.barProblem", {
+        unit: `${unit}${after}`,
+        problem: bar.problem.replace(/\.$/, ""),
+      }),
       problem: true,
     };
   }
   const read = bar?.problem === null ? bar : undefined;
   if (read?.xCm == null) {
-    return { text: t("plan.equipmentNoStep.locking_bar", { unit }), problem: false };
+    return {
+      text: `${t("plan.equipmentNoStep.locking_bar", { unit })}${after}`,
+      problem: false,
+    };
   }
   const xCm = read.xCm;
   const length = (cm: number) => formatLength(Math.round(cm * 10) / 10, units, language);
   const { rail, force, board } = barText(read, t, length, language, "plan");
-  const text = t("plan.equipment.locking_bar", {
+  // A bar after a stop is set when the truck has been unloaded there (ADR-0084 section 9).
+  const text = t(read.stopId === null ? "plan.equipment.locking_bar" : "plan.barAfterStop", {
     number: read.number,
     unit,
     step: read.afterStep,
+    stop: read.stopId === null ? null : stopName(answer, read.stopId),
     position: length(xCm),
     rail,
     force,
     board: board === null ? "" : ` ${board}`,
   });
-  return { text, problem: false };
+  // What becomes of the bar at the later stops: put back, stowed or replaced (ADR-0084 §9).
+  const fate = [
+    ...(read.putBack ? [t("plan.barBack")] : []),
+    ...(read.endedAt === null
+      ? []
+      : [
+          read.replacedBy === null
+            ? t("plan.barStow", { stop: stopName(answer, read.endedAt) })
+            : t("plan.barReplaced", {
+                stop: stopName(answer, read.endedAt),
+                number: read.replacedBy,
+              }),
+        ]),
+  ];
+  return { text: [text, ...fate].join(" "), problem: false };
 }
 
 /** One item of a plan's securing equipment, as the server sends it. */

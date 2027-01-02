@@ -362,6 +362,68 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
     expect(within(note).getByText(/Insert it fully at both ends and lock it/)).toBeDefined();
   });
 
+  it("[AR-06] [RE-01] lists a bar set after a stop on the plan, never at a loading step", async () => {
+    await open(
+      planWith((answer) => {
+        Object.assign(answer, structuredClone(BARRED));
+        const item = answer.plan.equipment.find((e) => e.kind === "locking_bar");
+        const bar = answer.instructions?.locking_bars[0];
+        const [first, second] = answer.plan.load_list.stops;
+        if (item && bar && answer.instructions && first && second) {
+          item.stop_id = first.id;
+          bar.stop_id = first.id;
+          bar.ended_at = second.id;
+          // The server sets no loading step for it (ADR-0084 section 9).
+          for (const step of answer.instructions.steps) step.locking_bars = [];
+        }
+      }),
+    );
+    // The stops are named as on the rest of the screen, never by identifier.
+    expect(
+      screen.getByText(
+        /^Locking bar 1 behind .+ \(after unloading at stop Kehl\) at 120 cm from the headboard, .+ After unloading at stop Offenburg it is no longer needed: stow it secured\.$/,
+      ),
+    ).toBeDefined();
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(
+      within(card()).queryByRole("note", { name: "Once this unit is in: set locking bars" }),
+    ).toBeNull();
+  });
+
+  it("[AR-06] [RE-01] says a bar still needed after a stop goes back in, and what replaces it", async () => {
+    await open(
+      planWith((answer) => {
+        Object.assign(answer, structuredClone(BARRED));
+        const bar = answer.instructions?.locking_bars[0];
+        const second = answer.plan.load_list.stops[1];
+        if (bar && second) {
+          bar.put_back = true;
+          bar.ended_at = second.id;
+          bar.replaced_by = 2;
+        }
+      }),
+    );
+    // The plan page says it on the bar's own line, with its later fate.
+    expect(
+      screen.getByText(
+        /in the side-wall rails at 95 cm\. .+ If it is taken out to unload at a stop, it goes back in the same rail and position, against the rear faces, with no play, before driving on\. After unloading at stop Offenburg, locking bar 2 replaces it at this position\.$/,
+      ),
+    ).toBeDefined();
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(card()).getByRole("note", {
+      name: "Once this unit is in: set locking bars",
+    });
+    expect(
+      within(note).getByText(
+        "If a bar set here is taken out to unload at a stop, it goes back in the same rail and position, against the rear faces, with no play, before driving on.",
+      ),
+    ).toBeDefined();
+  });
+
   it("[AR-06] [DM-03] gives the height band, rounded inwards, when no rail heights are declared", async () => {
     await open(
       planWith((answer) => {

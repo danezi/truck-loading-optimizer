@@ -1,4 +1,21 @@
 {
+  "box-body-locking-bars-stops": {
+    "error_codes": [],
+    "fill_rate": 0.4141,
+    "loaded_kg": 3254.0,
+    "mandatory_unplaced": 1,
+    "placed": 41,
+    "unplaced": 1,
+    "violation_codes": [
+      "ergonomic_height",
+      "floor_not_checked",
+      "lashing",
+      "locking_bar_required",
+      "mandatory_not_loaded",
+      "openings_assumed",
+      "void"
+    ]
+  },
   "curtainsider-anti-slip-mats": {
     "error_codes": [],
     "fill_rate": 0.231,

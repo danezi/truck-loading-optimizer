@@ -475,8 +475,9 @@ class EquipmentItem(DomainModel):
     numbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and
     ``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces
     the bar bears on, sorted by loading rank; its position, rail band and force are derived from
-    the geometry, never stored. ``reason`` and ``purpose`` are for the crew; the validator never
-    reads them to decide.
+    the geometry, never stored. A locking bar with ``stop_id`` is set after unloading at that
+    stop, on the load left then (ADR-0084 section 9); without it, during loading. ``reason`` and
+    ``purpose`` are for the crew; the validator never reads them to decide.
     """
 
     kind: EquipmentKind
@@ -489,9 +490,14 @@ class EquipmentItem(DomainModel):
         default=(), max_length=MAX_STRAPS, exclude_if=lambda v: not v
     )
     purpose: EdgePurpose | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Locking bars only (ADR-0084 section 9): the stop after which the bar is set; left out of
+    # the JSON when None, so that bars set during loading keep their bytes.
+    stop_id: Identifier | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
     def _fields_of_kind(self) -> Self:
+        if self.stop_id is not None and self.kind is not EquipmentKind.LOCKING_BAR:
+            raise ValueError(f"{self.kind} takes no stop_id")
         if self.kind is EquipmentKind.EDGE_PROTECTOR:
             if len(self.unit_ids) != 1:
                 raise ValueError("an edge protector item names exactly one unit")
@@ -562,10 +568,10 @@ class LoadPlan(DomainModel):
             raise ValueError("dismantled lines must not repeat")
         self._check_bulkheads()
         self._check_straps()
-        self._check_equipment()
         # Expand once and keep the result: placed_box() and units() must stay O(1) per call.
         units = self.load_list.expand(frozenset(self.dismantled_lines))
         self._units = {u.id: u for u in units}
+        self._check_equipment()  # after the expansion: a bar after a stop reads the units
         expected = set(self._units)
         placed = [p.unit_id for p in self.placements]
         left = [u.unit_id for u in self.unplaced]
@@ -680,7 +686,8 @@ class LoadPlan(DomainModel):
         ranks = {p.unit_id: p.loading_rank for p in self.placements}
         securing = self.load_list.securing
         mats = securing is not None and securing.anti_slip_mats
-        seen: set[tuple[str, str]] = set()
+        stops = {s.id: s.sequence for s in self.load_list.stops}
+        seen: set[tuple[str, str | None, str]] = set()
         keys = []
         for item in self.equipment:
             if item.kind is EquipmentKind.ANTI_SLIP_MAT:
@@ -697,18 +704,37 @@ class LoadPlan(DomainModel):
                 if order != sorted(set(order)):
                     raise ValueError("the units of a locking bar are sorted by loading rank "
                                      "without repeats")  # fmt: skip
+                if item.stop_id is not None:
+                    self._check_bar_stop(item, stops)
             if item.straps and item.straps[-1] > len(self.straps):
                 raise ValueError(f"an edge protector names strap {item.straps[-1]} of "
                                  f"{len(self.straps)} listed")  # fmt: skip
             for unit_id in item.unit_ids:
                 if unit_id not in ranks:
                     raise ValueError(f"equipment names {unit_id}, which is not placed")
-                if (item.kind, unit_id) in seen:
-                    raise ValueError(f"{item.kind} is listed twice for {unit_id}")
-                seen.add((item.kind, unit_id))
-            keys.append((item.kind.value, ranks[item.unit_ids[0]], item.unit_ids))
+                if (item.kind, item.stop_id, unit_id) in seen:
+                    where = "" if item.stop_id is None else f" after stop {item.stop_id}"
+                    raise ValueError(f"{item.kind} is listed twice for {unit_id}{where}")
+                seen.add((item.kind, item.stop_id, unit_id))
+            # Loading first (0), then the stops in sequence (ADR-0084 section 9).
+            stage = 0 if item.stop_id is None else stops[item.stop_id]
+            keys.append((item.kind.value, stage, ranks[item.unit_ids[0]], item.unit_ids))
         if keys != sorted(keys):
-            raise ValueError("equipment is sorted by kind, loading rank, then units")
+            raise ValueError("equipment is sorted by kind, stop, loading rank, then units")
+
+    def _check_bar_stop(self, item: EquipmentItem, stops: dict[str, int]) -> None:
+        """A bar set after a stop names a stop of the list and units left on board then."""
+        if item.stop_id not in stops:
+            raise ValueError(f"a locking bar names stop {item.stop_id}, which is not in the "
+                             "load list")  # fmt: skip
+        sequence = stops[item.stop_id]
+        for unit_id in item.unit_ids:
+            if unit_id not in self._units:
+                continue  # reported as not placed by the caller
+            left = self._units[unit_id].stop_sequence
+            if left is not None and left <= sequence:
+                raise ValueError(f"a locking bar after stop {item.stop_id} names {unit_id}, "
+                                 "which is unloaded by then")  # fmt: skip
 
     def _check_bulkheads(self) -> None:
         layout = self.vehicle.multi_temperature

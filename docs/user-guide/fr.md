@@ -353,7 +353,12 @@ endroit ou arrimer la rangée directement. Sans
 hauteurs de rails déclarées, le plan donne la plage de hauteur et dit de caler en bois si aucun rail
 n'y passe. La carte d'étape dit **Une fois cette unité en place : poser les barres de blocage** ; le
 PDF liste les barres dans « Moyens d'arrimage (actions requises) ». Un plan où manque une barre
-nécessaire est refusé par le contrôle.
+nécessaire est refusé par le contrôle. Avec des arrêts de livraison, le contrôle lit aussi le
+chargement restant après chaque arrêt : une barre à poser une fois un arrêt déchargé est listée
+« après le déchargement à l'arrêt … » (ce n'est pas une étape de chargement), un vide vers les
+portes qu'un arrêt ouvre est un avertissement pour cet arrêt, et chaque barre dit ce qu'elle devient
+aux arrêts : remise à la même place avant de repartir, rangée une fois ses unités déchargées, ou
+remplacée par une autre barre.
 
 ## Charger au quai avec une tablette
 

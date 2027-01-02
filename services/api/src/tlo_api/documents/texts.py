@@ -102,9 +102,21 @@ _EN: Final = {
     "equipment.purpose.packaging": "they protect the goods or their packaging from the strap",
     "equipment.purpose.strap": "they protect the strap from the sharp edges",
     "equipment.locking_bar.line": (
-        "Locking bar {number} behind {units} (after step {step}) at {position} cm from the "
-        "headboard, {rail}: inserted fully at both ends and locked, with no play; {force}{board}."
-        " Re-check after the first kilometres"
+        "Locking bar {number} behind {units} ({when}) at {position} cm from the headboard, "
+        "{rail}: inserted fully at both ends and locked, with no play; {force}{board}.{fate} "
+        "Re-check after the first kilometres"
+    ),
+    "equipment.locking_bar.after_step": "after step {step}",
+    "equipment.locking_bar.after_stop": "after unloading at stop {stop}",
+    "equipment.locking_bar.back": (
+        " If it is taken out to unload at a stop, it goes back in the same rail and position, "
+        "against the rear faces, with no play, before driving on."
+    ),
+    "equipment.locking_bar.stow": (
+        " After unloading at stop {stop} it is no longer needed: stow it secured."
+    ),
+    "equipment.locking_bar.replaced": (
+        " After unloading at stop {stop}, locking bar {by} replaces it at this position."
     ),
     "equipment.locking_bar.rail": "in the side-wall rails at {rail} cm",
     "equipment.locking_bar.band": (
@@ -120,8 +132,8 @@ _EN: Final = {
     ),
     "equipment.locking_bar.board": "; a spreader board between the bar and the rear faces",
     "equipment.locking_bar.problem": (
-        "Locking bar {number} behind {units} (after step {step}): the check cannot use it as "
-        "listed ({problem})"
+        "Locking bar {number} behind {units} ({when}): the check cannot use it as listed "
+        "({problem})"
     ),
     "equipment.locking_bar.step": "then set locking bar {numbers}",
     "straps": "Top-over straps",
@@ -393,9 +405,21 @@ _DE: Final = {
     "equipment.purpose.packaging": "er schützt die Ware oder ihre Verpackung vor dem Gurt",
     "equipment.purpose.strap": "er schützt den Gurt vor den scharfen Kanten",
     "equipment.locking_bar.line": (
-        "Sperrbalken {number} hinter {units} (nach Schritt {step}) bei {position} cm von der "
-        "Stirnwand, {rail}: an beiden Enden ganz eingesetzt und verriegelt, ohne Spiel; "
-        "{force}{board}. Nach den ersten Kilometern prüfen"
+        "Sperrbalken {number} hinter {units} ({when}) bei {position} cm von der Stirnwand, "
+        "{rail}: an beiden Enden ganz eingesetzt und verriegelt, ohne Spiel; {force}{board}."
+        "{fate} Nach den ersten Kilometern prüfen"
+    ),
+    "equipment.locking_bar.after_step": "nach Schritt {step}",
+    "equipment.locking_bar.after_stop": "nach dem Entladen an Stopp {stop}",
+    "equipment.locking_bar.back": (
+        " Wird er an einem Stopp zum Entladen herausgenommen, kommt er vor der Weiterfahrt "
+        "wieder in dieselbe Schiene und Position, an die Rückseiten, ohne Spiel."
+    ),
+    "equipment.locking_bar.stow": (
+        " Nach dem Entladen an Stopp {stop} wird er nicht mehr gebraucht: gesichert verstauen."
+    ),
+    "equipment.locking_bar.replaced": (
+        " Nach dem Entladen an Stopp {stop} ersetzt ihn Sperrbalken {by} an dieser Stelle."
     ),
     "equipment.locking_bar.rail": "in den Seitenwandschienen auf {rail} cm",
     "equipment.locking_bar.band": (
@@ -412,8 +436,8 @@ _DE: Final = {
     ),
     "equipment.locking_bar.board": "; ein Lastverteilbrett zwischen Balken und Rückseiten",
     "equipment.locking_bar.problem": (
-        "Sperrbalken {number} hinter {units} (nach Schritt {step}): die Prüfung kann ihn so nicht"
-        " verwenden ({problem})"
+        "Sperrbalken {number} hinter {units} ({when}): die Prüfung kann ihn so nicht verwenden "
+        "({problem})"
     ),
     "equipment.locking_bar.step": "dann Sperrbalken {numbers} setzen",
     "straps": "Niederzurrgurte",
@@ -694,9 +718,22 @@ _FR: Final = {
     "equipment.purpose.packaging": "elles protègent la marchandise ou son emballage de la sangle",
     "equipment.purpose.strap": "elles protègent la sangle des arêtes vives",
     "equipment.locking_bar.line": (
-        "Barre de blocage {number} derrière {units} (après l'étape {step}) à {position} cm de la "
-        "face avant, {rail} : enfoncée à fond aux deux bouts et verrouillée, sans jeu ; "
-        "{force}{board}. Contrôler après les premiers kilomètres"
+        "Barre de blocage {number} derrière {units} ({when}) à {position} cm de la face avant, "
+        "{rail} : enfoncée à fond aux deux bouts et verrouillée, sans jeu ; {force}{board}."
+        "{fate} Contrôler après les premiers kilomètres"
+    ),
+    "equipment.locking_bar.after_step": "après l'étape {step}",
+    "equipment.locking_bar.after_stop": "après le déchargement à l'arrêt {stop}",
+    "equipment.locking_bar.back": (
+        " Si elle est retirée pour décharger à un arrêt, la remettre dans le même rail et à la "
+        "même position, contre les faces arrière, sans jeu, avant de repartir."
+    ),
+    "equipment.locking_bar.stow": (
+        " Après le déchargement à l'arrêt {stop}, elle n'est plus nécessaire : la ranger arrimée."
+    ),
+    "equipment.locking_bar.replaced": (
+        " Après le déchargement à l'arrêt {stop}, la barre de blocage {by} la remplace à cet "
+        "endroit."
     ),
     "equipment.locking_bar.rail": "dans les rails des parois latérales à {rail} cm",
     "equipment.locking_bar.band": (
@@ -714,8 +751,8 @@ _FR: Final = {
         " ; une planche de répartition entre la barre et les faces arrière"
     ),
     "equipment.locking_bar.problem": (
-        "Barre de blocage {number} derrière {units} (après l'étape {step}) : le contrôle ne peut "
-        "pas l'utiliser telle que listée ({problem})"
+        "Barre de blocage {number} derrière {units} ({when}) : le contrôle ne peut pas "
+        "l'utiliser telle que listée ({problem})"
     ),
     "equipment.locking_bar.step": "puis poser la barre de blocage {numbers}",
     "straps": "Sangles par-dessus",

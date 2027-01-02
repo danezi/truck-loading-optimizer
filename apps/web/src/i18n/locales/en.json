@@ -309,7 +309,7 @@
     "equipmentBodyKind": {
       "anti_slip_mat": "Lay each mat before its unit goes in; a mat works only dry, clean and intact (friction coefficient μ 0.6 from manufacturers' data, not verified).",
       "edge_protector": "Put each edge protector on with its strap, lying flat under it, at least as long as the strap is wide plus the placement margin on each side.",
-      "locking_bar": "Set each locking bar in the side-wall rails once its last unit is in: inserted fully at both ends and locked, with no play. Check the rated blocking capacity (BC) on the bars' labels against the force given. The plan does not assume any strength for the bars: only the label counts."
+      "locking_bar": "Set each locking bar in the side-wall rails once its last unit is in (a bar listed after a stop: once that stop is unloaded): inserted fully at both ends and locked, with no play. Check the rated blocking capacity (BC) on the bars' labels against the force given. The plan does not assume any strength for the bars: only the label counts."
     },
     "equipment": {
       "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}, before step {{step}}",
@@ -335,7 +335,12 @@
     "barUnsized": "Force unknown (no rearward coefficient in the rule set): have a trained person size the bars before driving.",
     "barBoard": "A spreader board goes between the bar and the rear faces.",
     "barHeightUnknown": "rail height not given",
-    "barProblem": "Locking bar behind {{unit}}: the check cannot use it as listed ({{problem}}). Do not rely on it: have the plan computed again and checked."
+    "barProblem": "Locking bar behind {{unit}}: the check cannot use it as listed ({{problem}}). Do not rely on it: have the plan computed again and checked.",
+    "barAfterStop": "Locking bar {{number}} behind {{unit}} (after unloading at stop {{stop}}) at {{position}} from the headboard, {{rail}}. {{force}}{{board}}",
+    "barBack": "If it is taken out to unload at a stop, it goes back in the same rail and position, against the rear faces, with no play, before driving on.",
+    "barWhenStop": "(after unloading at stop {{stop}})",
+    "barStow": "After unloading at stop {{stop}} it is no longer needed: stow it secured.",
+    "barReplaced": "After unloading at stop {{stop}}, locking bar {{number}} replaces it at this position."
   },
   "figures": {
     "space": "Space used",
@@ -1265,7 +1270,8 @@
     "barBehind_other": "Behind steps {{steps}}",
     "barProblemAction": "Do not rely on this bar: have the plan computed again and checked.",
     "barHeightUnknown": "Rail height not given: have a trained person choose it, at or above the centre of gravity of the goods",
-    "barCentre": "Centre of gravity not declared (taken at mid-height): use the highest rail in the band"
+    "barCentre": "Centre of gravity not declared (taken at mid-height): use the highest rail in the band",
+    "barBack": "If a bar set here is taken out to unload at a stop, it goes back in the same rail and position, against the rear faces, with no play, before driving on."
   },
   "colours": {
     "mode": "Colours",

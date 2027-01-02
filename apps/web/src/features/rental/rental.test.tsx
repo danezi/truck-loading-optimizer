@@ -333,6 +333,7 @@ describe("[LO-06] plain loading steps for a rented van", () => {
         spreader_board: true,
         problem: null,
         assumed_centre: [first.unit_id],
+        put_back: false,
       },
     ];
     first.locking_bars = [1];

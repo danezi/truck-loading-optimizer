@@ -2398,7 +2398,7 @@
       },
       "EquipmentItem": {
         "additionalProperties": false,
-        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps\nnumbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and\n``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces\nthe bar bears on, sorted by loading rank; its position, rail band and force are derived from\nthe geometry, never stored. ``reason`` and ``purpose`` are for the crew; the validator never\nreads them to decide.",
+        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps\nnumbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and\n``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces\nthe bar bears on, sorted by loading rank; its position, rail band and force are derived from\nthe geometry, never stored. A locking bar with ``stop_id`` is set after unloading at that\nstop, on the load left then (ADR-0084 section 9); without it, during loading. ``reason`` and\n``purpose`` are for the crew; the validator never reads them to decide.",
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/EquipmentKind"
@@ -2424,6 +2424,18 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
             "title": "Requirement",
             "type": "string"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
           },
           "straps": {
             "default": [],
@@ -4239,7 +4251,7 @@
         "type": "object"
       },
       "LockingBarOut": {
-        "description": "A locking bar the loader sets in the rails (AR-06, AR-03, ADR-0084 section 8).\n\nThe position, band, rail and force are the validator's reading of the listed bar, never the\nplan's text. No capacity is claimed: the loader checks the rated blocking capacity (BC) on\nthe bars' labels against ``force_n``.\n\nAttributes:\n    number: The bar's number, 1 first, in the plan's equipment order.\n    after_step: The step after which it is set: the last of its units.\n    unit_ids: The units whose rear faces it bears on, by loading rank.\n    steps: Their loading steps.\n    x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).\n    low_cm: Lowest rail height at which it bears on every unit (cm above the floor).\n    high_cm: Highest such rail height (cm).\n    rail_cm: The highest declared rail in that band; ``None`` when the vehicle declares no\n        rail heights (the bar then goes in a rail in the band, if there is one; DM-03).\n    force_n: The force the bars set here must take (N); ``None`` when it cannot be sized.\n    spreader_board: True when a board goes between the bar and the rear faces (cartons,\n        film, fragile goods).\n    problem: Why the validator cannot use the listed bar, or ``None``.\n    assumed_centre: Its units whose centre of gravity is not declared and is taken at\n        mid-height (DM-03): the bar then goes at the upper end of the band.",
+        "description": "A locking bar the loader sets in the rails (AR-06, AR-03, ADR-0084 section 8).\n\nThe position, band, rail and force are the validator's reading of the listed bar, never the\nplan's text. No capacity is claimed: the loader checks the rated blocking capacity (BC) on\nthe bars' labels against ``force_n``.\n\nAttributes:\n    number: The bar's number, 1 first, in the plan's equipment order.\n    after_step: The step after which it is set: the last of its units. For a bar set after\n        a stop (``stop_id``), only the last loading step of its units: it is set when the\n        truck has been unloaded at that stop, not during loading.\n    unit_ids: The units whose rear faces it bears on, by loading rank.\n    steps: Their loading steps.\n    x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).\n    low_cm: Lowest rail height at which it bears on every unit (cm above the floor).\n    high_cm: Highest such rail height (cm).\n    rail_cm: The highest declared rail in that band; ``None`` when the vehicle declares no\n        rail heights (the bar then goes in a rail in the band, if there is one; DM-03).\n    force_n: The force the bars set here must take (N); ``None`` when it cannot be sized.\n    spreader_board: True when a board goes between the bar and the rear faces (cartons,\n        film, fragile goods).\n    problem: Why the validator cannot use the listed bar, or ``None``.\n    assumed_centre: Its units whose centre of gravity is not declared and is taken at\n        mid-height (DM-03): the bar then goes at the upper end of the band.\n    stop_id: The stop after whose unloading it is set (ADR-0084 section 9); ``None`` when\n        it is set during loading.\n    put_back: True when it is still in place after a later stop: taken out to unload\n        there, it goes back in the same rail and position before driving on.\n    ended_at: The stop after which it is no longer in place (its units are unloaded there,\n        or a bar listed for that stop replaces it); ``None`` while it stays to the end.\n    replaced_by: The number of the bar that replaces it at the same position, if any.",
         "properties": {
           "after_step": {
             "title": "After Step",
@@ -4252,6 +4264,17 @@
             },
             "title": "Assumed Centre",
             "type": "array"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
           },
           "force_n": {
             "anyOf": [
@@ -4301,6 +4324,11 @@
             ],
             "title": "Problem"
           },
+          "put_back": {
+            "default": false,
+            "title": "Put Back",
+            "type": "boolean"
+          },
           "rail_cm": {
             "anyOf": [
               {
@@ -4312,6 +4340,17 @@
             ],
             "title": "Rail Cm"
           },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
           "spreader_board": {
             "title": "Spreader Board",
             "type": "boolean"
@@ -4322,6 +4361,17 @@
             },
             "title": "Steps",
             "type": "array"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
           },
           "unit_ids": {
             "items": {

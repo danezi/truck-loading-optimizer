@@ -318,6 +318,11 @@ of gravity is not declared, the plan takes it at mid-height and says so. Without
 heights the plan gives the height band and says to use timber bracing if no rail lies in it. The
 step card says **Once this unit is in: set locking bars**; the PDF lists the bars in “Securing
 equipment (required actions)”. A plan that leaves a needed bar out is refused by the check.
+With delivery stops, the check also reads the load left after each stop: a bar to set once a stop
+is unloaded is listed “after unloading at stop …” (it is no loading step), a void towards the doors
+that a stop opens is a warning for that stop, and each bar says what happens to it at the stops:
+put back in the same place before driving on, stowed once its units are unloaded, or replaced by
+another bar.
 
 ## Load at the dock with a tablet
 

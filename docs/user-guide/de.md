@@ -348,7 +348,12 @@ der er anliegt; ist der Schwerpunkt nicht angegeben, nimmt der Plan die halbe H�
 Ohne angegebene Schienenhöhen nennt der Plan den Höhenbereich und sagt, Kantholzverbau zu nehmen,
 wenn dort keine Schiene liegt. Die Schrittkarte sagt **Sobald diese Einheit steht: Sperrbalken
 setzen**; das PDF führt die Balken unter „Sicherungsmittel (erforderliche Maßnahmen)“ auf. Einen
-Plan, dem ein nötiger Balken fehlt, lehnt die Prüfung ab.
+Plan, dem ein nötiger Balken fehlt, lehnt die Prüfung ab. Bei Lieferstopps prüft die Prüfung
+auch die Ladung, die nach jedem Stopp bleibt: ein Balken, der nach dem Entladen an einem Stopp zu
+setzen ist, steht mit „nach dem Entladen an Stopp …“ in der Liste (er ist kein Ladeschritt), eine
+Lücke zu den Türen, die ein Stopp öffnet, ist ein Hinweis zu diesem Stopp, und jeder Balken sagt,
+was an den Stopps mit ihm geschieht: vor der Weiterfahrt wieder an dieselbe Stelle, verstauen,
+sobald seine Einheiten entladen sind, oder durch einen anderen Balken ersetzt.
 
 ## An der Rampe mit dem Tablet laden
 
