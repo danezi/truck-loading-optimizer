@@ -2265,6 +2265,29 @@ export interface components {
       stops?: components["schemas"]["Stop"][] | null;
     };
     /**
+     * EdgeProtectorOut
+     * @description An edge protector the loader puts under a strap (AR-06, ADR-0083 section 6).
+     *
+     *     Attributes:
+     *         unit_id: The unit on whose top edges the strap bears.
+     *         purpose: ``packaging`` (protects the goods or their packaging) or ``strap`` (protects
+     *             the strap from a sharp edge).
+     */
+    EdgeProtectorOut: {
+      purpose: components["schemas"]["EdgePurpose"];
+      /** Unit Id */
+      unit_id: string;
+    };
+    /**
+     * EdgePurpose
+     * @description Why an edge protector is needed (ADR-0083 rule 3); it changes only the crew text.
+     *
+     *     ``PACKAGING``: it protects the goods or their packaging from the strap. ``STRAP``: it
+     *     protects the strap from a sharp edge (wooden crates, steel frames).
+     * @enum {string}
+     */
+    EdgePurpose: "packaging" | "strap";
+    /**
      * EntryKind
      * @description A standard model (FL-08) or a rental category (LO-01).
      * @enum {string}
@@ -2315,10 +2338,14 @@ export interface components {
      * @description One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).
      *
      *     For an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the
-     *     mat lies. ``reason`` is a short English text for the crew; the validator never reads it.
+     *     mat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps
+     *     numbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and
+     *     ``purpose`` says why. ``reason`` and ``purpose`` are for the crew; the validator never reads
+     *     them to decide.
      */
     EquipmentItem: {
       kind: components["schemas"]["EquipmentKind"];
+      purpose?: components["schemas"]["EdgePurpose"] | null;
       /** Reason */
       reason: string;
       /**
@@ -2326,6 +2353,11 @@ export interface components {
        * @default AR-06
        */
       requirement: string;
+      /**
+       * Straps
+       * @default []
+       */
+      straps: number[];
       /** Unit Ids */
       unit_ids: string[];
     };
@@ -2333,11 +2365,11 @@ export interface components {
      * EquipmentKind
      * @description A kind of securing equipment the plan relies on (AR-06, ADR-0082).
      *
-     *     Kinds are added with the rule that checks them: edge protectors (P2.93) and locking bars
-     *     (P2.94) come later, so no plan carries a kind nothing reads.
+     *     Kinds are added with the rule that checks them: locking bars (P2.94) come later, so no plan
+     *     carries a kind nothing reads.
      * @enum {string}
      */
-    EquipmentKind: "anti_slip_mat";
+    EquipmentKind: "anti_slip_mat" | "edge_protector";
     /**
      * ErrorBody
      * @description What went wrong: a stable code, a readable message, the request id and details.
@@ -4747,12 +4779,19 @@ export interface components {
      *         left_point: Index of the left lashing point in the vehicle's equipment, as the
      *             validator's findings name it.
      *         right_point: Index of the right lashing point.
+     *         edge_protectors: The units that get an edge protector under this strap, from the
+     *             plan's equipment list in its order (ADR-0083); empty when none is listed.
      */
     StrapStepOut: {
       /** After Step */
       after_step: number;
       /** Credited To */
       credited_to: string;
+      /**
+       * Edge Protectors
+       * @default []
+       */
+      edge_protectors: components["schemas"]["EdgeProtectorOut"][];
       /** Lc N */
       lc_n?: number | null;
       left: components["schemas"]["Point3"];
@@ -5541,7 +5580,8 @@ export interface components {
       | "lashing_required"
       | "strap_placement"
       | "equipment"
-      | "anti_slip_required";
+      | "anti_slip_required"
+      | "edge_protector_required";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

@@ -79,8 +79,9 @@ _EN: Final = {
     ),
     "equipment": "Securing equipment (required actions)",
     "equipment.legend": (
-        "The plan holds only with this equipment, laid before the unit goes in. A trained "
-        "person must lay and check it; its values are not yet verified."
+        "The plan holds only with this equipment: mats are laid before the unit goes in, edge "
+        "protectors are put on with the strap. A trained person must lay and check it; its "
+        "values are not yet verified."
     ),
     "equipment.anti_slip_mat.line": (
         "Anti-slip mat under {unit} (step {step}), under the whole footprint ({length} x {width}"
@@ -91,6 +92,15 @@ _EN: Final = {
     "equipment.anti_slip_mat.step": (
         "first lay an anti-slip mat under the whole footprint ({length} x {width} cm)"
     ),
+    "equipment.edge_protector.line": (
+        "Edge protectors on {unit} (after step {step}, straps {straps}) on each top edge a "
+        "strap bears on: {purpose}. Edge angles lying flat under the strap, each at least as "
+        "long as the strap is wide plus the placement tolerance on each side; re-tension the "
+        "straps after the first kilometres and after each stop"
+    ),
+    "equipment.edge_protector.step": "with edge protectors on {units}",
+    "equipment.purpose.packaging": "they protect the goods or their packaging from the strap",
+    "equipment.purpose.strap": "they protect the strap from the sharp edges",
     "straps": "Top-over straps",
     "straps.legend": (
         "Apply each strap after its step, across the load over the top of the stack, between "
@@ -164,6 +174,10 @@ _EN: Final = {
     "strap.why.unknown": "the rule set gives no placement margin",
     "finding.antiSlipRequired": (
         "anti_slip_required: valid only with the listed anti-slip mat under {root}; see Securing "
+        "equipment. Validator text: {message}"
+    ),
+    "finding.edgeProtectorRequired": (
+        "edge_protector_required: valid only with the listed edge protectors; see Securing "
         "equipment. Validator text: {message}"
     ),
     "finding.lashingRequired": (
@@ -328,8 +342,9 @@ _DE: Final = {
     ),
     "equipment": "Sicherungsmittel (erforderliche Maßnahmen)",
     "equipment.legend": (
-        "Der Plan hält nur mit diesen Sicherungsmitteln, die vor der Einheit gelegt werden. Eine "
-        "unterwiesene Person muss sie legen und prüfen; ihre Werte sind noch nicht verifiziert."
+        "Der Plan hält nur mit diesen Sicherungsmitteln: Matten werden vor der Einheit gelegt, "
+        "Kantenschutz wird mit dem Gurt angelegt. Eine unterwiesene Person muss sie legen und "
+        "prüfen; ihre Werte sind noch nicht verifiziert."
     ),
     "equipment.anti_slip_mat.line": (
         "Antirutschmatte unter {unit} (Schritt {step}), unter der ganzen Aufstandsfläche "
@@ -341,6 +356,15 @@ _DE: Final = {
     "equipment.anti_slip_mat.step": (
         "zuerst eine Antirutschmatte unter die ganze Aufstandsfläche legen ({length} x {width} cm)"
     ),
+    "equipment.edge_protector.line": (
+        "Kantenschutz an {unit} (nach Schritt {step}, Gurte {straps}) an jeder oberen Kante, "
+        "über die ein Gurt läuft: {purpose}. Kantenschutzwinkel flach unter dem Gurt, jeder "
+        "mindestens so lang wie der Gurt breit ist plus den Platzierungsspielraum auf jeder "
+        "Seite; die Gurte nach den ersten Kilometern und nach jedem Halt nachspannen"
+    ),
+    "equipment.edge_protector.step": "mit Kantenschutz an {units}",
+    "equipment.purpose.packaging": "er schützt die Ware oder ihre Verpackung vor dem Gurt",
+    "equipment.purpose.strap": "er schützt den Gurt vor den scharfen Kanten",
     "straps": "Niederzurrgurte",
     "straps.legend": (
         "Jeden Gurt nach seinem Schritt anlegen, quer zur Ladung über den Stapel, zwischen den "
@@ -419,6 +443,10 @@ _DE: Final = {
     "strap.why.unknown": "das Regelwerk gibt keinen Spielraum an",
     "finding.antiSlipRequired": (
         "anti_slip_required: nur mit der aufgeführten Antirutschmatte unter {root} gültig; siehe "
+        "Sicherungsmittel. Text der Prüfung: {message}"
+    ),
+    "finding.edgeProtectorRequired": (
+        "edge_protector_required: nur mit dem aufgeführten Kantenschutz gültig; siehe "
         "Sicherungsmittel. Text der Prüfung: {message}"
     ),
     "finding.lashingRequired": (
@@ -588,8 +616,9 @@ _FR: Final = {
     ),
     "equipment": "Moyens d'arrimage (actions requises)",
     "equipment.legend": (
-        "Le plan ne tient qu'avec ces moyens, posés avant l'unité. Une personne formée doit les "
-        "poser et les contrôler ; leurs valeurs ne sont pas encore vérifiées."
+        "Le plan ne tient qu'avec ces moyens : les tapis sont posés avant l'unité, les "
+        "cornières avec la sangle. Une personne formée doit les poser et les contrôler ; leurs "
+        "valeurs ne sont pas encore vérifiées."
     ),
     "equipment.anti_slip_mat.line": (
         "Tapis antidérapant sous {unit} (étape {step}), sous toute la surface d'appui ({length} x"
@@ -600,6 +629,15 @@ _FR: Final = {
     "equipment.anti_slip_mat.step": (
         "poser d'abord un tapis antidérapant sous toute la surface d'appui ({length} x {width} cm)"
     ),
+    "equipment.edge_protector.line": (
+        "Cornières sur {unit} (après l'étape {step}, sangles {straps}) sur chaque arête "
+        "supérieure où passe une sangle : {purpose}. Cornières à plat sous la sangle, chacune "
+        "au moins aussi longue que la sangle est large plus la marge de placement de chaque "
+        "côté ; retendre les sangles après les premiers kilomètres et après chaque arrêt"
+    ),
+    "equipment.edge_protector.step": "avec des cornières sur {units}",
+    "equipment.purpose.packaging": "elles protègent la marchandise ou son emballage de la sangle",
+    "equipment.purpose.strap": "elles protègent la sangle des arêtes vives",
     "straps": "Sangles par-dessus",
     "straps.legend": (
         "Poser chaque sangle après son étape, en travers du chargement par-dessus la pile, entre "
@@ -680,6 +718,10 @@ _FR: Final = {
     "finding.antiSlipRequired": (
         "anti_slip_required : valable uniquement avec le tapis antidérapant listé sous {root} ; "
         "voir Moyens d'arrimage. Texte du contrôle : {message}"
+    ),
+    "finding.edgeProtectorRequired": (
+        "edge_protector_required : valable uniquement avec les cornières listées ; voir Moyens "
+        "d'arrimage. Texte du contrôle : {message}"
     ),
     "finding.lashingRequired": (
         "lashing_required : valable uniquement avec les {count} sangles par-dessus listées "

@@ -60,6 +60,7 @@ def _assigned(plan: LoadPlan) -> LoadPlan:
     data = plan.model_dump(mode="json")
     data.pop("valid_only_with_straps")
     data["straps"] = list(result.straps)
+    data["equipment"] = list(result.equipment)
     return LoadPlan.model_validate(data)
 
 

@@ -305,14 +305,26 @@
       "failed": "Not computed again: the server could not answer. Try again."
     },
     "equipmentTitle": "Valid only with the listed securing equipment",
-    "equipmentBody": "Lay each mat before its unit goes in. A trained person must lay and check it; a mat works only dry, clean and intact (friction coefficient μ 0.6 from manufacturers' data, not verified).",
+    "equipmentBody": "A trained person must put on and check each item; the values are not yet verified.",
+    "equipmentBodyKind": {
+      "anti_slip_mat": "Lay each mat before its unit goes in; a mat works only dry, clean and intact (friction coefficient μ 0.6 from manufacturers' data, not verified).",
+      "edge_protector": "Put each edge protector on with its strap, lying flat under it, at least as long as the strap is wide plus the placement margin on each side."
+    },
     "equipment": {
-      "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}, before step {{step}}"
+      "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}, before step {{step}}",
+      "edge_protector_one": "Edge protectors on the top edges of {{unit}} under strap {{straps}} (after step {{step}}): {{purpose}}",
+      "edge_protector_other": "Edge protectors on the top edges of {{unit}} under straps {{straps}} (after step {{step}}): {{purpose}}"
     },
     "strapsTitle": "Valid only with the listed straps",
     "strapsBody": "The check accepts this plan only with its listed top-over straps ({{count}}). The step-by-step guide says after which step to apply each. A trained person must apply and check them; the strap values are not yet verified against EN 12195-1.",
     "equipmentNoStep": {
-      "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}"
+      "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}",
+      "edge_protector_one": "Edge protectors on the top edges of {{unit}} under strap {{straps}}: {{purpose}}",
+      "edge_protector_other": "Edge protectors on the top edges of {{unit}} under straps {{straps}}: {{purpose}}"
+    },
+    "edgePurpose": {
+      "packaging": "they protect the goods or their packaging from the strap",
+      "strap": "they protect the strap from the sharp edges"
     }
   },
   "figures": {
@@ -528,7 +540,8 @@
     "lashing_required": "Valid only with the listed straps (to be applied and checked by a trained person)",
     "strap_placement": "A listed strap cannot be used as placed",
     "equipment": "Securing equipment cannot be used as listed",
-    "anti_slip_required": "Valid only with the listed anti-slip mat"
+    "anti_slip_required": "Valid only with the listed anti-slip mat",
+    "edge_protector_required": "Valid only with the listed edge protectors"
   },
   "reason": {
     "no_space": "No space left",
@@ -1192,9 +1205,16 @@
     "strapHere": "Apply strap {{number}}",
     "strapAt": "Across the load, {{distance}} from the front wall, over the top of the stack: from the left lashing point at {{left}} to the right one at {{right}} from the front wall. If it cannot go exactly there, the plan is not valid.",
     "strapProblem": "The check gives this strap no credit: {{problem}}",
+    "strapEdges": "Edge protectors on the top edges: {{units}}",
+    "strapEdgeUnit": "unit of step {{step}} ({{purpose}})",
+    "strapEdgePurpose": {
+      "packaging": "protects the goods",
+      "strap": "protects the strap"
+    },
     "strapGuide": {
       "ratchet": "Ratchet on one side only; change the side from strap to strap.",
       "edges": "Edge protectors on every edge the strap crosses.",
+      "edgesLength": "Each edge protector lies flat under the strap, at least as long as the strap is wide plus the placement margin on each side.",
       "tension": "Tension by hand on the ratchet lever, never with an extension bar, until the tension indicator on the far side shows the range given for the strap. Over the higher value: release and tension again. If the lower value cannot be reached, do not drive: have the plan checked.",
       "doors": "Keep the door opening clear: a strap must not block any unit that comes off before the strapped ones.",
       "retension": "After the first kilometres and after each stop: check the straps and tension them again."
@@ -1450,6 +1470,8 @@
       "veryHeavy": "Very heavy: use a hand truck and at least two people.",
       "strapsListed": "This plan is only safe with the straps it lists over the stacks. Have a trained person put them on and check them.",
       "mat": "Before you load it, lay an anti-slip mat under it, as large as its base ({{length}} × {{width}}), on a swept, dry floor. Set it down on the mat, do not push it. The plan holds only with the mat.",
+      "topStrapEdges_one": "Under strap {{number}}, put edge protectors (hard corner pieces) on the top edges of what you loaded at step {{steps}}.",
+      "topStrapEdges_other": "Under strap {{number}}, put edge protectors (hard corner pieces) on the top edges of what you loaded at steps {{steps}}.",
       "topStrap": "Now put strap {{number}} over the top of the stack, across the load about {{distance}} from the front wall, hooked to the rings on both sides, with edge protectors. Without it, do not drive.",
       "strapPlace": {
         "within": "Leave a gap of {{distance}} to {{wall}} at both ends (give or take {{tolerance}}), and no more than {{tolerance}} forward or back: the straps hold it only there",
@@ -1496,6 +1518,7 @@
       "dangerous_goods": "Something dangerous is in the load: ask the rental company before you transport it.",
       "adr_review_required": "Something dangerous is in the load: ask the rental company before you transport it.",
       "anti_slip_required": "The plan holds only with a dry, clean anti-slip mat under it.",
+      "edge_protector_required": "Put edge protectors between each strap and every edge it goes over, as the plan lists them.",
       "lashing_required": "It is only safe with the strap the plan puts over it.",
       "other": "Our check found something here: have somebody who knows how to secure a load look at it."
     },

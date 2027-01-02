@@ -305,14 +305,26 @@
       "failed": "Nicht neu berechnet: Der Server konnte nicht antworten. Versuchen Sie es erneut."
     },
     "equipmentTitle": "Nur mit den aufgeführten Sicherungsmitteln gültig",
-    "equipmentBody": "Jede Matte vor dem Einladen ihrer Einheit legen. Eine unterwiesene Person muss sie legen und prüfen; eine Matte wirkt nur trocken, sauber und unbeschädigt (Reibbeiwert μ 0,6 aus Herstellerangaben, nicht verifiziert).",
+    "equipmentBody": "Eine geschulte Person muss jedes Sicherungsmittel anlegen und prüfen; die Werte sind noch nicht verifiziert.",
+    "equipmentBodyKind": {
+      "anti_slip_mat": "Jede Matte vor dem Einladen ihrer Einheit legen; eine Matte wirkt nur trocken, sauber und unbeschädigt (Reibbeiwert μ 0,6 aus Herstellerangaben, nicht verifiziert).",
+      "edge_protector": "Jeden Kantenschutz mit seinem Gurt anlegen, flach darunter, mindestens so lang, wie der Gurt breit ist, plus den Platzierungsspielraum auf jeder Seite."
+    },
     "equipment": {
-      "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}, vor Schritt {{step}}"
+      "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}, vor Schritt {{step}}",
+      "edge_protector_one": "Kantenschutz an den oberen Kanten von {{unit}} unter Gurt {{straps}} (nach Schritt {{step}}): {{purpose}}",
+      "edge_protector_other": "Kantenschutz an den oberen Kanten von {{unit}} unter den Gurten {{straps}} (nach Schritt {{step}}): {{purpose}}"
     },
     "strapsTitle": "Nur mit den aufgeführten Gurten gültig",
     "strapsBody": "Die Prüfung akzeptiert diesen Plan nur mit seinen aufgeführten Niederzurrgurten ({{count}}). Die Schritt-für-Schritt-Anleitung sagt, nach welchem Schritt jeder angelegt wird. Eine geschulte Person muss sie anlegen und prüfen; die Gurtwerte sind noch nicht gegen EN 12195-1 geprüft.",
     "equipmentNoStep": {
-      "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}"
+      "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}",
+      "edge_protector_one": "Kantenschutz an den oberen Kanten von {{unit}} unter Gurt {{straps}}: {{purpose}}",
+      "edge_protector_other": "Kantenschutz an den oberen Kanten von {{unit}} unter den Gurten {{straps}}: {{purpose}}"
+    },
+    "edgePurpose": {
+      "packaging": "er schützt die Ware oder ihre Verpackung vor dem Gurt",
+      "strap": "er schützt den Gurt vor den scharfen Kanten"
     }
   },
   "figures": {
@@ -528,7 +540,8 @@
     "lashing_required": "Nur mit den aufgeführten Gurten gültig (von einer geschulten Person anzulegen und zu prüfen)",
     "strap_placement": "Ein aufgeführter Gurt ist so nicht verwendbar",
     "equipment": "Ein Sicherungsmittel ist so nicht verwendbar",
-    "anti_slip_required": "Nur mit der aufgeführten Antirutschmatte gültig"
+    "anti_slip_required": "Nur mit der aufgeführten Antirutschmatte gültig",
+    "edge_protector_required": "Nur mit dem aufgeführten Kantenschutz gültig"
   },
   "reason": {
     "no_space": "Kein Platz mehr",
@@ -1192,9 +1205,16 @@
     "strapHere": "Gurt {{number}} anlegen",
     "strapAt": "Quer über die Ladung, {{distance}} ab der Stirnwand, über den Stapel: vom linken Zurrpunkt bei {{left}} zum rechten bei {{right}} ab der Stirnwand. Passt er nicht genau dorthin, gilt der Plan nicht.",
     "strapProblem": "Die Prüfung rechnet diesen Gurt nicht an: {{problem}}",
+    "strapEdges": "Kantenschutz an den oberen Kanten: {{units}}",
+    "strapEdgeUnit": "Einheit aus Schritt {{step}} ({{purpose}})",
+    "strapEdgePurpose": {
+      "packaging": "schützt die Ware",
+      "strap": "schützt den Gurt"
+    },
     "strapGuide": {
       "ratchet": "Ratsche nur auf einer Seite; die Seite von Gurt zu Gurt wechseln.",
       "edges": "Kantenschutz an jeder Kante, über die der Gurt läuft.",
+      "edgesLength": "Jeder Kantenschutz liegt flach unter dem Gurt, mindestens so lang, wie der Gurt breit ist, plus den Platzierungsspielraum auf jeder Seite.",
       "tension": "Mit Handkraft am Ratschenhebel spannen, nie mit Verlängerung, bis der Vorspannkraftanzeiger auf der Gegenseite den Bereich des Gurts zeigt. Über dem oberen Wert: lösen und neu spannen. Wird der untere Wert nicht erreicht, nicht losfahren: Plan prüfen lassen.",
       "doors": "Türöffnung freihalten: kein Gurt darf eine Einheit versperren, die vor den gegurteten entladen wird.",
       "retension": "Nach den ersten Kilometern und nach jedem Halt: Gurte prüfen und nachspannen."
@@ -1450,6 +1470,8 @@
       "veryHeavy": "Sehr schwer: Nehmen Sie eine Sackkarre und mindestens zwei Personen.",
       "strapsListed": "Dieser Plan ist nur mit den aufgeführten Gurten über den Stapeln sicher. Lass sie von einer geschulten Person anlegen und prüfen.",
       "mat": "Legen Sie vor dem Einladen eine Antirutschmatte darunter, so groß wie die Grundfläche ({{length}} × {{width}}), auf gefegten, trockenen Boden. Setzen Sie es darauf ab, nicht schieben. Der Plan hält nur mit der Matte.",
+      "topStrapEdges_one": "Legen Sie unter Gurt {{number}} Kantenschutz (harte Eckwinkel) an die oberen Kanten dessen, was Sie in Schritt {{steps}} geladen haben.",
+      "topStrapEdges_other": "Legen Sie unter Gurt {{number}} Kantenschutz (harte Eckwinkel) an die oberen Kanten dessen, was Sie in den Schritten {{steps}} geladen haben.",
       "topStrap": "Jetzt Gurt {{number}} über den Stapel legen, quer zur Ladung etwa {{distance}} von der vorderen Wand (zur Fahrerkabine), auf beiden Seiten in die Ösen eingehakt, mit Kantenschutz. Ohne ihn nicht losfahren.",
       "strapPlace": {
         "within": "Lassen Sie an beiden Enden {{distance}} Abstand zu {{wall}} (auf {{tolerance}} genau) und höchstens {{tolerance}} weiter vor oder zurück: nur dort halten die Gurte es",
@@ -1496,6 +1518,7 @@
       "dangerous_goods": "In der Ladung ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
       "adr_review_required": "In der Ladung ist etwas Gefährliches: Fragen Sie vor dem Transport bei der Vermietung nach.",
       "anti_slip_required": "Der Plan hält nur mit einer trockenen, sauberen Antirutschmatte darunter.",
+      "edge_protector_required": "Zwischen jeden Gurt und jede Kante, über die er läuft, einen Kantenschutz legen, wie der Plan sie aufführt.",
       "lashing_required": "Es ist nur mit dem Gurt sicher, den der Plan darüber legt.",
       "other": "Unsere Prüfung hat hier etwas gefunden: Lassen Sie jemanden draufschauen, der sich mit dem Sichern von Ladung auskennt."
     },

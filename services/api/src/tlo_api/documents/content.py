@@ -25,7 +25,14 @@ from collections import Counter
 from dataclasses import dataclass
 
 from tlo_domain.load_list import Priority
-from tlo_domain.plan import LoadPlan, Placement, Severity, Violation, ViolationCode
+from tlo_domain.plan import (
+    EquipmentKind,
+    LoadPlan,
+    Placement,
+    Severity,
+    Violation,
+    ViolationCode,
+)
 from tlo_domain.vehicle import SupportKind, TareSource, VehicleKind
 from tlo_validator.axles import load_states
 from tlo_validator.distribution import (
@@ -41,9 +48,11 @@ from tlo_api.figures import units_total, volume_share
 from tlo_api.instructions import (
     Corners,
     StrapPlacementOut,
+    edge_protectors_by_strap,
     equipment_by_unit,
     estimated_units,
     hint_key,
+    shown_purpose,
     strap_placements,  # fmt: skip
     strap_steps,
     support_ranks,
@@ -93,9 +102,13 @@ class EquipmentLine:
     Attributes:
         kind: The kind, e.g. ``anti_slip_mat``.
         unit_id: The unit it belongs to.
-        step: The loading step of that unit: the equipment is laid before it.
+        step: For a mat, the loading step of its unit (laid before it); for an edge protector,
+            the step after which its first strap is applied (put on with the strap).
         length_cm: Footprint of the unit along the vehicle, rounded up to whole cm.
         width_cm: Footprint of the unit across, rounded up to whole cm.
+        straps: For an edge protector, the numbers of the straps that bear on the unit
+            (ADR-0083); empty for a mat.
+        purpose: For an edge protector, ``packaging`` or ``strap``; ``None`` for a mat.
     """
 
     kind: str
@@ -103,6 +116,8 @@ class EquipmentLine:
     step: int
     length_cm: int
     width_cm: int
+    straps: tuple[int, ...] = ()
+    purpose: str | None = None
 
 
 @dataclass(frozen=True)
@@ -361,10 +376,28 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
             lines.append(EquipmentLine(kind.value, uid, rank[uid],
                                        math.ceil(round(high[0] - low[0], 3)),
                                        math.ceil(round(high[1] - low[1], 3))))  # fmt: skip
+    # The edge protectors, put on with their straps (ADR-0083 section 6), in the list's order.
+    for item in plan.equipment:
+        if item.kind is EquipmentKind.EDGE_PROTECTOR:
+            uid = item.unit_ids[0]
+            low, high = boxes[uid]
+            # Put on with its first strap: after that strap's step, not the unit's own.
+            first = min(plan.straps[n - 1].after_rank for n in item.straps)
+            lines.append(EquipmentLine(item.kind.value, uid, first,
+                                       math.ceil(round(high[0] - low[0], 3)),
+                                       math.ceil(round(high[1] - low[1], 3)), item.straps,
+                                       shown_purpose(plan, uid).value))  # fmt: skip
     equipment = tuple(lines)
+    protected = {
+        n: [e.unit_id for e in found] for n, found in edge_protectors_by_strap(plan).items()
+    }
     after: dict[int, list[str]] = {}
+    edged: dict[int, list[str]] = {}
     for strap in straps:
         after.setdefault(strap.after_step, []).append(f"#{strap.number}")
+        for uid in protected.get(strap.number, []):
+            if uid not in edged.setdefault(strap.after_step, []):
+                edged[strap.after_step].append(uid)
     steps = []
     for placement in sequence:
         unit = plan.unit(placement.unit_id)
@@ -375,13 +408,17 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
             # First, so that a long cell never cuts it off; said before the next unit goes in.
             numbers = after[placement.loading_rank]
             key = "strap.step" if len(numbers) == 1 else "strap.steps"
-            notes.insert(0, texts[key].format(numbers=", ".join(numbers)))
+            note = texts[key].format(numbers=", ".join(numbers))
+            if edged.get(placement.loading_rank):
+                note += ", " + texts["equipment.edge_protector.step"].format(
+                    units=", ".join(edged[placement.loading_rank]))  # fmt: skip
+            notes.insert(0, note)
         if unit.id in placements:
             # Right after the strap note: both survive a long cell (the cut keeps the start).
             notes.insert(1 if placement.loading_rank in after else 0,
                          _placement_text(placements[unit.id], texts))  # fmt: skip
         # First of all: the mat goes down before the unit (ADR-0082 rule 8).
-        for line in (e for e in equipment if e.unit_id == unit.id):
+        for line in (e for e in equipment if e.unit_id == unit.id and not e.straps):
             notes.insert(0, texts[f"equipment.{line.kind}.step"].format(
                 length=number(line.length_cm), width=number(line.width_cm)))  # fmt: skip
         steps.append(Step(
@@ -444,6 +481,9 @@ def _finding_text(finding: Violation, language: Language, texts: dict[str, str])
     so that nothing it says is lost (ADR-0079 section 5, P2.92).
     """
     text = f"{finding.code.value}: {finding.message}"
+    if finding.code is ViolationCode.EDGE_PROTECTOR_REQUIRED and language is not Language.EN:
+        # A condition of the plan too (ADR-0083 section 5): its head in the document's language.
+        return texts["finding.edgeProtectorRequired"].format(message=finding.message)
     if (finding.code is ViolationCode.ANTI_SLIP_REQUIRED and language is not Language.EN
             and finding.unit_ids):  # fmt: skip
         # A condition of the plan too (ADR-0082 rule 8): its head in the document's language.

@@ -438,6 +438,7 @@ describe("[AR-05] straps in the 3D scene", () => {
     problem: null,
     stfN: 2500,
     stfMaxN: 5000,
+    edgeProtectors: [],
   };
   const drawn = (renderer: Renderer) =>
     renderer.scene.findAll(

@@ -321,6 +321,17 @@ mit als rutschhemmend angegebenem Boden sagt der Plan, dass er nur mit unbeschä
 und trockener Bodenfläche gilt. In Kühlfahrzeugen, unter einem Stapel, auf dem auch ein
 anderer Stapel ruht, und unter dem Gurt eines anderen Stapels wird nie eine Matte verwendet.
 
+**Kantenschutz.** Jede Einheit, über die ein aufgeführter Gurt läuft, bekommt an jeder oberen
+Kante, über die der Gurt geht, einen Kantenschutz (Kantenschutzwinkel), außer Fässern und anderen
+runden Gütern. Er schützt Kartons, Folie, unverpackte oder empfindliche Ware vor dem Gurt oder den
+Gurt vor den scharfen Kanten von Kisten und Stahlrahmen: Ohne ihn verliert der Gurt seine Spannung
+oder wird durchtrennt, und der Plan hält nicht. Der Plan führt je Einheit eine Zeile mit den Gurten
+auf, unter derselben Überschrift **Nur mit den aufgeführten Sicherungsmitteln gültig**; die
+Schrittkarte nennt die Einheiten unter jedem Gurt; das PDF führt sie unter „Sicherungsmittel
+(erforderliche Maßnahmen)“ auf. Jeder Kantenschutz muss mindestens so lang sein, wie der Gurt breit
+ist, plus den Platzierungsspielraum auf jeder Seite. Einen Plan, dem einer fehlt, lehnt die Prüfung
+ab. Der Zurrmodus wird nur eingeschaltet, wenn Kantenschutz vorhanden ist.
+
 ## An der Rampe mit dem Tablet laden
 
 **Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe

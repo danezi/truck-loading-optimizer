@@ -305,14 +305,26 @@
       "failed": "Plan non recalculé : le serveur n'a pas pu répondre. Réessayez."
     },
     "equipmentTitle": "Valable uniquement avec les moyens d'arrimage listés",
-    "equipmentBody": "Poser chaque tapis avant de charger son unité. Une personne formée doit le poser et le contrôler ; un tapis n’agit que sec, propre et intact (coefficient de frottement μ 0,6 selon les fabricants, non vérifié).",
+    "equipmentBody": "Une personne formée doit poser et contrôler chaque moyen ; les valeurs ne sont pas encore vérifiées.",
+    "equipmentBodyKind": {
+      "anti_slip_mat": "Poser chaque tapis avant de charger son unité ; un tapis n’agit que sec, propre et intact (coefficient de frottement μ 0,6 selon les fabricants, non vérifié).",
+      "edge_protector": "Poser chaque cornière avec sa sangle, à plat dessous, au moins aussi longue que la sangle est large, plus la marge de placement de chaque côté."
+    },
     "equipment": {
-      "anti_slip_mat": "Tapis antidérapant sous toute la surface d'appui de {{unit}}, avant l'étape {{step}}"
+      "anti_slip_mat": "Tapis antidérapant sous toute la surface d'appui de {{unit}}, avant l'étape {{step}}",
+      "edge_protector_one": "Cornières sur les arêtes supérieures de {{unit}} sous la sangle {{straps}} (après l’étape {{step}}) : {{purpose}}",
+      "edge_protector_other": "Cornières sur les arêtes supérieures de {{unit}} sous les sangles {{straps}} (après l’étape {{step}}) : {{purpose}}"
     },
     "strapsTitle": "Valable uniquement avec les sangles listées",
     "strapsBody": "La vérification n'accepte ce plan qu'avec ses sangles par-dessus listées ({{count}}). Le guide pas à pas indique après quelle étape poser chacune. Une personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1.",
     "equipmentNoStep": {
-      "anti_slip_mat": "Tapis antidérapant sous toute la surface d’appui de {{unit}}"
+      "anti_slip_mat": "Tapis antidérapant sous toute la surface d’appui de {{unit}}",
+      "edge_protector_one": "Cornières sur les arêtes supérieures de {{unit}} sous la sangle {{straps}} : {{purpose}}",
+      "edge_protector_other": "Cornières sur les arêtes supérieures de {{unit}} sous les sangles {{straps}} : {{purpose}}"
+    },
+    "edgePurpose": {
+      "packaging": "elles protègent la marchandise ou son emballage de la sangle",
+      "strap": "elles protègent la sangle des arêtes vives"
     }
   },
   "figures": {
@@ -528,7 +540,8 @@
     "lashing_required": "Valable uniquement avec les sangles indiquées (à poser et vérifier par une personne formée)",
     "strap_placement": "Une sangle indiquée n'est pas utilisable ainsi",
     "equipment": "Un moyen d'arrimage n'est pas utilisable ainsi",
-    "anti_slip_required": "Valable uniquement avec le tapis antidérapant indiqué"
+    "anti_slip_required": "Valable uniquement avec le tapis antidérapant indiqué",
+    "edge_protector_required": "Valable uniquement avec les cornières indiquées"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -1192,9 +1205,16 @@
     "strapHere": "Poser la sangle {{number}}",
     "strapAt": "En travers du chargement, à {{distance}} de la paroi avant, par-dessus la pile : du point d'arrimage gauche à {{left}} au point droit à {{right}} de la paroi avant. Si elle ne peut pas passer exactement là, le plan n'est pas valable.",
     "strapProblem": "La vérification ne retient pas cette sangle : {{problem}}",
+    "strapEdges": "Cornières sur les arêtes supérieures : {{units}}",
+    "strapEdgeUnit": "unité de l’étape {{step}} ({{purpose}})",
+    "strapEdgePurpose": {
+      "packaging": "protège la marchandise",
+      "strap": "protège la sangle"
+    },
     "strapGuide": {
       "ratchet": "Cliquet d'un seul côté ; changer de côté d'une sangle à l'autre.",
       "edges": "Cornières de protection sur chaque arête que la sangle franchit.",
+      "edgesLength": "Chaque cornière est à plat sous la sangle, au moins aussi longue que la sangle est large, plus la marge de placement de chaque côté.",
       "tension": "Tendre à la main sur le levier du cliquet, jamais avec une rallonge, jusqu'à ce que l'indicateur de tension du côté opposé affiche la plage de la sangle. Au-delà de la valeur haute : relâcher et retendre. Si la valeur basse n'est pas atteinte, ne pas partir : faire vérifier le plan.",
       "doors": "Garder l'ouverture des portes libre : aucune sangle ne doit bloquer une unité déchargée avant les unités sanglées.",
       "retension": "Après les premiers kilomètres et après chaque arrêt : vérifier les sangles et les retendre."
@@ -1450,6 +1470,8 @@
       "veryHeavy": "Très lourd : prenez un diable et au moins deux personnes.",
       "strapsListed": "Ce plan n’est sûr qu’avec les sangles qu’il indique par-dessus les piles. Faites-les poser et vérifier par une personne formée.",
       "mat": "Avant de le charger, posez dessous un tapis antidérapant aussi grand que sa base ({{length}} × {{width}}), sur un plancher balayé et sec. Posez-le dessus, sans le pousser. Le plan ne tient qu’avec le tapis.",
+      "topStrapEdges_one": "Sous la sangle {{number}}, posez des cornières (protège-angles rigides) sur les arêtes du haut de ce que vous avez chargé à l’étape {{steps}}.",
+      "topStrapEdges_other": "Sous la sangle {{number}}, posez des cornières (protège-angles rigides) sur les arêtes du haut de ce que vous avez chargé aux étapes {{steps}}.",
       "topStrap": "Passez maintenant la sangle {{number}} par-dessus la pile, en travers du chargement à environ {{distance}} de la paroi avant, accrochée aux anneaux des deux côtés, avec des protections d’angle. Sans elle, ne roulez pas.",
       "strapPlace": {
         "within": "Laissez {{distance}} d’écart avec {{wall}} aux deux bouts (à {{tolerance}} près), et pas plus de {{tolerance}} vers l’avant ou l’arrière : les sangles ne le tiennent que là",
@@ -1496,6 +1518,7 @@
       "dangerous_goods": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
       "adr_review_required": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
       "anti_slip_required": "Le plan ne tient qu’avec un tapis antidérapant sec et propre dessous.",
+      "edge_protector_required": "Mettre une cornière entre chaque sangle et chaque arête qu’elle franchit, comme le plan les indique.",
       "lashing_required": "Il n’est sûr qu’avec la sangle que le plan passe par-dessus.",
       "other": "Notre contrôle a trouvé quelque chose ici : faites vérifier par quelqu’un qui sait arrimer un chargement."
     },

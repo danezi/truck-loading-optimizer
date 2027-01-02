@@ -25,6 +25,7 @@ from test_securing import FLATBED, RULES, box, unit
 from tlo_domain.compatibility import load_default_compatibility
 from tlo_domain.plan import LoadPlan, Severity, ViolationCode
 from tlo_domain.rules import SourcedValue
+from tlo_validator.edges import edge_purpose, required_edge_protectors
 from tlo_validator.floor import check_floor
 from tlo_validator.loads import check_loads, propagate_loads, strap_clamps
 from tlo_validator.securing import check_securing
@@ -98,6 +99,23 @@ def strapped(units: list[dict[str, Any]], xs: tuple[float, ...] = XS,
         "straps": straps if mode else [],
         "provenance": {"engine_version": "0.1.0", "seed": 1},
     })  # fmt: skip
+
+
+def protected(plan: LoadPlan) -> LoadPlan:
+    """The plan with the edge protectors its straps need, as the engine lists them (ADR-0083)."""
+    values = strap_values(plan, RULES)
+    assert not isinstance(values, str)
+    needed = required_edge_protectors(plan, strap_paths(plan, values))
+    articles = {u.id: u.article for u in plan.units()}
+    ranks = {p.unit_id: p.loading_rank for p in plan.placements}
+    data = plan.model_dump(mode="json")
+    data.pop("valid_only_with_straps", None)
+    kept = [e for e in data.get("equipment", []) if e["kind"] != "edge_protector"]
+    edges = [{"kind": "edge_protector", "unit_ids": [u], "straps": sorted(needed[u]),
+              "purpose": edge_purpose(articles[u]), "reason": "edge protector"}
+             for u in sorted(needed, key=lambda u: ranks[u])]  # fmt: skip
+    data["equipment"] = kept + edges
+    return LoadPlan.model_validate(data)
 
 
 def findings(plan: LoadPlan, code: ViolationCode) -> list[Any]:

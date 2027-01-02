@@ -286,6 +286,9 @@ class StrapAssignment:
         mats: The equipment records of the anti-slip mats (``kind``, ``unit_ids``,
             ``reason``, ``requirement``), one per floor unit counted on a mat, in loading
             order (ADR-0082).
+        edges: The equipment records of the edge protectors (``kind``, ``unit_ids``,
+            ``straps``, ``purpose``, ``reason``), one per unit a listed strap bears on, in
+            loading order (ADR-0083).
     """
 
     straps: tuple[dict[str, object], ...]
@@ -293,6 +296,12 @@ class StrapAssignment:
     members: frozenset[str]
     reasons: dict[str, str]
     mats: tuple[dict[str, object], ...] = ()
+    edges: tuple[dict[str, object], ...] = ()
+
+    @property
+    def equipment(self) -> tuple[dict[str, object], ...]:
+        """The plan's equipment list: the mats, then the edge protectors, each in loading order."""
+        return self.mats + self.edges
 
 
 @dataclass(frozen=True)
@@ -705,7 +714,82 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
     straps.sort(key=lambda s: (s["x_cm"], s["credited_to"], s["left_anchor"]))
     reasons = {p.unit_id: failed[root] for root, stack in sorted(stacks.items())
                if root in failed for p in stack}  # fmt: skip
-    return StrapAssignment(tuple(straps), failed, frozenset(reasons), reasons, mats)
+    listed = [paths for column, paths in chosen if column[0].unit_id not in failed]
+    # A mat lifts its column by up to its thickness (ADR-0082 §2), which the paths leave out:
+    # units that close below the hull may touch a strap too, so they get a protector as well.
+    band = (settings.mat_thickness_cm or 0.0) if mats and settings is not None else 0.0
+    edges = _edge_records(placed, straps, listed, band) if straps else ()
+    return StrapAssignment(tuple(straps), failed, frozenset(reasons), reasons, mats, edges)
+
+
+#: Packagings a strap cuts into (ADR-0083 rule 3); ``none`` too: the goods' own surface.
+_GIVES_WAY: Final = frozenset({
+    "single_wall_carton", "double_wall_carton", "triple_wall_carton", "film", "none",
+    "unknown", "other",
+})  # fmt: skip
+
+
+def _edge_purpose(unit: Placed) -> str:
+    """Why an edge protector goes on a (non-cylindrical) unit (ADR-0083 rule 3).
+
+    ``packaging`` when the strap could cut into the goods or their packaging (undeclared
+    fragility counts as fragile, DM-03), ``strap`` when a crate's or a steel frame's edge could
+    cut the strap.
+    """
+    article = unit.article
+    fragility = article.contents.fragility
+    if (
+        article.packaging.type.value in _GIVES_WAY
+        or fragility is None
+        or fragility.value in {"medium", "high"}
+    ):
+        return "packaging"
+    return "strap"
+
+
+def _edge_records(placed: Sequence[Placed], straps: Sequence[dict[str, object]],
+                  listed: Sequence[Sequence[_Path]],
+                  band_cm: float = 0.0) -> tuple[dict[str, object], ...]:  # fmt: skip
+    """The edge protectors under the listed straps, one per unit in loading order (ADR-0083).
+
+    Every unit a listed strap touches at any shift of the placement tolerance (read leniently,
+    :func:`_path`) gets one, except a cylinder (rounded edges). The strap numbers are the
+    straps' 1-based places in the plan's sorted list. With a mat in the plan, ``band_cm`` is its
+    thickness: a crossed unit whose top lies within it below the strap's hull is listed too
+    (conservative; the validator accepts a protector on any crossed unit).
+    """
+    numbers = {(s["left_anchor"], s["right_anchor"]): i for i, s in enumerate(straps, start=1)}
+    under: dict[str, set[int]] = {}
+    for paths in listed:
+        for path in paths:
+            near = [p for p in path.crossed if band_cm > 0 and _under_hull(path, p, band_cm)]
+            for p in (*path.touched, *near):
+                if not isinstance(p.article.shape, CylinderShape):
+                    under.setdefault(p.unit_id, set()).add(numbers[(path.left, path.right)])
+    records: list[dict[str, object]] = []
+    for p in placed:
+        if p.unit_id not in under:
+            continue
+        numbers_of = sorted(under[p.unit_id])
+        purpose = _edge_purpose(p)
+        which = ("the goods or their packaging from the straps" if purpose == "packaging"
+                 else "the straps from its sharp edges")  # fmt: skip
+        many = len(numbers_of) > 1
+        records.append({
+            "kind": "edge_protector", "unit_ids": (p.unit_id,), "straps": tuple(numbers_of),
+            "purpose": purpose,
+            "reason": (f"edge protectors where strap{'s' if many else ''} "
+                       f"{', '.join(map(str, numbers_of))} bear{'' if many else 's'} on the top "
+                       f"edges of {p.unit_id}: they protect {which} (AR-06)"),
+        })  # fmt: skip
+    return tuple(records)
+
+
+def _under_hull(path: _Path, p: Placed, band_cm: float) -> bool:
+    """Whether a top corner of ``p`` lies within ``band_cm`` below the strap's hull."""
+    y0, y1 = path.ys(p)
+    z = p.high[2]
+    return any(z >= _height(path.hull, y) - 2 * TOLERANCE_CM - band_cm for y in (y0, y1))
 
 
 def _mat_conflicts(chosen: list[tuple[list[Placed], list[_Path]]],

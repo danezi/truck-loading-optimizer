@@ -29,7 +29,14 @@ from tlo_validator.strapping import StrapValues, strap_paths, strap_values
 
 sys.path.insert(0, str(Path(__file__).parents[3] / "packages" / "validator" / "tests"))
 from test_securing import box
-from test_straps import CRATE, XS, Y, anchors, strapped, unit
+from test_straps import CRATE, XS, Y, anchors, protected, unit
+from test_straps import strapped as bare_strapped
+
+
+def strapped(*args: Any, **kwargs: Any) -> LoadPlan:
+    """The test plan with the edge protectors its straps need, as the engine lists them."""
+    return protected(bare_strapped(*args, **kwargs))
+
 
 RULES = rules_for(("EU-96-53", "TLO-DEFAULTS", "EN-12195-1", "VDI-2700", "EN-12642", "ISO-1496"))
 STRONG = {**CRATE, "stacking": {"max_levels": 3, "max_load_on_top_kg": 6000}}

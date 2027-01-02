@@ -19,10 +19,11 @@ from typing import Final, Literal
 from pydantic import BaseModel
 from tlo_domain.article import DataSource
 from tlo_domain.geometry import Point3
-from tlo_domain.plan import EquipmentKind, LoadPlan, ViolationCode
+from tlo_domain.plan import EdgePurpose, EquipmentKind, LoadPlan, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_validator.axles import loading_progress
 from tlo_validator.cargo import Way, ways_in
+from tlo_validator.edges import edge_purpose
 from tlo_validator.geometry import TOLERANCE_CM
 from tlo_validator.loads import STANDARD_GRAVITY_M_S2, LoadCapacity, load_capacities
 from tlo_validator.securing import Direction, Hint, HintKind
@@ -31,11 +32,32 @@ from tlo_validator.strapping import StrapValues, strap_paths, strap_values
 from tlo_api.figures import AxleFigure, plan_figures
 from tlo_api.planning import Checked, PlanStatus, reference
 
-__all__ = ["CapacityOut", "Corners", "InstructionsOut", "PathPointOut", "StepAxleOut",
-           "StepHintOut", "StepLoadOut", "StepOut", "StrapPlacementOut", "StrapStepOut", "Wall",
-           "equipment_by_unit", "estimated_units", "hint_key", "loading_instructions",
-           "neighbour_ranks", "step_loads", "strap_placements", "strap_steps", "support_ranks",
-           "touched_walls"]  # fmt: skip
+__all__ = [
+    "CapacityOut",
+    "Corners",
+    "EdgeProtectorOut",
+    "InstructionsOut",
+    "PathPointOut",
+    "StepAxleOut",
+    "StepHintOut",
+    "StepLoadOut",
+    "StepOut",
+    "StrapPlacementOut",
+    "StrapStepOut",
+    "Wall",
+    "edge_protectors_by_strap",
+    "equipment_by_unit",
+    "estimated_units",
+    "hint_key",
+    "loading_instructions",
+    "neighbour_ranks",
+    "shown_purpose",
+    "step_loads",
+    "strap_placements",
+    "strap_steps",
+    "support_ranks",
+    "touched_walls",
+]
 
 #: A wall bounding a void, as the validator names it (``tlo_validator.securing.Gap.towards``).
 Wall = Literal["headboard", "rear wall", "left wall", "right wall"]
@@ -244,6 +266,19 @@ class PathPointOut(BaseModel):
     z_cm: float
 
 
+class EdgeProtectorOut(BaseModel):
+    """An edge protector the loader puts under a strap (AR-06, ADR-0083 section 6).
+
+    Attributes:
+        unit_id: The unit on whose top edges the strap bears.
+        purpose: ``packaging`` (protects the goods or their packaging) or ``strap`` (protects
+            the strap from a sharp edge).
+    """
+
+    unit_id: str
+    purpose: EdgePurpose
+
+
 class StrapStepOut(BaseModel):
     """When and where the loader applies a listed top-over strap (AR-05, ADR-0079 section 5).
 
@@ -270,6 +305,8 @@ class StrapStepOut(BaseModel):
         left_point: Index of the left lashing point in the vehicle's equipment, as the
             validator's findings name it.
         right_point: Index of the right lashing point.
+        edge_protectors: The units that get an edge protector under this strap, from the
+            plan's equipment list in its order (ADR-0083); empty when none is listed.
     """
 
     number: int
@@ -285,6 +322,7 @@ class StrapStepOut(BaseModel):
     lc_n: float | None = None
     left_point: int = 0
     right_point: int = 0
+    edge_protectors: list[EdgeProtectorOut] = []
 
 
 class InstructionsOut(BaseModel):
@@ -323,9 +361,11 @@ def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
     """
     if not plan.straps:
         return []
+    edges = edge_protectors_by_strap(plan)
     values = strap_values(plan, rules) if rules is not None else None
     if isinstance(values, StrapValues):
-        return [StrapStepOut(number=p.number, after_step=p.strap.after_rank,
+        return [StrapStepOut(number=p.number, edge_protectors=edges.get(p.number, []),
+                             after_step=p.strap.after_rank,
                              credited_to=p.strap.credited_to, x_cm=p.strap.x_cm,
                              left=p.left, right=p.right,
                              path=[PathPointOut(y_cm=y, z_cm=z) for y, z in p.hull],
@@ -349,8 +389,46 @@ def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
             path=[PathPointOut(y_cm=left.y_cm, z_cm=left.z_cm),
                   PathPointOut(y_cm=right.y_cm, z_cm=right.z_cm)],
             problem=problem, left_point=strap.left_anchor,
-            right_point=strap.right_anchor))  # fmt: skip
+            right_point=strap.right_anchor, edge_protectors=edges.get(number, [])))  # fmt: skip
     return found
+
+
+def edge_protectors_by_strap(plan: LoadPlan) -> dict[int, list[EdgeProtectorOut]]:
+    """The listed edge protectors under each strap, by strap number (AR-06, ADR-0083).
+
+    Args:
+        plan: The plan; its ``equipment`` list is read as the validator accepted it.
+
+    Returns:
+        For each strap with protectors, its units in the list's (loading) order.
+    """
+    found: dict[int, list[EdgeProtectorOut]] = {}
+    for item in plan.equipment:
+        if item.kind is not EquipmentKind.EDGE_PROTECTOR:
+            continue
+        purpose = shown_purpose(plan, item.unit_ids[0])
+        for number in item.straps:
+            found.setdefault(number, []).append(
+                EdgeProtectorOut(unit_id=item.unit_ids[0], purpose=purpose)
+            )
+    return found
+
+
+def shown_purpose(plan: LoadPlan, unit_id: str) -> EdgePurpose:
+    """The purpose the crew is told for a unit's edge protector (ADR-0083 section 6).
+
+    The validator's own derivation from the article, never the listed purpose, which the
+    validator does not check (an edited or imported plan may carry a wrong one). A listed
+    protector on a cylinder (accepted, not needed) reads ``packaging``, the conservative text.
+
+    Args:
+        plan: The plan.
+        unit_id: A unit of the plan.
+
+    Returns:
+        The purpose to print and show.
+    """
+    return edge_purpose(plan.unit(unit_id).article) or EdgePurpose.PACKAGING
 
 
 def equipment_by_unit(plan: LoadPlan) -> dict[str, list[EquipmentKind]]:
@@ -364,6 +442,8 @@ def equipment_by_unit(plan: LoadPlan) -> dict[str, list[EquipmentKind]]:
     """
     found: dict[str, list[EquipmentKind]] = {}
     for item in plan.equipment:
+        if item.kind is EquipmentKind.EDGE_PROTECTOR:
+            continue  # put on with its strap, not before the unit goes in (ADR-0083)
         for unit_id in item.unit_ids:
             found.setdefault(unit_id, []).append(item.kind)
     return found

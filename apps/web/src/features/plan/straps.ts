@@ -33,6 +33,16 @@ export interface StrapStep {
    * crushing, load-on-top and floor checks proved (ADR-0079 rule 13); `null` if unknown.
    */
   stfMaxN: number | null;
+  /** The units that get an edge protector under it, in loading order (AR-06, ADR-0083). */
+  edgeProtectors: EdgeProtector[];
+}
+
+/** An edge protector under a strap: the unit and why it is needed (ADR-0083). */
+export interface EdgeProtector {
+  /** The unit on whose top edges the strap bears. */
+  unitId: string;
+  /** `packaging`: protects the goods or their packaging; `strap`: protects the strap. */
+  purpose: "packaging" | "strap";
 }
 
 /**
@@ -54,7 +64,23 @@ export function strapsOf(answer: PlanAnswer): StrapStep[] {
     problem: strap.problem ?? null,
     stfN: strap.stf_n ?? null,
     stfMaxN: strap.stf_max_n ?? null,
+    edgeProtectors: edgesOf(strap).map((edge) => ({ unitId: edge.unit_id, purpose: edge.purpose })),
   }));
+}
+
+/**
+ * The edge protectors of a strap as the server sends them (ADR-0083). Plans read before the
+ * field existed lack it; the generated type marks it required because it has a default, so it
+ * is read defensively here.
+ *
+ * @param strap - The strap as the server sends it.
+ * @param strap.edge_protectors - Its edge protectors, when the server sends them.
+ * @returns Its edge protectors, empty when the key is absent.
+ */
+function edgesOf(strap: {
+  edge_protectors?: { unit_id: string; purpose: "packaging" | "strap" }[];
+}): { unit_id: string; purpose: "packaging" | "strap" }[] {
+  return strap.edge_protectors ?? [];
 }
 
 /**

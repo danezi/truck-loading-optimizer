@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from test_securing import RULES, box
-from test_straps import CRATE, Y, findings, strapped, unit, vehicle
+from test_straps import CRATE, Y, findings, protected, strapped, unit, vehicle
 from tlo_domain.plan import LoadPlan, ViolationCode
 from tlo_validator.securing import check_securing
 
@@ -25,7 +25,7 @@ def listed(plan: LoadPlan, *unit_ids: str) -> LoadPlan:
     data.pop("valid_only_with_straps")
     data["equipment"] = [{"kind": "anti_slip_mat", "unit_ids": [u], "reason": "mat"}
                          for u in unit_ids]  # fmt: skip
-    return LoadPlan.model_validate(data)
+    return protected(LoadPlan.model_validate(data))
 
 
 @pytest.mark.req("AR-06")

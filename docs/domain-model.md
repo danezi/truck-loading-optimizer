@@ -254,6 +254,7 @@ identically (QL-03).
 | `Violation` | typed code, severity (`error`, `warning`), message, units concerned, measured value and limit with their unit of measure |
 | `Provenance` | engine version, rule set and version, seed, objective and parameters sorted by name (OP-05, QL-03) |
 | `Strap` | a top-over strap of the lashing mode: left and right anchor (indexes into the vehicle's lashing points), `x_cm` (the mean of their x), the floor unit whose stack it counts for (`credited_to`) and the loading step after which it goes on (`after_rank`) (AR-05, ADR-0079) |
+| `EquipmentItem` | securing equipment the plan relies on, a required action (AR-06): `kind` (`anti_slip_mat`, ADR-0082; `edge_protector`, ADR-0083), the unit(s) it serves, a `reason` and its requirement; an edge protector also names its `straps` (1-based numbers in the plan's strap list, sorted, no repeats) and its `purpose` (`packaging`: it protects the goods or their packaging; `strap`: it protects the strap from sharp edges). A mat carries neither field, and both are left out of its JSON |
 
 `load_on_top` (P1.12) reports a mass on top above a declared or defaulted stacking limit
 (MA-05, DM-03); `crush` reports a carton above its admissible load (EM-01, EM-03 to EM-05).
@@ -281,7 +282,9 @@ The model checks the bookkeeping only: every expanded unit is placed or unplaced
 loading ranks run from 1 without gaps; supports name placed units; violations name existing
 units; a tractor goes only with a semi-trailer; straps only in the lashing mode, on existing
 lashing points used once, the left anchor on the left half of the width and the right one on
-the right half, sorted by position. A violation of a hard constraint (§6.2) is
+the right half, sorted by position; equipment on placed units, once per kind and unit, sorted by kind and
+loading rank, mats only with the mats input, an edge protector on one unit and naming only
+listed straps. A violation of a hard constraint (§6.2) is
 always an error, and every unplaced mandatory unit has an error-level `mandatory_not_loaded`
 violation, so `has_errors` is false only for a plan that claims no breach. `supported_by` and
 `received_load_n` are the engine's claims: the validator derives supports and loads from the

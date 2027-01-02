@@ -42,12 +42,13 @@ def tolerance(t: float | None) -> RuleSet:
 
 
 def assigned(plan: LoadPlan, rules: RuleSet = RULES) -> LoadPlan:
-    """The plan with the straps the engine assigns to it with ``rules``."""
+    """The plan with the straps and edge protectors the engine assigns to it with ``rules``."""
     hold = hold_for_plan(plan, RULES, COMPAT, ADR, AxleModel(plan.vehicle, plan.tractor, RULES))
     result = assign_straps(plan.load_list, plan.vehicle, hold, rules)
     data = plan.model_dump(mode="json")
     data.pop("valid_only_with_straps")
     data["straps"] = list(result.straps)
+    data["equipment"] = list(result.equipment)
     return LoadPlan.model_validate(data)
 
 

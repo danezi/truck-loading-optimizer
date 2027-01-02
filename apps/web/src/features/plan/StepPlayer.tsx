@@ -7,6 +7,7 @@ import {
   Pause,
   Layers,
   Play,
+  Shield,
   SkipBack,
   SkipForward,
   X,
@@ -359,11 +360,29 @@ export function StepCard({
       right: length(strap.right[0]),
     }),
     stf: tensionText(strap, t, language),
+    // Put on with the strap, on each top edge it bears on (AR-06, ADR-0083).
+    edges:
+      strap.edgeProtectors.length === 0
+        ? null
+        : t("steps.strapEdges", {
+            units: new Intl.ListFormat(language, { type: "conjunction" }).format(
+              strap.edgeProtectors.map((edge) =>
+                t("steps.strapEdgeUnit", {
+                  step:
+                    simulation.steps.find((other) => other.box.id === edge.unitId)?.rank ??
+                    edge.unitId,
+                  purpose: t(`steps.strapEdgePurpose.${edge.purpose}`),
+                }),
+              ),
+            ),
+          }),
     problem:
       strap.problem === null
         ? null
         : `${t("steps.strapProblem", { problem: strap.problem.replace(/\.$/, "") })}. ${t("steps.strapProblemAction")}`,
   }));
+  // With edge protectors listed, the guide names their length instead of a generic reminder.
+  const protectedStraps = step.straps.some((strap) => strap.edgeProtectors.length > 0);
   const strapTone = TONES[strapActions.some((a) => a.problem !== null) ? "danger" : "warning"];
   // Equipment laid before the unit goes in (AR-06, ADR-0082 rule 8): a required action, so it
   // comes before the unit's place like a bulkhead, with the footprint the mat must cover.
@@ -435,8 +454,8 @@ export function StepCard({
               `${heading}, ${step.name}: ${position}.`,
               ...(strapPlace === null ? [] : [`${strapPlace}.`]),
               ...(strapActions.length > 0 ? [`${t("steps.strap")}:`] : []),
-              ...strapActions.map(({ title, detail, stf, problem }) =>
-                [title, detail, stf, problem].filter((part) => part !== null).join(". "),
+              ...strapActions.map(({ title, detail, stf, edges, problem }) =>
+                [title, detail, stf, edges, problem].filter((part) => part !== null).join(". "),
               ),
             ].join(" ")}
       </p>
@@ -551,12 +570,25 @@ export function StepCard({
             <p className={size === "dock" ? "text-2xl font-bold" : "font-semibold"}>
               {t("steps.strap")}
             </p>
-            {strapActions.map(({ title, detail, stf, problem }) => (
+            {strapActions.map(({ title, detail, stf, edges, problem }) => (
               <div key={title} className="tabular-nums">
                 <p className={size === "dock" ? "text-xl font-semibold" : "font-medium"}>{title}</p>
                 <p className={size === "dock" ? "text-lg" : undefined}>{detail}</p>
                 {stf !== null && (
                   <p className={size === "dock" ? "text-lg font-semibold" : "font-medium"}>{stf}</p>
+                )}
+                {edges !== null && (
+                  <p className={size === "dock" ? "text-lg font-semibold" : "font-medium"}>
+                    <Shield
+                      aria-hidden="true"
+                      className={cn(
+                        "mr-1 inline align-[-2px]",
+                        strapTone.text,
+                        size === "dock" ? "size-5" : "size-4",
+                      )}
+                    />
+                    {edges}
+                  </p>
                 )}
                 {problem !== null && (
                   <p
@@ -580,7 +612,11 @@ export function StepCard({
             ))}
             <ul className={cn("grid list-disc gap-1 pl-5", look.small)}>
               {STRAP_GUIDE.map((key) => (
-                <li key={key}>{t(`steps.strapGuide.${key}`)}</li>
+                <li key={key}>
+                  {t(
+                    `steps.strapGuide.${key === "edges" && protectedStraps ? "edgesLength" : key}`,
+                  )}
+                </li>
               ))}
             </ul>
           </div>
