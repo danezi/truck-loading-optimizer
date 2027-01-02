@@ -80,6 +80,29 @@ def test_a_mat_under_a_stack_another_stack_shares_or_another_strap_crosses_is_an
 
 
 @pytest.mark.req("AR-06")
+def test_another_stacks_strap_over_an_upper_unit_sticking_out_is_a_crossing() -> None:
+    # Floor unit 80 cm long, the unit on it 120 cm, 40 cm further toward the doors; the strap of
+    # the crate beside it crosses only those 40 cm.
+    floor_unit = box((80, 60, 40), 100, underside_material="wood",
+                     packaging={"type": "wooden_crate"})  # fmt: skip
+    upper = box((120, 60, 40), 20, underside_material="wood")
+    plan = strapped([unit(STRONG, 330, Y), unit(floor_unit, 250, 170),
+                     unit(upper, 250, 170, 40)], xs=(350.0,), securing=MATS)  # fmt: skip
+    (error,) = findings(listed(plan, "L1/1"), ViolationCode.EQUIPMENT)
+    assert "a strap credited to L0/1 crosses it" in error.message
+
+
+@pytest.mark.req("AR-06")
+def test_mats_on_in_a_cooled_body_are_said_to_count_for_nothing() -> None:
+    reefer = vehicle()
+    reefer["body_type"] = "reefer"
+    plan = strapped([unit(STRONG, 250, Y)], vehicle_data=reefer, securing=MATS)
+    notes = [v.message for v in findings(plan, ViolationCode.LASHING)]
+    assert any("anti-slip mats are not counted in a temperature-controlled body" in m
+               for m in notes)  # fmt: skip
+
+
+@pytest.mark.req("AR-06")
 def test_a_mat_under_a_unit_on_another_unit_is_an_error() -> None:
     base = box((200, 100, 40), 200, underside_material="wood", packaging={"type": "wooden_crate"})
     small = box((100, 60, 40), 20, underside_material="wood")

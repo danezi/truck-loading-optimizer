@@ -682,7 +682,9 @@ def assign_straps(load_list: LoadList, vehicle: Vehicle, hold: Hold,
             on_mat.add(column[0].unit_id)
     if settings is not None:
         failed.update(_clamp_failures(hold, chosen, settings))
-        failed.update(_mat_conflicts(chosen, on_mat))
+        # Only columns whose straps are listed can cross a mat (a refused column lists none).
+        failed.update(_mat_conflicts([c for c in chosen if c[0][0].unit_id not in failed],
+                                     on_mat))  # fmt: skip
     straps = []
     for column, paths in chosen:
         if column[0].unit_id in failed:
@@ -718,7 +720,8 @@ def _mat_conflicts(chosen: list[tuple[list[Placed], list[_Path]]],
         root = column[0].unit_id
         if root not in on_mat:
             continue
-        low, high = column[0].low[0], column[0].high[0]
+        # The whole lifted column: an upper unit may stick out beyond the floor unit along x.
+        low, high = min(p.low[0] for p in column), max(p.high[0] for p in column)
         for other, paths in chosen:
             if other[0].unit_id != root and any(
                 p.x_low < high - TOLERANCE_CM and p.x_high > low + TOLERANCE_CM for p in paths

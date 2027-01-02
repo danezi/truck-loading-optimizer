@@ -1280,7 +1280,10 @@ def _check_equipment(plan: LoadPlan, placed: list[_Placed], rules: RuleSet) -> l
                 ViolationCode.EQUIPMENT, f"the anti-slip mat under {uid} cannot be checked: the "
                 f"rule set lacks {', '.join(lacking)} (AR-06, DM-03)", (uid,)))  # fmt: skip
             continue
-        low, high = item.box.low[0], item.box.high[0]
+        # The whole lifted stack: an upper unit may stick out beyond the floor unit along x.
+        lifted = (item, *stacks[uid])
+        low = min(p.box.low[0] for p in lifted)
+        high = max(p.box.high[0] for p in lifted)
         crossing = sorted({root for root, x0, x1 in ranges if root != uid
                            and x0 < high - TOLERANCE_CM and x1 > low + TOLERANCE_CM})  # fmt: skip
         problem = (
@@ -1314,6 +1317,13 @@ def _check_equipment(plan: LoadPlan, placed: list[_Placed], rules: RuleSet) -> l
             f"{friction:g} is the manufacturer's minimum, taken from a secondary source and not "
             "verified. A mat is not effective when wet, oily, icy or worn; it settles under the "
             "load: re-tension the straps after the first kilometres (AR-06).", (uid,),
+            severity=Severity.WARNING))  # fmt: skip
+    securing = plan.load_list.securing
+    if securing is not None and securing.anti_slip_mats and cooled(plan.vehicle) and not mats:
+        # Never a silent no-op (CLAUDE.md 2.5): the input is on, but no mat counts here.
+        found.append(_violation(
+            ViolationCode.LASHING, "anti-slip mats are not counted in a temperature-controlled "
+            "body (air gaps, ice): the straps are counted without them (ADR-0082, AR-05, AR-06).",
             severity=Severity.WARNING))  # fmt: skip
     if plan.straps and plan.vehicle.floor.material is FloorMaterial.ANTI_SLIP:
         found.append(_violation(
@@ -1399,7 +1409,7 @@ class _Count:
 def _stack_count(item: _Placed, stacks: dict[str, list[_Placed]], shared: set[str],
                  alpha: float, values: _LashingValues, chains: _Chains,
                  loads: dict[Direction, _WallLoad], plan: LoadPlan,
-                 push: float = 0.0, mat: bool | None = None) -> _Count:  # fmt: skip
+                 push: float = 0.0, mat: bool = False) -> _Count:  # fmt: skip
     """The straps the stack on ``item`` needs with legs at ``alpha`` degrees (ADR-0078).
 
     Every interface (the floor and each unit resting on another) and every direction gets the
@@ -1413,12 +1423,10 @@ def _stack_count(item: _Placed, stacks: dict[str, list[_Placed]], shared: set[st
     (ADR-0079 rule 5a): sideways it lowers the strap's holding force, so the legs count at a
     flatter equivalent angle. It is 0 outside the lashing mode.
 
-    ``mat`` tells whether the floor unit stands on an anti-slip mat; ``None`` reads the plan's
-    equipment list (ADR-0082 rule 3).
+    ``mat`` tells whether the floor unit stands on an anti-slip mat listed in the plan's
+    equipment (ADR-0082 rule 3); the caller reads the list once.
     """
     floor, declared = plan.vehicle.floor.material, plan.vehicle.floor.friction_coefficient
-    if mat is None:
-        mat = item.label in _mat_units(plan)
     carried = stacks[item.label]
     best: tuple[float, str] = (0.0, "")
     free = assumed = False
