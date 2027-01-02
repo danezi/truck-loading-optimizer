@@ -77,6 +77,20 @@ _EN: Final = {
         "Lashing straps: where a warning gives an indicative count, it is a guide only. "
         "Dimension the lashing according to EN 12195-1 and have it checked by a trained person."
     ),
+    "equipment": "Securing equipment (required actions)",
+    "equipment.legend": (
+        "The plan holds only with this equipment, laid before the unit goes in. A trained "
+        "person must lay and check it; its values are not yet verified."
+    ),
+    "equipment.anti_slip_mat.line": (
+        "Anti-slip mat under {unit} (step {step}), under the whole footprint ({length} x {width}"
+        " cm), in one layer on a swept, dry floor; set the unit down on it, do not push it. Dry, "
+        "clean and intact: not effective when wet, oily, icy or worn. It settles under the load:"
+        " re-tension the straps after the first kilometres"
+    ),
+    "equipment.anti_slip_mat.step": (
+        "first lay an anti-slip mat under the whole footprint ({length} x {width} cm)"
+    ),
     "straps": "Top-over straps",
     "straps.legend": (
         "Apply each strap after its step, across the load over the top of the stack, between "
@@ -148,6 +162,10 @@ _EN: Final = {
     "strap.why.along": "a strap of another stack lies close to it",
     "strap.why.near": "a unit nearby stands close to it or to its straps",
     "strap.why.unknown": "the rule set gives no placement margin",
+    "finding.antiSlipRequired": (
+        "anti_slip_required: valid only with the listed anti-slip mat under {root}; see Securing "
+        "equipment. Validator text: {message}"
+    ),
     "finding.lashingRequired": (
         "lashing_required: valid only with the {count} listed top-over straps ({required} "
         "required) on the stack of {root}; see Top-over straps. Validator text: {message}"
@@ -308,6 +326,21 @@ _DE: Final = {
         "Zurrgurte: wo eine Warnung eine Richtzahl nennt, ist sie nur ein Anhalt. Die Zurrung "
         "nach EN 12195-1 bemessen und von einer geschulten Person prüfen lassen."
     ),
+    "equipment": "Sicherungsmittel (erforderliche Maßnahmen)",
+    "equipment.legend": (
+        "Der Plan hält nur mit diesen Sicherungsmitteln, die vor der Einheit gelegt werden. Eine "
+        "unterwiesene Person muss sie legen und prüfen; ihre Werte sind noch nicht verifiziert."
+    ),
+    "equipment.anti_slip_mat.line": (
+        "Antirutschmatte unter {unit} (Schritt {step}), unter der ganzen Aufstandsfläche "
+        "({length} x {width} cm); trocken, sauber und unbeschädigt: nass, ölig, vereist oder "
+        "abgenutzt wirkt sie nicht. In einer Lage auf gefegten, trockenen Boden legen; die Einheit "
+        "darauf absetzen, nicht darauf schieben. Sie setzt sich unter der Last: die Gurte nach den "
+        "ersten Kilometern nachspannen"
+    ),
+    "equipment.anti_slip_mat.step": (
+        "zuerst eine Antirutschmatte unter die ganze Aufstandsfläche legen ({length} x {width} cm)"
+    ),
     "straps": "Niederzurrgurte",
     "straps.legend": (
         "Jeden Gurt nach seinem Schritt anlegen, quer zur Ladung über den Stapel, zwischen den "
@@ -384,6 +417,10 @@ _DE: Final = {
     "strap.why.along": "ein Gurt eines anderen Stapels liegt dicht daran",
     "strap.why.near": "eine Einheit daneben steht dicht am Stapel oder an seinen Gurten",
     "strap.why.unknown": "das Regelwerk gibt keinen Spielraum an",
+    "finding.antiSlipRequired": (
+        "anti_slip_required: nur mit der aufgeführten Antirutschmatte unter {root} gültig; siehe "
+        "Sicherungsmittel. Text der Prüfung: {message}"
+    ),
     "finding.lashingRequired": (
         "lashing_required: nur mit den {count} aufgeführten Niederzurrgurten gültig ({required} "
         "erforderlich) am Stapel auf {root}; siehe Niederzurrgurte. Text des Prüfers "
@@ -549,6 +586,20 @@ _FR: Final = {
         " repère. Dimensionner l'arrimage selon la norme EN 12195-1 et le faire vérifier par "
         "une personne formée."
     ),
+    "equipment": "Moyens d'arrimage (actions requises)",
+    "equipment.legend": (
+        "Le plan ne tient qu'avec ces moyens, posés avant l'unité. Une personne formée doit les "
+        "poser et les contrôler ; leurs valeurs ne sont pas encore vérifiées."
+    ),
+    "equipment.anti_slip_mat.line": (
+        "Tapis antidérapant sous {unit} (étape {step}), sous toute la surface d'appui ({length} x"
+        " {width} cm) ; sec, propre et intact : mouillé, gras, gelé ou usé, il n'agit pas. En une "
+        "seule couche sur un plancher balayé et sec ; poser l'unité dessus, ne pas la pousser. Il "
+        "se tasse sous la charge : retendre les sangles après les premiers kilomètres"
+    ),
+    "equipment.anti_slip_mat.step": (
+        "poser d'abord un tapis antidérapant sous toute la surface d'appui ({length} x {width} cm)"
+    ),
     "straps": "Sangles par-dessus",
     "straps.legend": (
         "Poser chaque sangle après son étape, en travers du chargement par-dessus la pile, entre "
@@ -626,6 +677,10 @@ _FR: Final = {
     "strap.why.along": "une sangle d'une autre pile passe tout près",
     "strap.why.near": "une unité voisine est tout près de la pile ou de ses sangles",
     "strap.why.unknown": "le jeu de règles ne donne aucune marge",
+    "finding.antiSlipRequired": (
+        "anti_slip_required : valable uniquement avec le tapis antidérapant listé sous {root} ; "
+        "voir Moyens d'arrimage. Texte du contrôle : {message}"
+    ),
     "finding.lashingRequired": (
         "lashing_required : valable uniquement avec les {count} sangles par-dessus listées "
         "({required} requises) sur la pile de {root} ; voir Sangles par-dessus. Texte du "

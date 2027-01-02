@@ -282,6 +282,18 @@ straps than fit; an anti-slip floor helps, but only where mats really lie under 
 of every unit. A trained person must apply and check every strap; this is not a certification of
 load securing.
 
+**Anti-slip mats.** Heavy units on a bare floor often need more straps than fit. With the mode on,
+the card **Load securing** has the switch **Anti-slip mats are at hand**. The plan may then count a
+unit standing on the floor on an anti-slip mat, where that lets fewer straps hold it or makes them
+hold at all, and lists every mat it relies on: the plan page says **Valid only with the listed
+securing equipment**, the PDF has a section “Securing equipment (required actions)”, and the
+step card of that unit says **First lay an anti-slip mat** with the footprint the mat must cover,
+before the unit goes in. The friction of a mat (0.6) is the manufacturers' minimum, not verified: a
+mat works only dry, clean and intact, never wet, oily, icy or worn. A plan whose straps hold only
+with a mat it does not list is refused, and the check says so. On a vehicle whose floor is declared
+anti-slip, the plan says it is valid only with an intact, clean, dry floor surface. Mats are never
+used in a cooled body, under a stack another stack shares, or under another stack's strap.
+
 ## Load at the dock with a tablet
 
 **Dock mode**, next to the plan's status (or in the command palette, Ctrl+K), opens one step at a

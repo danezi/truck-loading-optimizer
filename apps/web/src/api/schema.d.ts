@@ -2311,6 +2311,34 @@ export interface components {
       tail_lift_capacity_kg?: number | null;
     };
     /**
+     * EquipmentItem
+     * @description One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).
+     *
+     *     For an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the
+     *     mat lies. ``reason`` is a short English text for the crew; the validator never reads it.
+     */
+    EquipmentItem: {
+      kind: components["schemas"]["EquipmentKind"];
+      /** Reason */
+      reason: string;
+      /**
+       * Requirement
+       * @default AR-06
+       */
+      requirement: string;
+      /** Unit Ids */
+      unit_ids: string[];
+    };
+    /**
+     * EquipmentKind
+     * @description A kind of securing equipment the plan relies on (AR-06, ADR-0082).
+     *
+     *     Kinds are added with the rule that checks them: edge protectors (P2.93) and locking bars
+     *     (P2.94) come later, so no plan carries a kind nothing reads.
+     * @enum {string}
+     */
+    EquipmentKind: "anti_slip_mat";
+    /**
      * ErrorBody
      * @description What went wrong: a stable code, a readable message, the request id and details.
      */
@@ -3061,8 +3089,9 @@ export interface components {
      *     ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only
      *     with the lashing mode, sorted, on existing anchors used once, left anchor on the left half
      *     and right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a
-     *     placed unit after a valid rank (ADR-0079). Whether a placement is legal is decided by the
-     *     engine and, independently, by the validator.
+     *     placed unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank
+     *     and units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082).
+     *     Whether a placement is legal is decided by the engine and, independently, by the validator.
      */
     LoadPlan: {
       /**
@@ -3075,6 +3104,11 @@ export interface components {
        * @default []
        */
       dismantled_lines: string[];
+      /**
+       * Equipment
+       * @default []
+       */
+      equipment: components["schemas"]["EquipmentItem"][];
       /**
        * Excluded Lines
        * @default []
@@ -4218,9 +4252,16 @@ export interface components {
      *     confirming that straps of the stated values, edge protectors and tension indicators are on
      *     hand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the
      *     user's straps (N); they count only where lower than the rule set (more straps), never for
-     *     the anchors or the clamp force on the load.
+     *     the anchors or the clamp force on the load. ``anti_slip_mats`` (only with the lashing mode)
+     *     lets a floor unit be counted with the friction of an anti-slip mat that the plan then lists
+     *     under it (AR-06, ADR-0082).
      */
     SecuringOptions: {
+      /**
+       * Anti Slip Mats
+       * @default false
+       */
+      anti_slip_mats: boolean;
       /** Strap Lc N */
       strap_lc_n?: number | null;
       /** Strap Stf N */
@@ -4534,9 +4575,16 @@ export interface components {
      *             vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).
      *         strap_placement: How precisely it must stand when it belongs to a column held by
      *             top-over straps (ADR-0081, P2.92); ``None`` otherwise.
+     *         equipment: The securing equipment to lay before this unit goes in, from the plan's
+     *             equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.
      */
     StepOut: {
       capacity: components["schemas"]["CapacityOut"] | null;
+      /**
+       * Equipment
+       * @default []
+       */
+      equipment: components["schemas"]["EquipmentKind"][];
       /** Estimated */
       estimated: boolean;
       /** Findings */
@@ -5491,7 +5539,9 @@ export interface components {
       | "reach_assumed"
       | "lashing"
       | "lashing_required"
-      | "strap_placement";
+      | "strap_placement"
+      | "equipment"
+      | "anti_slip_required";
     /**
      * Wall
      * @description Wall of the cargo space that carries an opening.

@@ -304,8 +304,16 @@
       "offline": "Plan non recalculé : pas de connexion au serveur. Réessayez.",
       "failed": "Plan non recalculé : le serveur n'a pas pu répondre. Réessayez."
     },
+    "equipmentTitle": "Valable uniquement avec les moyens d'arrimage listés",
+    "equipmentBody": "Poser chaque tapis avant de charger son unité. Une personne formée doit le poser et le contrôler ; un tapis n’agit que sec, propre et intact (coefficient de frottement μ 0,6 selon les fabricants, non vérifié).",
+    "equipment": {
+      "anti_slip_mat": "Tapis antidérapant sous toute la surface d'appui de {{unit}}, avant l'étape {{step}}"
+    },
     "strapsTitle": "Valable uniquement avec les sangles listées",
-    "strapsBody": "La vérification n'accepte ce plan qu'avec ses sangles par-dessus listées ({{count}}). Le guide pas à pas indique après quelle étape poser chacune. Une personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1."
+    "strapsBody": "La vérification n'accepte ce plan qu'avec ses sangles par-dessus listées ({{count}}). Le guide pas à pas indique après quelle étape poser chacune. Une personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1.",
+    "equipmentNoStep": {
+      "anti_slip_mat": "Tapis antidérapant sous toute la surface d’appui de {{unit}}"
+    }
   },
   "figures": {
     "space": "Espace utilisé",
@@ -518,7 +526,9 @@
     "reach_assumed": "Portée manuelle ou des fourches supposée",
     "lashing": "Sangles d'arrimage par friction indicatives (à vérifier par une personne formée)",
     "lashing_required": "Valable uniquement avec les sangles indiquées (à poser et vérifier par une personne formée)",
-    "strap_placement": "Une sangle indiquée n'est pas utilisable ainsi"
+    "strap_placement": "Une sangle indiquée n'est pas utilisable ainsi",
+    "equipment": "Un moyen d'arrimage n'est pas utilisable ainsi",
+    "anti_slip_required": "Valable uniquement avec le tapis antidérapant indiqué"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -1175,6 +1185,10 @@
     "size": "{{size}} · {{mass}}",
     "strapsListed": "La vérification n'accepte ce plan qu'avec les sangles listées : poser chacune à son étape et les faire vérifier par une personne formée.",
     "strap": "Une fois cette unité en place : poser les sangles",
+    "mat": "Tapis antidérapant",
+    "matFirst": "Poser d'abord un tapis antidérapant",
+    "matUnder": "Sous toute la surface d'appui : {{length}} × {{width}}",
+    "matCondition": "Une seule couche sur un plancher balayé et sec ; poser l’unité dessus, ne pas la pousser. Mouillé, gras, gelé ou usé, il ne retient pas ; retendre les sangles après les premiers kilomètres. Le plan n’est valable qu’avec lui.",
     "strapHere": "Poser la sangle {{number}}",
     "strapAt": "En travers du chargement, à {{distance}} de la paroi avant, par-dessus la pile : du point d'arrimage gauche à {{left}} au point droit à {{right}} de la paroi avant. Si elle ne peut pas passer exactement là, le plan n'est pas valable.",
     "strapProblem": "La vérification ne retient pas cette sangle : {{problem}}",
@@ -1435,6 +1449,7 @@
       "fragile": "Fragile : portez-le avec soin et ne le cognez nulle part.",
       "veryHeavy": "Très lourd : prenez un diable et au moins deux personnes.",
       "strapsListed": "Ce plan n’est sûr qu’avec les sangles qu’il indique par-dessus les piles. Faites-les poser et vérifier par une personne formée.",
+      "mat": "Avant de le charger, posez dessous un tapis antidérapant aussi grand que sa base ({{length}} × {{width}}), sur un plancher balayé et sec. Posez-le dessus, sans le pousser. Le plan ne tient qu’avec le tapis.",
       "topStrap": "Passez maintenant la sangle {{number}} par-dessus la pile, en travers du chargement à environ {{distance}} de la paroi avant, accrochée aux anneaux des deux côtés, avec des protections d’angle. Sans elle, ne roulez pas.",
       "strapPlace": {
         "within": "Laissez {{distance}} d’écart avec {{wall}} aux deux bouts (à {{tolerance}} près), et pas plus de {{tolerance}} vers l’avant ou l’arrière : les sangles ne le tiennent que là",
@@ -1480,6 +1495,7 @@
       "tipping": "Il pourrait basculer : calez-le contre quelque chose de solide ou sanglez-le.",
       "dangerous_goods": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
       "adr_review_required": "Le chargement contient quelque chose de dangereux : demandez au loueur avant de le transporter.",
+      "anti_slip_required": "Le plan ne tient qu’avec un tapis antidérapant sec et propre dessous.",
       "lashing_required": "Il n’est sûr qu’avec la sangle que le plan passe par-dessus.",
       "other": "Notre contrôle a trouvé quelque chose ici : faites vérifier par quelqu’un qui sait arrimer un chargement."
     },
@@ -1783,6 +1799,8 @@
     "mode": "Autoriser l'arrimage par-dessus",
     "modeHint": "La vérification peut alors accepter une pile qui basculerait sur le côté uniquement avec les sangles listées dans le plan ; le plan n'est alors valable qu'avec elles. Il faut des points d'arrimage d'au moins la LC du jeu de règles des deux côtés ; jamais pour les utilitaires de 3,5 t ou moins. Versions pilotes uniquement : les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1.",
     "notOffered": "Cette version ne propose pas ce mode. La liste l'a activé ; vous pouvez le désactiver.",
+    "mats": "Des tapis antidérapants sont disponibles",
+    "matsHint": "Le plan peut alors poser un tapis sous une pile s’il faut ainsi moins de sangles, et liste chaque tapis dont il dépend. Le coefficient de frottement μ 0,6 est le minimum des fabricants, non vérifié ; un tapis n’agit que sec, propre et intact.",
     "stf": "STF (force de tension normale) déclarée de vos sangles",
     "lc": "LC (capacité d'arrimage) déclarée de vos sangles",
     "ruleSet": "Valeur du jeu de règles",

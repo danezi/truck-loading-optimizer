@@ -40,6 +40,8 @@ __all__ = [
     "REASON_REQUIREMENTS",
     "REQUIRED_ACTION_CODES",
     "VIOLATION_REQUIREMENTS",
+    "EquipmentItem",
+    "EquipmentKind",
     "ExcludedLine",
     "LoadPlan",
     "Parameter",
@@ -137,6 +139,8 @@ class ViolationCode(StrEnum):
     LASHING = "lashing"
     LASHING_REQUIRED = "lashing_required"
     STRAP_PLACEMENT = "strap_placement"
+    EQUIPMENT = "equipment"
+    ANTI_SLIP_REQUIRED = "anti_slip_required"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -212,6 +216,8 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.LASHING: ("AR-05", "AR-07"),
         ViolationCode.LASHING_REQUIRED: ("AR-04", "AR-05", "AR-07"),
         ViolationCode.STRAP_PLACEMENT: ("AR-05", "MA-05"),
+        ViolationCode.EQUIPMENT: ("AR-06", "AR-05"),
+        ViolationCode.ANTI_SLIP_REQUIRED: ("AR-06", "AR-07"),
     }
 )
 
@@ -254,12 +260,15 @@ HARD_CONSTRAINT_CODES: Final = frozenset(
         ViolationCode.TEMPERATURE,
         ViolationCode.MANDATORY_NOT_LOADED,
         ViolationCode.STRAP_PLACEMENT,
+        ViolationCode.EQUIPMENT,
     }
 )
 
 #: Findings that are mandatory steps: the screens and the PDF never hide or filter them
 #: (ADR-0079 section 3).
-REQUIRED_ACTION_CODES: Final = frozenset({ViolationCode.LASHING_REQUIRED})
+REQUIRED_ACTION_CODES: Final = frozenset(
+    {ViolationCode.LASHING_REQUIRED, ViolationCode.ANTI_SLIP_REQUIRED}
+)
 
 
 class Placement(DomainModel):
@@ -401,6 +410,9 @@ class Provenance(DomainModel):
 #: Largest number of straps in one plan.
 MAX_STRAPS: Final = 500
 
+#: Largest number of securing equipment items in one plan (ADR-0082).
+MAX_EQUIPMENT: Final = 2000
+
 #: Tolerance on the derived strap position (cm).
 _STRAP_X_TOLERANCE_CM: Final = 1e-6
 
@@ -421,6 +433,29 @@ class Strap(DomainModel):
     after_rank: Annotated[int, Strict(), Field(ge=1, le=100_000)]
 
 
+class EquipmentKind(StrEnum):
+    """A kind of securing equipment the plan relies on (AR-06, ADR-0082).
+
+    Kinds are added with the rule that checks them: edge protectors (P2.93) and locking bars
+    (P2.94) come later, so no plan carries a kind nothing reads.
+    """
+
+    ANTI_SLIP_MAT = "anti_slip_mat"
+
+
+class EquipmentItem(DomainModel):
+    """One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).
+
+    For an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the
+    mat lies. ``reason`` is a short English text for the crew; the validator never reads it.
+    """
+
+    kind: EquipmentKind
+    unit_ids: tuple[UnitId, ...] = Field(min_length=1, max_length=500)
+    reason: Text
+    requirement: Identifier = "AR-06"
+
+
 class LoadPlan(DomainModel):
     """A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).
 
@@ -432,8 +467,9 @@ class LoadPlan(DomainModel):
     ``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only
     with the lashing mode, sorted, on existing anchors used once, left anchor on the left half
     and right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a
-    placed unit after a valid rank (ADR-0079). Whether a placement is legal is decided by the
-    engine and, independently, by the validator.
+    placed unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank
+    and units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082).
+    Whether a placement is legal is decided by the engine and, independently, by the validator.
     """
 
     name: Label
@@ -448,6 +484,9 @@ class LoadPlan(DomainModel):
     unplaced: tuple[UnplacedUnit, ...] = ()
     violations: tuple[Violation, ...] = ()
     straps: tuple[Strap, ...] = Field(default=(), max_length=MAX_STRAPS)
+    # Written only when not empty, so that plans stored before P2.30 keep their bytes.
+    equipment: tuple[EquipmentItem, ...] = Field(default=(), max_length=MAX_EQUIPMENT,
+                                                 exclude_if=lambda v: not v)  # fmt: skip
     provenance: Provenance
     notice: Annotated[str, Strict(), Field(max_length=500)] = DECISION_SUPPORT_NOTICE
 
@@ -474,6 +513,7 @@ class LoadPlan(DomainModel):
             raise ValueError("dismantled lines must not repeat")
         self._check_bulkheads()
         self._check_straps()
+        self._check_equipment()
         # Expand once and keep the result: placed_box() and units() must stay O(1) per call.
         units = self.load_list.expand(frozenset(self.dismantled_lines))
         self._units = {u.id: u for u in units}
@@ -584,6 +624,31 @@ class LoadPlan(DomainModel):
         keys = [(s.x_cm, s.credited_to, s.left_anchor) for s in self.straps]
         if keys != sorted(keys):
             raise ValueError("straps are sorted by x_cm, then credited unit, then left anchor")
+
+    def _check_equipment(self) -> None:
+        if not self.equipment:
+            return
+        ranks = {p.unit_id: p.loading_rank for p in self.placements}
+        securing = self.load_list.securing
+        mats = securing is not None and securing.anti_slip_mats
+        seen: set[tuple[str, str]] = set()
+        keys = []
+        for item in self.equipment:
+            if item.kind is EquipmentKind.ANTI_SLIP_MAT:
+                if not mats:
+                    raise ValueError("anti-slip mats are listed but the load list does not "
+                                     "confirm them (ADR-0082)")  # fmt: skip
+                if len(item.unit_ids) != 1:
+                    raise ValueError("an anti-slip mat lies under exactly one floor unit")
+            for unit_id in item.unit_ids:
+                if unit_id not in ranks:
+                    raise ValueError(f"equipment names {unit_id}, which is not placed")
+                if (item.kind, unit_id) in seen:
+                    raise ValueError(f"{item.kind} is listed twice for {unit_id}")
+                seen.add((item.kind, unit_id))
+            keys.append((item.kind.value, ranks[item.unit_ids[0]], item.unit_ids))
+        if keys != sorted(keys):
+            raise ValueError("equipment is sorted by kind, loading rank, then units")
 
     def _check_bulkheads(self) -> None:
         layout = self.vehicle.multi_temperature

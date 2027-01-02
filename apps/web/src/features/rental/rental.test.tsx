@@ -273,6 +273,19 @@ describe("[LO-06] plain loading steps for a rented van", () => {
       tolerance_cm: 5,
       exact_reason: null,
     };
+    // A mat the plan lists under it (ADR-0082), laid first, with the check's condition.
+    first.equipment = ["anti_slip_mat"];
+    answer.validation.push({
+      code: "anti_slip_required",
+      severity: "warning",
+      message: "Valid only with an anti-slip mat under the whole footprint",
+      measured: null,
+      limit: null,
+      unit_of_measure: null,
+      unit_ids: [first.unit_id],
+      line_ids: [],
+    });
+    first.findings.push(answer.validation.length - 1);
     renderApp({
       path: `/rent/plans/${answer.id}`,
       fetch: rentalServer([], RENTAL.rental, answer),
@@ -287,6 +300,9 @@ describe("[LO-06] plain loading steps for a rented van", () => {
       ),
     ).toBeDefined();
     expect(screen.getByText(/only safe with the strap the plan puts over it/)).toBeDefined();
+    expect(screen.getByText(/^Before you load it, lay an anti-slip mat under it/)).toBeDefined();
+    // The mat line says its condition: the check's finding is not repeated.
+    expect(screen.queryByText(/holds only with a dry, clean anti-slip mat/)).toBeNull();
     expect(readable()).not.toMatch(JARGON);
   });
 

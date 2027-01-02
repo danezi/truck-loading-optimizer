@@ -1916,19 +1916,62 @@ steps:
 
   - id: P2.30
     phase: 2
-    title: Securing equipment recommendations
+    title: Securing equipment list and anti-slip mats
     description: >-
-      Recommend anti-slip mats, edge protectors and locking bars: anti-slip mats when the strap
-      count assumes a friction coefficient above that of the bare floor, edge protectors on fragile
-      edges under a strap, locking bars across a gap behind a row.
+      The plan lists the securing equipment it relies on (ADR-0082). First item: anti-slip mats.
+      With the user's confirmation that mats are on hand, the engine may count a floor unit with
+      the mat friction and lists it for a mat; the validator credits mat friction only to listed
+      floor units and flags a plan whose securing relies on mat friction without the listed mat.
+      Edge protectors (P2.93) and locking bars (P2.94) follow in the same list.
     deliverables:
-      - Recommendation rules
-      - Shown in the plan and the PDF
+      - ADR-0082, plan field `equipment` and input `securing.anti_slip_mats`
+      - Engine and validator rules for mats, in both packages independently
+      - Shown in the plan, the step card and the PDF (fr, de, en)
     acceptance_criteria:
-      - Property tests for each of the three triggers
+      - Property tests for the mat trigger (never credited to an unlisted or stacked unit; removing a needed mat makes the plan invalid)
       - The validator flags a plan whose strap count assumes friction without the recommended anti-slip mats
-    requirement_ids: [AR-06]
+      - Plans without the input stay byte-identical (mode-off digests)
+    requirement_ids: [AR-06, AR-05]
     depends_on: [P2.29]
+    status: done
+    completed_on: 2027-01-02
+    pr: 121
+
+  - id: P2.93
+    phase: 2
+    title: Edge protectors in the securing equipment list
+    description: >-
+      List edge protectors on every edge a top-over strap crosses (ADR-0082): to protect the
+      packaging (cartons, film, no packaging, unknown packaging, medium or high or undeclared
+      fragility) or to protect the strap from a sharp edge (crates, steel). The validator derives
+      the list on its own and flags a plan that omits one protecting the packaging.
+    deliverables:
+      - Engine listing and independent validator check
+      - Shown in the plan, the step card and the PDF (fr, de, en)
+    acceptance_criteria:
+      - Property tests for the edge-protector trigger (every crossed edge listed once with the right reason)
+      - A drum gets no edge protector; unknown packaging or undeclared fragility protects the packaging
+    requirement_ids: [AR-06]
+    depends_on: [P2.30]
+    status: todo
+    completed_on: null
+    pr: null
+
+  - id: P2.94
+    phase: 2
+    title: Locking bars in the securing equipment list
+    description: >-
+      List locking bars across a lengthwise gap above the void threshold behind a row towards the
+      doors, when the vehicle declares rails and the row is not already held, and at the rear face
+      of the remaining load after each stop (ADR-0082); a row below the lowest rail falls back to
+      chocks or timber bracing. No bar capacity is claimed without a sourced rule-set value.
+    deliverables:
+      - Engine listing and independent validator check, reusing the locking-bar void hint
+      - Shown in the plan, the step card and the PDF (fr, de, en)
+    acceptance_criteria:
+      - Property tests for the locking-bar trigger (no rails, gap at the threshold, row below the rail, row held by a strap, rear gap after each stop)
+    requirement_ids: [AR-06, AR-03]
+    depends_on: [P2.30]
     status: todo
     completed_on: null
     pr: null

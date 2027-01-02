@@ -365,5 +365,12 @@
       "source": "Project assumption: a crew places a unit within 5 cm of the position the step card gives as a measured distance from the wall; no number in EN 12195-1, VDI 2700, the European Best Practice Guidelines (2014) or the CTU Code (2014) (ADR-0081, R1); verify",
       "verified": false
     }
+  },
+  "securing": {
+    "anti_slip_mat_thickness_cm": {
+      "value": 1.0,
+      "source": "Anti-slip mats for road transport are 3 to 10 mm thick (secondary source: manufacturers' data sheets; verify); the upper end is taken (ADR-0082, R1)",
+      "verified": false
+    }
   }
 }

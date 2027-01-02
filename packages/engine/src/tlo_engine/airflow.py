@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from tlo_domain.rules import RuleSet
 from tlo_domain.vehicle import BodyType, Vehicle, Zone, ZoneKind
 
-__all__ = ["Clearances", "clearances", "with_airflow"]
+__all__ = ["Clearances", "clearances", "cooled", "with_airflow"]
 
 
 @dataclass(frozen=True)
@@ -48,6 +48,18 @@ class Clearances:
     def low(self) -> tuple[float, float, float]:
         """The usable corner nearest the headboard, the left wall and the floor (cm)."""
         return (self.front_cm, self.walls_cm, 0.0)
+
+
+def cooled(vehicle: Vehicle) -> bool:
+    """Whether the body is temperature-controlled (public reading of :func:`_cooled`).
+
+    Args:
+        vehicle: The vehicle.
+
+    Returns:
+        True for a reefer, temperature limits, temperature bands or compartments.
+    """
+    return _cooled(vehicle)
 
 
 def _cooled(vehicle: Vehicle) -> bool:

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   json,
+  MATTED,
   OUTDATED,
   PLAN,
   PLAN_PAGE,
@@ -322,6 +323,58 @@ describe("[SI-02] [SI-03] step-by-step in the 3D view", () => {
         "Strapped stack of step 2: place it on step 2 exactly as shown, measured from that unit, not from the walls",
       ),
     ).toBeDefined();
+  });
+
+  it("[AR-06] [LO-06] says to lay the listed anti-slip mat before the unit goes in", async () => {
+    await open(MATTED);
+    // Never hidden: the plan names the equipment it relies on, with the step.
+    expect(screen.getByText("Valid only with the listed securing equipment")).toBeDefined();
+    expect(
+      screen.getByText(/^Anti-slip mat under the whole footprint of .+, before step 2$/),
+    ).toBeDefined();
+    const card = () => screen.getByRole("region", { name: /./ });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(within(card()).queryByRole("note", { name: "Anti-slip mat" })).toBeNull();
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(card()).getByRole("note", { name: "Anti-slip mat" });
+    expect(within(note).getByText("First lay an anti-slip mat")).toBeDefined();
+    expect(within(note).getByText(/^Under the whole footprint: \d+ cm × \d+ cm$/)).toBeDefined();
+    expect(
+      within(note).getByText(/A wet, oily, icy or worn mat does not hold; re-tension/),
+    ).toBeDefined();
+    // Said to screen readers before the unit's place: it is done before the unit goes in.
+    expect(card().textContent).toMatch(
+      /First lay an anti-slip mat\. Under the whole footprint.*Step 2 of/,
+    );
+  });
+
+  it("[AR-06] says in red when the check cannot use the listed mat", async () => {
+    await open(
+      planWith((answer) => {
+        Object.assign(answer, structuredClone(MATTED));
+        answer.validation.push({
+          code: "equipment",
+          severity: "error",
+          message: "the anti-slip mat under X/1 cannot be used: a strap crosses it",
+          measured: null,
+          limit: null,
+          unit_of_measure: null,
+          unit_ids: ["X/1"],
+          line_ids: [],
+        });
+        answer.instructions?.steps
+          .find((s) => s.rank === 2)
+          ?.findings.push(answer.validation.length - 1);
+      }),
+    );
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const note = within(screen.getByRole("region", { name: /./ })).getByRole("note", {
+      name: "Anti-slip mat",
+    });
+    expect(
+      within(note).getByText(/the anti-slip mat under X\/1 cannot be used/).textContent,
+    ).toMatch(/^Error: /);
   });
 
   it("[AR-05] says when the check gives a listed strap no credit", async () => {

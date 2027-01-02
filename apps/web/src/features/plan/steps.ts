@@ -141,6 +141,8 @@ export interface LoadingStep {
   straps: StrapStep[];
   /** How precisely it must stand in a strapped column (ADR-0081), or `null`. */
   strapPlacement: StrapPlacement | null;
+  /** Securing equipment to lay before it goes in, e.g. `"anti_slip_mat"` (AR-06, ADR-0082). */
+  equipment: string[];
 }
 
 /** The steps of a plan and what holds for all of them. */
@@ -305,6 +307,7 @@ export function simulationOf(view: PlanView): Simulation | null {
               toleranceCm: step.strap_placement.tolerance_cm ?? null,
               exactReason: step.strap_placement.exact_reason ?? null,
             },
+      equipment: step.equipment,
     };
   });
   const seen = new Set<string>();

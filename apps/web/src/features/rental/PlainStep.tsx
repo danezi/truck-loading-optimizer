@@ -47,6 +47,7 @@ const PLAIN_FINDINGS = [
   "dangerous_goods",
   "adr_review_required",
   "lashing_required",
+  "anti_slip_required",
 ] as const;
 
 /**
@@ -187,7 +188,22 @@ function todos(
   const { handling } = step;
   const warnings = [
     ...(handling.unNumber === null ? [] : [t("rental.step.dangerous")]),
-    ...step.findings.map((finding) => plainFinding(finding, t)),
+    // A mat the plan lists under it, laid first: the plan is valid only with it (ADR-0082).
+    ...step.equipment
+      .filter((kind) => kind === "anti_slip_mat")
+      .map(() =>
+        t("rental.step.mat", {
+          length: length(step.box.size[0]),
+          width: length(step.box.size[1]),
+        }),
+      ),
+    // The mat line above already says its condition: its finding is not repeated.
+    ...step.findings
+      .filter(
+        (finding) =>
+          finding.code !== "anti_slip_required" || !step.equipment.includes("anti_slip_mat"),
+      )
+      .map((finding) => plainFinding(finding, t)),
     // A strap the plan lists after this step: the plan is valid only with it (ADR-0079).
     ...step.straps.map((strap) =>
       t("rental.step.topStrap", { number: strap.number, distance: length(strap.xCm) }),

@@ -410,6 +410,14 @@ class SecuringFactors(_Section):
     anti_slip_mat_min_friction: SourcedValue | None = _field(
         _L, "Friction coefficient of a standard anti-slip mat", high=1.5, low_open=True
     )
+    # Lifts a column standing on a listed mat in every height limit (ADR-0082 rule 5).
+    anti_slip_mat_thickness_cm: SourcedValue | None = _field(
+        # Never 0: the thinnest mats of the data sheets are 3 mm (security review, T05).
+        _H,
+        "Thickness of an anti-slip mat under a floor unit (cm)",
+        low=0.3,
+        high=3.0,
+    )
     vertical_acceleration_g: SourcedValue | None = _field(
         _L, "Vertical acceleration cz reducing friction", low=0.5, high=1.0
     )

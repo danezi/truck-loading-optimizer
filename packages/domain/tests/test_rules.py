@@ -116,7 +116,7 @@ def test_conservative_directions() -> None:
     higher = {"min_drive_axle_share", "min_steering_axle_share", "forward_g", "rearward_g",
               "sideways_g", "sideways_tipping_g", "vertical_dynamic_factor", "safety_factor",
               "min_support_ratio", "min_coupling_load_share",
-              "min_coupling_load_cap_kg"}  # fmt: skip
+              "min_coupling_load_cap_kg", "anti_slip_mat_thickness_cm"}  # fmt: skip
     for section in SECTIONS.values():
         for name in section.model_fields:
             in_higher = name in higher or name.endswith("_high_kg_per_m3")

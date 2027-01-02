@@ -349,12 +349,17 @@ class SecuringOptions(DomainModel):
     confirming that straps of the stated values, edge protectors and tension indicators are on
     hand and that a trained person applies them. ``strap_stf_n`` and ``strap_lc_n`` are the
     user's straps (N); they count only where lower than the rule set (more straps), never for
-    the anchors or the clamp force on the load.
+    the anchors or the clamp force on the load. ``anti_slip_mats`` (only with the lashing mode)
+    lets a floor unit be counted with the friction of an anti-slip mat that the plan then lists
+    under it (AR-06, ADR-0082).
     """
 
     top_over_lashing: Flag = False
     strap_stf_n: PositiveN | None = None
     strap_lc_n: PositiveN | None = None
+    # The user confirms anti-slip mats are on hand (ADR-0082 rule 1). Written only when true,
+    # so that load lists and plans stored before P2.30 keep their bytes.
+    anti_slip_mats: Flag = Field(default=False, exclude_if=lambda v: v is False)
 
     @model_validator(mode="after")
     def _tension_within_capacity(self) -> Self:
@@ -365,6 +370,9 @@ class SecuringOptions(DomainModel):
             and self.strap_stf_n > self.strap_lc_n
         ):
             raise ValueError("strap_stf_n must not exceed strap_lc_n")
+        if self.anti_slip_mats and not self.top_over_lashing:
+            raise ValueError("anti-slip mats are counted only in the top-over lashing mode "
+                             "(ADR-0082)")  # fmt: skip
         return self
 
 

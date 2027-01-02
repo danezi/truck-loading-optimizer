@@ -93,6 +93,32 @@ export const STRAPPED = planWith((answer) => {
   }
 });
 
+// The strapped plan with an anti-slip mat under the strapped unit (ADR-0082): listed by the plan,
+// laid before its step, with the check's condition on that step.
+export const MATTED = planWith((answer) => {
+  Object.assign(answer, structuredClone(STRAPPED));
+  const second = answer.plan.placements.find((p) => p.loading_rank === 2);
+  const unit = second?.unit_id ?? "X/1";
+  answer.plan.equipment = [
+    { kind: "anti_slip_mat", unit_ids: [unit], reason: "friction 0.6", requirement: "AR-06" },
+  ];
+  answer.validation.push({
+    code: "anti_slip_required",
+    severity: "warning",
+    message: `Valid only with an anti-slip mat under the whole footprint of ${unit}.`,
+    measured: null,
+    limit: null,
+    unit_of_measure: null,
+    unit_ids: [unit],
+    line_ids: [],
+  });
+  const step = answer.instructions?.steps.find((s) => s.rank === 2);
+  if (step !== undefined) {
+    step.equipment = ["anti_slip_mat"];
+    step.findings.push(answer.validation.length - 1);
+  }
+});
+
 // Overloaded rear axle: the validator refuses it.
 export const REFUSED = planWith((answer) => {
   answer.status = "refused";

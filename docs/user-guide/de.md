@@ -306,6 +306,21 @@ rutschhemmender Boden hilft, aber nur, wo Matten wirklich unter der ganzen Aufst
 Einheit liegen. Eine geschulte Person muss jeden Gurt anlegen und prüfen; dies ist keine
 Zertifizierung der Ladungssicherung.
 
+**Antirutschmatten.** Schwere Einheiten auf blankem Boden brauchen oft mehr Gurte, als Platz
+haben. Bei eingeschaltetem Modus hat die Karte **Ladungssicherung** den Schalter
+**Antirutschmatten sind vorhanden**. Der Plan darf dann eine Einheit am Boden auf einer
+Antirutschmatte rechnen, wenn sie so weniger Gurte halten oder die Gurte sie überhaupt erst halten,
+und listet jede Matte auf, auf die er sich stützt: Die Planseite zeigt **Nur mit den
+aufgeführten Sicherungsmitteln gültig**, das PDF hat einen Abschnitt „Sicherungsmittel (erforderliche
+Maßnahmen)“, und die Schrittkarte dieser Einheit sagt **Zuerst eine Antirutschmatte legen** mit
+der Fläche, die die Matte abdecken muss, bevor die Einheit hineinkommt. Der Reibbeiwert einer
+Matte (0,6) ist der Mindestwert der Hersteller, nicht verifiziert: Eine Matte wirkt nur trocken,
+sauber und unbeschädigt, nie nass, ölig, vereist oder abgenutzt. Ein Plan, dessen Gurte nur mit
+einer nicht aufgeführten Matte halten, wird abgelehnt, und die Prüfung sagt es. Bei einem Fahrzeug
+mit als rutschhemmend angegebenem Boden sagt der Plan, dass er nur mit unbeschädigter, sauberer
+und trockener Bodenfläche gilt. In Kühlfahrzeugen, unter einem Stapel, auf dem auch ein
+anderer Stapel ruht, und unter dem Gurt eines anderen Stapels wird nie eine Matte verwendet.
+
 ## An der Rampe mit dem Tablet laden
 
 **Dock-Modus** neben dem Status des Plans (oder in der Befehlspalette, Strg+K) zeigt an der Rampe

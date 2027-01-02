@@ -24,16 +24,24 @@ LANGUAGES = ("en", "de", "fr")
 # Bold text in the guides that is not a label of the app: emphasis, the task card of the
 # usability test, and the menu entries of the browser for installing the app.
 NOT_LABELS = {
-    "en": {"AI is off by default.", "Without a network.", "Install app", "Add to Home Screen"},
+    "en": {
+        "AI is off by default.",
+        "Without a network.",
+        "Anti-slip mats.",
+        "Install app",
+        "Add to Home Screen",
+    },
     "de": {
         "KI ist standardmäßig ausgeschaltet.",
         "Ohne Netz.",
+        "Antirutschmatten.",
         "App installieren",
         "Zum Startbildschirm",
     },
     "fr": {
         "L'IA est désactivée par défaut.",
         "Sans réseau.",
+        "Tapis antidérapants.",
         "Installer l'application",
         "Sur l'écran d'accueil",
     },

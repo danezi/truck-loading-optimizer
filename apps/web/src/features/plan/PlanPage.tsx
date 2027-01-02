@@ -12,6 +12,7 @@ import { usePreferences, useSession, useWorkspace } from "../../app/context";
 import { useMediaQuery, WORKSPACE_QUERY } from "../../app/media";
 import { usePageTitle } from "../../app/usePageTitle";
 import { useShowPanel, Workspace } from "../../app/Workspace";
+import type { components } from "../../api/schema";
 import { SendProblemNote } from "../../components/form";
 import { Problem, StaleNote } from "../../components/problem";
 import { Alert } from "../../components/ui/alert";
@@ -247,6 +248,29 @@ function PlanScreen({ planId }: { planId: string }) {
           {view.answer.status !== "refused" && view.answer.plan.valid_only_with_straps && (
             <Alert tone="warning" title={t("plan.strapsTitle")}>
               {t("plan.strapsBody", { count: view.answer.plan.straps.length })}
+            </Alert>
+          )}
+          {/* Never hidden either: the equipment the plan relies on (AR-06, ADR-0082 rule 8). */}
+          {view.answer.status !== "refused" && planEquipment(view.answer.plan).length > 0 && (
+            <Alert tone="warning" title={t("plan.equipmentTitle")}>
+              <p>{t("plan.equipmentBody")}</p>
+              <ul className="mt-1 list-disc pl-5 tabular-nums">
+                {planEquipment(view.answer.plan).map((item) => {
+                  const step = view.answer.plan.placements.find(
+                    (p) => p.unit_id === item.unit_ids[0],
+                  )?.loading_rank;
+                  return (
+                    <li key={`${item.kind} ${item.unit_ids.join(" ")}`}>
+                      {step === undefined
+                        ? t(`plan.equipmentNoStep.${item.kind}`, { unit: item.unit_ids.join(", ") })
+                        : t(`plan.equipment.${item.kind}`, {
+                            unit: item.unit_ids.join(", "),
+                            step,
+                          })}
+                    </li>
+                  );
+                })}
+              </ul>
             </Alert>
           )}
           {addedFrom !== null && (
@@ -491,3 +515,18 @@ function PanelSkeleton() {
     </div>
   );
 }
+
+/**
+ * The plan's securing equipment (ADR-0082). The server leaves the key out when the list is empty,
+ * so that older plans keep their bytes; the generated type marks it required because it has a
+ * default, so it is read defensively here.
+ *
+ * @param plan - The plan as the server sends it.
+ * @returns Its equipment, empty when the key is absent.
+ */
+function planEquipment(plan: { equipment?: PlanEquipment[] }): PlanEquipment[] {
+  return plan.equipment ?? [];
+}
+
+/** One item of a plan's securing equipment, as the server sends it. */
+type PlanEquipment = components["schemas"]["EquipmentItem"];

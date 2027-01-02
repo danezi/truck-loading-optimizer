@@ -1,0 +1,717 @@
+{
+ "name": "curtainsider-anti-slip-mats",
+ "description": "Rigid curtainsider of 18 t with a plywood floor and declared outer-rail lashing points every 20 cm (20 kN), the top-over lashing mode on and anti-slip mats at hand (ADR-0079, ADR-0082): machine crates of 400 kg, 80 cm wide and 200 cm high, that tip sideways on their own. Bare, their straps would need more than one per 50 cm of their length; on an anti-slip mat the friction term lets fewer straps hold them. The plan lists one mat under each crate and the validator credits the straps only with those mats.",
+ "seed": 1,
+ "parameters": {},
+ "rule_sets": [
+  "EU-96-53",
+  "TLO-DEFAULTS",
+  "EN-12195-1",
+  "VDI-2700",
+  "EN-12642",
+  "ISO-1496"
+ ],
+ "vehicle": {
+  "name": "Curtainsider 18 t",
+  "kind": "rigid_truck",
+  "body_type": "curtainsider",
+  "interior": {
+   "length_cm": 720,
+   "width_cm": 248,
+   "height_cm": 270
+  },
+  "openings": [
+   {
+    "wall": "rear",
+    "width_cm": 248,
+    "height_cm": 270
+   }
+  ],
+  "weights": {
+   "gross_vehicle_weight_kg": 18000,
+   "tare_kg": 8000,
+   "payload_kg": 10000
+  },
+  "supports": [
+   {
+    "label": "front",
+    "kind": "axle_group",
+    "x_cm": -100,
+    "max_load_kg": 7100,
+    "steering": true,
+    "tare_load_kg": 4500
+   },
+   {
+    "label": "rear",
+    "kind": "axle_group",
+    "x_cm": 520,
+    "max_load_kg": 11500,
+    "driven": true,
+    "tare_load_kg": 3500
+   }
+  ],
+  "floor": {
+   "material": "plywood"
+  },
+  "equipment": {
+   "body_certification": "EN12642_L",
+   "lashing_points": [
+    {
+     "position": {
+      "x_cm": 10.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 10.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 30.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 30.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 50.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 50.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 70.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 70.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 90.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 90.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 110.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 110.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 130.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 130.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 150.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 150.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 170.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 170.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 190.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 190.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 210.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 210.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 230.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 230.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 250.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 250.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 270.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 270.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 290.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 290.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 310.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 310.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 330.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 330.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 350.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 350.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 370.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 370.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 390.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 390.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 410.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 410.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 430.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 430.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 450.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 450.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 470.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 470.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 490.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 490.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 510.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 510.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 530.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 530.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 550.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 550.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 570.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 570.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 590.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 590.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 610.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 610.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 630.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 630.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 650.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 650.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 670.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 670.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 690.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 690.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 710.0,
+      "y_cm": -5.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    },
+    {
+     "position": {
+      "x_cm": 710.0,
+      "y_cm": 253.0,
+      "z_cm": 0.0
+     },
+     "capacity_n": 20000.0
+    }
+   ]
+  }
+ },
+ "tractor": null,
+ "load_list": {
+  "name": "curtainsider-anti-slip-mats",
+  "securing": {
+   "top_over_lashing": true,
+   "anti_slip_mats": true
+  },
+  "stops": [],
+  "lines": [
+   {
+    "id": "M1",
+    "article": {
+     "reference": "MACHINE-CRATE",
+     "designation": "MACHINE-CRATE",
+     "gross_mass_kg": 400,
+     "shape": {
+      "kind": "box",
+      "size": {
+       "length_cm": 240,
+       "width_cm": 80,
+       "height_cm": 200
+      }
+     },
+     "packaging": {
+      "type": "wooden_crate"
+     },
+     "underside_material": "wood",
+     "contents": {
+      "fragility": "low",
+      "categories": [
+       "general"
+      ]
+     },
+     "stacking": {
+      "max_levels": 2,
+      "max_load_on_top_kg": 6000
+     },
+     "orientation": {
+      "this_side_up": true,
+      "allowed": [
+       "LWH"
+      ]
+     }
+    },
+    "quantity": 2
+   },
+   {
+    "id": "P1",
+    "article": {
+     "reference": "LOW-PALLET",
+     "designation": "LOW-PALLET",
+     "gross_mass_kg": 300,
+     "shape": {
+      "kind": "box",
+      "size": {
+       "length_cm": 120,
+       "width_cm": 80,
+       "height_cm": 60
+      }
+     },
+     "packaging": {
+      "type": "wooden_crate"
+     },
+     "underside_material": "wood",
+     "contents": {
+      "fragility": "low",
+      "categories": [
+       "general"
+      ]
+     },
+     "stacking": {
+      "max_levels": 2,
+      "max_load_on_top_kg": 600
+     }
+    },
+    "quantity": 6
+   }
+  ]
+ }
+}

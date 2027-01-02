@@ -41,6 +41,7 @@ from tlo_api.figures import units_total, volume_share
 from tlo_api.instructions import (
     Corners,
     StrapPlacementOut,
+    equipment_by_unit,
     estimated_units,
     hint_key,
     strap_placements,  # fmt: skip
@@ -49,8 +50,9 @@ from tlo_api.instructions import (
 )
 from tlo_api.planning import Checked, PlanStatus
 
-__all__ = ["Box2", "Distribution", "LimitSpan", "NotDocumentableError", "PlanDocument",
-           "StatePoint", "Step", "StrapLine", "Unloaded", "number", "plan_document"]  # fmt: skip
+__all__ = ["Box2", "Distribution", "EquipmentLine", "LimitSpan", "NotDocumentableError",
+           "PlanDocument", "StatePoint", "Step", "StrapLine", "Unloaded", "number",
+           "plan_document"]  # fmt: skip
 
 
 class NotDocumentableError(ValueError):
@@ -82,6 +84,25 @@ class Step:
     support: str
     notes: tuple[str, ...]
     estimated: bool
+
+
+@dataclass(frozen=True)
+class EquipmentLine:
+    """One item of the securing equipment the plan relies on (AR-06, ADR-0082 rule 8).
+
+    Attributes:
+        kind: The kind, e.g. ``anti_slip_mat``.
+        unit_id: The unit it belongs to.
+        step: The loading step of that unit: the equipment is laid before it.
+        length_cm: Footprint of the unit along the vehicle, rounded up to whole cm.
+        width_cm: Footprint of the unit across, rounded up to whole cm.
+    """
+
+    kind: str
+    unit_id: str
+    step: int
+    length_cm: int
+    width_cm: int
 
 
 @dataclass(frozen=True)
@@ -239,6 +260,7 @@ class PlanDocument:
         strap_tolerance_cm: The placement tolerance the strap check allowed for (cm,
             ADR-0081), or ``None`` when the rule set gives none: the strap list then says to
             place every strapped unit exactly.
+        equipment: The securing equipment the plan relies on, in loading order (ADR-0082).
     """
 
     language: Language
@@ -261,6 +283,7 @@ class PlanDocument:
     straps: tuple[StrapLine, ...] = ()
     indicative_straps: bool = False
     strap_tolerance_cm: float | None = None
+    equipment: tuple[EquipmentLine, ...] = ()
 
 
 def _dan(newton: float | None) -> float | None:
@@ -329,6 +352,16 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
     placements = strap_placements(plan, checked.rules, boxes, rank)
     values = strap_values(plan, checked.rules) if checked.rules is not None else None
     tolerance = values.placement_tolerance_cm if isinstance(values, StrapValues) else None
+    # The mats as the screens show them: laid before the unit goes in (ADR-0082 rule 8).
+    laid = equipment_by_unit(plan)
+    lines = []
+    for uid, kinds in sorted(laid.items(), key=lambda e: rank[e[0]]):
+        low, high = boxes[uid]
+        for kind in kinds:
+            lines.append(EquipmentLine(kind.value, uid, rank[uid],
+                                       math.ceil(round(high[0] - low[0], 3)),
+                                       math.ceil(round(high[1] - low[1], 3))))  # fmt: skip
+    equipment = tuple(lines)
     after: dict[int, list[str]] = {}
     for strap in straps:
         after.setdefault(strap.after_step, []).append(f"#{strap.number}")
@@ -347,6 +380,10 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
             # Right after the strap note: both survive a long cell (the cut keeps the start).
             notes.insert(1 if placement.loading_rank in after else 0,
                          _placement_text(placements[unit.id], texts))  # fmt: skip
+        # First of all: the mat goes down before the unit (ADR-0082 rule 8).
+        for line in (e for e in equipment if e.unit_id == unit.id):
+            notes.insert(0, texts[f"equipment.{line.kind}.step"].format(
+                length=number(line.length_cm), width=number(line.width_cm)))  # fmt: skip
         steps.append(Step(
             rank=placement.loading_rank, unit_id=unit.id, item=unit.article.designation,
             stop=_stop(plan, unit.stop_id), position=placement.position.as_tuple(),
@@ -379,7 +416,7 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         notice=texts["notice"], distribution=_distribution(checked, texts),
         valid_only_with_straps=plan.valid_only_with_straps, straps=straps,
         indicative_straps=any(v.code is ViolationCode.LASHING for v in checked.findings),
-        strap_tolerance_cm=tolerance if plan.straps else None,
+        strap_tolerance_cm=tolerance if plan.straps else None, equipment=equipment,
     )  # fmt: skip
 
 
@@ -407,6 +444,11 @@ def _finding_text(finding: Violation, language: Language, texts: dict[str, str])
     so that nothing it says is lost (ADR-0079 section 5, P2.92).
     """
     text = f"{finding.code.value}: {finding.message}"
+    if (finding.code is ViolationCode.ANTI_SLIP_REQUIRED and language is not Language.EN
+            and finding.unit_ids):  # fmt: skip
+        # A condition of the plan too (ADR-0082 rule 8): its head in the document's language.
+        return texts["finding.antiSlipRequired"].format(root=finding.unit_ids[0],
+                                                        message=finding.message)  # fmt: skip
     if (
         finding.code is not ViolationCode.LASHING_REQUIRED
         or language is Language.EN
