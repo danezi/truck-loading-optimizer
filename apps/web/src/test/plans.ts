@@ -139,6 +139,57 @@ export const MATTED = planWith((answer) => {
   }
 });
 
+// A locking bar behind the first two units (ADR-0084): listed by the plan, set after step 2,
+// with the validator's reading in the instructions and the check's condition on that step.
+export const BARRED = planWith((answer) => {
+  const units = answer.plan.placements
+    .filter((p) => p.loading_rank <= 2)
+    .sort((a, b) => a.loading_rank - b.loading_rank)
+    .map((p) => p.unit_id);
+  answer.plan.equipment = [
+    {
+      kind: "locking_bar",
+      unit_ids: units,
+      reason: "a void towards the doors",
+      requirement: "AR-06",
+      straps: [],
+    },
+  ];
+  answer.validation.push({
+    code: "locking_bar_required",
+    severity: "warning",
+    message: `Set a locking bar in the side-wall rails at 95 cm against the rear faces of ${units.join(", ")}.`,
+    measured: null,
+    limit: null,
+    unit_of_measure: null,
+    unit_ids: units,
+    line_ids: [],
+  });
+  if (answer.instructions) {
+    answer.instructions.locking_bars = [
+      {
+        number: 1,
+        after_step: 2,
+        unit_ids: units,
+        steps: [1, 2],
+        x_cm: 120,
+        low_cm: 60.2,
+        high_cm: 104.8,
+        rail_cm: 95,
+        force_n: 4711,
+        spreader_board: true,
+        problem: null,
+        assumed_centre: [],
+      },
+    ];
+    const step = answer.instructions.steps.find((s) => s.rank === 2);
+    if (step !== undefined) {
+      step.locking_bars = [1];
+      step.findings.push(answer.validation.length - 1);
+    }
+  }
+});
+
 // Overloaded rear axle: the validator refuses it.
 export const REFUSED = planWith((answer) => {
   answer.status = "refused";

@@ -540,6 +540,8 @@ export function vehicleSchema(values: VehicleValues, rules: VehicleRules) {
             has_rails: false,
             lashing_points: [],
             locking_bar_count: 0,
+            // Rail heights are entered in a later step (P2.96); none declared here.
+            rail_heights_cm: [],
           },
           floor: {},
           operating_masses: [],

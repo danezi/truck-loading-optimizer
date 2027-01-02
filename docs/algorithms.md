@@ -1198,6 +1198,55 @@ it: either way the credit the validator gave it is lost (AR-06; EN 12195-2 from 
   engine property tests: the engine's items cover the validator's set with its purpose, and
   removing any required one fails the plan.
 
+## Securing equipment: locking bars (P2.94, ADR-0084)
+
+A locking bar (Sperrbalken, barre de blocage; a bar that locks into the rails, not a clamping bar held by friction) is set across the body in the side-wall rails,
+against the rear faces of a row, when a void towards the doors is too deep to fill. It blocks
+the row rearwards (AR-03, AR-06). Nothing here claims a capacity: the crew compares the rated
+blocking capacity (BC) on the bars' labels with the force the plan gives (AR-07).
+
+- **Vehicle data.** `Equipment.has_rails` is the only condition. `rail_heights_cm` (optional,
+  strictly ascending, at most 20, each inside the interior) names the rail heights; without it
+  a bar is listed conditionally with its height band, flagged as unchecked data (DM-03).
+- **Plan field.** `equipment` items of kind `locking_bar` name the units the bar bears on,
+  sorted by loading rank. A bar is allowed only on a vehicle with rails. `MAX_EQUIPMENT` is
+  30 000.
+- **When.** A unit whose rearward void (to the rear wall, a bulkhead's front face or another
+  unit) is deeper than the largest void filled without a measure plus the geometric tolerance,
+  and at least the bar's section deep, and that does not roll along the length (chocks then).
+- **Group.** From the rearmost rear face forwards: units whose rear faces lie within
+  `max_gap_cm` of it, added from the floor up while the height band stays non-empty and, with
+  declared rail heights, still holds a rail; at most 500 units per bar.
+- **Height band.** With `s` half the section: `max(z_low + s, h_G) <= h <= z_top - s` for every
+  unit, `h_G` its centre of gravity. Requiring the centre of gravity of every unit (not only of
+  units that could tip) is conservative and keeps the engine and the validator in step. With
+  declared heights the highest declared rail in the band is used; none in the band means no bar.
+  An undeclared centre of gravity is taken at mid-height and the required action says so.
+- **Section.** `securing.locking_bar_section_cm` (higher is stricter, no default until it has a
+  source, R1). Without it the dunnage limit `stowage.void_dunnage_bag_max_cm` stands in: the void
+  must exceed it and `s` is half of it.
+- **Fit.** The full-width slab behind the row, over the band's heights and the section deep,
+  must be free of units, bulkheads and forbidden zones (a wheel arch interrupts the rail).
+- **Force.** `F = g x sum(m) x max(0, c_rear - mu x f_mu x c_z)` over the bar's units and everything whose
+  rearward contact chain ends on them (with the units resting on those), in daN. Friction counts
+  only when its values are declared. The force gives no credit to any other check. It is the
+  total for the position and is printed rounded up; the band is printed rounded inwards.
+- **Engine.** `tlo_engine.bars` derives the bars from the final placements, independently of the
+  validator, after the construction, a recompute and a fill (a fill derives them again).
+- **Validator.** `tlo_validator.bars` derives the required bars; a unit in one that no valid
+  listed bar names is an `equipment` error, and so is a listed bar it cannot use (not flush, no
+  common band, no rail, no room). Each listed bar gives a `locking_bar_required` warning with
+  the rail, the force and, for cartons, film or fragile goods, a spreader board; a warning also
+  says when the plan needs more bars at once than the vehicle declares on board. The void
+  warnings stay; a void under a listed bar points to it, and on a vehicle with rails a void
+  without one says why.
+- **Where it is said.** The plan page and the PDF list each bar (position, rail or band rounded
+  inwards, force rounded up); the step, dock and rental cards say to set it once its last unit
+  is in (`instructions.locking_bars`, `steps[].locking_bars`).
+- **Tested.** Domain invariants; validator examples at each rule (rails, band, rail, room,
+  flush, force, count) and a property test; engine examples and a property test that the
+  engine's bars pass the validator; API and PDF tests in three languages; web tests.
+
 ## API: how precisely a strapped unit stands (P2.92, ADR-0081 section 10)
 
 The validator counts the straps with the floor unit of a strapped column up to the placement

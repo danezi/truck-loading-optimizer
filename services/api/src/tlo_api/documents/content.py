@@ -47,11 +47,13 @@ from tlo_api.documents.texts import TEXTS, Language
 from tlo_api.figures import units_total, volume_share
 from tlo_api.instructions import (
     Corners,
+    LockingBarOut,
     StrapPlacementOut,
     edge_protectors_by_strap,
     equipment_by_unit,
     estimated_units,
     hint_key,
+    locking_bar_steps,
     shown_purpose,
     strap_placements,  # fmt: skip
     strap_steps,
@@ -299,6 +301,7 @@ class PlanDocument:
     indicative_straps: bool = False
     strap_tolerance_cm: float | None = None
     equipment: tuple[EquipmentLine, ...] = ()
+    locking_bars: tuple[str, ...] = ()
 
 
 def _dan(newton: float | None) -> float | None:
@@ -388,6 +391,11 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
                                        math.ceil(round(high[1] - low[1], 3)), item.straps,
                                        shown_purpose(plan, uid).value))  # fmt: skip
     equipment = tuple(lines)
+    # The locking bars as the screens show them: set after their last unit (ADR-0084 §8).
+    bars = locking_bar_steps(plan, checked.rules, rank)
+    barred: dict[int, list[str]] = {}
+    for bar in bars:
+        barred.setdefault(bar.after_step, []).append(str(bar.number))
     protected = {
         n: [e.unit_id for e in found] for n, found in edge_protectors_by_strap(plan).items()
     }
@@ -417,6 +425,10 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
             # Right after the strap note: both survive a long cell (the cut keeps the start).
             notes.insert(1 if placement.loading_rank in after else 0,
                          _placement_text(placements[unit.id], texts))  # fmt: skip
+        if placement.loading_rank in barred:
+            # Set once the unit and its straps are in, before the next unit goes in.
+            notes.insert(0, texts["equipment.locking_bar.step"].format(
+                numbers=", ".join(barred[placement.loading_rank])))  # fmt: skip
         # First of all: the mat goes down before the unit (ADR-0082 rule 8).
         for line in (e for e in equipment if e.unit_id == unit.id and not e.straps):
             notes.insert(0, texts[f"equipment.{line.kind}.step"].format(
@@ -454,7 +466,34 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         valid_only_with_straps=plan.valid_only_with_straps, straps=straps,
         indicative_straps=any(v.code is ViolationCode.LASHING for v in checked.findings),
         strap_tolerance_cm=tolerance if plan.straps else None, equipment=equipment,
+        locking_bars=tuple(_bar_text(b, texts) for b in bars),
     )  # fmt: skip
+
+
+def _bar_text(bar: LockingBarOut, texts: dict[str, str]) -> str:
+    """A locking bar as printed: where, in which rail, the force to check (ADR-0084 §8)."""
+    units = ", ".join(bar.unit_ids)
+    if bar.problem is not None or bar.x_cm is None or bar.low_cm is None or bar.high_cm is None:
+        return texts["equipment.locking_bar.problem"].format(
+            number=bar.number, units=units, step=bar.after_step,
+            problem=bar.problem or "")  # fmt: skip
+    if bar.rail_cm is not None:
+        rail = texts["equipment.locking_bar.rail"].format(rail=number(bar.rail_cm))
+    else:
+        # Rounded inwards: the printed band never grants a height the check did not allow.
+        low: float = math.ceil(bar.low_cm - 1e-9)
+        high: float = math.floor(bar.high_cm + 1e-9)
+        if low > high:  # narrower than a cm: to 0.1 cm, still inwards, never inverted
+            low = math.ceil(bar.low_cm * 10 - 1e-9) / 10
+            high = max(low, math.floor(bar.high_cm * 10 + 1e-9) / 10)  # one height, not inverted
+        rail = texts["equipment.locking_bar.band"].format(low=number(low), high=number(high))
+    force = (texts["equipment.locking_bar.force"].format(
+                 force=number(math.ceil(bar.force_n / 10 - 1e-9)))
+             if bar.force_n is not None else texts["equipment.locking_bar.unsized"])  # fmt: skip
+    return texts["equipment.locking_bar.line"].format(
+        number=bar.number, units=units, step=bar.after_step, position=number(bar.x_cm),
+        rail=rail, force=force,
+        board=texts["equipment.locking_bar.board"] if bar.spreader_board else "")  # fmt: skip
 
 
 def _placement_text(placement: StrapPlacementOut, texts: dict[str, str]) -> str:
@@ -481,6 +520,9 @@ def _finding_text(finding: Violation, language: Language, texts: dict[str, str])
     so that nothing it says is lost (ADR-0079 section 5, P2.92).
     """
     text = f"{finding.code.value}: {finding.message}"
+    if finding.code is ViolationCode.LOCKING_BAR_REQUIRED and language is not Language.EN:
+        # A condition of the plan too (ADR-0084 section 8): its head in the document's language.
+        return texts["finding.lockingBarRequired"].format(message=finding.message)
     if finding.code is ViolationCode.EDGE_PROTECTOR_REQUIRED and language is not Language.EN:
         # A condition of the plan too (ADR-0083 section 5): its head in the document's language.
         return texts["finding.edgeProtectorRequired"].format(message=finding.message)

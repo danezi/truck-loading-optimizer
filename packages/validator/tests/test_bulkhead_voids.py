@@ -83,14 +83,16 @@ def test_a_void_in_front_of_a_bulkhead_is_reported_with_a_securing_hint(rigid: b
 
 
 @pytest.mark.req("AR-03", "TE-02")
-def test_with_rails_the_hint_is_a_rated_locking_bar_never_a_dunnage_bag() -> None:
-    # A 16 cm void would get a dunnage bag against a wall; against a bulkhead never.
+@pytest.mark.req("AR-06")
+def test_with_rails_a_void_too_small_for_a_bar_is_lashed_never_a_dunnage_bag() -> None:
+    # A 16 cm void would get a dunnage bag against a wall; against a bulkhead never. Rails alone
+    # no longer give a bar (ADR-0084 section 7): the void is too small for one, so lash directly.
     p = bplan([unit(CUBE, 84, Y)], has_rails=True)
     report = check_securing(p, RULES)
-    assert [h.kind for h in report.hints if h.gap.bulkhead] == [HintKind.LOCKING_BAR]
+    assert [h.kind for h in report.hints if h.gap.bulkhead] == [HintKind.LASH_DIRECTLY]
     message = next(v.message for v in report.violations if "bulkhead B1" in v.message
                    and v.code is ViolationCode.VOID)  # fmt: skip
-    assert "rated for the blocking force" in message
+    assert "no locking bar: a 16 cm void is too small for a bar" in message
 
 
 @pytest.mark.req("AR-03", "TE-02")

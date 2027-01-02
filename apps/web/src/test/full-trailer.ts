@@ -66,6 +66,7 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
     max_gap_cm: 15,
     bulkheads: [],
     straps: [],
+    locking_bars: [],
     steps: answer.plan.placements.map((p) => ({
       rank: p.loading_rank,
       unit_id: p.unit_id,
@@ -74,6 +75,7 @@ export function fullTrailer(plan: PlanAnswer, count: number): PlanAnswer {
       neighbours: [],
       walls: [],
       equipment: [],
+      locking_bars: [],
       estimated: false,
       hints: [],
       later_hints: [],

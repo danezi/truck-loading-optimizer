@@ -22,6 +22,7 @@ from tlo_domain.geometry import Point3
 from tlo_domain.plan import EdgePurpose, EquipmentKind, LoadPlan, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_validator.axles import loading_progress
+from tlo_validator.bars import LockingBar, listed_bars
 from tlo_validator.cargo import Way, ways_in
 from tlo_validator.edges import edge_purpose
 from tlo_validator.geometry import TOLERANCE_CM
@@ -37,6 +38,7 @@ __all__ = [
     "Corners",
     "EdgeProtectorOut",
     "InstructionsOut",
+    "LockingBarOut",
     "PathPointOut",
     "StepAxleOut",
     "StepHintOut",
@@ -50,6 +52,7 @@ __all__ = [
     "estimated_units",
     "hint_key",
     "loading_instructions",
+    "locking_bar_steps",
     "neighbour_ranks",
     "shown_purpose",
     "step_loads",
@@ -223,6 +226,8 @@ class StepOut(BaseModel):
             top-over straps (ADR-0081, P2.92); ``None`` otherwise.
         equipment: The securing equipment to lay before this unit goes in, from the plan's
             equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.
+        locking_bars: The numbers of the locking bars set after this step (ADR-0084), in
+            ``InstructionsOut.locking_bars``.
     """
 
     rank: int
@@ -240,6 +245,7 @@ class StepOut(BaseModel):
     ways_in: list[Way]
     strap_placement: StrapPlacementOut | None = None
     equipment: list[EquipmentKind] = []
+    locking_bars: list[int] = []
 
 
 class BulkheadStepOut(BaseModel):
@@ -325,6 +331,45 @@ class StrapStepOut(BaseModel):
     edge_protectors: list[EdgeProtectorOut] = []
 
 
+class LockingBarOut(BaseModel):
+    """A locking bar the loader sets in the rails (AR-06, AR-03, ADR-0084 section 8).
+
+    The position, band, rail and force are the validator's reading of the listed bar, never the
+    plan's text. No capacity is claimed: the loader checks the rated blocking capacity (BC) on
+    the bars' labels against ``force_n``.
+
+    Attributes:
+        number: The bar's number, 1 first, in the plan's equipment order.
+        after_step: The step after which it is set: the last of its units.
+        unit_ids: The units whose rear faces it bears on, by loading rank.
+        steps: Their loading steps.
+        x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).
+        low_cm: Lowest rail height at which it bears on every unit (cm above the floor).
+        high_cm: Highest such rail height (cm).
+        rail_cm: The highest declared rail in that band; ``None`` when the vehicle declares no
+            rail heights (the bar then goes in a rail in the band, if there is one; DM-03).
+        force_n: The force the bars set here must take (N); ``None`` when it cannot be sized.
+        spreader_board: True when a board goes between the bar and the rear faces (cartons,
+            film, fragile goods).
+        problem: Why the validator cannot use the listed bar, or ``None``.
+        assumed_centre: Its units whose centre of gravity is not declared and is taken at
+            mid-height (DM-03): the bar then goes at the upper end of the band.
+    """
+
+    number: int
+    after_step: int
+    unit_ids: list[str]
+    steps: list[int]
+    x_cm: float | None
+    low_cm: float | None
+    high_cm: float | None
+    rail_cm: float | None
+    force_n: float | None
+    spreader_board: bool
+    problem: str | None
+    assumed_centre: list[str] = []
+
+
 class InstructionsOut(BaseModel):
     """The steps of a plan and what the void check could judge.
 
@@ -337,6 +382,8 @@ class InstructionsOut(BaseModel):
             vehicle without them.
         straps: The plan's top-over straps and after which step to apply each (ADR-0079);
             empty with the lashing mode off.
+        locking_bars: The plan's locking bars and where to set each (ADR-0084); empty on a
+            vehicle without rails.
     """
 
     steps: list[StepOut]
@@ -344,6 +391,7 @@ class InstructionsOut(BaseModel):
     max_gap_cm: float | None
     bulkheads: list[BulkheadStepOut] = []
     straps: list[StrapStepOut] = []
+    locking_bars: list[LockingBarOut] = []
 
 
 def strap_steps(plan: LoadPlan, rules: RuleSet | None) -> list[StrapStepOut]:
@@ -442,10 +490,47 @@ def equipment_by_unit(plan: LoadPlan) -> dict[str, list[EquipmentKind]]:
     """
     found: dict[str, list[EquipmentKind]] = {}
     for item in plan.equipment:
-        if item.kind is EquipmentKind.EDGE_PROTECTOR:
-            continue  # put on with its strap, not before the unit goes in (ADR-0083)
+        if item.kind is not EquipmentKind.ANTI_SLIP_MAT:
+            # Edge protectors go on with their strap (ADR-0083), locking bars after their last
+            # unit (ADR-0084): neither before the unit goes in.
+            continue
         for unit_id in item.unit_ids:
             found.setdefault(unit_id, []).append(item.kind)
+    return found
+
+
+def locking_bar_steps(plan: LoadPlan, rules: RuleSet | None,
+                      rank: Mapping[str, int]) -> list[LockingBarOut]:  # fmt: skip
+    """The plan's locking bars as the validator reads them (AR-06, AR-03, ADR-0084 section 8).
+
+    Args:
+        plan: The checked plan.
+        rules: Its rule set; without it, a bar has no band, rail or force (DM-03).
+        rank: Loading rank of each unit.
+
+    Returns:
+        One entry per listed bar, in the plan's order; empty without bars.
+    """
+    items = [e for e in plan.equipment if e.kind is EquipmentKind.LOCKING_BAR]
+    if not items:
+        return []
+    readings: tuple[LockingBar | str, ...] = (
+        listed_bars(plan, rules) if rules is not None
+        else tuple("no rule set to read the bar with" for _ in items))  # fmt: skip
+    found = []
+    for number, (item, bar) in enumerate(zip(items, readings, strict=True), start=1):
+        steps = [rank[u] for u in item.unit_ids]
+        if isinstance(bar, str):
+            found.append(LockingBarOut(
+                number=number, after_step=max(steps), unit_ids=list(item.unit_ids),
+                steps=steps, x_cm=None, low_cm=None, high_cm=None, rail_cm=None, force_n=None,
+                spreader_board=True, problem=bar))  # fmt: skip
+            continue
+        found.append(LockingBarOut(
+            number=number, after_step=max(steps), unit_ids=list(item.unit_ids), steps=steps,
+            x_cm=bar.x_cm, low_cm=bar.low_cm, high_cm=bar.high_cm, rail_cm=bar.rail_cm,
+            force_n=bar.force_n, spreader_board=bar.spreader_board, problem=None,
+            assumed_centre=list(bar.assumed_centre)))  # fmt: skip
     return found
 
 
@@ -744,6 +829,10 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     free_ways = ways_in(plan, checked.rules)
     placements = strap_placements(plan, checked.rules, boxes, rank)
     equipment = equipment_by_unit(plan)
+    bars = locking_bar_steps(plan, checked.rules, rank)
+    bars_after: dict[int, list[int]] = {}
+    for bar in bars:
+        bars_after.setdefault(bar.after_step, []).append(bar.number)
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],
@@ -755,7 +844,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
                 capacity=_capacity(capacities.get(p.unit_id), factor),
                 ways_in=list(free_ways[p.unit_id]),
                 strap_placement=placements.get(p.unit_id),
-                equipment=equipment.get(p.unit_id, []))
+                equipment=equipment.get(p.unit_id, []),
+                locking_bars=bars_after.get(p.loading_rank, []))
         for p, load in zip(sequence, loads, strict=True)
     ]  # fmt: skip
     unchecked = any(f.code is ViolationCode.VOID and not f.unit_ids for f in checked.findings)
@@ -765,7 +855,7 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     return InstructionsOut(steps=steps, voids_checked=checked_voids,
                            max_gap_cm=limit.value if limit is not None else None,
                            bulkheads=bulkhead_steps(plan, boxes, rank),
-                           straps=strap_steps(plan, rules))  # fmt: skip
+                           straps=strap_steps(plan, rules), locking_bars=bars)  # fmt: skip
 
 
 def bulkhead_steps(plan: LoadPlan, boxes: Mapping[str, Corners], rank: Mapping[str, int]

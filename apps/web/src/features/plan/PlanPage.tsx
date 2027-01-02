@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 
 import { ApiProblem } from "../../api/problem";
-import { PackageX, RefreshCw, Tablet } from "lucide-react";
+import { CircleX, PackageX, RefreshCw, Tablet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCommands, type Command } from "../../app/commands";
 import { useTranslation } from "react-i18next";
@@ -21,8 +21,10 @@ import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Tabs } from "../../components/ui/tabs";
+import { TONES } from "../../components/ui/tone";
 import { may, PLAN_WRITERS } from "../../lib/permissions";
-import { formatSize } from "../../lib/units";
+import { cn } from "../../lib/utils";
+import { formatLength, formatSize } from "../../lib/units";
 import {
   isFiltered,
   marksOf,
@@ -33,6 +35,7 @@ import {
   type ControlFilter,
   type Selection,
 } from "./control";
+import { barsOf, barText } from "./bars";
 import { useComputeAgain, type ComputeAgain } from "./compute";
 import { areaIsSmaller, useFreeSpaces, volumeOf, type Volume } from "./fill";
 import { FreeSpacePanel, sizeOf, type PlacePreview } from "./FreeSpacePanel";
@@ -264,6 +267,27 @@ function PlanScreen({ planId }: { planId: string }) {
               </p>
               <ul className="mt-1 list-disc pl-5 tabular-nums">
                 {planEquipment(view.answer.plan).map((item) => {
+                  if (item.kind === "locking_bar") {
+                    const line = barLine(item, view.answer, t, units, language);
+                    // A bar the check cannot use stands out, never as an ordinary action.
+                    return (
+                      <li
+                        key={`${item.kind} ${item.unit_ids.join(" ")}`}
+                        className={line.problem ? cn(TONES.danger.text, "font-medium") : undefined}
+                      >
+                        {line.problem && (
+                          <>
+                            <CircleX
+                              aria-hidden="true"
+                              className="mr-1 inline size-4 align-[-2px]"
+                            />
+                            <span className="sr-only">{t("steps.severity.error")}: </span>
+                          </>
+                        )}
+                        {line.text}
+                      </li>
+                    );
+                  }
                   const step =
                     item.kind === "edge_protector"
                       ? strapStep(view.answer.plan.straps, strapNumbers(item))
@@ -592,6 +616,52 @@ function edgeValues(
     purpose: t(`plan.edgePurpose.${derived ?? "packaging"}`),
     count: numbers.length,
   };
+}
+
+/**
+ * The line of a locking bar (ADR-0084 section 8): where it goes, in which rail and what it must
+ * take, as the validator reads it. A bar the server could not read keeps its units only.
+ *
+ * @param item - The equipment item.
+ * @param answer - The plan answer, whose instructions carry the validator's reading.
+ * @param t - The translation function.
+ * @param units - The user's unit system.
+ * @param language - The display language.
+ * @returns The translated line, and whether the check cannot use the bar.
+ */
+function barLine(
+  item: PlanEquipment,
+  answer: Parameters<typeof barsOf>[0],
+  t: TFunction,
+  units: Parameters<typeof formatLength>[1],
+  language: string,
+): { text: string; problem: boolean } {
+  const unit = item.unit_ids.join(", ");
+  const bar = barsOf(answer).find((b) => b.unitIds.join(" ") === item.unit_ids.join(" "));
+  if (bar?.problem != null) {
+    // Never the neutral line for a bar the check cannot use: the reason and what to do.
+    return {
+      text: t("plan.barProblem", { unit, problem: bar.problem.replace(/\.$/, "") }),
+      problem: true,
+    };
+  }
+  const read = bar?.problem === null ? bar : undefined;
+  if (read?.xCm == null) {
+    return { text: t("plan.equipmentNoStep.locking_bar", { unit }), problem: false };
+  }
+  const xCm = read.xCm;
+  const length = (cm: number) => formatLength(Math.round(cm * 10) / 10, units, language);
+  const { rail, force, board } = barText(read, t, length, language, "plan");
+  const text = t("plan.equipment.locking_bar", {
+    number: read.number,
+    unit,
+    step: read.afterStep,
+    position: length(xCm),
+    rail,
+    force,
+    board: board === null ? "" : ` ${board}`,
+  });
+  return { text, problem: false };
 }
 
 /** One item of a plan's securing equipment, as the server sends it. */

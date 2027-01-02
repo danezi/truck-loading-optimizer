@@ -2285,7 +2285,7 @@
       },
       "Equipment": {
         "additionalProperties": false,
-        "description": "Securing and handling equipment of the vehicle (FL-06).\n\nDeclared wall strengths override the values derived from the certification class.",
+        "description": "Securing and handling equipment of the vehicle (FL-06).\n\nDeclared wall strengths override the values derived from the certification class.\n``rail_heights_cm`` are the heights above the floor of the horizontal rails that run along\nboth side walls over the load length and take locking bars (ADR-0084 section 1): strictly\nascending, only with ``has_rails``, left out of the JSON when empty. ``locking_bar_count`` is\nthe number of bars on board; without rails it means clamping bars, which no rule lists.",
         "properties": {
           "body_certification": {
             "$ref": "#/components/schemas/BodyCertification",
@@ -2342,6 +2342,17 @@
             "title": "Locking Bar Count",
             "type": "integer"
           },
+          "rail_heights_cm": {
+            "default": [],
+            "items": {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000.0,
+              "type": "number"
+            },
+            "maxItems": 20,
+            "title": "Rail Heights Cm",
+            "type": "array"
+          },
           "rear_wall_strength_n": {
             "anyOf": [
               {
@@ -2387,7 +2398,7 @@
       },
       "EquipmentItem": {
         "additionalProperties": false,
-        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps\nnumbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and\n``purpose`` says why. ``reason`` and ``purpose`` are for the crew; the validator never reads\nthem to decide.",
+        "description": "One item of securing equipment the plan relies on (AR-06, ADR-0082 rule 2).\n\nFor an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the\nmat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps\nnumbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and\n``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces\nthe bar bears on, sorted by loading rank; its position, rail band and force are derived from\nthe geometry, never stored. ``reason`` and ``purpose`` are for the crew; the validator never\nreads them to decide.",
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/EquipmentKind"
@@ -2446,10 +2457,11 @@
         "type": "object"
       },
       "EquipmentKind": {
-        "description": "A kind of securing equipment the plan relies on (AR-06, ADR-0082).\n\nKinds are added with the rule that checks them: locking bars (P2.94) come later, so no plan\ncarries a kind nothing reads.",
+        "description": "A kind of securing equipment the plan relies on (AR-06, ADR-0082).\n\nKinds are added with the rule that checks them, so no plan carries a kind nothing reads.",
         "enum": [
           "anti_slip_mat",
-          "edge_protector"
+          "edge_protector",
+          "locking_bar"
         ],
         "title": "EquipmentKind",
         "type": "string"
@@ -3272,7 +3284,7 @@
         "type": "object"
       },
       "InstructionsOut": {
-        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.\n    bulkheads: The movable bulkheads front to back and when to set each; empty for a\n        vehicle without them.\n    straps: The plan's top-over straps and after which step to apply each (ADR-0079);\n        empty with the lashing mode off.",
+        "description": "The steps of a plan and what the void check could judge.\n\nAttributes:\n    steps: One per placed unit, in loading order.\n    voids_checked: Whether the rule set allowed the void check (AR-03, DM-03). When false,\n        \"no void found\" must never be said.\n    max_gap_cm: The void allowed without a measure (cm), when known.\n    bulkheads: The movable bulkheads front to back and when to set each; empty for a\n        vehicle without them.\n    straps: The plan's top-over straps and after which step to apply each (ADR-0079);\n        empty with the lashing mode off.\n    locking_bars: The plan's locking bars and where to set each (ADR-0084); empty on a\n        vehicle without rails.",
         "properties": {
           "bulkheads": {
             "default": [],
@@ -3280,6 +3292,14 @@
               "$ref": "#/components/schemas/BulkheadStepOut"
             },
             "title": "Bulkheads",
+            "type": "array"
+          },
+          "locking_bars": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LockingBarOut"
+            },
+            "title": "Locking Bars",
             "type": "array"
           },
           "max_gap_cm": {
@@ -4056,7 +4076,7 @@
       },
       "LoadPlan": {
         "additionalProperties": false,
-        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only\nwith the lashing mode, sorted, on existing anchors used once, left anchor on the left half\nand right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a\nplaced unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank\nand units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082).\nWhether a placement is legal is decided by the engine and, independently, by the validator.",
+        "description": "A complete load plan with its inputs, results and provenance (CA-06, OP-05, QL-03).\n\nBookkeeping invariants checked here: every expanded unit is placed or unplaced exactly once;\nloading ranks run from 1 without gaps; one bulkhead position per movable bulkhead, in order,\nevery compartment of positive length; supports name placed units; violations name known\nunits and lines; every unplaced mandatory unit and every excluded mandatory line has an\nerror-level ``mandatory_not_loaded`` violation; every unit with estimated data appears in an\n``estimated_data`` violation (DM-02); a tractor goes only with a semi-trailer; straps only\nwith the lashing mode, sorted, on existing anchors used once, left anchor on the left half\nand right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a\nplaced unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank\nand units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082),\nlocking bars only on a vehicle with rails (ADR-0084).\nWhether a placement is legal is decided by the engine and, independently, by the validator.",
         "properties": {
           "bulkhead_positions_cm": {
             "default": [],
@@ -4083,7 +4103,7 @@
             "items": {
               "$ref": "#/components/schemas/EquipmentItem"
             },
-            "maxItems": 20000,
+            "maxItems": 30000,
             "title": "Equipment",
             "type": "array"
           },
@@ -4216,6 +4236,126 @@
           "first_share_max"
         ],
         "title": "LoadSharing",
+        "type": "object"
+      },
+      "LockingBarOut": {
+        "description": "A locking bar the loader sets in the rails (AR-06, AR-03, ADR-0084 section 8).\n\nThe position, band, rail and force are the validator's reading of the listed bar, never the\nplan's text. No capacity is claimed: the loader checks the rated blocking capacity (BC) on\nthe bars' labels against ``force_n``.\n\nAttributes:\n    number: The bar's number, 1 first, in the plan's equipment order.\n    after_step: The step after which it is set: the last of its units.\n    unit_ids: The units whose rear faces it bears on, by loading rank.\n    steps: Their loading steps.\n    x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).\n    low_cm: Lowest rail height at which it bears on every unit (cm above the floor).\n    high_cm: Highest such rail height (cm).\n    rail_cm: The highest declared rail in that band; ``None`` when the vehicle declares no\n        rail heights (the bar then goes in a rail in the band, if there is one; DM-03).\n    force_n: The force the bars set here must take (N); ``None`` when it cannot be sized.\n    spreader_board: True when a board goes between the bar and the rear faces (cartons,\n        film, fragile goods).\n    problem: Why the validator cannot use the listed bar, or ``None``.\n    assumed_centre: Its units whose centre of gravity is not declared and is taken at\n        mid-height (DM-03): the bar then goes at the upper end of the band.",
+        "properties": {
+          "after_step": {
+            "title": "After Step",
+            "type": "integer"
+          },
+          "assumed_centre": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumed Centre",
+            "type": "array"
+          },
+          "force_n": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force N"
+          },
+          "high_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Cm"
+          },
+          "low_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Cm"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "rail_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rail Cm"
+          },
+          "spreader_board": {
+            "title": "Spreader Board",
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "unit_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unit Ids",
+            "type": "array"
+          },
+          "x_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Cm"
+          }
+        },
+        "required": [
+          "number",
+          "after_step",
+          "unit_ids",
+          "steps",
+          "x_cm",
+          "low_cm",
+          "high_cm",
+          "rail_cm",
+          "force_n",
+          "spreader_board",
+          "problem"
+        ],
+        "title": "LockingBarOut",
         "type": "object"
       },
       "LoginRequest": {
@@ -6981,7 +7121,7 @@
         "type": "object"
       },
       "StepOut": {
-        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).\n    strap_placement: How precisely it must stand when it belongs to a column held by\n        top-over straps (ADR-0081, P2.92); ``None`` otherwise.\n    equipment: The securing equipment to lay before this unit goes in, from the plan's\n        equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.",
+        "description": "One loading step (SI-03).\n\nAttributes:\n    rank: Loading order, 1 first.\n    unit_id: The unit.\n    on_floor: Whether it stands on the floor.\n    support: Steps whose tops carry this unit (empty on the floor).\n    neighbours: Steps whose units touch this one at a side: in front, behind, left or right\n        (CF-02). Units below and above are in ``support`` of one of the two.\n    walls: The walls of the cargo space it touches (CF-02): for blocking they matter as\n        much as the neighbours.\n    estimated: Whether its size or weight is estimated (DM-02).\n    hints: Voids to fill at this step: next to a wall, or between this unit and an earlier\n        one (a void between two units exists only once both are loaded).\n    later_hints: Steps at which a void next to this unit is filled.\n    findings: Indices into the plan answer's ``validation`` of the findings that name this\n        unit, without the void findings already given as hints.\n    load: Mass, centre of gravity and axle loads once this unit is in (SI-05).\n    capacity: Load on this unit against its limit with the full load (SI-04); ``None``\n        without a rule set.\n    ways_in: The openings it can come in through at this step, free of the units loaded\n        before it, as the validator finds them (ST-05, ADR-0061); every opening of the\n        vehicle is assumed usable. Empty when none is free (a ``loading_access`` error).\n    strap_placement: How precisely it must stand when it belongs to a column held by\n        top-over straps (ADR-0081, P2.92); ``None`` otherwise.\n    equipment: The securing equipment to lay before this unit goes in, from the plan's\n        equipment list (AR-06, ADR-0082): an anti-slip mat under its whole footprint.\n    locking_bars: The numbers of the locking bars set after this step (ADR-0084), in\n        ``InstructionsOut.locking_bars``.",
         "properties": {
           "capacity": {
             "anyOf": [
@@ -7028,6 +7168,14 @@
           },
           "load": {
             "$ref": "#/components/schemas/StepLoadOut"
+          },
+          "locking_bars": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Locking Bars",
+            "type": "array"
           },
           "neighbours": {
             "items": {
@@ -8989,7 +9137,8 @@
           "strap_placement",
           "equipment",
           "anti_slip_required",
-          "edge_protector_required"
+          "edge_protector_required",
+          "locking_bar_required"
         ],
         "title": "ViolationCode",
         "type": "string"

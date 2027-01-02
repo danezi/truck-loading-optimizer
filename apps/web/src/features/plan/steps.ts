@@ -11,6 +11,7 @@ import type { components } from "../../api/schema";
 import { bulkheadsOf, type SetBulkhead } from "./bulkheads";
 import { articleOf, lineIdOf, type PlacedBox, type PlanView } from "./model";
 import { CM_PER_INCH, formatLength, type UnitSystem } from "../../lib/units";
+import { barsOf, type LockingBarStep } from "./bars";
 import { strapsOf, type StrapStep } from "./straps";
 
 type Violation = components["schemas"]["Violation"];
@@ -143,6 +144,8 @@ export interface LoadingStep {
   strapPlacement: StrapPlacement | null;
   /** Securing equipment to lay before it goes in, e.g. `"anti_slip_mat"` (AR-06, ADR-0082). */
   equipment: string[];
+  /** Locking bars to set once this unit is in: it is the last they bear on (ADR-0084). */
+  lockingBars: LockingBarStep[];
 }
 
 /** The steps of a plan and what holds for all of them. */
@@ -217,6 +220,7 @@ export function simulationOf(view: PlanView): Simulation | null {
   const estimated = new Set(instructions.steps.filter((s) => s.estimated).map((s) => s.rank));
   const bulkheads = bulkheadsOf(answer);
   const straps = strapsOf(answer);
+  const bars = barsOf(answer);
   const steps = instructions.steps.map((step): LoadingStep => {
     const box = byId.get(step.unit_id);
     const line = lines.get(lineIdOf(step.unit_id));
@@ -308,6 +312,7 @@ export function simulationOf(view: PlanView): Simulation | null {
               exactReason: step.strap_placement.exact_reason ?? null,
             },
       equipment: step.equipment,
+      lockingBars: bars.filter((bar) => bar.afterStep === step.rank),
     };
   });
   const seen = new Set<string>();

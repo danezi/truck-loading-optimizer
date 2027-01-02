@@ -308,24 +308,34 @@
     "equipmentBody": "Une personne formée doit poser et contrôler chaque moyen ; les valeurs ne sont pas encore vérifiées.",
     "equipmentBodyKind": {
       "anti_slip_mat": "Poser chaque tapis avant de charger son unité ; un tapis n’agit que sec, propre et intact (coefficient de frottement μ 0,6 selon les fabricants, non vérifié).",
-      "edge_protector": "Poser chaque cornière avec sa sangle, à plat dessous, au moins aussi longue que la sangle est large, plus la marge de placement de chaque côté."
+      "edge_protector": "Poser chaque cornière avec sa sangle, à plat dessous, au moins aussi longue que la sangle est large, plus la marge de placement de chaque côté.",
+      "locking_bar": "Poser chaque barre de blocage dans les rails des parois latérales dès que sa dernière unité est en place : enfoncée à fond aux deux bouts et verrouillée, sans jeu. Comparer la capacité de blocage (BC) sur les étiquettes des barres à l’effort indiqué. Le plan ne suppose aucune résistance des barres : seule l’étiquette compte."
     },
     "equipment": {
       "anti_slip_mat": "Tapis antidérapant sous toute la surface d'appui de {{unit}}, avant l'étape {{step}}",
       "edge_protector_one": "Cornières sur les arêtes supérieures de {{unit}} sous la sangle {{straps}} (après l’étape {{step}}) : {{purpose}}",
-      "edge_protector_other": "Cornières sur les arêtes supérieures de {{unit}} sous les sangles {{straps}} (après l’étape {{step}}) : {{purpose}}"
+      "edge_protector_other": "Cornières sur les arêtes supérieures de {{unit}} sous les sangles {{straps}} (après l’étape {{step}}) : {{purpose}}",
+      "locking_bar": "Barre de blocage {{number}} derrière {{unit}} (après l’étape {{step}}) à {{position}} de la face avant, {{rail}}. {{force}}{{board}}"
     },
     "strapsTitle": "Valable uniquement avec les sangles listées",
     "strapsBody": "La vérification n'accepte ce plan qu'avec ses sangles par-dessus listées ({{count}}). Le guide pas à pas indique après quelle étape poser chacune. Une personne formée doit les poser et les vérifier ; les valeurs des sangles ne sont pas encore vérifiées par rapport à la norme EN 12195-1.",
     "equipmentNoStep": {
       "anti_slip_mat": "Tapis antidérapant sous toute la surface d’appui de {{unit}}",
       "edge_protector_one": "Cornières sur les arêtes supérieures de {{unit}} sous la sangle {{straps}} : {{purpose}}",
-      "edge_protector_other": "Cornières sur les arêtes supérieures de {{unit}} sous les sangles {{straps}} : {{purpose}}"
+      "edge_protector_other": "Cornières sur les arêtes supérieures de {{unit}} sous les sangles {{straps}} : {{purpose}}",
+      "locking_bar": "Barre de blocage derrière {{unit}}"
     },
     "edgePurpose": {
       "packaging": "elles protègent la marchandise ou son emballage de la sangle",
       "strap": "elles protègent la sangle des arêtes vives"
-    }
+    },
+    "barRail": "dans les rails des parois latérales à {{rail}}",
+    "barBand": "dans un rail de paroi latérale entre {{low}} et {{high}} du plancher, s’il y en a un (hauteurs des rails non déclarées) ; sinon un calage en bois",
+    "barForce": "Ensemble, les barres posées ici doivent reprendre {{force}} daN.",
+    "barUnsized": "Effort inconnu (pas de coefficient vers l’arrière dans le jeu de règles) : faire dimensionner les barres par une personne formée avant de partir.",
+    "barBoard": "Une planche de répartition va entre la barre et les faces arrière.",
+    "barHeightUnknown": "hauteur de rail non indiquée",
+    "barProblem": "Barre de blocage derrière {{unit}} : le contrôle ne peut pas l’utiliser telle que listée ({{problem}}). Ne pas compter dessus : faire recalculer et vérifier le plan."
   },
   "figures": {
     "space": "Espace utilisé",
@@ -541,7 +551,8 @@
     "strap_placement": "Une sangle indiquée n'est pas utilisable ainsi",
     "equipment": "Un moyen d'arrimage n'est pas utilisable ainsi",
     "anti_slip_required": "Valable uniquement avec le tapis antidérapant indiqué",
-    "edge_protector_required": "Valable uniquement avec les cornières indiquées"
+    "edge_protector_required": "Valable uniquement avec les cornières indiquées",
+    "locking_bar_required": "Valable uniquement avec les barres de blocage listées"
   },
   "reason": {
     "no_space": "Plus de place",
@@ -1238,7 +1249,23 @@
         "unknown": "le jeu de règles ne donne aucune marge",
         "near": "une unité voisine est tout près de la pile ou de ses sangles"
       }
-    }
+    },
+    "bar": "Une fois cette unité en place : poser les barres de blocage",
+    "barHere": "Poser la barre de blocage {{number}}",
+    "barRail": "Dans les rails des parois latérales à {{rail}}",
+    "barBand": "Dans un rail de paroi latérale entre {{low}} et {{high}} du plancher, s’il y en a un ; sinon un calage en bois",
+    "barForce": "Ensemble, les barres posées ici doivent reprendre {{force}} daN : vérifier la capacité de blocage (BC) sur leurs étiquettes",
+    "barUnsized": "Effort inconnu (pas de coefficient vers l’arrière dans le jeu de règles) : faire dimensionner les barres par une personne formée avant de partir",
+    "barBoard": "Mettre une planche de répartition entre la barre et les faces arrière",
+    "barProblem": "Le contrôle ne peut pas utiliser cette barre telle que listée : {{problem}}",
+    "barGuide": "L’enfoncer à fond aux deux bouts et la verrouiller, sans jeu. La contrôler de nouveau après les premiers kilomètres. Le plan ne suppose aucune résistance de la barre : seule l’étiquette compte.",
+    "barAt_one": "Contre la face arrière de l’étape {{steps}}, à {{distance}} de la face avant",
+    "barAt_other": "Contre les faces arrière des étapes {{steps}}, à {{distance}} de la face avant",
+    "barBehind_one": "Derrière l’étape {{steps}}",
+    "barBehind_other": "Derrière les étapes {{steps}}",
+    "barProblemAction": "Ne pas compter sur cette barre : faire recalculer et vérifier le plan.",
+    "barHeightUnknown": "Hauteur de rail non indiquée : la faire choisir par une personne formée, au niveau ou au-dessus du centre de gravité de la marchandise",
+    "barCentre": "Centre de gravité non déclaré (pris à mi-hauteur) : utiliser le rail le plus haut de la plage"
   },
   "colours": {
     "mode": "Couleurs",
@@ -1483,7 +1510,16 @@
           "unknown": "aucune marge n’est donnée",
           "near": "autre chose est tout près"
         }
-      }
+      },
+      "lockingBar_one": "Posez ensuite la barre de blocage {{number}} en travers, juste derrière ce que vous avez chargé à l’étape {{steps}}, à environ {{distance}} de la paroi avant (côté cabine). C’est la barre métallique qui s’enclenche dans les rails des deux parois : enfoncez-la à fond et verrouillez-la. Sans elle, ne roulez pas.",
+      "lockingBar_other": "Posez ensuite la barre de blocage {{number}} en travers, juste derrière ce que vous avez chargé aux étapes {{steps}}, à environ {{distance}} de la paroi avant (côté cabine). C’est la barre métallique qui s’enclenche dans les rails des deux parois : enfoncez-la à fond et verrouillez-la. Sans elle, ne roulez pas.",
+      "lockingBarRail": "Utilisez le rail à environ {{rail}} du plancher.",
+      "lockingBarBand": "Utilisez un rail entre {{low}} et {{high}} du plancher. S’il n’y en a pas à cette hauteur, ne roulez pas : demandez à quelqu’un qui sait arrimer un chargement.",
+      "lockingBarHeight": "Demandez à quelqu’un qui sait arrimer un chargement quel rail utiliser.",
+      "lockingBarBoard": "Mettez une planche plate entre la barre et vos affaires, pour que la barre ne s’y enfonce pas.",
+      "lockingBarLabel": "Vérifiez l’étiquette de chaque barre ici : ensemble, elles doivent indiquer au moins {{force}} (environ {{mass}}).",
+      "lockingBarUnknown": "Demandez à quelqu’un qui sait arrimer un chargement quelle résistance les barres doivent avoir.",
+      "lockingBarHigh": "Nous ne savons pas où vos affaires sont le plus lourdes : utilisez le rail le plus haut qui les touche encore."
     },
     "tipsTitle": "Avant de partir",
     "tips": {
@@ -1520,7 +1556,8 @@
       "anti_slip_required": "Le plan ne tient qu’avec un tapis antidérapant sec et propre dessous.",
       "edge_protector_required": "Mettre une cornière entre chaque sangle et chaque arête qu’elle franchit, comme le plan les indique.",
       "lashing_required": "Il n’est sûr qu’avec la sangle que le plan passe par-dessus.",
-      "other": "Notre contrôle a trouvé quelque chose ici : faites vérifier par quelqu’un qui sait arrimer un chargement."
+      "other": "Notre contrôle a trouvé quelque chose ici : faites vérifier par quelqu’un qui sait arrimer un chargement.",
+      "locking_bar_required": "Posez la barre de blocage derrière, dans les rails, comme le plan l’indique, enfoncée à fond et verrouillée."
     },
     "notice": "Ce sont des conseils, pas une garantie. En tant que conducteur, vous êtes responsable d’un chargement sûr : vérifiez-le vous-même avant de partir.",
     "place": {

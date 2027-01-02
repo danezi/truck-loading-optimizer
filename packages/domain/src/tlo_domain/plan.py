@@ -143,6 +143,7 @@ class ViolationCode(StrEnum):
     EQUIPMENT = "equipment"
     ANTI_SLIP_REQUIRED = "anti_slip_required"
     EDGE_PROTECTOR_REQUIRED = "edge_protector_required"
+    LOCKING_BAR_REQUIRED = "locking_bar_required"
 
 
 #: Requirement IDs of the specification behind each reason (OP-06: every reason is traceable).
@@ -221,6 +222,7 @@ VIOLATION_REQUIREMENTS: Final = MappingProxyType(
         ViolationCode.EQUIPMENT: ("AR-06", "AR-05"),
         ViolationCode.ANTI_SLIP_REQUIRED: ("AR-06", "AR-07"),
         ViolationCode.EDGE_PROTECTOR_REQUIRED: ("AR-06", "AR-07"),
+        ViolationCode.LOCKING_BAR_REQUIRED: ("AR-06", "AR-03", "AR-07"),
     }
 )
 
@@ -274,6 +276,7 @@ REQUIRED_ACTION_CODES: Final = frozenset(
         ViolationCode.LASHING_REQUIRED,
         ViolationCode.ANTI_SLIP_REQUIRED,
         ViolationCode.EDGE_PROTECTOR_REQUIRED,
+        ViolationCode.LOCKING_BAR_REQUIRED,
     }
 )
 
@@ -417,9 +420,10 @@ class Provenance(DomainModel):
 #: Largest number of straps in one plan.
 MAX_STRAPS: Final = 500
 
-#: Largest number of securing equipment items in one plan (ADR-0082): at most one anti-slip mat
-#: and one edge protector item per unit (ADR-0083), with ``MAX_UNITS`` = 10 000.
-MAX_EQUIPMENT: Final = 20_000
+#: Largest number of securing equipment items in one plan (ADR-0082): at most one anti-slip mat,
+#: one edge protector (ADR-0083) and one locking bar item (ADR-0084) per unit, with
+#: ``MAX_UNITS`` = 10 000.
+MAX_EQUIPMENT: Final = 30_000
 
 #: Tolerance on the derived strap position (cm).
 _STRAP_X_TOLERANCE_CM: Final = 1e-6
@@ -444,12 +448,12 @@ class Strap(DomainModel):
 class EquipmentKind(StrEnum):
     """A kind of securing equipment the plan relies on (AR-06, ADR-0082).
 
-    Kinds are added with the rule that checks them: locking bars (P2.94) come later, so no plan
-    carries a kind nothing reads.
+    Kinds are added with the rule that checks them, so no plan carries a kind nothing reads.
     """
 
     ANTI_SLIP_MAT = "anti_slip_mat"
     EDGE_PROTECTOR = "edge_protector"
+    LOCKING_BAR = "locking_bar"
 
 
 class EdgePurpose(StrEnum):
@@ -469,8 +473,10 @@ class EquipmentItem(DomainModel):
     For an anti-slip mat, ``unit_ids`` holds the one floor unit under whose whole footprint the
     mat lies. For an edge protector (ADR-0083), it holds the one unit whose top edges the straps
     numbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and
-    ``purpose`` says why. ``reason`` and ``purpose`` are for the crew; the validator never reads
-    them to decide.
+    ``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces
+    the bar bears on, sorted by loading rank; its position, rail band and force are derived from
+    the geometry, never stored. ``reason`` and ``purpose`` are for the crew; the validator never
+    reads them to decide.
     """
 
     kind: EquipmentKind
@@ -510,7 +516,8 @@ class LoadPlan(DomainModel):
     with the lashing mode, sorted, on existing anchors used once, left anchor on the left half
     and right anchor on the right half, ``x_cm`` the mean of the anchors' x, credited to a
     placed unit after a valid rank (ADR-0079); securing equipment sorted by kind, loading rank
-    and units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082).
+    and units, on placed units, each (kind, unit) once, mats only with the mats input (ADR-0082),
+    locking bars only on a vehicle with rails (ADR-0084).
     Whether a placement is legal is decided by the engine and, independently, by the validator.
     """
 
@@ -682,6 +689,14 @@ class LoadPlan(DomainModel):
                                      "confirm them (ADR-0082)")  # fmt: skip
                 if len(item.unit_ids) != 1:
                     raise ValueError("an anti-slip mat lies under exactly one floor unit")
+            if item.kind is EquipmentKind.LOCKING_BAR:
+                if not self.vehicle.equipment.has_rails:
+                    raise ValueError("a locking bar is listed but the vehicle has no rails "
+                                     "(ADR-0084)")  # fmt: skip
+                order = [(ranks.get(u, 0), u) for u in item.unit_ids]
+                if order != sorted(set(order)):
+                    raise ValueError("the units of a locking bar are sorted by loading rank "
+                                     "without repeats")  # fmt: skip
             if item.straps and item.straps[-1] > len(self.straps):
                 raise ValueError(f"an edge protector names strap {item.straps[-1]} of "
                                  f"{len(self.straps)} listed")  # fmt: skip

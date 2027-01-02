@@ -55,7 +55,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from tlo_domain.article import CylinderAxis, CylinderShape, UndersideMaterial
 from tlo_domain.data_quality import conservative_stacking
@@ -87,6 +87,9 @@ from tlo_validator.strapping import (
     strap_values,
     tolerance_note,
 )
+
+if TYPE_CHECKING:
+    from tlo_validator.bars import BarDerivation
 
 __all__ = [
     "STANDARD_GRAVITY_M_S2",
@@ -1646,21 +1649,29 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     return tuple(gaps)
 
 
-def _hint(gap: Gap, plan: LoadPlan, rules: RuleSet, rolling: dict[str, int | None]) -> HintKind:
-    """The securing measure for a void (AR-03; bands are rule-set values, ADR-0017)."""
+def _hint(gap: Gap, plan: LoadPlan, rules: RuleSet, rolling: dict[str, int | None],
+          barred: frozenset[str]) -> HintKind:  # fmt: skip
+    """The securing measure for a void (AR-03; bands are rule-set values, ADR-0017).
+
+    A locking bar only where the validator derives one behind the unit (``barred``, ADR-0084
+    section 7): rails are declared, the void is deep enough and a rail reaches the unit. A bar
+    count without rails means clamping bars, which are not proposed. The bulkhead's back face
+    (a forward void) keeps the declared rails as its condition (a follow-up of ADR-0084).
+    """
     axis = _AXIS[gap.direction][0]
     if rolling.get(gap.unit_id) == axis:
         return HintKind.CHOCKS
     vehicle = plan.vehicle
+    if gap.direction is Direction.REARWARD and gap.unit_id in barred:
+        return HintKind.LOCKING_BAR
     if gap.bulkhead is not None:
         # No dunnage or bracing against a bulkhead: it has no rated strength (ADR-0069 §4).
-        bars = vehicle.equipment.has_rails or vehicle.equipment.locking_bar_count > 0
-        return HintKind.LOCKING_BAR if bars else HintKind.LASH_DIRECTLY
+        forward_bar = gap.direction is Direction.FORWARD and vehicle.equipment.has_rails
+        return HintKind.LOCKING_BAR if forward_bar else HintKind.LASH_DIRECTLY
     if gap.wall is not None and not _rigid(vehicle, gap.wall):
         return HintKind.LASH_DIRECTLY  # a curtain or an open side: nothing to brace against
     if gap.wall is Direction.REARWARD:
-        bars = vehicle.equipment.has_rails or vehicle.equipment.locking_bar_count > 0
-        return HintKind.LOCKING_BAR if bars else HintKind.TIMBER_BRACING
+        return HintKind.TIMBER_BRACING
     # A missing band counts as 0 cm: every void then gets the most cautious hint.
     small = _value(rules.stowage.void_dunnage_bag_max_cm) or 0.0
     medium = _value(rules.stowage.void_bracing_max_cm) or 0.0
@@ -1731,7 +1742,8 @@ def _row_voids(plan: LoadPlan, boxes: tuple[Extent, ...], limit_cm: float, singl
     return found
 
 
-def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
+def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet, bars: BarDerivation,
+                 listed: frozenset[str] = frozenset()
                  ) -> tuple[list[Violation], list[Hint]]:  # fmt: skip
     stowage = rules.stowage
     single, total = _value(stowage.max_gap_cm), _value(stowage.max_total_gap_cm)
@@ -1743,7 +1755,7 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
     rolling = {p.label: _rolling_axis(p.unit) for p in placed}
     found, hints = [], []
     for gap in find_gaps(plan, single):
-        kind = _hint(gap, plan, rules, rolling)
+        kind = _hint(gap, plan, rules, rolling, bars.covered | listed)
         hints.append(Hint(gap, kind))
         alone = gap.wall is not None or gap.bulkhead is not None
         ids = (gap.unit_id,) if alone else (gap.unit_id, gap.towards)
@@ -1753,6 +1765,15 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet
                         "not load against the bulkhead, it holds nothing")  # fmt: skip
         elif gap.bulkhead is not None and kind is HintKind.LASH_DIRECTLY:
             measure = "direct lashing: the bulkhead holds nothing"
+        rearward = gap.direction is Direction.REARWARD
+        if kind is HintKind.LOCKING_BAR and rearward and gap.unit_id in listed:
+            # Only a valid listed bar, and only behind the unit: never the bulkhead's back face.
+            measure += ", as listed in the securing equipment (ADR-0084)"
+        elif (rearward and gap.unit_id in bars.why_not and gap.unit_id not in listed
+              and plan.vehicle.equipment.has_rails):  # fmt: skip
+            # Said only where rails exist: without them no bar is ever possible, and the
+            # reason on every void would only hide the measure.
+            measure += f" (no locking bar: {bars.why_not[gap.unit_id]})"
         refs = "AR-03, AR-05, RP-04, TE-02" if gap.bulkhead is not None else "AR-03, RP-04"
         found.append(
             _violation(
@@ -1819,9 +1840,19 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
         violations += _check_walls(plan, loads, rules)
         violations += _check_lashing(plan, placed, chains, loads, rules, credited)
         violations += _check_bulkhead_faces(plan, placed, chains, rules)
-        voids, hints = _check_voids(plan, placed, rules)
+        # Imported here: tlo_validator.bars reads the voids and chains of this module.
+        from tlo_validator.bars import (
+            check_locking_bars,
+            listed_valid_units,
+            required_locking_bars,
+        )
+
+        bars = required_locking_bars(plan, rules)
+        voids, hints = _check_voids(plan, placed, rules, bars,
+                                    listed_valid_units(plan, rules, bars))  # fmt: skip
         violations += voids
         violations += _check_equipment(plan, placed, rules)
         violations += check_edge_protectors(plan, rules)
+        violations += check_locking_bars(plan, rules, bars)
     ordered = sorted(violations, key=lambda v: (v.code.value, v.unit_ids, v.message))
     return SecuringReport(tuple(ordered), tuple(hints))

@@ -52,6 +52,7 @@ from tlo_domain.plan import (
 from tlo_domain.rules import RuleSet
 
 from tlo_engine.axles import AxleModel, NotComputableError
+from tlo_engine.bars import with_locking_bars
 from tlo_engine.construct import (
     ENGINE_VERSION,
     dismantle_safe,
@@ -313,7 +314,8 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
         "compatibility_version": compatibility.version,
         "parameters": tuple(Parameter(name=k, value=v) for k, v in sorted(parameters.items())),
     })  # fmt: skip
-    return LoadPlan.model_validate({
+    # Locking bars from the new geometry (ADR-0084 section 5).
+    return with_locking_bars(LoadPlan.model_validate({
         "name": previous.name, "vehicle": previous.vehicle, "tractor": previous.tractor,
         "load_list": load_list, "dismantled_lines": dismantled, "excluded_lines": excluded,
         "placements": [_placement(p, i) for i, p in enumerate(placed, start=1)],
@@ -321,4 +323,4 @@ def _assemble(previous: LoadPlan, load_list: LoadList, dismantled: tuple[str, ..
         "bulkhead_positions_cm": previous.bulkhead_positions_cm,
         "violations": violations, "provenance": provenance, "straps": list(straps),
         "equipment": list(equipment),
-    })  # fmt: skip
+    }), rules)  # fmt: skip

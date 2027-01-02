@@ -228,7 +228,7 @@ am Ende des Ladens genannt. Setzen Sie jede Trennwand kurz vor der ersten Einhei
 die Hecktüren wird das vordere Abteil zuerst geladen. Eine Trennwand hält die Ladung nicht: Sichern
 Sie die Einheiten in jedem Abteil für sich. Der Plan warnt vor den Einheiten, die an einer Trennwand
 stehen, und nennt die Kraft, gegen die sie gesichert werden müssen; eine Lücke bis zu einer
-Trennwand erscheint als „bis zu der Trennwand B1 (nicht daran abstützen)“ mit einer Sperrstange in
+Trennwand erscheint als „bis zu der Trennwand B1 (nicht daran abstützen)“ mit einem Sperrbalken in
 den Seitenwandschienen oder Direktzurren, nie mit Polstern gegen die Trennwand. Sobald eine Einheit
 hinter einer Trennwand steht, gilt die Trennwand im Plan als geschlossen; bei mehreren Haltestellen
 braucht das vordere Abteil daher eine eigene Seitentür oder die letzten Lieferungen. Geben Sie jedem
@@ -331,6 +331,24 @@ Schrittkarte nennt die Einheiten unter jedem Gurt; das PDF führt sie unter „S
 (erforderliche Maßnahmen)“ auf. Jeder Kantenschutz muss mindestens so lang sein, wie der Gurt breit
 ist, plus den Platzierungsspielraum auf jeder Seite. Einen Plan, dem einer fehlt, lehnt die Prüfung
 ab. Der Zurrmodus wird nur eingeschaltet, wenn Kantenschutz vorhanden ist.
+
+**Sperrbalken.** Auf einem Fahrzeug mit Schienen in den Seitenwänden bekommt eine Reihe mit einer
+tiefen Lücke zu den Türen hin einen Sperrbalken quer zum Aufbau, direkt an ihren Rückseiten, in
+jedem Modus; gemeint ist ein Balken, der in den Schienen einrastet, keine Klemmstange, die nur durch
+Reibung an den Wänden hält. Der Plan führt unter **Nur mit den aufgeführten Sicherungsmitteln
+gültig** eine Zeile je Balken: hinter welchen Einheiten, nach welchem Schritt, wie weit von der
+Stirnwand, in welcher Schiene und welche Kraft alle dort gesetzten Balken zusammen in daN aufnehmen
+müssen. Diese Kraft mit der Blockierkraft (BC) auf den Etiketten der Balken (in daN) und der
+Belastbarkeit der Schiene vergleichen: der Plan setzt keine voraus. Reicht ein Balken nicht, weitere
+Balken in anderen Schienen an dieser Stelle setzen oder die Reihe direkt zurren. Jeden Balken an
+beiden Enden ganz einsetzen und verriegeln, ohne Spiel, und nach den ersten Kilometern erneut
+prüfen; Kartons, Folie und empfindliche Ware bekommen ein Lastverteilbrett zwischen Balken und
+Ware. Ein Balken kommt nur in eine Schienenhöhe auf oder über dem Schwerpunkt jeder Einheit, an
+der er anliegt; ist der Schwerpunkt nicht angegeben, nimmt der Plan die halbe Höhe an und sagt es.
+Ohne angegebene Schienenhöhen nennt der Plan den Höhenbereich und sagt, Kantholzverbau zu nehmen,
+wenn dort keine Schiene liegt. Die Schrittkarte sagt **Sobald diese Einheit steht: Sperrbalken
+setzen**; das PDF führt die Balken unter „Sicherungsmittel (erforderliche Maßnahmen)“ auf. Einen
+Plan, dem ein nötiger Balken fehlt, lehnt die Prüfung ab.
 
 ## An der Rampe mit dem Tablet laden
 
@@ -466,7 +484,7 @@ Ladungssicherung muss weiterhin eine fachkundige Person prüfen. Der gewählte F
 der 3D-Ansicht mit seinen Maßen; zu Beginn ist es der erste, der eine Last tragen darf.
 
 **Lücken sichern** nennt die Lücken, die die Prüfung gesichert haben will, jede mit ihrem Schritt
-und der Maßnahme, zum Beispiel Staupolster oder Keile, Abstützung, Sperrstange, Holzbalken,
+und der Maßnahme, zum Beispiel Staupolster oder Keile, Abstützung, Sperrbalken, Holzbalken,
 Unterlegkeile, Direktzurren oder Umsetzen von Einheiten. Wählen Sie einen Schritt, um seine
 Einheit zu sehen.
 

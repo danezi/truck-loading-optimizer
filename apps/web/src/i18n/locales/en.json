@@ -308,24 +308,34 @@
     "equipmentBody": "A trained person must put on and check each item; the values are not yet verified.",
     "equipmentBodyKind": {
       "anti_slip_mat": "Lay each mat before its unit goes in; a mat works only dry, clean and intact (friction coefficient μ 0.6 from manufacturers' data, not verified).",
-      "edge_protector": "Put each edge protector on with its strap, lying flat under it, at least as long as the strap is wide plus the placement margin on each side."
+      "edge_protector": "Put each edge protector on with its strap, lying flat under it, at least as long as the strap is wide plus the placement margin on each side.",
+      "locking_bar": "Set each locking bar in the side-wall rails once its last unit is in: inserted fully at both ends and locked, with no play. Check the rated blocking capacity (BC) on the bars' labels against the force given. The plan does not assume any strength for the bars: only the label counts."
     },
     "equipment": {
       "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}, before step {{step}}",
       "edge_protector_one": "Edge protectors on the top edges of {{unit}} under strap {{straps}} (after step {{step}}): {{purpose}}",
-      "edge_protector_other": "Edge protectors on the top edges of {{unit}} under straps {{straps}} (after step {{step}}): {{purpose}}"
+      "edge_protector_other": "Edge protectors on the top edges of {{unit}} under straps {{straps}} (after step {{step}}): {{purpose}}",
+      "locking_bar": "Locking bar {{number}} behind {{unit}} (after step {{step}}) at {{position}} from the headboard, {{rail}}. {{force}}{{board}}"
     },
     "strapsTitle": "Valid only with the listed straps",
     "strapsBody": "The check accepts this plan only with its listed top-over straps ({{count}}). The step-by-step guide says after which step to apply each. A trained person must apply and check them; the strap values are not yet verified against EN 12195-1.",
     "equipmentNoStep": {
       "anti_slip_mat": "Anti-slip mat under the whole footprint of {{unit}}",
       "edge_protector_one": "Edge protectors on the top edges of {{unit}} under strap {{straps}}: {{purpose}}",
-      "edge_protector_other": "Edge protectors on the top edges of {{unit}} under straps {{straps}}: {{purpose}}"
+      "edge_protector_other": "Edge protectors on the top edges of {{unit}} under straps {{straps}}: {{purpose}}",
+      "locking_bar": "Locking bar behind {{unit}}"
     },
     "edgePurpose": {
       "packaging": "they protect the goods or their packaging from the strap",
       "strap": "they protect the strap from the sharp edges"
-    }
+    },
+    "barRail": "in the side-wall rails at {{rail}}",
+    "barBand": "in a side-wall rail between {{low}} and {{high}} above the floor, if there is one (rail heights not declared); otherwise timber bracing",
+    "barForce": "Together, the bars set here must take {{force}} daN.",
+    "barUnsized": "Force unknown (no rearward coefficient in the rule set): have a trained person size the bars before driving.",
+    "barBoard": "A spreader board goes between the bar and the rear faces.",
+    "barHeightUnknown": "rail height not given",
+    "barProblem": "Locking bar behind {{unit}}: the check cannot use it as listed ({{problem}}). Do not rely on it: have the plan computed again and checked."
   },
   "figures": {
     "space": "Space used",
@@ -541,7 +551,8 @@
     "strap_placement": "A listed strap cannot be used as placed",
     "equipment": "Securing equipment cannot be used as listed",
     "anti_slip_required": "Valid only with the listed anti-slip mat",
-    "edge_protector_required": "Valid only with the listed edge protectors"
+    "edge_protector_required": "Valid only with the listed edge protectors",
+    "locking_bar_required": "Valid only with the listed locking bars"
   },
   "reason": {
     "no_space": "No space left",
@@ -1238,7 +1249,23 @@
         "unknown": "the rule set gives no placement margin",
         "near": "a unit nearby stands close to it or to its straps"
       }
-    }
+    },
+    "bar": "Once this unit is in: set locking bars",
+    "barHere": "Set locking bar {{number}}",
+    "barRail": "In the side-wall rails at {{rail}}",
+    "barBand": "In a side-wall rail between {{low}} and {{high}} above the floor, if there is one; otherwise timber bracing",
+    "barForce": "Together, the bars set here must take {{force}} daN: check the blocking capacity (BC) on their labels",
+    "barUnsized": "Force unknown (no rearward coefficient in the rule set): have a trained person size the bars before driving",
+    "barBoard": "Put a spreader board between the bar and the rear faces",
+    "barProblem": "The check cannot use this bar as listed: {{problem}}",
+    "barGuide": "Insert it fully at both ends and lock it, with no play. Check it again after the first kilometres. The plan does not assume any strength for the bar: only the label counts.",
+    "barAt_one": "Against the rear face of step {{steps}}, {{distance}} from the headboard",
+    "barAt_other": "Against the rear faces of steps {{steps}}, {{distance}} from the headboard",
+    "barBehind_one": "Behind step {{steps}}",
+    "barBehind_other": "Behind steps {{steps}}",
+    "barProblemAction": "Do not rely on this bar: have the plan computed again and checked.",
+    "barHeightUnknown": "Rail height not given: have a trained person choose it, at or above the centre of gravity of the goods",
+    "barCentre": "Centre of gravity not declared (taken at mid-height): use the highest rail in the band"
   },
   "colours": {
     "mode": "Colours",
@@ -1483,7 +1510,16 @@
           "unknown": "no margin is given",
           "near": "something else stands close by"
         }
-      }
+      },
+      "lockingBar_one": "Then set locking bar {{number}} across the van, right behind what you loaded in step {{steps}}, about {{distance}} from the front wall (cab side). It is the metal bar that clicks into the rails on both side walls: push it in fully and lock it. Without it, do not drive.",
+      "lockingBar_other": "Then set locking bar {{number}} across the van, right behind what you loaded in steps {{steps}}, about {{distance}} from the front wall (cab side). It is the metal bar that clicks into the rails on both side walls: push it in fully and lock it. Without it, do not drive.",
+      "lockingBarRail": "Use the rail about {{rail}} above the floor.",
+      "lockingBarBand": "Use a rail between {{low}} and {{high}} above the floor. If there is no rail there, do not drive: ask someone who knows how to secure a load.",
+      "lockingBarHeight": "Ask someone who knows how to secure a load which rail to use.",
+      "lockingBarBoard": "Put a flat board between the bar and your things, so that the bar does not press into them.",
+      "lockingBarLabel": "Check the label on each bar here: together they must show at least {{force}} (about {{mass}}).",
+      "lockingBarUnknown": "Ask someone who knows how to secure a load how strong the bars must be.",
+      "lockingBarHigh": "We do not know where your things are heaviest: use the highest rail that still touches them."
     },
     "tipsTitle": "Before you drive off",
     "tips": {
@@ -1520,7 +1556,8 @@
       "anti_slip_required": "The plan holds only with a dry, clean anti-slip mat under it.",
       "edge_protector_required": "Put edge protectors between each strap and every edge it goes over, as the plan lists them.",
       "lashing_required": "It is only safe with the strap the plan puts over it.",
-      "other": "Our check found something here: have somebody who knows how to secure a load look at it."
+      "other": "Our check found something here: have somebody who knows how to secure a load look at it.",
+      "locking_bar_required": "Set the locking bar behind it in the rails, as the plan lists it, pushed in fully and locked."
     },
     "notice": "These are tips, not a guarantee. As the driver, you are responsible for a safe load: check it yourself before you drive off.",
     "place": {
