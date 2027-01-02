@@ -1953,7 +1953,7 @@ steps:
       - A drum gets no edge protector; unknown packaging or undeclared fragility protects the packaging
     requirement_ids: [AR-06]
     depends_on: [P2.30]
-    status: todo
+    status: in_progress
     completed_on: null
     pr: null
 
