@@ -180,6 +180,7 @@ export const BARRED = planWith((answer) => {
         spreader_board: true,
         problem: null,
         assumed_centre: [],
+        put_back: false,
       },
     ];
     const step = answer.instructions.steps.find((s) => s.rank === 2);

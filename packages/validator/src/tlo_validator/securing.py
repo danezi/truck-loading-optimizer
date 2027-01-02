@@ -1588,7 +1588,8 @@ def _slabs(plan: LoadPlan) -> list[tuple[str, float, float]]:
 
 
 @with_compartments
-def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
+def find_gaps(plan: LoadPlan, min_gap_cm: float,
+              present: frozenset[str] | None = None) -> tuple[Gap, ...]:  # fmt: skip
     """Every horizontal void larger than ``min_gap_cm`` next to a placed unit (AR-03, RP-04).
 
     In each direction, the nearest box overlapping the unit across (the other horizontal axis)
@@ -1600,11 +1601,13 @@ def find_gaps(plan: LoadPlan, min_gap_cm: float) -> tuple[Gap, ...]:
     Args:
         plan: The plan.
         min_gap_cm: Voids up to this size are ignored (``max_gap_cm`` of the rule set).
+        present: The units on board, for the load left after a stop (RE-01, ADR-0084
+            section 9); ``None`` for the full load.
 
     Returns:
         The voids, in a deterministic order.
     """
-    boxes = extents(plan)
+    boxes = tuple(b for b in extents(plan) if present is None or b.label in present)
     limits = plan.vehicle.interior.as_tuple()
     slabs = _slabs(plan)
     gaps = []
@@ -1757,38 +1760,46 @@ def _check_voids(plan: LoadPlan, placed: list[_Placed], rules: RuleSet, bars: Ba
     for gap in find_gaps(plan, single):
         kind = _hint(gap, plan, rules, rolling, bars.covered | listed)
         hints.append(Hint(gap, kind))
-        alone = gap.wall is not None or gap.bulkhead is not None
-        ids = (gap.unit_id,) if alone else (gap.unit_id, gap.towards)
-        measure = _HINT_TEXT[kind]
-        if gap.bulkhead is not None and kind is HintKind.LOCKING_BAR:
-            measure += (", anchored in the side-wall rails and rated for the blocking force; do "
-                        "not load against the bulkhead, it holds nothing")  # fmt: skip
-        elif gap.bulkhead is not None and kind is HintKind.LASH_DIRECTLY:
-            measure = "direct lashing: the bulkhead holds nothing"
-        rearward = gap.direction is Direction.REARWARD
-        if kind is HintKind.LOCKING_BAR and rearward and gap.unit_id in listed:
-            # Only a valid listed bar, and only behind the unit: never the bulkhead's back face.
-            measure += ", as listed in the securing equipment (ADR-0084)"
-        elif (rearward and gap.unit_id in bars.why_not and gap.unit_id not in listed
-              and plan.vehicle.equipment.has_rails):  # fmt: skip
-            # Said only where rails exist: without them no bar is ever possible, and the
-            # reason on every void would only hide the measure.
-            measure += f" (no locking bar: {bars.why_not[gap.unit_id]})"
-        refs = "AR-03, AR-05, RP-04, TE-02" if gap.bulkhead is not None else "AR-03, RP-04"
-        found.append(
-            _violation(
-                ViolationCode.VOID,
-                f"a {gap.size_cm:.0f} cm void {gap.direction.value} of "
-                f"{gap.unit_id} (to the {gap.towards}): use {measure} ({refs})",
-                ids,
-                severity=Severity.WARNING,
-                measured=gap.size_cm,
-                limit=single,
-                unit_of_measure="cm",
-            )
-        )
+        found.append(_void_warning(gap, kind, plan, bars, listed, single))
     found += _row_voids(plan, extents(plan), total, single)
     return found, hints
+
+
+def _void_warning(gap: Gap, kind: HintKind, plan: LoadPlan, bars: BarDerivation,
+                  listed: frozenset[str], single: float, stop: str | None = None
+                  ) -> Violation:  # fmt: skip
+    """The ``void`` warning of one void with its measure (AR-03, RP-04, ADR-0084 section 7)."""
+    alone = gap.wall is not None or gap.bulkhead is not None
+    ids = (gap.unit_id,) if alone else (gap.unit_id, gap.towards)
+    measure = _HINT_TEXT[kind]
+    if gap.bulkhead is not None and kind is HintKind.LOCKING_BAR:
+        measure += (", anchored in the side-wall rails and rated for the blocking force; do "
+                    "not load against the bulkhead, it holds nothing")  # fmt: skip
+    elif gap.bulkhead is not None and kind is HintKind.LASH_DIRECTLY:
+        measure = "direct lashing: the bulkhead holds nothing"
+    rearward = gap.direction is Direction.REARWARD
+    if kind is HintKind.LOCKING_BAR and rearward and gap.unit_id in listed:
+        # Only a valid listed bar, and only behind the unit: never the bulkhead's back face.
+        measure += ", as listed in the securing equipment (ADR-0084)"
+    elif (rearward and gap.unit_id in bars.why_not and gap.unit_id not in listed
+          and plan.vehicle.equipment.has_rails):  # fmt: skip
+        # Said only where rails exist: without them no bar is ever possible, and the
+        # reason on every void would only hide the measure.
+        measure += f" (no locking bar: {bars.why_not[gap.unit_id]})"
+    refs = "AR-03, AR-05, RP-04, TE-02" if gap.bulkhead is not None else "AR-03, RP-04"
+    prefix = "a" if stop is None else f"after stop {stop}: a"
+    if stop is not None:
+        refs += ", RE-01"
+    return _violation(
+        ViolationCode.VOID,
+        f"{prefix} {gap.size_cm:.0f} cm void {gap.direction.value} of "
+        f"{gap.unit_id} (to the {gap.towards}): use {measure} ({refs})",
+        ids,
+        severity=Severity.WARNING,
+        measured=gap.size_cm,
+        limit=single,
+        unit_of_measure="cm",
+    )
 
 
 # --- entry point ----------------------------------------------------------------------------
@@ -1841,18 +1852,15 @@ def check_securing(plan: LoadPlan, rules: RuleSet) -> SecuringReport:
         violations += _check_lashing(plan, placed, chains, loads, rules, credited)
         violations += _check_bulkhead_faces(plan, placed, chains, rules)
         # Imported here: tlo_validator.bars reads the voids and chains of this module.
-        from tlo_validator.bars import (
-            check_locking_bars,
-            listed_valid_units,
-            required_locking_bars,
-        )
+        from tlo_validator.bars import check_locking_bars, trip_bars
 
-        bars = required_locking_bars(plan, rules)
-        voids, hints = _check_voids(plan, placed, rules, bars,
-                                    listed_valid_units(plan, rules, bars))  # fmt: skip
+        # The full load, then the load left after each stop (ADR-0084 section 9, RE-01).
+        trip = trip_bars(plan, rules)
+        voids, hints = _check_voids(plan, placed, rules, trip.full, trip.full_units)
         violations += voids
+        violations += trip.voids
         violations += _check_equipment(plan, placed, rules)
         violations += check_edge_protectors(plan, rules)
-        violations += check_locking_bars(plan, rules, bars)
+        violations += check_locking_bars(plan, rules, trip)
     ordered = sorted(violations, key=lambda v: (v.code.value, v.unit_ids, v.message))
     return SecuringReport(tuple(ordered), tuple(hints))

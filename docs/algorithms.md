@@ -1198,7 +1198,7 @@ it: either way the credit the validator gave it is lost (AR-06; EN 12195-2 from 
   engine property tests: the engine's items cover the validator's set with its purpose, and
   removing any required one fails the plan.
 
-## Securing equipment: locking bars (P2.94, ADR-0084)
+## Securing equipment: locking bars (P2.94, P2.95, ADR-0084)
 
 A locking bar (Sperrbalken, barre de blocage; a bar that locks into the rails, not a clamping bar held by friction) is set across the body in the side-wall rails,
 against the rear faces of a row, when a void towards the doors is too deep to fill. It blocks
@@ -1243,9 +1243,25 @@ blocking capacity (BC) on the bars' labels with the force the plan gives (AR-07)
 - **Where it is said.** The plan page and the PDF list each bar (position, rail or band rounded
   inwards, force rounded up); the step, dock and rental cards say to set it once its last unit
   is in (`instructions.locking_bars`, `steps[].locking_bars`).
+- **After each stop (P2.95, ADR-0084 section 9).** The same rules run on the load left after
+  each stop (units without a stop or with a later one; as the axle check builds its states,
+  RE-01). The engine lists a bar for a stop only when it is new or changed against the state
+  before (position, band or units), with `stop_id`. The validator asks, in every state, that
+  each unit of a bar it derives is named by a valid bar in place then: listed for that state, or
+  listed earlier with all its units still on board and not replaced by a later bar at the same
+  position (removing units never narrows a valid bar's void, band or slab). The bars on board
+  are compared with the most bars in place at once. A void in any direction that a stop opens or
+  widens is a `void` warning "after stop S" on every vehicle, towards the doors with the bar or
+  the fallback measure of that state. Each bar says its fate: put back before driving on, stowed
+  after stop S, or replaced by bar N. A bar after a stop is no loading step: the plan page and
+  the PDF say "after unloading at stop S" with the stop's name. The states are streamed; past
+  200,000 units on board summed over the stop states (`MAX_STOP_STATE_UNITS`) the engine lists
+  the loading bars only and the validator says so (an error with rails, a warning without).
 - **Tested.** Domain invariants; validator examples at each rule (rails, band, rail, room,
   flush, force, count) and a property test; engine examples and a property test that the
-  engine's bars pass the validator; API and PDF tests in three languages; web tests.
+  engine's bars pass the validator; for the stops, validator and engine property tests of the
+  rear gap after each stop, of carried, replaced and stowed bars, and the golden scenario `box-body-locking-bars-stops`; API and PDF
+  tests in three languages; web tests.
 
 ## API: how precisely a strapped unit stands (P2.92, ADR-0081 section 10)
 

@@ -309,7 +309,7 @@
     "equipmentBodyKind": {
       "anti_slip_mat": "Jede Matte vor dem Einladen ihrer Einheit legen; eine Matte wirkt nur trocken, sauber und unbeschädigt (Reibbeiwert μ 0,6 aus Herstellerangaben, nicht verifiziert).",
       "edge_protector": "Jeden Kantenschutz mit seinem Gurt anlegen, flach darunter, mindestens so lang, wie der Gurt breit ist, plus den Platzierungsspielraum auf jeder Seite.",
-      "locking_bar": "Jeden Sperrbalken in die Seitenwandschienen setzen, sobald seine letzte Einheit steht: an beiden Enden ganz eingesetzt und verriegelt, ohne Spiel. Die Blockierkraft (BC) auf den Etiketten der Balken mit der angegebenen Kraft vergleichen. Der Plan setzt keine Festigkeit der Balken voraus: nur das Etikett zählt."
+      "locking_bar": "Jeden Sperrbalken in die Seitenwandschienen setzen, sobald seine letzte Einheit steht (ein Balken nach einem Stopp: sobald dort entladen ist): an beiden Enden ganz eingesetzt und verriegelt, ohne Spiel. Die Blockierkraft (BC) auf den Etiketten der Balken mit der angegebenen Kraft vergleichen. Der Plan setzt keine Festigkeit der Balken voraus: nur das Etikett zählt."
     },
     "equipment": {
       "anti_slip_mat": "Antirutschmatte unter der ganzen Aufstandsfläche von {{unit}}, vor Schritt {{step}}",
@@ -335,7 +335,12 @@
     "barUnsized": "Kraft unbekannt (kein Beiwert nach hinten im Regelwerk): die Balken vor der Fahrt von einer unterwiesenen Person bemessen lassen.",
     "barBoard": "Zwischen Balken und Rückseiten kommt ein Lastverteilbrett.",
     "barHeightUnknown": "Schienenhöhe nicht angegeben",
-    "barProblem": "Sperrbalken hinter {{unit}}: die Prüfung kann ihn so nicht verwenden ({{problem}}). Nicht darauf verlassen: den Plan neu berechnen und prüfen lassen."
+    "barProblem": "Sperrbalken hinter {{unit}}: die Prüfung kann ihn so nicht verwenden ({{problem}}). Nicht darauf verlassen: den Plan neu berechnen und prüfen lassen.",
+    "barAfterStop": "Sperrbalken {{number}} hinter {{unit}} (nach dem Entladen an Stopp {{stop}}) bei {{position}} von der Stirnwand, {{rail}}. {{force}}{{board}}",
+    "barBack": "Wird er an einem Stopp zum Entladen herausgenommen, kommt er vor der Weiterfahrt wieder in dieselbe Schiene und Position, an die Rückseiten, ohne Spiel.",
+    "barWhenStop": "(nach dem Entladen an Stopp {{stop}})",
+    "barStow": "Nach dem Entladen an Stopp {{stop}} wird er nicht mehr gebraucht: gesichert verstauen.",
+    "barReplaced": "Nach dem Entladen an Stopp {{stop}} ersetzt ihn Sperrbalken {{number}} an dieser Stelle."
   },
   "figures": {
     "space": "Laderaum genutzt",
@@ -1265,7 +1270,8 @@
     "barBehind_other": "Hinter den Schritten {{steps}}",
     "barProblemAction": "Nicht auf diesen Balken verlassen: den Plan neu berechnen und prüfen lassen.",
     "barHeightUnknown": "Schienenhöhe nicht angegeben: von einer unterwiesenen Person wählen lassen, auf oder über dem Schwerpunkt der Ware",
-    "barCentre": "Schwerpunkt nicht angegeben (halbe Höhe angenommen): die höchste Schiene im Bereich nehmen"
+    "barCentre": "Schwerpunkt nicht angegeben (halbe Höhe angenommen): die höchste Schiene im Bereich nehmen",
+    "barBack": "Wird ein hier gesetzter Balken an einem Stopp zum Entladen herausgenommen, kommt er vor der Weiterfahrt wieder in dieselbe Schiene und Position, an die Rückseiten, ohne Spiel."
   },
   "colours": {
     "mode": "Farben",

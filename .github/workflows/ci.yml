@@ -135,8 +135,9 @@ jobs:
   web:
     name: web
     runs-on: ubuntu-24.04
-    # Lighthouse adds about four minutes to the e2e and Storybook runs (ADR-0047).
-    timeout-minutes: 30
+    # Lighthouse adds about four minutes to the e2e and Storybook runs (ADR-0047). The whole job
+    # takes about 30 minutes since P2.95 (e2e about 20, Storybook about 5), so 45 leaves headroom.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

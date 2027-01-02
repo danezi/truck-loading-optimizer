@@ -426,6 +426,8 @@ export function StepCard({
         : `${t("steps.barProblem", { problem: bar.problem.replace(/\.$/, "") })}. ${t("steps.barProblemAction")}`,
   }));
   const barTone = TONES[barActions.some((a) => a.problem !== null) ? "danger" : "warning"];
+  // The truck drives on after a stop: a bar taken out to unload goes back (ADR-0084 section 9).
+  const barBack = step.lockingBars.some((bar) => bar.putBack);
   const strapPlace =
     step.strapPlacement === null
       ? null
@@ -489,6 +491,7 @@ export function StepCard({
                   .join(". "),
               ),
               ...(barActions.length > 0 ? [t("steps.barGuide")] : []),
+              ...(barBack ? [t("steps.barBack")] : []),
             ].join(" ")}
       </p>
       <header className="mb-3 flex items-start gap-2">
@@ -715,6 +718,10 @@ export function StepCard({
               </div>
             ))}
             <p className={look.small}>{t("steps.barGuide")}</p>
+            {barBack && (
+              // A safety action for later in the round: full size on the dock (ER-01).
+              <p className={size === "dock" ? "text-lg" : look.small}>{t("steps.barBack")}</p>
+            )}
           </div>
         </div>
       )}

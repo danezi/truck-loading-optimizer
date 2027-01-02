@@ -339,6 +339,52 @@ avoid an import cycle.
   updated in that PR, with the reason.
 - **Bars on board.** The peak of section 6 is taken over all states.
 
+Decided during implementation (P2.95):
+
+- **Coverage per state.** The validator does not compare "new or changed" sets between the
+  engine and itself. In every state, each unit of a derived bar must be named by a valid bar
+  **in place**: one listed for that state, or one listed for an earlier state whose units are
+  all still on board. Taking units out never narrows a valid bar's void, band or slab (a void
+  only grows, the slab only empties, band and flush faces depend on the bar's own units), so a
+  bar in place stays valid without being read again. A bar listed for a stop is read on the load
+  left then. A bar listed for a stop after which no load state follows (no unit is unloaded
+  there) is an `equipment` error.
+- **Replacement.** A bar stops being in place when one of its units is unloaded, or when a bar
+  listed for a later state takes its position: the same `x_bar` within the geometric tolerance,
+  an overlapping band and a unit set that contains the old one (position and band follow from
+  the units). The engine keys its carried bars the same way, so a bar is listed again only when
+  it is new or changed.
+- **Plan checks.** `LoadPlan` rejects `stop_id` on mats and edge protectors, a stop that is not
+  in the load list and a unit unloaded at or before that stop. The equipment check now runs
+  after the load list is expanded, so it can read each unit's stop.
+- **Fate of each bar.** Read per bar, not per plan (`LockingBarOut.put_back`, `ended_at`,
+  `replaced_by`): a bar still in place when the truck drives on after a stop "goes back in the
+  same rail and position, against the rear faces, with no play, before driving on"; a bar whose
+  units are unloaded at stop S is "no longer needed after unloading at stop S: stow it secured";
+  a bar taken over by a later one says "after unloading at stop S, locking bar N replaces it at
+  this position". A plan whose stops unload everything at once gets no such sentence.
+- **Voids after a stop.** In every state the voids are measured in all directions (towards the
+  doors, the headboard and both walls). A void is new or changed when its unit had no void above
+  `max_gap_cm` in that direction in the state before, or its size differs by more than the
+  geometric tolerance. The message starts "after stop S:" and adds RE-01; a rearward void names
+  the bar of that state or the fallback of section 7.
+- **Bounded cost.** Both packages stream the states (one at a time, never all in memory). If the
+  units left on board summed over all stop states exceed `MAX_STOP_STATE_UNITS` (200,000), the
+  engine lists the loading bars only, and the validator answers with an `equipment` error when
+  the vehicle has rails ("split the list") or a `void` warning that the voids after each stop are
+  not checked. Neither package skips a check silently.
+- **Display.** `LockingBarOut.stop_id` names the stop. A bar after a stop is never a loading
+  step: the step cards and the PDF step notes leave it out; the plan page and the PDF equipment
+  list say "after unloading at stop S" with the stop's name (else its sequence), and a problem
+  line names its stop too. A per-stop "before driving on" block for the crew is plan step P2.98. Rental lists have no stops, so the rental steps never
+  meet such a bar.
+- **Engine limit.** `tlo_engine.bars.EquipmentLimitError` (a `ValueError`) is raised before a
+  list beyond `MAX_EQUIPMENT` is built.
+- **Golden scenario.** `box-body-locking-bars-stops` (three stops, rails at 30, 60, 90 and
+  120 cm) records bars after stops S1 and S2 and the voids they open. The expected metrics of
+  the other scenarios keep their codes: they record codes, not counts, and `void` was already
+  present where stops exist.
+
 ### 10. Split into plan steps
 
 - **P2.94 (core, this ADR's first PR):** sections 1 to 8 on the full load. Its acceptance

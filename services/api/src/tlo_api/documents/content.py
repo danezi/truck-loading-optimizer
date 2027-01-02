@@ -22,6 +22,7 @@ from __future__ import annotations
 import dataclasses
 import math
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from tlo_domain.load_list import Priority
@@ -395,7 +396,8 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
     bars = locking_bar_steps(plan, checked.rules, rank)
     barred: dict[int, list[str]] = {}
     for bar in bars:
-        barred.setdefault(bar.after_step, []).append(str(bar.number))
+        if bar.stop_id is None:  # a bar after a stop is set at the stop, not in a loading step
+            barred.setdefault(bar.after_step, []).append(str(bar.number))
     protected = {
         n: [e.unit_id for e in found] for n, found in edge_protectors_by_strap(plan).items()
     }
@@ -466,17 +468,30 @@ def plan_document(checked: Checked, language: Language = Language.EN) -> PlanDoc
         valid_only_with_straps=plan.valid_only_with_straps, straps=straps,
         indicative_straps=any(v.code is ViolationCode.LASHING for v in checked.findings),
         strap_tolerance_cm=tolerance if plan.straps else None, equipment=equipment,
-        locking_bars=tuple(_bar_text(b, texts) for b in bars),
+        locking_bars=tuple(_bar_text(b, texts, lambda s: _stop(plan, s) or s) for b in bars),
     )  # fmt: skip
 
 
-def _bar_text(bar: LockingBarOut, texts: dict[str, str]) -> str:
-    """A locking bar as printed: where, in which rail, the force to check (ADR-0084 §8)."""
+def _bar_text(bar: LockingBarOut, texts: dict[str, str],
+              stop_name: Callable[[str], str] = str) -> str:  # fmt: skip
+    """A locking bar as printed: where, in which rail, the force to check (ADR-0084 §8, §9).
+
+    Stops are named as in the rest of the document (sequence and name), never by identifier.
+    """
     units = ", ".join(bar.unit_ids)
+    if bar.stop_id is None:
+        when = texts["equipment.locking_bar.after_step"].format(step=bar.after_step)
+    else:
+        when = texts["equipment.locking_bar.after_stop"].format(stop=stop_name(bar.stop_id))
+    fate = texts["equipment.locking_bar.back"] if bar.put_back else ""
+    if bar.ended_at is not None and bar.replaced_by is not None:
+        fate += texts["equipment.locking_bar.replaced"].format(stop=stop_name(bar.ended_at),
+                                                               by=bar.replaced_by)  # fmt: skip
+    elif bar.ended_at is not None:
+        fate += texts["equipment.locking_bar.stow"].format(stop=stop_name(bar.ended_at))
     if bar.problem is not None or bar.x_cm is None or bar.low_cm is None or bar.high_cm is None:
         return texts["equipment.locking_bar.problem"].format(
-            number=bar.number, units=units, step=bar.after_step,
-            problem=bar.problem or "")  # fmt: skip
+            number=bar.number, units=units, when=when, problem=bar.problem or "")  # fmt: skip
     if bar.rail_cm is not None:
         rail = texts["equipment.locking_bar.rail"].format(rail=number(bar.rail_cm))
     else:
@@ -491,9 +506,10 @@ def _bar_text(bar: LockingBarOut, texts: dict[str, str]) -> str:
                  force=number(math.ceil(bar.force_n / 10 - 1e-9)))
              if bar.force_n is not None else texts["equipment.locking_bar.unsized"])  # fmt: skip
     return texts["equipment.locking_bar.line"].format(
-        number=bar.number, units=units, step=bar.after_step, position=number(bar.x_cm),
+        number=bar.number, units=units, when=when, position=number(bar.x_cm),
         rail=rail, force=force,
-        board=texts["equipment.locking_bar.board"] if bar.spreader_board else "")  # fmt: skip
+        board=texts["equipment.locking_bar.board"] if bar.spreader_board else "",
+        fate=fate)  # fmt: skip
 
 
 def _placement_text(placement: StrapPlacementOut, texts: dict[str, str]) -> str:

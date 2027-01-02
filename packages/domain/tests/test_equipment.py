@@ -67,7 +67,7 @@ def test_a_plan_without_equipment_keeps_its_bytes() -> None:
     ([mat("boxes/1", "boxes/2")], None, "exactly one floor unit"),
     ([mat("bed/1")], None, "bed/1, which is not placed"),
     ([mat("boxes/1"), mat("boxes/1")], None, "listed twice for boxes/1"),
-    ([mat("boxes/2"), mat("boxes/1")], None, "sorted by kind, loading rank"),
+    ([mat("boxes/2"), mat("boxes/1")], None, "sorted by kind, stop, loading rank"),
     ([{**mat("boxes/1"), "kind": "edge_protector"}], None, "names its straps and its purpose"),
     ([edge("boxes/1", 1)], None, "names strap 1 of 0 listed"),
     ([{**mat("boxes/1"), "reason": ""}], None, "at least 1 character"),
@@ -187,3 +187,46 @@ def test_a_locking_bar_names_its_row_and_is_a_required_action() -> None:
     assert pl.VIOLATION_REQUIREMENTS[pl.ViolationCode.LOCKING_BAR_REQUIRED] == (
         "AR-06", "AR-03", "AR-07")  # fmt: skip
     assert pl.MAX_EQUIPMENT == 30_000
+
+
+# --- locking bars after each stop (plan step P2.95, ADR-0084 section 9) ----------------------
+
+STOPPED = {**LOAD_LIST,
+           "stops": [{"id": "s1", "sequence": 1}, {"id": "s2", "sequence": 2}],
+           "lines": [{**LOAD_LIST["lines"][0], "stop_id": "s2"},
+                     {**LOAD_LIST["lines"][1], "stop_id": "s1"}]}  # fmt: skip
+
+
+def after(stop: str, *unit_ids: str) -> dict[str, Any]:
+    """A locking bar set after unloading at ``stop``."""
+    return {**bar(*unit_ids), "stop_id": stop}
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+def test_a_bar_after_a_stop_round_trips_and_sorts_after_the_loading_bars() -> None:
+    equipment = [bar("boxes/1", "boxes/2"), after("s1", "boxes/1", "boxes/2")]
+    plan = pl.LoadPlan.model_validate(plan_data(vehicle=railed([95.0]), load_list=STOPPED,
+                                                equipment=equipment))  # fmt: skip
+    assert [e.stop_id for e in plan.equipment] == [None, "s1"]
+    assert pl.LoadPlan.model_validate_json(plan.to_json()) == plan
+    # A bar set during loading keeps its bytes: no stop_id in the JSON.
+    assert '"stop_id"' not in plan.equipment[0].model_dump_json()
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+@pytest.mark.parametrize(("equipment", "message"), [
+    ([after("zz", "boxes/1")], "stop zz, which is not in the load list"),
+    ([after("s2", "boxes/1")], "names boxes/1, which is unloaded by then"),
+    ([after("s1", "boxes/1"), after("s1", "boxes/1", "boxes/2")],
+     "listed twice for boxes/1 after stop s1"),
+    ([after("s1", "boxes/1"), bar("boxes/2")], "sorted by kind, stop, loading rank"),
+    ([{**mat("boxes/1"), "stop_id": "s1"}], "anti_slip_mat takes no stop_id"),
+])  # fmt: skip
+def test_inconsistent_bars_after_a_stop_are_rejected(equipment: list[dict[str, Any]],
+                                                     message: str) -> None:  # fmt: skip
+    load_list = {**STOPPED, "securing": MATS}
+    with pytest.raises(ValidationError, match=message):
+        pl.LoadPlan.model_validate(plan_data(vehicle=railed(), load_list=load_list,
+                                             equipment=equipment))  # fmt: skip

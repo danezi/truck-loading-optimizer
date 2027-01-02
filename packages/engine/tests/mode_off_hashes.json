@@ -202,6 +202,7 @@
   "b759a6a34c3d618968b8885ed7093b48fb39fd7e9de504bf3f2aae1fe4ef896b"
  ],
  "scenarios": {
+  "box-body-locking-bars-stops": "2bea11d695b9ab8ad7bf05f8f467f94fa95ac577944266ac2ca46416731e25f0",
   "curtainsider-side": "e3a42e7973828d181c04ec976b7b9f90708e7d675401d58116a7677393f77e65",
   "mixed-adr": "607364de8b41d0a110e9ec34cfe9a2d4f9d96de6c99a577a987858ca36d2fefe",
   "multi-stop": "faf397bbb4e1e8415888f9ee6a24dd4d5713aa2419a110e653a20b44e8efc8cd",

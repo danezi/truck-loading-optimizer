@@ -1,4 +1,4 @@
-"""The locking bars in the loading instructions and the PDF (plan step P2.94, ADR-0084).
+"""The locking bars in the loading instructions and the PDF (plan steps P2.94, P2.95; ADR-0084).
 
 A bar the plan lists is an action after its last unit goes in: the step says so, the
 instructions carry the validator's reading (position, rail or band, force) and the PDF lists
@@ -22,6 +22,7 @@ from tlo_domain.plan import LoadPlan
 
 sys.path.insert(0, str(Path(__file__).parents[3] / "packages" / "validator" / "tests"))
 from test_locking_bars import listed_as_derived, listing, railed, side_by_side
+from test_locking_bars_stops import as_derived, stopped
 from test_securing import box, plan, unit
 
 RULES = rules_for(("EU-96-53", "TLO-DEFAULTS", "EN-12195-1", "VDI-2700", "EN-12642", "ISO-1496"))
@@ -114,3 +115,57 @@ def test_a_bar_the_validator_cannot_use_refuses_the_plan_and_reads_with_its_reas
     assert unread.problem == "no rule set to read the bar with"
     text = _bar_text(unread, dict(TEXTS[Language.EN]))
     assert text.startswith("Locking bar 1 behind L0/1, L1/1 (after step 2)")
+
+
+# --- after each stop (plan step P2.95, ADR-0084 section 9) -----------------------------------
+
+
+def _two_stops() -> LoadPlan:
+    """Row A at the headboard for stop 2, row B behind it for stop 1, bars as derived."""
+    units = [unit(CRATE, 0, 0), unit(CRATE, 0, 100), unit(CRATE, 120, 0), unit(CRATE, 120, 100)]
+    return as_derived(stopped(units, [2, 2, 1, 1], railed([95.0])))
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+def test_a_bar_after_a_stop_is_no_loading_step_and_names_its_stop() -> None:
+    checked = check(_two_stops(), RULES)
+    assert checked.status is not PlanStatus.REFUSED
+    instructions = loading_instructions(checked)
+    assert instructions is not None
+    first, after = instructions.locking_bars
+    assert (first.stop_id, first.unit_ids) == (None, ["L2/1", "L3/1"])
+    assert (after.stop_id, after.unit_ids, after.x_cm) == ("s1", ["L0/1", "L1/1"], 120.0)
+    # Only the bar of the loading is set at a loading step.
+    assert [s.locking_bars for s in instructions.steps] == [[], [], [], [1]]
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+@pytest.mark.parametrize("language", list(Language))
+def test_the_pdf_sets_the_bar_after_the_stop_and_says_what_becomes_of_each_bar(
+    language: Language,
+) -> None:
+    doc = plan_document(check(_two_stops(), RULES), language)
+    texts = TEXTS[language]
+    first, after = doc.locking_bars
+    assert texts["equipment.locking_bar.after_step"].format(step=4) in first
+    # The stop is named as in the rest of the document (its sequence), not by identifier.
+    assert texts["equipment.locking_bar.after_stop"].format(stop="1") in after
+    # The bar behind row B leaves with it at stop 1: stowed, never told to go back in.
+    assert texts["equipment.locking_bar.stow"].format(stop="1") in first
+    assert texts["equipment.locking_bar.back"] not in first
+    assert texts["equipment.locking_bar.back"] not in after
+    setting = {texts["equipment.locking_bar.step"].format(numbers=n) for n in ("1", "2")}
+    notes = [n for step in doc.steps for n in step.notes if n in setting]
+    assert notes == [texts["equipment.locking_bar.step"].format(numbers="1")]
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+def test_a_bar_still_in_place_after_a_stop_is_put_back() -> None:
+    units = [unit(CRATE, 0, 0), unit(CRATE, 0, 100), unit(CRATE, 180, 0), unit(CRATE, 180, 100)]
+    bars = locking_bar_steps(as_derived(stopped(units, [2, 2, 1, 1], railed([95.0]))), RULES,
+                             {"L0/1": 1, "L1/1": 2, "L2/1": 3, "L3/1": 4})  # fmt: skip
+    fates = {tuple(b.unit_ids): (b.put_back, b.ended_at) for b in bars}
+    assert fates == {("L0/1", "L1/1"): (True, None), ("L2/1", "L3/1"): (False, "s1")}

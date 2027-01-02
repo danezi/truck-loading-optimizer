@@ -22,7 +22,7 @@ from tlo_domain.geometry import Point3
 from tlo_domain.plan import EdgePurpose, EquipmentKind, LoadPlan, ViolationCode
 from tlo_domain.rules import RuleSet
 from tlo_validator.axles import loading_progress
-from tlo_validator.bars import LockingBar, listed_bars
+from tlo_validator.bars import ListedReading, listed_bars
 from tlo_validator.cargo import Way, ways_in
 from tlo_validator.edges import edge_purpose
 from tlo_validator.geometry import TOLERANCE_CM
@@ -340,7 +340,9 @@ class LockingBarOut(BaseModel):
 
     Attributes:
         number: The bar's number, 1 first, in the plan's equipment order.
-        after_step: The step after which it is set: the last of its units.
+        after_step: The step after which it is set: the last of its units. For a bar set after
+            a stop (``stop_id``), only the last loading step of its units: it is set when the
+            truck has been unloaded at that stop, not during loading.
         unit_ids: The units whose rear faces it bears on, by loading rank.
         steps: Their loading steps.
         x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).
@@ -354,6 +356,13 @@ class LockingBarOut(BaseModel):
         problem: Why the validator cannot use the listed bar, or ``None``.
         assumed_centre: Its units whose centre of gravity is not declared and is taken at
             mid-height (DM-03): the bar then goes at the upper end of the band.
+        stop_id: The stop after whose unloading it is set (ADR-0084 section 9); ``None`` when
+            it is set during loading.
+        put_back: True when it is still in place after a later stop: taken out to unload
+            there, it goes back in the same rail and position before driving on.
+        ended_at: The stop after which it is no longer in place (its units are unloaded there,
+            or a bar listed for that stop replaces it); ``None`` while it stays to the end.
+        replaced_by: The number of the bar that replaces it at the same position, if any.
     """
 
     number: int
@@ -368,6 +377,10 @@ class LockingBarOut(BaseModel):
     spreader_board: bool
     problem: str | None
     assumed_centre: list[str] = []
+    stop_id: str | None = None
+    put_back: bool = False
+    ended_at: str | None = None
+    replaced_by: int | None = None
 
 
 class InstructionsOut(BaseModel):
@@ -514,23 +527,30 @@ def locking_bar_steps(plan: LoadPlan, rules: RuleSet | None,
     items = [e for e in plan.equipment if e.kind is EquipmentKind.LOCKING_BAR]
     if not items:
         return []
-    readings: tuple[LockingBar | str, ...] = (
+    readings: tuple[ListedReading, ...] = (
         listed_bars(plan, rules) if rules is not None
-        else tuple("no rule set to read the bar with" for _ in items))  # fmt: skip
+        else tuple(ListedReading(n, e.stop_id, "no rule set to read the bar with")
+                   for n, e in enumerate(items, start=1)))  # fmt: skip
     found = []
-    for number, (item, bar) in enumerate(zip(items, readings, strict=True), start=1):
+    for number, (item, reading) in enumerate(zip(items, readings, strict=True), start=1):
         steps = [rank[u] for u in item.unit_ids]
+        bar = reading.bar
         if isinstance(bar, str):
             found.append(LockingBarOut(
                 number=number, after_step=max(steps), unit_ids=list(item.unit_ids),
                 steps=steps, x_cm=None, low_cm=None, high_cm=None, rail_cm=None, force_n=None,
-                spreader_board=True, problem=bar))  # fmt: skip
+                spreader_board=True, problem=bar, stop_id=item.stop_id,
+                put_back=reading.put_back, ended_at=reading.ended_at,
+                replaced_by=reading.replaced_by))  # fmt: skip
             continue
         found.append(LockingBarOut(
             number=number, after_step=max(steps), unit_ids=list(item.unit_ids), steps=steps,
             x_cm=bar.x_cm, low_cm=bar.low_cm, high_cm=bar.high_cm, rail_cm=bar.rail_cm,
             force_n=bar.force_n, spreader_board=bar.spreader_board, problem=None,
-            assumed_centre=list(bar.assumed_centre)))  # fmt: skip
+            assumed_centre=list(bar.assumed_centre), stop_id=item.stop_id,
+            # What becomes of the bar at the later stops (ADR-0084 section 9).
+            put_back=reading.put_back, ended_at=reading.ended_at,
+            replaced_by=reading.replaced_by))  # fmt: skip
     return found
 
 
@@ -832,7 +852,8 @@ def loading_instructions(checked: Checked) -> InstructionsOut | None:
     bars = locking_bar_steps(plan, checked.rules, rank)
     bars_after: dict[int, list[int]] = {}
     for bar in bars:
-        bars_after.setdefault(bar.after_step, []).append(bar.number)
+        if bar.stop_id is None:  # a bar after a stop is no loading step (ADR-0084 section 9)
+            bars_after.setdefault(bar.after_step, []).append(bar.number)
     steps = [
         StepOut(rank=p.loading_rank, unit_id=p.unit_id,
                 on_floor=below[p.unit_id] is None, support=below[p.unit_id] or [],

@@ -36,6 +36,20 @@ export interface LockingBarStep {
   problem: string | null;
   /** Its units whose centre of gravity is not declared, taken at mid-height (DM-03). */
   assumedCentre: string[];
+  /**
+   * The stop after whose unloading it is set (ADR-0084 section 9), or `null` when it is set
+   * during loading: such a bar is no loading step.
+   */
+  stopId: string | null;
+  /** Whether it is still in place after a later stop: taken out to unload, it goes back in. */
+  putBack: boolean;
+  /**
+   * The stop after which it is no longer in place (its units are unloaded there, or a bar
+   * listed for that stop replaces it), or `null` while it stays to the end.
+   */
+  endedAt: string | null;
+  /** The number of the bar that replaces it at the same position, or `null`. */
+  replacedBy: number | null;
 }
 
 /** A locking bar as the server sends it; older answers lack the optional fields. */
@@ -52,6 +66,10 @@ interface LockingBarOut {
   spreader_board: boolean;
   problem?: string | null;
   assumed_centre?: string[];
+  stop_id?: string | null;
+  put_back?: boolean;
+  ended_at?: string | null;
+  replaced_by?: number | null;
 }
 
 /**
@@ -75,7 +93,53 @@ export function barsOf(answer: PlanAnswer): LockingBarStep[] {
     spreaderBoard: bar.spreader_board,
     problem: bar.problem ?? null,
     assumedCentre: bar.assumed_centre ?? [],
+    stopId: bar.stop_id ?? null,
+    putBack: bar.put_back ?? false,
+    endedAt: bar.ended_at ?? null,
+    replacedBy: bar.replaced_by ?? null,
   }));
+}
+
+const indexes = new WeakMap<PlanAnswer, Map<string, LockingBarStep>>();
+
+/**
+ * The key of a listed bar: its stop (empty during loading) and its units.
+ *
+ * @param stopId - The stop after which it is set, or `null` during loading.
+ * @param unitIds - Its units.
+ * @returns The key.
+ */
+export function barKey(stopId: string | null, unitIds: readonly string[]): string {
+  return `${stopId ?? ""}|${unitIds.join(" ")}`;
+}
+
+/**
+ * The bars of a plan by {@link barKey}, built once per answer (a plan may list thousands).
+ *
+ * @param answer - The plan as the API answers it.
+ * @returns The bars by key.
+ */
+export function barIndex(answer: PlanAnswer): Map<string, LockingBarStep> {
+  let found = indexes.get(answer);
+  if (found === undefined) {
+    found = new Map(barsOf(answer).map((bar) => [barKey(bar.stopId, bar.unitIds), bar]));
+    indexes.set(answer, found);
+  }
+  return found;
+}
+
+/**
+ * A stop as the screens name it: its name, else its number in the round; the identifier only
+ * when the list no longer has it.
+ *
+ * @param answer - The plan as the API answers it.
+ * @param stopId - The stop's identifier.
+ * @returns Its name or number.
+ */
+export function stopName(answer: PlanAnswer, stopId: string): string {
+  const stop = answer.plan.load_list.stops.find((s) => s.id === stopId);
+  if (stop === undefined) return stopId;
+  return stop.name ?? String(stop.sequence);
 }
 
 /**

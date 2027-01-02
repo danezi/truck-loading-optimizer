@@ -2303,6 +2303,16 @@
       {
         "code": "void",
         "severity": "warning",
+        "message": "after stop S2: a 560 cm void rearward of FR-330/12 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["FR-330/12"],
+        "line_ids": [],
+        "measured": 560.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
         "message": "a 60 cm void right of FR-330/12 (to the FR-330/10): use wooden bracing, empty pallets or fill material (for a private move: blankets or soft bags) (AR-03, RP-04)",
         "unit_ids": ["FR-330/12", "FR-330/10"],
         "line_ids": [],
@@ -2317,6 +2327,16 @@
         "unit_ids": ["FR-330/12", "OF-230/4"],
         "line_ids": [],
         "measured": 240.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S2: a 540 cm void rearward of FR-330/2 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["FR-330/2"],
+        "line_ids": [],
+        "measured": 540.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
@@ -2343,10 +2363,50 @@
       {
         "code": "void",
         "severity": "warning",
+        "message": "after stop S2: a 540 cm void rearward of FR-330/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["FR-330/3"],
+        "line_ids": [],
+        "measured": 540.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
         "message": "a 140 cm void rearward of FR-330/3 (to the OF-230/1): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
         "unit_ids": ["FR-330/3", "OF-230/1"],
         "line_ids": [],
         "measured": 140.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S2: a 440 cm void rearward of FR-330/7 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["FR-330/7"],
+        "line_ids": [],
+        "measured": 440.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S2: a 440 cm void rearward of FR-330/8 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["FR-330/8"],
+        "line_ids": [],
+        "measured": 440.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S2: a 440 cm void rearward of FR-330/9 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["FR-330/9"],
+        "line_ids": [],
+        "measured": 440.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
@@ -2377,6 +2437,26 @@
         "unit_ids": ["KE-130/6"],
         "line_ids": [],
         "measured": 20.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S1: a 240 cm void rearward of OF-220/2 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-220/2"],
+        "line_ids": [],
+        "measured": 240.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S1: a 220 cm void rearward of OF-220/3 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-220/3"],
+        "line_ids": [],
+        "measured": 220.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
@@ -2433,10 +2513,60 @@
       {
         "code": "void",
         "severity": "warning",
+        "message": "after stop S1: a 240 cm void rearward of OF-230/5 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-230/5"],
+        "line_ids": [],
+        "measured": 240.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
         "message": "a 100 cm void left of OF-230/5 (to the OF-230/9): use repositioning the units, or fill material and bracing (AR-03, RP-04)",
         "unit_ids": ["OF-230/5", "OF-230/9"],
         "line_ids": [],
         "measured": 100.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S1: a 240 cm void rearward of OF-230/6 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-230/6"],
+        "line_ids": [],
+        "measured": 240.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S1: a 200 cm void rearward of OF-230/7 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-230/7"],
+        "line_ids": [],
+        "measured": 200.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S1: a 200 cm void rearward of OF-230/8 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-230/8"],
+        "line_ids": [],
+        "measured": 200.0,
+        "limit": 10.0,
+        "unit_of_measure": "cm"
+      },
+      {
+        "code": "void",
+        "severity": "warning",
+        "message": "after stop S1: a 220 cm void rearward of OF-230/9 (to the rear wall): use a timber beam bracing across the body (AR-03, RP-04, RE-01)",
+        "unit_ids": ["OF-230/9"],
+        "line_ids": [],
+        "measured": 220.0,
         "limit": 10.0,
         "unit_of_measure": "cm"
       },
@@ -2817,7 +2947,7 @@
             }
           ],
           "later_hints": [26],
-          "findings": [2, 5, 7],
+          "findings": [2, 5, 7, 37],
           "load": {
             "mass_kg": 1128.0,
             "centre_of_gravity": {
@@ -2874,7 +3004,7 @@
             }
           ],
           "later_hints": [20],
-          "findings": [2, 8],
+          "findings": [2, 8, 40],
           "load": {
             "mass_kg": 1150.0,
             "centre_of_gravity": {
@@ -2922,7 +3052,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [20],
-          "findings": [2, 8],
+          "findings": [2, 8, 43],
           "load": {
             "mass_kg": 1172.0,
             "centre_of_gravity": {
@@ -3114,7 +3244,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [12],
+          "findings": [12, 45],
           "load": {
             "mass_kg": 1260.0,
             "centre_of_gravity": {
@@ -3162,7 +3292,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [13],
+          "findings": [13, 46],
           "load": {
             "mass_kg": 1282.0,
             "centre_of_gravity": {
@@ -3210,7 +3340,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [14],
+          "findings": [14, 47],
           "load": {
             "mass_kg": 1304.0,
             "centre_of_gravity": {
@@ -3532,7 +3662,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [30],
+          "findings": [30, 51],
           "load": {
             "mass_kg": 2922.0,
             "centre_of_gravity": {
@@ -3580,7 +3710,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [31],
+          "findings": [31, 52],
           "load": {
             "mass_kg": 3102.0,
             "centre_of_gravity": {
@@ -3798,7 +3928,7 @@
             }
           ],
           "later_hints": [31],
-          "findings": [30],
+          "findings": [30, 58],
           "load": {
             "mass_kg": 3138.0,
             "centre_of_gravity": {
@@ -3855,7 +3985,7 @@
             }
           ],
           "later_hints": [],
-          "findings": [30],
+          "findings": [30, 60],
           "load": {
             "mass_kg": 3147.0,
             "centre_of_gravity": {
@@ -3903,7 +4033,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [34],
+          "findings": [34, 61],
           "load": {
             "mass_kg": 3156.0,
             "centre_of_gravity": {
@@ -3951,7 +4081,7 @@
           "estimated": false,
           "hints": [],
           "later_hints": [],
-          "findings": [35],
+          "findings": [35, 62],
           "load": {
             "mass_kg": 3165.0,
             "centre_of_gravity": {
@@ -4008,7 +4138,7 @@
             }
           ],
           "later_hints": [32],
-          "findings": [31],
+          "findings": [31, 63],
           "load": {
             "mass_kg": 3174.0,
             "centre_of_gravity": {

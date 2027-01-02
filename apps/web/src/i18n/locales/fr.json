@@ -309,7 +309,7 @@
     "equipmentBodyKind": {
       "anti_slip_mat": "Poser chaque tapis avant de charger son unité ; un tapis n’agit que sec, propre et intact (coefficient de frottement μ 0,6 selon les fabricants, non vérifié).",
       "edge_protector": "Poser chaque cornière avec sa sangle, à plat dessous, au moins aussi longue que la sangle est large, plus la marge de placement de chaque côté.",
-      "locking_bar": "Poser chaque barre de blocage dans les rails des parois latérales dès que sa dernière unité est en place : enfoncée à fond aux deux bouts et verrouillée, sans jeu. Comparer la capacité de blocage (BC) sur les étiquettes des barres à l’effort indiqué. Le plan ne suppose aucune résistance des barres : seule l’étiquette compte."
+      "locking_bar": "Poser chaque barre de blocage dans les rails des parois latérales dès que sa dernière unité est en place (une barre après un arrêt : une fois cet arrêt déchargé) : enfoncée à fond aux deux bouts et verrouillée, sans jeu. Comparer la capacité de blocage (BC) sur les étiquettes des barres à l’effort indiqué. Le plan ne suppose aucune résistance des barres : seule l’étiquette compte."
     },
     "equipment": {
       "anti_slip_mat": "Tapis antidérapant sous toute la surface d'appui de {{unit}}, avant l'étape {{step}}",
@@ -335,7 +335,12 @@
     "barUnsized": "Effort inconnu (pas de coefficient vers l’arrière dans le jeu de règles) : faire dimensionner les barres par une personne formée avant de partir.",
     "barBoard": "Une planche de répartition va entre la barre et les faces arrière.",
     "barHeightUnknown": "hauteur de rail non indiquée",
-    "barProblem": "Barre de blocage derrière {{unit}} : le contrôle ne peut pas l’utiliser telle que listée ({{problem}}). Ne pas compter dessus : faire recalculer et vérifier le plan."
+    "barProblem": "Barre de blocage derrière {{unit}} : le contrôle ne peut pas l’utiliser telle que listée ({{problem}}). Ne pas compter dessus : faire recalculer et vérifier le plan.",
+    "barAfterStop": "Barre de blocage {{number}} derrière {{unit}} (après le déchargement à l’arrêt {{stop}}) à {{position}} de la face avant, {{rail}}. {{force}}{{board}}",
+    "barBack": "Si elle est retirée pour décharger à un arrêt, la remettre dans le même rail et à la même position, contre les faces arrière, sans jeu, avant de repartir.",
+    "barWhenStop": "(après le déchargement à l’arrêt {{stop}})",
+    "barStow": "Après le déchargement à l’arrêt {{stop}}, elle n’est plus nécessaire : la ranger arrimée.",
+    "barReplaced": "Après le déchargement à l’arrêt {{stop}}, la barre de blocage {{number}} la remplace à cet endroit."
   },
   "figures": {
     "space": "Espace utilisé",
@@ -1265,7 +1270,8 @@
     "barBehind_other": "Derrière les étapes {{steps}}",
     "barProblemAction": "Ne pas compter sur cette barre : faire recalculer et vérifier le plan.",
     "barHeightUnknown": "Hauteur de rail non indiquée : la faire choisir par une personne formée, au niveau ou au-dessus du centre de gravité de la marchandise",
-    "barCentre": "Centre de gravité non déclaré (pris à mi-hauteur) : utiliser le rail le plus haut de la plage"
+    "barCentre": "Centre de gravité non déclaré (pris à mi-hauteur) : utiliser le rail le plus haut de la plage",
+    "barBack": "Si une barre posée ici est retirée pour décharger à un arrêt, la remettre dans le même rail et à la même position, contre les faces arrière, sans jeu, avant de repartir."
   },
   "colours": {
     "mode": "Couleurs",

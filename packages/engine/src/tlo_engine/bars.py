@@ -18,6 +18,13 @@ which derives the same bars and fails a plan that leaves one out):
 - **Fit.** The full-width slab behind the rear face, a section deep, over the band widened by
   ``s``, holds no unit and no bulkhead and lies inside the body.
 
+- **After each stop (ADR-0084 section 9).** The same reading on the units left after each stop
+  (those without a stop or with a later one), one state at a time. A bar stays in place while
+  its units are on board and no bar listed later at its position (overlapping band, all its
+  units) replaces it; a bar is listed for the stop only when it is not in place. Beyond
+  ``MAX_STOP_STATE_UNITS`` units on board over the states after the stops, only the full load
+  is read.
+
 The bars are recomputed from the final geometry on every build, recompute and fill. Plans on
 vehicles without rails are returned unchanged, so their bytes stay the same.
 """
@@ -31,12 +38,12 @@ from math import ceil, floor, inf
 from typing import Final
 
 from tlo_domain.article import CylinderAxis, CylinderShape
-from tlo_domain.plan import EquipmentItem, EquipmentKind, LoadPlan
+from tlo_domain.plan import MAX_EQUIPMENT, EquipmentItem, EquipmentKind, LoadPlan
 from tlo_domain.rules import RuleSet, SourcedValue
 
 from tlo_engine.geometry import TOLERANCE_CM, Placed, placed_from_plan
 
-__all__ = ["bar_records", "with_locking_bars"]
+__all__ = ["EquipmentLimitError", "bar_records", "with_locking_bars"]
 
 #: Grid cell for finding the units behind a unit across and in height (cm).
 _CELL_CM: Final = 50.0
@@ -46,6 +53,13 @@ _NAMED: Final = 5
 
 #: The most units one equipment item names (``EquipmentItem.unit_ids``).
 _MAX_UNITS: Final = 500
+
+
+class EquipmentLimitError(ValueError):
+    """The plan would list more equipment items than a plan holds (``MAX_EQUIPMENT``).
+
+    Raised instead of dropping a bar: a bar left out would leave a void unsecured.
+    """
 
 
 @dataclass(frozen=True)
@@ -213,42 +227,46 @@ def _named(ids: Sequence[str]) -> str:
     return ", ".join(ids[:_NAMED]) + (f" and {rest} more" if rest > 0 else "")
 
 
-def bar_records(plan: LoadPlan, rules: RuleSet) -> tuple[dict[str, object], ...]:
-    """The locking bars of the plan's full load, as equipment records (ADR-0084 section 3).
+#: A bar as it is compared between load states: units, position and band (cm).
+_Key = tuple[tuple[str, ...], float, float, float]
 
-    Requirements: AR-06, AR-03.
 
-    Args:
-        plan: The plan with its final placements.
-        rules: The resolved rule set (voids and the bar section).
+#: The most units on board, summed over the load states after the stops, for which the engine
+#: derives bars again (T17). Beyond it only the full load's bars are listed; the validator
+#: refuses such a plan with its reason.
+MAX_STOP_STATE_UNITS: Final = 200_000
 
-    Returns:
-        One ``locking_bar`` record per bar, rearmost first, naming its units by loading rank.
-        Empty without rails or without the rule-set values.
 
-    Example:
-        Two pallets side by side at the headboard of a box body with rails give one record
-        naming both, with a reason that gives the void and the rail band.
-    """
+def _stops(plan: LoadPlan, placed: Sequence[Placed]) -> list[tuple[str, set[str]]]:
+    """Each stop of a placed unit, in stop order, with the units unloaded there (RE-01)."""
+    unloaded: dict[tuple[int, str], set[str]] = {}
+    for p in placed:
+        unit = plan.unit(p.unit_id)
+        if unit.stop_sequence is not None and unit.stop_id is not None:
+            unloaded.setdefault((unit.stop_sequence, unit.stop_id), set()).add(p.unit_id)
+    return [(stop, ids) for (_, stop), ids in sorted(unloaded.items())]
+
+
+def _same_place(new: _Key, old: _Key) -> bool:
+    """A new bar takes the old one's place: same position, overlapping band, all its units."""
+    return (abs(new[1] - old[1]) <= TOLERANCE_CM
+            and min(new[3], old[3]) >= max(new[2], old[2]) - TOLERANCE_CM
+            and set(old[0]) <= set(new[0]))  # fmt: skip
+
+
+def _state_bars(plan: LoadPlan, placed: Sequence[Placed], values: _Values,
+                slabs: Sequence[tuple[float, float]]
+                ) -> list[tuple[_Key, float]]:  # fmt: skip
+    """The bars of one load state, rearmost first: ``(key, largest void)``."""
     vehicle = plan.vehicle
-    values = _values(rules)
-    if not vehicle.equipment.has_rails or values is None:
-        return ()
-    placed = placed_from_plan(plan)
     length = vehicle.interior.length_cm
-    layout = vehicle.multi_temperature
-    # No admissible layout leaves the positions empty: then no bulkhead stands in the body.
-    positions = plan.bulkhead_positions_cm
-    slabs = [(x, x + b.thickness_cm)
-             for b, x in zip(layout.bulkheads if layout and positions else (), positions,
-                             strict=True)]  # fmt: skip
     voids = _rear_voids(placed, length, slabs)
     obstacles = _obstacles(plan, placed, slabs)
     heights = vehicle.equipment.rail_heights_cm
     order = sorted((p for p in placed if voids[p.unit_id] > values.single + TOLERANCE_CM
                     and voids[p.unit_id] >= values.minimum and not _rolls_along_x(p)),
                    key=lambda p: (-p.high[0], p.rank, p.unit_id))  # fmt: skip
-    records: list[dict[str, object]] = []
+    bars: list[tuple[_Key, float]] = []
     done: set[str] = set()
     start = 0
     while start < len(order):
@@ -279,17 +297,82 @@ def bar_records(plan: LoadPlan, rules: RuleSet) -> tuple[dict[str, object], ...]
         group = group[:_MAX_UNITS]
         fit = _fits(group, obstacles, values, heights, length)
         if fit is not None:
-            ordered = sorted(group, key=lambda p: (p.rank, p.unit_id))
-            names = _named([p.unit_id for p in ordered])
-            void = max(voids[p.unit_id] for p in ordered)
-            records.append({
-                "kind": EquipmentKind.LOCKING_BAR.value,
-                "unit_ids": tuple(p.unit_id for p in ordered),
-                "reason": (f"locking bar behind {names} at {fit[0]:.0f} cm from the headboard, in "
-                           f"a rail between {ceil(fit[1] - 1e-9)} and {floor(fit[2] + 1e-9)} cm: "
-                           f"up to {void:.0f} cm of void towards the doors (AR-06, AR-03)"),
-            })  # fmt: skip
+            ordered = tuple(p.unit_id for p in sorted(group, key=lambda p: (p.rank, p.unit_id)))
+            void = max(voids[uid] for uid in ordered)
+            bars.append(((ordered, fit[0], fit[1], fit[2]), void))
         done.update(p.unit_id for p in group)
+    return bars
+
+
+def bar_records(plan: LoadPlan, rules: RuleSet) -> tuple[dict[str, object], ...]:
+    """The locking bars of the plan's load states, as equipment records (ADR-0084 §3, §9).
+
+    Requirements: AR-06, AR-03, RE-01.
+
+    Args:
+        plan: The plan with its final placements.
+        rules: The resolved rule set (voids and the bar section).
+
+    Returns:
+        The records of the full load, rearmost first, then for each stop in order those that
+        are new or changed on the load left then, with ``stop_id``. Each names its units by
+        loading rank. Empty without rails or without the rule-set values.
+
+    Example:
+        Two pallets side by side at the headboard of a box body with rails give one record
+        naming both, with a reason that gives the void and the rail band.
+    """
+    vehicle = plan.vehicle
+    values = _values(rules)
+    if not vehicle.equipment.has_rails or values is None:
+        return ()
+    placed = placed_from_plan(plan)
+    layout = vehicle.multi_temperature
+    # No admissible layout leaves the positions empty: then no bulkhead stands in the body.
+    positions = plan.bulkhead_positions_cm
+    slabs = [(x, x + b.thickness_cm)
+             for b, x in zip(layout.bulkheads if layout and positions else (), positions,
+                             strict=True)]  # fmt: skip
+    records: list[dict[str, object]] = []
+    stops = _stops(plan, placed)
+    left, after = len(placed), 0
+    for _, removed in stops:
+        left -= len(removed)
+        after += left
+    # Beyond the limit only the full load is read (T17); the validator says why.
+    states: list[tuple[str | None, set[str]]] = [(None, set())]
+    if after <= MAX_STOP_STATE_UNITS:
+        states += stops
+    on_board = {p.unit_id for p in placed}
+    in_place: list[_Key] = []
+    for stop_id, removed in states:
+        on_board -= removed
+        if not on_board:
+            break
+        units = [p for p in placed if p.unit_id in on_board]
+        bars = _state_bars(plan, units, values, slabs)
+        # A bar stays in place while its units are on board; one derived again is not listed.
+        kept = [k for k in in_place if on_board.issuperset(k[0])]
+        new = [(key, void) for key, void in bars if key not in kept]
+        in_place = [k for k in kept if not any(_same_place(n, k) for n, _ in new)]
+        in_place += [key for key, _ in new]
+        if len(records) + len(new) > MAX_EQUIPMENT:
+            raise EquipmentLimitError(f"the plan would list more than {MAX_EQUIPMENT} equipment "
+                                      "items")  # fmt: skip
+        for key, void in new:
+            ids, x_bar, low, high = key
+            record: dict[str, object] = {
+                "kind": EquipmentKind.LOCKING_BAR.value,
+                "unit_ids": ids,
+                "reason": (f"locking bar behind {_named(ids)} at {x_bar:.0f} cm from the "
+                           f"headboard, in a rail between {ceil(low - 1e-9)} and "
+                           f"{floor(high + 1e-9)} cm: up to {void:.0f} cm of void towards the "
+                           "doors (AR-06, AR-03)"),
+            }  # fmt: skip
+            if stop_id is not None:
+                record["stop_id"] = stop_id
+                record["reason"] = f"after unloading at stop {stop_id}: {record['reason']}"
+            records.append(record)
     return tuple(records)
 
 
@@ -297,7 +380,8 @@ def with_locking_bars(plan: LoadPlan, rules: RuleSet) -> LoadPlan:
     """The plan with its locking bars derived again from its geometry (ADR-0084 section 5).
 
     The mats and edge protectors are kept; the bars of the plan are replaced by those of the
-    final placements, and the list is sorted by kind, loading rank of the first unit, units.
+    final placements, and the list is sorted by kind, stop (loading first), loading rank of the
+    first unit, units.
 
     Args:
         plan: The plan.
@@ -306,6 +390,9 @@ def with_locking_bars(plan: LoadPlan, rules: RuleSet) -> LoadPlan:
     Returns:
         The same plan object on a vehicle without rails (bytes unchanged), else the plan with
         its new bar list.
+
+    Raises:
+        EquipmentLimitError: If the list would exceed ``MAX_EQUIPMENT`` items.
     """
     if not plan.vehicle.equipment.has_rails:
         return plan
@@ -313,8 +400,13 @@ def with_locking_bars(plan: LoadPlan, rules: RuleSet) -> LoadPlan:
     # Validated once: the sort key reads typed items (kind, units), never raw records.
     bars = [EquipmentItem.model_validate(r) for r in bar_records(plan, rules)]
     kept = [e for e in plan.equipment if e.kind is not EquipmentKind.LOCKING_BAR]
-    ordered = sorted([*kept, *bars], key=lambda e: (e.kind.value, ranks[e.unit_ids[0]],
-                                                    e.unit_ids))  # fmt: skip
+    if len(kept) + len(bars) > MAX_EQUIPMENT:
+        raise EquipmentLimitError(f"the plan would list {len(kept) + len(bars)} equipment "
+                                  f"items; at most {MAX_EQUIPMENT} are accepted")  # fmt: skip
+    stage = {s.id: s.sequence for s in plan.load_list.stops}
+    ordered = sorted([*kept, *bars], key=lambda e: (
+        e.kind.value, 0 if e.stop_id is None else stage[e.stop_id], ranks[e.unit_ids[0]],
+        e.unit_ids))  # fmt: skip
     items = [e.model_dump(mode="json") for e in ordered]
     data = plan.model_dump(mode="json")
     data["equipment"] = items

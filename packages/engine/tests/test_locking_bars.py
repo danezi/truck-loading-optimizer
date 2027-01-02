@@ -9,6 +9,7 @@ requires is listed, each listed bar can be set, and removing one fails the plan.
 from __future__ import annotations
 
 import copy
+from collections.abc import Sequence
 from typing import Any
 
 import pytest
@@ -21,7 +22,7 @@ from tlo_domain.load_list import LoadLine
 from tlo_domain.plan import EquipmentItem, EquipmentKind, LoadPlan
 from tlo_engine.fill import add_item, suggest_positions
 from tlo_engine.recompute import recompute
-from tlo_validator.bars import required_locking_bars
+from tlo_validator.bars import LockingBar, listed_bars, required_locking_bars
 
 #: Upright, as it must stand.
 UPRIGHT: dict[str, Any] = {"this_side_up": True, "allowed": ["LWH"]}
@@ -29,7 +30,7 @@ UPRIGHT: dict[str, Any] = {"this_side_up": True, "allowed": ["LWH"]}
 CRATE = box((120, 100, 120), 300, packaging={"type": "wooden_crate"}, orientation=UPRIGHT)
 
 
-def box_body(heights: list[float] | None = (95.0,), rails: bool = True,  # type: ignore[assignment]
+def box_body(heights: Sequence[float] | None = (95.0,), rails: bool = True,
              count: int = 4) -> dict[str, Any]:  # fmt: skip
     """The 720 cm truck as a box body with rails at ``heights`` and ``count`` bars on board."""
     data = copy.deepcopy(TRUCK)
@@ -225,3 +226,90 @@ def test_many_long_unit_names_stay_within_the_message_length() -> None:
     named = [e for e in bars_of(plan) if len(e.unit_ids) > 5]
     assert named
     assert all(" more at " in e.reason and len(e.reason) <= 1000 for e in named)
+
+
+# --- after each stop (plan step P2.95, ADR-0084 section 9) -----------------------------------
+
+
+#: A lower crate, so that a stop can leave rows of mixed heights and depths.
+LOW = box((80, 100, 90), 200, packaging={"type": "wooden_crate"}, orientation=UPRIGHT)
+
+
+def stopped(counts: list[int], heights: Sequence[float] | None = (95.0,),
+            low: Sequence[int] = ()) -> LoadPlan:  # fmt: skip
+    """Crates for stops S1, S2, ... (``counts[i]`` for stop ``i + 1``, and ``low[i]`` lower
+    crates) in the box body."""
+    lines = [{"article": CRATE, "quantity": n, "stop_id": f"S{i + 1}"}
+             for i, n in enumerate(counts) if n]  # fmt: skip
+    lines += [{"article": LOW, "quantity": n, "stop_id": f"S{i + 1}"}
+              for i, n in enumerate(low) if n]  # fmt: skip
+    return build(lines, box_body(None if heights is None else list(heights)),
+                 stops=max(len(counts), len(low)))  # fmt: skip
+
+
+def check_states_against_the_validator(plan: LoadPlan) -> None:
+    """The plan passes, every listed bar can be set in its state, and none is listed twice
+    while it is still in place."""
+    assert errors(plan) == []
+    readings = listed_bars(plan, RULES)
+    assert all(isinstance(r.bar, LockingBar) for r in readings)
+    seen: dict[tuple[str, ...], int] = {}
+    for index, reading in enumerate(readings):
+        assert isinstance(reading.bar, LockingBar)
+        earlier = seen.get(reading.bar.unit_ids)
+        if earlier is not None:
+            assert readings[earlier].ended_at is not None
+        seen[reading.bar.unit_ids] = index
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("AR-03")
+@pytest.mark.req("RE-01")
+def test_the_row_left_after_a_stop_gets_its_own_bar() -> None:
+    plan = stopped([2, 2])
+    stops = [e.stop_id for e in bars_of(plan)]
+    assert stops[0] is None
+    assert "S1" in stops
+    [after] = [e for e in bars_of(plan) if e.stop_id == "S1"]
+    assert after.reason.startswith("after unloading at stop S1: locking bar behind ")
+    assert all(plan.unit(u).stop_id == "S2" for u in after.unit_ids)
+    check_states_against_the_validator(plan)
+    index = stops.index("S1")
+    assert any(e.startswith("equipment: after stop S1: no locking bar listed behind")
+               for e in errors(without(plan, index)))  # fmt: skip
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+def test_the_bar_list_is_rejected_beyond_the_equipment_limit(monkeypatch: pytest.MonkeyPatch
+                                                             ) -> None:  # fmt: skip
+    import tlo_engine.bars as engine_bars
+
+    monkeypatch.setattr(engine_bars, "MAX_EQUIPMENT", 1)
+    with pytest.raises(engine_bars.EquipmentLimitError, match="more than 1 equipment items"):
+        stopped([2, 2])
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("RE-01")
+def test_beyond_the_stop_state_limit_only_the_full_load_is_barred(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import tlo_engine.bars as engine_bars
+
+    monkeypatch.setattr(engine_bars, "MAX_STOP_STATE_UNITS", 0)
+    plan = stopped([2, 2])
+    assert bars_of(plan)
+    assert all(e.stop_id is None for e in bars_of(plan))
+
+
+@pytest.mark.req("AR-06")
+@pytest.mark.req("AR-03")
+@pytest.mark.req("RE-01")
+@settings(max_examples=15, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(st.lists(st.integers(0, 3), min_size=1, max_size=3).filter(any),
+       st.lists(st.integers(0, 2), max_size=3),
+       st.sampled_from([None, [95.0], [40.0, 110.0]]))  # fmt: skip
+def test_every_rear_gap_after_each_stop_is_barred_as_the_validator_requires(
+        counts: list[int], low: list[int], heights: list[float] | None) -> None:  # fmt: skip
+    check_states_against_the_validator(stopped(counts, heights, low))

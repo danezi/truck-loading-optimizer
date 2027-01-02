@@ -2351,8 +2351,9 @@ export interface components {
      *     numbered in ``straps`` (1-based, in the order of ``LoadPlan.straps``) bear on, and
      *     ``purpose`` says why. For a locking bar (ADR-0084), it holds the units whose flush rear faces
      *     the bar bears on, sorted by loading rank; its position, rail band and force are derived from
-     *     the geometry, never stored. ``reason`` and ``purpose`` are for the crew; the validator never
-     *     reads them to decide.
+     *     the geometry, never stored. A locking bar with ``stop_id`` is set after unloading at that
+     *     stop, on the load left then (ADR-0084 section 9); without it, during loading. ``reason`` and
+     *     ``purpose`` are for the crew; the validator never reads them to decide.
      */
     EquipmentItem: {
       kind: components["schemas"]["EquipmentKind"];
@@ -2364,6 +2365,8 @@ export interface components {
        * @default AR-06
        */
       requirement: string;
+      /** Stop Id */
+      stop_id?: string | null;
       /**
        * Straps
        * @default []
@@ -3241,7 +3244,9 @@ export interface components {
      *
      *     Attributes:
      *         number: The bar's number, 1 first, in the plan's equipment order.
-     *         after_step: The step after which it is set: the last of its units.
+     *         after_step: The step after which it is set: the last of its units. For a bar set after
+     *             a stop (``stop_id``), only the last loading step of its units: it is set when the
+     *             truck has been unloaded at that stop, not during loading.
      *         unit_ids: The units whose rear faces it bears on, by loading rank.
      *         steps: Their loading steps.
      *         x_cm: Its front face, the rearmost rear face of its units (cm from the headboard).
@@ -3255,6 +3260,13 @@ export interface components {
      *         problem: Why the validator cannot use the listed bar, or ``None``.
      *         assumed_centre: Its units whose centre of gravity is not declared and is taken at
      *             mid-height (DM-03): the bar then goes at the upper end of the band.
+     *         stop_id: The stop after whose unloading it is set (ADR-0084 section 9); ``None`` when
+     *             it is set during loading.
+     *         put_back: True when it is still in place after a later stop: taken out to unload
+     *             there, it goes back in the same rail and position before driving on.
+     *         ended_at: The stop after which it is no longer in place (its units are unloaded there,
+     *             or a bar listed for that stop replaces it); ``None`` while it stays to the end.
+     *         replaced_by: The number of the bar that replaces it at the same position, if any.
      */
     LockingBarOut: {
       /** After Step */
@@ -3264,6 +3276,8 @@ export interface components {
        * @default []
        */
       assumed_centre: string[];
+      /** Ended At */
+      ended_at?: string | null;
       /** Force N */
       force_n: number | null;
       /** High Cm */
@@ -3274,12 +3288,21 @@ export interface components {
       number: number;
       /** Problem */
       problem: string | null;
+      /**
+       * Put Back
+       * @default false
+       */
+      put_back: boolean;
       /** Rail Cm */
       rail_cm: number | null;
+      /** Replaced By */
+      replaced_by?: number | null;
       /** Spreader Board */
       spreader_board: boolean;
       /** Steps */
       steps: number[];
+      /** Stop Id */
+      stop_id?: string | null;
       /** Unit Ids */
       unit_ids: string[];
       /** X Cm */
