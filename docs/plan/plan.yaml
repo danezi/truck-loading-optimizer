@@ -1933,9 +1933,9 @@ steps:
       - Plans without the input stay byte-identical (mode-off digests)
     requirement_ids: [AR-06, AR-05]
     depends_on: [P2.29]
-    status: in_progress
-    completed_on: null
-    pr: null
+    status: done
+    completed_on: 2027-01-02
+    pr: 121
 
   - id: P2.93
     phase: 2
